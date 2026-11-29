@@ -20,9 +20,13 @@ export const FLOODPLAIN_COLOR = 0x9fae5a;
 export const RIVER_COLOR = 0x3f92d2;
 export const BACKGROUND = 0x0a1020;
 
-/** Spielerfarben (Index = Spieler). */
+/** Spielerfarben (Platz = Player.color; Anzahl = PLAYER_COLOR_COUNT). */
 export const PLAYER_COLORS: readonly number[] = [
-  0xe8453c, 0x3c7be8, 0xf2c230, 0x9b4de0, 0x2fbf71, 0xf07f2a, 0x29c7d4, 0xe04da6, 0xf5f5f5, 0x7a5230,
+  0xe8453c, 0x3c7be8, 0xf2c230, 0x9b4de0, 0x2fbf71, 0xf07f2a, 0x29c7d4, 0xe04da6, 0xf5f5f5, 0x7a5230, 0xa9d63a, 0x2a3f9e,
+];
+/** Namen der Spielerfarben (Auswahl vor Spielbeginn, Screenreader). */
+export const PLAYER_COLOR_NAMES: readonly string[] = [
+  'Rot', 'Blau', 'Gelb', 'Violett', 'Grün', 'Orange', 'Türkis', 'Pink', 'Weiß', 'Braun', 'Hellgrün', 'Marineblau',
 ];
 export const BARBARIAN_COLOR = 0x2a2a2e;
 
@@ -35,7 +39,7 @@ export function setBarbarianId(id: number): void {
 
 /** Farbschema mit besser unterscheidbaren Farben für Farbsehschwäche (an Okabe-Ito angelehnt, erweitert). */
 export const COLORBLIND_COLORS: readonly number[] = [
-  0xe69f00, 0x56b4e9, 0x009e73, 0xf0e442, 0x0072b2, 0xd55e00, 0xcc79a7, 0xffffff, 0x8a6d3b, 0x9aa0a6,
+  0xe69f00, 0x56b4e9, 0x009e73, 0xf0e442, 0x0072b2, 0xd55e00, 0xcc79a7, 0xffffff, 0x8a6d3b, 0x9aa0a6, 0x6a3d9a, 0xb2df8a,
 ];
 let colorblind = false;
 export function setColorblind(on: boolean): void {
@@ -55,7 +59,7 @@ export function playerColor(owner: number): number {
   return pal[(slots[owner] ?? owner) % pal.length];
 }
 
-/** Farbe eines Volks-Platzes (Auswahl vor Spielbeginn). */
+/** Farbe eines Palettenplatzes (Auswahl vor Spielbeginn). */
 export function slotColor(slot: number): number {
   const pal = colorblind ? COLORBLIND_COLORS : PLAYER_COLORS;
   return pal[slot % pal.length];

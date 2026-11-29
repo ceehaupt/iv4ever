@@ -8,8 +8,10 @@ import { TECHS, techCost } from './techs';
 import { FEATURE, RELIEF, TERRAIN } from './terrain';
 import { CLASS_NAMES, PROMOTIONS, UNIT_TYPES } from './units';
 import { TENETS } from '../religion';
+import { PERSONAS } from './leaders';
+import { TRAITS } from './traits';
 
-export type CatalogTab = 'terrain' | 'resources' | 'units' | 'promotions' | 'buildings' | 'wonders' | 'techs' | 'doctrines' | 'tenets';
+export type CatalogTab = 'peoples' | 'terrain' | 'resources' | 'units' | 'promotions' | 'buildings' | 'wonders' | 'techs' | 'doctrines' | 'tenets';
 
 export interface CatalogTable {
   title: string;
@@ -28,7 +30,7 @@ export function techUnlocks(id: number): string[] {
     if (i && i.tech === id) out.push(`${i.icon} ${i.name}`);
   });
   UNIT_TYPES.forEach((u) => {
-    if (u.tech === id) out.push(`${u.icon} ${u.name}`);
+    if (u.tech === id) out.push(`${u.icon} ${u.name}${u.replaces !== undefined ? ` (${peopleWith(u)})` : ''}`);
   });
   DOCTRINES.forEach((d) => {
     if (d.tech === id) out.push(`📜 ${d.name}`);
@@ -40,11 +42,24 @@ export function techUnlocks(id: number): string[] {
   return out;
 }
 
+/** Volk, dem eine Spezialeinheit gehört. */
+const peopleWith = (u: (typeof UNIT_TYPES)[number]) => PERSONAS.find((p) => UNIT_TYPES[p.unique] === u)?.people ?? '?';
+
 const y = (f: number, p: number, t: number) => `🌾${f} ⚒️${p} 💰${t}`;
 const techName = (id: number | null) => (id === null ? '–' : TECHS[id].name);
 
 export function catalog(tab: CatalogTab): CatalogTable {
   switch (tab) {
+    case 'peoples':
+      return {
+        title: 'Völker',
+        head: ['Volk', 'Herrscher', 'Eigenschaften', 'Spezialeinheit', 'Hauptstadt'],
+        rows: PERSONAS.map((p) => {
+          const u = UNIT_TYPES[p.unique];
+          return [p.people, p.leader, p.traits.map((t) => `${TRAITS[t].icon} ${TRAITS[t].name}: ${TRAITS[t].description}`).join('\n'),
+            `${u.icon} ${u.name} (statt ${UNIT_TYPES[u.replaces ?? p.unique].name})`, p.cities[0]];
+        }),
+      };
     case 'terrain':
       return {
         title: 'Gelände',
@@ -68,7 +83,7 @@ export function catalog(tab: CatalogTab): CatalogTable {
       return {
         title: 'Einheiten',
         head: ['Einheit', 'Klasse', 'Kosten', 'Stärke', 'Fernkampf', 'Bewegung', 'Technologie', 'Ressourcen'],
-        rows: UNIT_TYPES.map((u) => [`${u.icon} ${u.name}`, CLASS_NAMES[u.cls], String(u.cost), String(u.strength || '–'),
+        rows: UNIT_TYPES.map((u) => [`${u.icon} ${u.name}${u.replaces !== undefined ? `\nnur ${peopleWith(u)}, statt ${UNIT_TYPES[u.replaces].name}` : ''}`, CLASS_NAMES[u.cls], String(u.cost), String(u.strength || '–'),
           u.ranged ? `${u.ranged} (${u.range})` : '–', String(u.moves), techName(u.tech),
           u.resources.map((k) => RESOURCES.find((r) => r?.key === k)?.name ?? k).join(', ') || '–']),
       };
@@ -111,7 +126,7 @@ export function catalog(tab: CatalogTab): CatalogTable {
   }
 }
 
-export const CATALOG_TABS: CatalogTab[] = ['terrain', 'resources', 'units', 'promotions', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
+export const CATALOG_TABS: CatalogTab[] = ['peoples', 'terrain', 'resources', 'units', 'promotions', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
 
 const mdCell = (c: string) => c.replace(/\|/g, '\\|').replace(/\n/g, '<br>');
 

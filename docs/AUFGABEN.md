@@ -19,3 +19,6 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Veröffentlichung klären: Hosting für `dist/` und den Relay-Server (`docs/SERVER.md`), dazu die Domain
 - [ ] Lizenz festlegen und `LICENSE` anlegen (Entscheidung des Projektinhabers, ganz zum Schluss)
 - [ ] Balancing nach Arbeiter-Automatik: Projektsieg häufiger (6 Partien: 4 statt 2) – mit mehr Partien (`GAMES=12`, auch Archipel) prüfen und ggf. nachjustieren
+- [x] Startbildschirm und Spieleinrichtung: Volk wählen, Herrscher- und Volksname eintragen, Farbe wählen ✅ 2026-11-28
+- [x] Völker: je zwei eigene Eigenschaften und eine Spezialeinheit (Vorschlag liegt vor, Freigabe abwarten), danach Balancing mit `npm run autoplay` ✅ 2026-11-28
+- [ ] Balancing Völker: mit mehr Partien (`GAMES=40`) prüfen – erste 12 Partien: Ägypter/Mongolen vorn (1,3× Ø Punkte), Perser/Japaner/Griechen hinten (0,7×); Kultursiege etwas häufiger (5 statt 3)

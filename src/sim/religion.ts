@@ -1,3 +1,4 @@
+import { playerTraits } from './rules/leaders';
 // Religion (eigener Entwurf, siehe docs/REGELN.md):
 // - Glaubenspunkte aus Schrein, Kathedrale und Ewiger Flamme. Mit 40 Punkten (und Mystik) gründet ein Volk eine Religion,
 //   solange noch eine frei ist (höchstens halb so viele wie Völker, mindestens 2, höchstens 5).
@@ -75,7 +76,7 @@ export function stateReligion(state: GameState, pid: number): number | undefined
 export function faithPerTurn(state: GameState, pid: number): number {
   let f = 0;
   for (const c of state.cities) if (c.owner === pid) for (const b of c.buildings) f += FAITH_BUILDINGS[b] ?? 0;
-  return f;
+  return f * (1 + playerTraits(state.players[pid]).faithPct / 100);
 }
 
 /** Warum (noch) keine Religion gegründet werden kann – oder null. */

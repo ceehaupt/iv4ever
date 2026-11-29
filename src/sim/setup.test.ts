@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { availableItems, buildCost } from './city';
+import { applyCommand, createGame, endTurn, HUMAN } from './game';
+import { BuildingId } from './rules/buildings';
+import { DOCTRINES } from './rules/doctrines';
+import { PromotionId, UNIT_TYPES, UnitTypeId, xpForNext } from './rules/units';
+import { generateWorld } from './mapgen';
+import { assignColors, cleanName, PERSONAS, PLAYER_COLOR_COUNT, playerTraits } from './rules/leaders';
+import { fromSaveData, toSaveData } from './save';
+
+const opts = { width: 48, height: 30, seed: 5, players: 4 };
+
+describe('Spieleinrichtung: Volk, Namen, Farbe', () => {
+  it('übernimmt Herrscher- und Volksnamen und die gewählte Farbe; kein Gegner bekommt dieselbe Farbe', () => {
+    const o = { ...opts, leader: 2, leaderName: 'Königin Ada', peopleName: 'Adarier', color: 0 };
+    const s = createGame(generateWorld(o), o);
+    const me = s.players[HUMAN];
+    expect(me.name).toBe('Adarier');
+    expect(me.leaderName).toBe('Königin Ada');
+    expect(me.slot).toBe(2);
+    expect(me.color).toBe(0);
+    const colors = s.players.filter((p) => !p.barbarian).map((p) => p.color);
+    expect(new Set(colors).size).toBe(colors.length);
+    const back = fromSaveData(toSaveData(s));
+    expect(back.players[HUMAN].leaderName).toBe('Königin Ada');
+    expect(back.players[HUMAN].color).toBe(0);
+  });
+
+  it('ohne eigene Wahl gelten Name und Farbe des Volks', () => {
+    const o = { ...opts, leader: 3 };
+    const s = createGame(generateWorld(o), o);
+    expect(s.players[HUMAN].name).toBe(PERSONAS[3].people);
+    expect(s.players[HUMAN].leaderName).toBeUndefined();
+    expect(s.players[HUMAN].color).toBe(3);
+  });
+
+  it('bereinigt Namen und verteilt Farben eindeutig', () => {
+    expect(cleanName('  <b>Ada</b>  ')).toBe('bAda/b');
+    expect(cleanName('   ')).toBeUndefined();
+    expect(cleanName('x'.repeat(40))!.length).toBe(24);
+    const c = assignColors([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1]);
+    expect(c[0]).toBe(1);
+    expect(new Set(c).size).toBe(10);
+    expect(Math.max(...c)).toBeLessThan(PLAYER_COLOR_COUNT);
+  });
+});
+
+describe('Historische Völker: Eigenschaften, Spezialeinheit, Städtenamen', () => {
+  const start = (leader: number) => {
+    const o = { ...opts, leader };
+    const s = createGame(generateWorld(o), o);
+    const settler = s.units.find((u) => u.owner === HUMAN && UNIT_TYPES[u.type].canFound)!;
+    const city = applyCommand(s, HUMAN, { type: 'found', unit: settler.id }).foundedCity!;
+    return { s, c: s.cities.find((x) => x.id === city)! };
+  };
+  const idx = (people: string) => PERSONAS.findIndex((p) => p.people === people);
+
+  it('Römer: Hauptstadt Rom, Schwertkämpfer-Auftrag ergibt einen Legionär', () => {
+    const { s, c } = start(idx('Römer'));
+    expect(c.name).toBe('Rom');
+    expect(availableItems(s, c).some((i) => i.kind === 'unit' && UNIT_TYPES[i.id].replaces !== undefined)).toBe(false);
+    c.queue = [{ kind: 'unit', id: UnitTypeId.Swordsman }];
+    c.prodStored = 500;
+    endTurn(s);
+    expect(s.units.some((u) => u.owner === HUMAN && u.type === UnitTypeId.Legionary)).toBe(true);
+    expect(s.units.some((u) => u.owner === HUMAN && u.type === UnitTypeId.Swordsman)).toBe(false);
+  });
+
+  it('Azteken starten mit Jaguarkrieger (mit Waldläufer); Kriegerisch macht neue Einheiten kampferfahren', () => {
+    const { s, c } = start(idx('Azteken'));
+    const jaguar = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.JaguarWarrior)!;
+    expect(jaguar).toBeDefined();
+    expect(jaguar.promotions).toEqual([PromotionId.Rough]);
+    c.queue = [{ kind: 'unit', id: UnitTypeId.Archer }];
+    c.prodStored = 500;
+    endTurn(s);
+    const archer = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Archer)!;
+    expect(archer.xp).toBeGreaterThanOrEqual(xpForNext(0));
+  });
+
+  it('Kostenabschläge und Umbruch je nach Eigenschaft', () => {
+    const settler = { kind: 'unit', id: UnitTypeId.Settler } as const;
+    const base = buildCost(settler);
+    expect(buildCost(settler, playerTraits({ slot: idx('Perser') }))).toBeLessThan(base);
+    expect(buildCost(settler, playerTraits({ slot: idx('Griechen') }))).toBe(base);
+    expect(buildCost({ kind: 'building', id: BuildingId.Palisade }, playerTraits({ slot: idx('Osmanen') })))
+      .toBe(Math.floor((buildCost({ kind: 'building', id: BuildingId.Palisade }) + 1) / 2));
+    const { s } = start(idx('Ägypter')); // fromm: kein Umbruch
+    const doctrine = DOCTRINES.findIndex((d) => d.key === 'monarchy');
+    s.players[HUMAN].techs[DOCTRINES[doctrine].tech!] = 1;
+    applyCommand(s, HUMAN, { type: 'setDoctrine', doctrine });
+    expect(s.players[HUMAN].upheaval).toBe(0);
+  });
+});

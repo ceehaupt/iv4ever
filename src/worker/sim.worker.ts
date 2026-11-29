@@ -1,3 +1,4 @@
+import { PERSONAS, playerTraits } from '../sim/rules/leaders';
 import type { CityView, FromWorker, GameView, NewGameOptions, RemoteAction, ToWorker, ViewReason } from '../protocol';
 import { availableItems, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
 import {
@@ -103,7 +104,7 @@ function cityView(s: GameState, c: City, explored: Uint8Array): CityView | null 
       turnsToGrow:
         report.surplus > 0 ? Math.max(1, Math.ceil((foodToGrow(c.size) - c.foodStored) / report.surplus)) : null,
       turnsToBuild:
-        item && report.yields.prod > 0 ? Math.max(1, Math.ceil((buildCost(item) - c.prodStored) / report.yields.prod)) : null,
+        item && report.yields.prod > 0 ? Math.max(1, Math.ceil((buildCost(item, playerTraits(s.players[c.owner])) - c.prodStored) / report.yields.prod)) : null,
       routes: s.routes
         .filter((r) => r.from === c.id || r.to === c.id)
         .map((r) => {
@@ -156,7 +157,7 @@ function sendView(
     waitingFor: mode === 'online' ? aliveHumans(s).filter((h) => !ended.has(h)) : [],
     fog,
     players: s.players.map((pl) => ({
-      id: pl.id, name: pl.name, human: pl.human, barbarian: !!pl.barbarian, alive: pl.alive, leader: pl.persona?.leader, slot: pl.slot,
+      id: pl.id, name: pl.name, human: pl.human, barbarian: !!pl.barbarian, alive: pl.alive, leader: pl.leaderName ?? pl.persona?.leader ?? (pl.human && pl.slot !== undefined ? PERSONAS[pl.slot]?.leader : undefined), slot: pl.slot, color: pl.color ?? pl.slot,
     })),
     units: s.units
       .filter((u) => u.owner === viewer || p.visible[u.tile])
@@ -171,7 +172,7 @@ function sendView(
         path: u.owner === viewer && u.path ? u.path.slice() : null,
         job:
           u.owner === viewer && u.job
-            ? { kind: u.job, progress: s.jobs[`${u.tile}:${u.job}`] ?? 0, turns: jobTurns(u.job) }
+            ? { kind: u.job, progress: Math.floor(s.jobs[`${u.tile}:${u.job}`] ?? 0), turns: jobTurns(u.job) }
             : null,
         hp: u.hp,
         xp: u.xp,

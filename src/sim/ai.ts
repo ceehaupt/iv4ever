@@ -85,7 +85,7 @@ function situation(state: GameState, pid: number): Situation {
   return {
     cities,
     military: own.filter((u) => isMilitary(u.type)),
-    workers: own.filter((u) => u.type === UnitTypeId.Worker).length,
+    workers: own.filter((u) => UNIT_TYPES[u.type].canWork).length,
     settlers: own.filter((u) => u.type === UnitTypeId.Settler).length,
     queuedSettlers: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && q.id === UnitTypeId.Settler)).length,
     queuedWorkers: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && q.id === UnitTypeId.Worker)).length,
@@ -586,7 +586,7 @@ export function aiTurn(state: GameState, out: Out): void {
       if (!state.units.includes(u) || u.carriedBy) continue;
       if (u.type === UnitTypeId.Settler) {
         if (settle(state, u, out, claimedSites, mass)) stranded.push(u);
-      } else if (u.type === UnitTypeId.Worker) work(state, u, out, roads, claimedJobs);
+      } else if (UNIT_TYPES[u.type].canWork) work(state, u, out, roads, claimedJobs);
       else if (u.type === UnitTypeId.Scout) explore(state, u, out);
       else if (UNIT_TYPES[u.type].trade) trade(state, u, out);
       else if (UNIT_TYPES[u.type].missionary) mission(state, u, out);

@@ -1,5 +1,7 @@
 import type { CityView, UnitView } from '../protocol';
-import { type BuildItem, buildCost, buildName } from '../sim/city';
+import { type BuildItem, buildCost as baseCost, buildName as baseName } from '../sim/city';
+import { type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
+import { NO_TRAITS, type TraitFx, traitFx } from '../sim/rules/traits';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { UNIT_TYPES } from '../sim/rules/units';
 
@@ -10,15 +12,30 @@ export interface CityPanelHandlers {
   onSelectUnit(unitId: number): void;
 }
 
+/** Eigenes Volk: Spezialeinheit statt Standardeinheit anzeigen, Kosten mit seinen Eigenschaften. */
+let people: People | undefined;
+let fx: TraitFx = NO_TRAITS;
+export function setCityPanelPeople(slot: number | undefined): void {
+  people = slot !== undefined ? PERSONAS[slot] : undefined;
+  fx = traitFx(people?.traits);
+}
+
+/** Tatsächlich gebaute Einheit (Spezialeinheit des Volks) bzw. das Gebäude. */
+const shown = (item: BuildItem): BuildItem => (item.kind === 'unit' ? { kind: 'unit', id: unitForPeople(people, item.id) } : item);
+const buildCost = (item: BuildItem) => baseCost(item, fx);
+const buildName = (item: BuildItem) => baseName(shown(item));
+
 function itemIcon(item: BuildItem): string {
-  return item.kind === 'unit' ? UNIT_TYPES[item.id].icon : BUILDINGS[item.id].icon;
+  return item.kind === 'unit' ? UNIT_TYPES[shown(item).id].icon : BUILDINGS[item.id].icon;
 }
 
 function itemInfo(item: BuildItem): string {
   if (item.kind === 'building') return BUILDINGS[item.id].description;
-  const u = UNIT_TYPES[item.id];
+  const u = UNIT_TYPES[shown(item).id];
   const extra = u.popCost ? ` Kostet ${u.popCost} Bürger (Stadt braucht Größe ${u.popCost + 1}).` : '';
-  return `Stärke ${u.strength}, Bewegung ${u.moves}, Sicht ${u.sight}.${extra}`;
+  const special = u.replaces !== undefined ? ` Spezialeinheit, ersetzt ${UNIT_TYPES[u.replaces].name}.` : '';
+  const ranged = u.ranged ? `, Fernkampf ${u.ranged}` : '';
+  return `Stärke ${u.strength}${ranged}, Bewegung ${u.moves}, Sicht ${u.sight}.${extra}${special}`;
 }
 
 function bar(value: number, max: number, cls: string): string {

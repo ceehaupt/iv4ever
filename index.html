@@ -22,9 +22,34 @@
 
     <div id="saves" class="panel" hidden></div>
 
+    <div id="title" class="overlay opaque" hidden role="dialog" aria-labelledby="title-name">
+      <div class="title-box">
+        <h1 id="title-name">iv4ever</h1>
+        <p class="tagline">Gründe ein Volk, erforsche die Welt, schreib Geschichte.</p>
+        <nav class="title-menu">
+          <button type="button" data-act="continue" hidden>Weiterspielen <small></small></button>
+          <button type="button" data-act="new" class="primary">Neues Spiel</button>
+          <button type="button" data-act="load">Spielstand laden</button>
+          <a class="btn" href="editor.html">Karteneditor</a>
+          <button type="button" data-act="handbook">Handbuch</button>
+          <button type="button" data-act="settings">Einstellungen</button>
+        </nav>
+        <div class="title-saves" hidden></div>
+      </div>
+    </div>
+
     <div id="newgame" class="overlay" hidden>
       <div class="panel settings-box newgame-box" role="dialog" aria-modal="true" aria-labelledby="newgame-title">
         <header><h2 id="newgame-title">Neues Spiel</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></header>
+        <section><h3>Volk</h3>
+          <div id="peoplegrid" class="people-grid" role="radiogroup" aria-label="Volk"></div>
+          <p id="peopleinfo" class="people-info" aria-live="polite"></p>
+        </section>
+        <section><h3>Herrscher</h3>
+          <label>Name des Herrschers <input id="leadername" type="text" maxlength="24" autocomplete="off" /></label>
+          <label>Name des Volks <input id="peoplename" type="text" maxlength="24" autocomplete="off" /></label>
+          <div class="color-field"><span id="colorlabel">Farbe</span><div id="colorpick" class="color-pick" role="radiogroup" aria-labelledby="colorlabel"></div></div>
+        </section>
         <section><h3>Karte</h3>
           <label>Größe <select id="size"></select></label>
           <label>Typ <select id="script"></select></label>
@@ -33,13 +58,12 @@
           <label>Seed <input id="seed" type="text" inputmode="numeric" size="10" title="Gleicher Seed = gleiche Karte; Enter startet" /></label>
         </section>
         <section><h3>Spiel</h3>
-          <label>Volk <span class="pick"><span id="leader-swatch" class="swatch" aria-hidden="true"></span><select id="leader"></select></span></label>
           <label>Computergegner <select id="difficulty"></select></label>
           <label>Volk scheidet aus <select id="elimination"></select></label>
           <label>Modus <select id="mode"></select></label>
         </section>
         <footer>
-          <button type="button" data-close>Schließen</button>
+          <button type="button" data-close>Zurück</button>
           <button id="newmap" type="button" class="primary">Spiel starten</button>
         </footer>
       </div>
@@ -50,6 +74,7 @@
     <section id="unitpanel" class="panel" hidden></section>
 
     <section id="turnpanel" class="panel">
+      <div id="civname" hidden><span class="swatch" aria-hidden="true"></span> <span></span></div>
       <div><strong id="turn">Runde –</strong> <span id="turntimer" hidden title="Restzeit der Runde (Zeitlimit des Gastgebers)"></span> <small id="ready"></small></div>
       <div id="economy"></div>
       <button id="research" type="button" class="research" title="Technologien (T)">🔬</button>

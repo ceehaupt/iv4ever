@@ -42,6 +42,19 @@ export const UnitTypeId = {
   AntiAir: 30,
   Carrier: 31,
   Missionary: 32,
+  // Spezialeinheiten der Völker (ersetzen eine Standardeinheit, siehe `replaces`).
+  Legionary: 33,
+  Hoplite: 34,
+  Chariot: 35,
+  Immortal: 36,
+  Crossbowman: 37,
+  Samurai: 38,
+  WarElephant: 39,
+  JaguarWarrior: 40,
+  TerraceBuilder: 41,
+  Longship: 42,
+  HorseArcher: 43,
+  Janissary: 44,
 } as const;
 
 /** Einheitenklassen – bestimmen Boni und Konter. */
@@ -98,6 +111,12 @@ export interface UnitType {
   airCargo?: number;
   /** Verbreitet die Staatsreligion (Missionar). */
   missionary?: boolean;
+  /** Spezialeinheit eines Volks: ersetzt diese Standardeinheit (nur für dieses Volk baubar). */
+  replaces?: number;
+  /** Beförderungen, mit denen die Einheit aufgestellt wird. */
+  startPromotions?: readonly number[];
+  /** Arbeitstempo (1 = normal). */
+  workRate?: number;
 }
 
 const U = (u: Omit<UnitType, 'ranged' | 'range' | 'canFound' | 'canWork' | 'popCost' | 'tech' | 'resources'> &
@@ -114,7 +133,7 @@ const U = (u: Omit<UnitType, 'ranged' | 'range' | 'canFound' | 'canWork' | 'popC
 
 const T = TechId;
 
-export const UNIT_TYPES: readonly UnitType[] = [
+const BASE_UNITS: readonly UnitType[] = [
   U({ key: 'settler', name: 'Siedler', icon: '⛺', cls: 'civil', moves: 1, strength: 0, sight: 1, canFound: true, cost: 35, popCost: 1 }),
   U({ key: 'worker', name: 'Arbeiter', icon: '⛏️', cls: 'civil', moves: 1, strength: 0, sight: 1, canWork: true, cost: 25 }),
   U({ key: 'scout', name: 'Späher', icon: '🧭', cls: 'recon', moves: 2, strength: 1, sight: 2, cost: 15 }),
@@ -179,6 +198,31 @@ export const UNIT_TYPES: readonly UnitType[] = [
     tech: T.Aviation, naval: true, ocean: true, airCargo: 3 }),
   U({ key: 'missionary', name: 'Missionar', icon: '📿', cls: 'civil', moves: 2, strength: 0, sight: 1, cost: 50,
     tech: T.Theology, missionary: true }),
+];
+
+/** Spezialeinheit: übernimmt Werte, Technik und Ressourcen der ersetzten Einheit, wo nichts anderes steht. */
+const like = (base: number, u: Partial<UnitType> & Pick<UnitType, 'key' | 'name'>): UnitType => ({
+  ...BASE_UNITS[base], replaces: base, ...u,
+});
+const UT = {
+  Warrior: 3, Spearman: 4, Archer: 5, Horseman: 6, Swordsman: 7, Longbowman: 9, Pikeman: 10, Knight: 11, WarGalley: 14,
+  Musketeer: 17, Worker: 1,
+} as const;
+// Promotions-IDs (siehe PromotionId weiter unten): Drill1 = 0, Rough = 3, Medic = 10.
+export const UNIT_TYPES: readonly UnitType[] = [
+  ...BASE_UNITS,
+  like(UT.Swordsman, { key: 'legionary', name: 'Legionär', icon: '🛡️', strength: 7 }),
+  like(UT.Spearman, { key: 'hoplite', name: 'Hoplit', icon: '🏺', strength: 5 }),
+  like(UT.Horseman, { key: 'chariot', name: 'Streitwagen', icon: '🛞', strength: 5 }),
+  like(UT.Spearman, { key: 'immortal', name: 'Unsterbliche', icon: '🌙', startPromotions: [10] }),
+  like(UT.Longbowman, { key: 'crossbowman', name: 'Armbrustschütze', icon: '🏹', ranged: 6 }),
+  like(UT.Pikeman, { key: 'samurai', name: 'Samurai', icon: '🎎', startPromotions: [0] }),
+  like(UT.Knight, { key: 'war_elephant', name: 'Kriegselefant', icon: '🐘', strength: 13, moves: 1 }),
+  like(UT.Warrior, { key: 'jaguar', name: 'Jaguarkrieger', icon: '🐆', strength: 3, startPromotions: [3] }),
+  like(UT.Worker, { key: 'terrace_builder', name: 'Terrassenbauer', icon: '⛰️', workRate: 1.5 }),
+  like(UT.WarGalley, { key: 'longship', name: 'Langschiff', icon: '🐉', moves: 4 }),
+  like(UT.Archer, { key: 'horse_archer', name: 'Pferdebogner', icon: '🏇', moves: 2 }),
+  like(UT.Musketeer, { key: 'janissary', name: 'Janitschar', icon: '🪖', strength: 10 }),
 ];
 
 export function isAir(type: number): boolean {

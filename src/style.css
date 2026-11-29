@@ -1294,9 +1294,9 @@ button:disabled {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 
-/* Dialog „Neues Spiel“ (Spieleinstellungen statt in der Kopfleiste) */
+/* Dialog „Neues Spiel“: Volk, Herrscher, Farbe, Karte */
 .newgame-box {
-  width: min(440px, 100%);
+  width: min(620px, 100%);
 }
 
 .newgame-box select,
@@ -1305,15 +1305,176 @@ button:disabled {
   max-width: 62%;
 }
 
-.newgame-box .pick {
-  display: inline-flex;
-  align-items: center;
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 6px;
-  max-width: 62%;
 }
 
-.newgame-box .pick select {
-  max-width: 100%;
+.people-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 6px 8px;
+}
+
+.people-card .swatch {
+  grid-row: span 3;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.4);
+}
+
+.people-card small {
+  color: var(--muted);
+}
+
+.people-card .traits {
+  grid-column: 2;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+
+.people-info {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.people-info b,
+.people-info strong {
+  color: var(--text);
+}
+
+.people-card[aria-checked='true'],
+.color-dot[aria-checked='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.color-field {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.color-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.color-dot {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.4);
+}
+
+.color-dot.auto {
+  border-style: dashed;
+}
+
+#civname {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+#civname .swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.4);
+}
+
+/* Startbildschirm */
+#title {
+  z-index: 5; /* unter Einrichtung, Einstellungen und Handbuch (spätere Overlays) */
+  background:
+    radial-gradient(ellipse at 50% 35%, rgb(60 123 232 / 0.25), transparent 60%),
+    radial-gradient(ellipse at 20% 90%, rgb(47 191 113 / 0.18), transparent 55%),
+    var(--bg);
+}
+
+.title-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(380px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.title-box h1 {
+  margin: 0;
+  font-size: 56px;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-shadow: 0 4px 24px rgb(255 213 74 / 0.25);
+}
+
+.tagline {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.title-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.title-menu > button,
+.title-menu > a.btn {
+  padding: 10px 14px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.title-menu small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.title-saves {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.title-saves button {
+  text-align: left;
+}
+
+.title-saves small {
+  display: block;
+  color: var(--muted);
+}
+
+.title-saves .filebtn {
+  cursor: pointer;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.title-saves .filebtn input {
+  display: none;
 }
 
 .newgame-box footer {

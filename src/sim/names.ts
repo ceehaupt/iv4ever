@@ -1,7 +1,7 @@
 import { Rng } from './rng';
 
 /**
- * Städtenamen aus Silben – frei erfunden, damit keine realen Völker oder Spielinhalte nachgebildet werden.
+ * Ersatz-Städtenamen aus Silben (frei erfunden), wenn die historische Namensliste eines Volks aufgebraucht ist.
  * Jeder Spieler bekommt einen eigenen, deterministischen Silbenstil.
  */
 const STARTS = ['Al', 'Bra', 'Cor', 'Del', 'Es', 'Fal', 'Gor', 'Hal', 'Ir', 'Ka', 'Lor', 'Mar', 'Nor', 'Os', 'Pra', 'Quel', 'Ros', 'Sal', 'Tor', 'Ul', 'Ver', 'Wen', 'Yor', 'Zan', 'Bel', 'Dun', 'Tam', 'Vel'];

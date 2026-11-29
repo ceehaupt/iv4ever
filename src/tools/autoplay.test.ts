@@ -96,6 +96,7 @@ function play(opts: MapGenOptions, turns: number): GameStats {
     for (const k of [5, 10, 15]) if (tierTurn[k] < 0 && tier >= k) tierTurn[k] = s.turn;
   }
   const ms = (performance.now() - t0) / Math.max(1, played);
+  recordPeoples(s);
   const mass = landmasses(s.map);
   const alive = civs().filter((p) => p.alive);
   const cityCount = alive.map((p) => s.cities.filter((c) => c.owner === p.id).length);
@@ -140,6 +141,24 @@ function play(opts: MapGenOptions, turns: number): GameStats {
     msPerTurn: ms,
     scoreSpread: scores.length > 1 ? scores[0] / Math.max(1, scores[1]) : 1,
   };
+}
+
+/** Je Volk über alle Partien: Punkte im Verhältnis zum Partie-Durchschnitt, Siege, Städte. */
+const peopleStats = new Map<string, { games: number; rel: number; wins: number; cities: number }>();
+
+function recordPeoples(s: GameState): void {
+  const civs = s.players.filter((p) => !p.barbarian);
+  const scores = civs.map((p) => (p.alive ? score(s, p.id) : 0));
+  const avgScore = Math.max(1, scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length));
+  civs.forEach((p, i) => {
+    const key = p.persona?.people ?? p.name;
+    const e = peopleStats.get(key) ?? { games: 0, rel: 0, wins: 0, cities: 0 };
+    e.games++;
+    e.rel += scores[i] / avgScore;
+    if (s.winner?.player === p.id) e.wins++;
+    e.cities += s.cities.filter((c) => c.owner === p.id).length;
+    peopleStats.set(key, e);
+  });
 }
 
 const fmt = (v: unknown) => (typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : String(v));
@@ -193,6 +212,9 @@ ${games} Partien · ${turns} Runden max. · ${sizeKey} · ${script} · ${difficu
 | Ø max. Flugzeuge / Luftangriffe | ${mean('maxPlanes')} / ${mean('airStrikes')} |
 | Abstand Erster/Zweiter (Punkte) | ${mean('scoreSpread')} × |
 | Ø Rechenzeit je Runde | ${mean('msPerTurn')} ms |
+
+${[...peopleStats.entries()].sort((a, b) => b[1].rel / b[1].games - a[1].rel / a[1].games)
+    .map(([k, e], i) => `${i === 0 ? '| Volk | Partien | Punkte (× Ø) | Siege | Ø Städte |\n|---|---|---|---|---|\n' : ''}| ${k} | ${e.games} | ${(e.rel / e.games).toFixed(2)} | ${e.wins} | ${(e.cities / e.games).toFixed(1)} |`).join('\n')}
 
 | Seed | Sieger | Sieg | Runde | Lebend | Ø Städte | Techs Ø/max | Kriege | Routen | Übersee |
 |---|---|---|---|---|---|---|---|---|---|

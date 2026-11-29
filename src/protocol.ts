@@ -21,6 +21,11 @@ export interface NewGameOptions {
   elimination?: Elimination;
   /** Gewähltes Volk des ersten Menschen (Index in PERSONAS), fehlt = nach Seed. */
   leader?: number;
+  /** Selbst gewählter Herrscher- und Volksname des ersten Menschen. */
+  leaderName?: string;
+  peopleName?: string;
+  /** Gewählte Farbe des ersten Menschen (Platz in der Spielerpalette). */
+  color?: number;
   /** Spielmodus; Hotseat/Online mit mehreren Menschen. */
   mode?: GameMode;
   /** Anzahl menschlicher Spieler (Sitze 0 … humans−1). */
@@ -105,10 +110,12 @@ export interface PlayerView {
   human: boolean;
   barbarian: boolean;
   alive: boolean;
-  /** Herrscher (nur Computerspieler). */
+  /** Herrscher (Computerspieler; Menschen nur mit selbst gewähltem Namen). */
   leader?: string;
-  /** Platz des Volks (Farbe); fehlt in älteren Spielständen. */
+  /** Platz des Volks; fehlt in älteren Spielständen. */
   slot?: number;
+  /** Farbe (Platz in der Spielerpalette); fehlt in älteren Spielständen → Platz des Volks. */
+  color?: number;
 }
 
 /** Stadt aus Sicht des Menschen; Details nur für eigene Städte. */

@@ -30,6 +30,11 @@ export interface MapGenOptions {
   elimination?: Elimination;
   /** Gewähltes Volk des ersten Menschen (Index in PERSONAS), fehlt = nach Seed. */
   leader?: number;
+  /** Selbst gewählter Herrscher- und Volksname des ersten Menschen (fehlt = Namen des Volks). */
+  leaderName?: string;
+  peopleName?: string;
+  /** Gewählte Farbe des ersten Menschen (Platz in der Spielerpalette, 0 … PLAYER_COLOR_COUNT−1). */
+  color?: number;
   /** Name des Szenarios, wenn die Karte aus dem Editor stammt. */
   scenario?: string;
   /** Mehrspieler: Modus, Anzahl Menschen, eigener Sitz (online). */

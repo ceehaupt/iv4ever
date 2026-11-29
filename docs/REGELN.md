@@ -7,6 +7,19 @@ Die vollständigen Tabellen (Gelände, Ressourcen, Einheiten, Beförderungen, Ge
 [`REGELN-DATEN.md`](REGELN-DATEN.md). Sie wird mit `npm run docs` aus dem Code erzeugt; ein Test prüft, dass sie aktuell ist.
 Hier stehen die Regeln, die sich nicht aus Tabellen ablesen lassen.
 
+## Spielbeginn und Völker
+
+- Beim Start der App erscheint ein Startbildschirm (Weiterspielen, Neues Spiel, Laden, Editor). Unter „Neues Spiel“ wählt man
+  das Volk, kann Herrscher- und Volksnamen ändern und eine von 12 Farben wählen; kein Gegner bekommt dieselbe Farbe.
+- 12 historische Völker (`src/sim/rules/leaders.ts`, Tabelle „Völker“ in `REGELN-DATEN.md`). Jedes hat **zwei Eigenschaften**,
+  eine **Spezialeinheit** und eigene **Städtenamen** (danach Ersatznamen aus Silben).
+- **Eigenschaften** (`src/sim/rules/traits.ts`): Gelehrt +10 % Forschung · Baumeister: Weltwunder −20 % · Händler: +1 Handel
+  je Stadt, Handelsrouten +50 % · Seefahrer: Schiffe und Häfen −30 %, neue Schiffe kampferfahren · Siedlervolk: Siedler −25 % ·
+  Kriegerisch: neue Landeinheiten kampferfahren · Wehrhaft: Städte +25 % Verteidigung, Palisade/Burg −50 % · Ackerbauern:
+  Arbeiter +25 % Tempo · Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. „Kampferfahren“ = Erfahrung für die nächste Beförderung.
+- **Spezialeinheit:** Das Volk baut die Standardeinheit (gleiche Kosten, Technologie, Ressourcen) und erhält stattdessen seine
+  eigene; die Bauliste zeigt sie direkt an. Startet ein Volk mit der ersetzten Einheit (Krieger), bekommt es gleich die eigene.
+
 ## Gelände
 
 Erträge und Bewegungskosten je Gelände: siehe [`REGELN-DATEN.md`](REGELN-DATEN.md#gelände).
@@ -195,7 +208,7 @@ Je Bereich gilt ein Leitbild; ein Wechsel kostet eine Runde **Umbruch** (keine F
 
 ## Computerspieler
 
-- Erfundene Völker und Herrscher (`src/sim/rules/leaders.ts`); die Persönlichkeit bestimmt Forschung, Expansion, Militär und Bauten.
+- Historische Völker mit eigener KI-Persönlichkeit (`src/sim/rules/leaders.ts`); die Persönlichkeit bestimmt Forschung, Expansion, Militär und Bauten.
 - Schwierigkeitsgrad: Die KI erhält einen Faktor auf Produktion, Forschung und Nahrungsüberschuss –
   Leicht 0,8 · Normal 1,0 · Schwer 1,25 · Sehr schwer 1,5. Die KI sieht nur, was sie erkundet hat.
 - Der Schwierigkeitsgrad ändert auch das **Verhalten** (`AI_TACTICS`):

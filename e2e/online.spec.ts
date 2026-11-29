@@ -4,7 +4,7 @@ const RELAY = `ws://localhost:${process.env.RELAY_PORT ?? 8790}`;
 
 async function openLobby(page: Page, name: string): Promise<void> {
   page.on('dialog', (d) => void d.accept());
-  await page.goto('/');
+  await page.goto('/?quickstart');
   await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 20_000 });
   await page.click('#newgamebtn');
   await page.selectOption('#mode', 'online');
@@ -87,7 +87,7 @@ test('Online: Gastgeber speichert, später geht das Spiel im neuen Raum weiter',
   const host = await first.host.context().newPage();
   await first.host.close();
   host.on('dialog', (d) => void d.accept());
-  await host.goto('/');
+  await host.goto('/?quickstart');
   await expect(host.locator('#turn')).toHaveText('Runde 1', { timeout: 20_000 });
   await host.click('#newgamebtn');
   await host.selectOption('#mode', 'online');

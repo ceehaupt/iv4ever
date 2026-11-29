@@ -10,7 +10,7 @@ const TECH_COUNT = TECHS.length;
  */
 async function newGame(page: Page): Promise<void> {
   page.on('dialog', (d) => void d.accept());
-  await page.goto('/');
+  await page.goto('/?quickstart');
   await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 30_000 });
   await expect(page.locator('#ready')).toContainText('Einheit', { timeout: 30_000 });
 }
@@ -196,4 +196,21 @@ test('Tasten lassen sich umbelegen', async ({ page }) => {
   await page.keyboard.press('e');
   await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
   await expect(page.locator('#help')).toContainText('E: Runde beenden');
+});
+
+test('Startbildschirm: Volk, Namen und Farbe wählen und Spiel starten', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#title')).toBeVisible();
+  await expect(page.locator('#turn')).toHaveText('Runde –'); // es läuft noch kein Spiel
+  await page.click('#title [data-act="new"]');
+  await expect(page.locator('#newgame')).toBeVisible();
+  await page.click('#peoplegrid [data-people="2"]');
+  await expect(page.locator('#leadername')).toHaveAttribute('placeholder', /\S/);
+  await page.fill('#leadername', 'Königin Ada');
+  await page.fill('#peoplename', 'Adarier');
+  await page.click('#colorpick [data-color="5"]');
+  await page.click('#newmap');
+  await expect(page.locator('#title')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 30_000 });
+  await expect(page.locator('#civname')).toHaveText(/Königin Ada · Adarier/);
 });

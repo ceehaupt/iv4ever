@@ -5,10 +5,12 @@ import { GameRenderer, isTyping } from './render/renderer';
 import { foundingBlockerAt } from './sim/city';
 import { type Battlefield, bestDefender, type Fighter, predictCombat } from './sim/combat';
 import { tileDistance } from './sim/hex';
-import { setBarbarianId, setPlayerSlots } from './render/palette';
+import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { CityPanel } from './ui/cityPanel';
+import { PERSONAS } from './sim/rules/leaders';
+import { TRAITS } from './sim/rules/traits';
+import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
 import type { GameMap } from './sim/map';
 import { findPath, roadStepCost } from './sim/path';
 import { unitCost } from './sim/naval';
@@ -28,6 +30,7 @@ import { setColorblind } from './render/palette';
 import { VICTORY_NAMES } from './sim/victory';
 import { GameUi, type JobOption, type UnitAction } from './ui/gameUi';
 import { Hud } from './ui/hud';
+import { TitleScreen } from './ui/titleScreen';
 import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
@@ -233,16 +236,7 @@ const ui = new GameUi({
   onExport: () => {
     if (view) worker.postMessage({ type: 'snapshot', purpose: 'export' });
   },
-  onImport: (text) => {
-    if (onlineGame) {
-      ui.toast('Im Online-Spiel nicht möglich – Fortsetzen über „Online …“', 'error');
-      return;
-    }
-    if (!confirmDiscard()) return;
-    // Szenario (Karteneditor) oder Spielstand – am Dateikennzeichen erkennen.
-    if (text.includes('"iv4ever-scenario"')) startScenario(text);
-    else worker.postMessage({ type: 'loadData', data: text });
-  },
+  onImport: importText,
   onRate: (rate) => send({ type: 'command', command: { type: 'setRate', rate } }),
   onEventClick: (tile) => {
     if (tile < 0) {
@@ -365,6 +359,17 @@ const settingsPanel = new SettingsPanel(settings, applySettings, keymap, (captur
 });
 document.getElementById('settingsbtn')!.addEventListener('click', () => settingsPanel.toggle());
 const handbookEl = document.getElementById('handbook')!;
+const title = new TitleScreen({
+  onNew: () => hud.openDialog(),
+  onLoad: (slot) => send({ type: 'load', slot }),
+  onImport: importText,
+  onHandbook: () => void toggleHandbook(),
+  onSettings: () => settingsPanel.toggle(),
+});
+// Einrichtung ohne Start verlassen: zurück zum Startbildschirm, solange noch kein Spiel läuft.
+hud.onDialogClosed = () => {
+  if (!view && onlineEl.hidden) title.show();
+};
 async function toggleHandbook(): Promise<void> {
   if (!handbookEl.hidden) {
     handbookEl.hidden = true;
@@ -521,6 +526,31 @@ function refreshCityPanel(): void {
     cityPanel.show(c, stackAt(c.tile).filter(isOwn));
     renderer.setCityFocus(c);
   } else closeCity();
+}
+
+/** Eigenes Volk (Herrscher, Name, Farbe) oben im Rundenfeld. */
+function showCivName(v: GameView): void {
+  const el = document.getElementById('civname')!;
+  const me = v.players.find((p) => p.id === v.human);
+  el.hidden = !me;
+  if (!me) return;
+  (el.firstElementChild as HTMLElement).style.background = `#${playerColor(me.id).toString(16).padStart(6, '0')}`;
+  el.lastElementChild!.textContent = me.leader ? `${me.leader} · ${me.name}` : me.name;
+  const people = me.slot !== undefined ? PERSONAS[me.slot] : undefined;
+  el.title = people
+    ? `${people.traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].description}`).join('\n')}\nSpezialeinheit: ${UNIT_TYPES[people.unique].name}`
+    : '';
+}
+
+/** Spielstand oder Szenario aus einer Datei laden – am Dateikennzeichen erkennen. */
+function importText(text: string): void {
+  if (onlineGame) {
+    ui.toast('Im Online-Spiel nicht möglich – Fortsetzen über „Online …“', 'error');
+    return;
+  }
+  if (!confirmDiscard()) return;
+  if (text.includes('"iv4ever-scenario"')) startScenario(text);
+  else worker.postMessage({ type: 'loadData', data: text });
 }
 
 function confirmDiscard(): boolean {
@@ -942,8 +972,11 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     case 'view': {
       const prevSelected = selected;
       view = msg.view;
+      title.hide();
       // Farben vor allem Zeichnen setzen (Grenzen, Städte, Einheiten).
-      setPlayerSlots(view.players.map((p) => p.slot));
+      setPlayerSlots(view.players.map((p) => p.color ?? p.slot));
+      showCivName(view);
+      setCityPanelPeople(view.players.find((p) => p.id === view!.human)?.slot);
       setBarbarianId(view.barbarian);
       busy = false;
       ui.setBusy(false);
@@ -1034,7 +1067,8 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     }
     case 'saves':
       knownSaves = msg.saves;
-      if (!onlineEl.hidden) renderOnline();
+      if (title.visible) title.setSaves(msg.saves);
+      else if (!onlineEl.hidden) renderOnline();
       else ui.showSaves(msg.saves);
       break;
     case 'snapshot':
@@ -1136,6 +1170,7 @@ function cursorEnter(): void {
 
 window.addEventListener('keydown', (e) => {
   if (keyCapture) return;
+  if (title.visible || !view) return; // Startbildschirm: keine Spieltasten
   if (isTyping(e)) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
@@ -1282,4 +1317,10 @@ const pendingScenario = new URLSearchParams(location.search).has('scenario') ? s
 if (pendingScenario) {
   history.replaceState(null, '', location.pathname);
   startScenario(pendingScenario);
-} else hud.requestNewMap(false, false);
+} else if (new URLSearchParams(location.search).has('quickstart')) {
+  // Direkt ins Spiel (Entwicklung, automatische Tests).
+  hud.requestNewMap(false, false);
+} else {
+  title.show();
+  worker.postMessage({ type: 'listSaves' });
+}

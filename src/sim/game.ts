@@ -20,7 +20,7 @@ import { markVisible } from './vision';
 import { DEFAULT_DOCTRINES, DOCTRINES } from './rules/doctrines';
 import { tileDistance } from './hex';
 import { randomEvents } from './events';
-import { assignSlots, type Persona, PERSONAS, personaFor } from './rules/leaders';
+import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, playerTraits, unitForPeople } from './rules/leaders';
 import { applyJob, jobBlocker, jobTurns } from './work';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
 import { sailable, unitCost } from './naval';
@@ -106,6 +106,10 @@ export interface Player {
   faith?: number;
   /** Platz in PERSONAS: bestimmt Volk, Herrscher und Farbe (fehlt in älteren Spielständen → Farbe nach ID). */
   slot?: number;
+  /** Farbe (Platz in der Spielerpalette); fehlt in älteren Spielständen → slot. */
+  color?: number;
+  /** Selbst gewählter Herrschername (nur Menschen). */
+  leaderName?: string;
   /** Hatte schon einmal eine Stadt (danach scheidet das Volk ohne Städte aus, siehe checkEliminations). */
   foundedCity?: boolean;
 }
@@ -230,13 +234,17 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
   const slots = humans === 0
     ? world.starts.map((_, id) => PERSONAS.indexOf(personaFor(options.seed, id)))
     : assignSlots(options.seed, isHuman, [options.leader]);
+  const colors = assignColors(slots, humans > 0 ? [options.color] : []);
   const players: Player[] = world.starts.map((_, id) => {
     const persona = PERSONAS[slots[id]];
     if (id < humans) {
-      const name = humans > 1 ? `Spieler ${id + 1} (${persona.people})` : persona.people;
-      return { ...newPlayer(id, n, name, true), slot: slots[id] };
+      // Eigene Namen gelten für den ersten Menschen (wie die Volkswahl).
+      const people = (id === 0 ? cleanName(options.peopleName) : undefined) ?? persona.people;
+      const leaderName = id === 0 ? cleanName(options.leaderName) : undefined;
+      const name = humans > 1 ? `Spieler ${id + 1} (${people})` : people;
+      return { ...newPlayer(id, n, name, true), slot: slots[id], color: colors[id], ...(leaderName ? { leaderName } : {}) };
     }
-    return { ...newPlayer(id, n, persona.people, false), persona, slot: slots[id] };
+    return { ...newPlayer(id, n, persona.people, false), persona, slot: slots[id], color: colors[id] };
   });
   const barbarian = players.length;
   players.push({ ...newPlayer(barbarian, n, 'Plünderer', false), barbarian: true });
@@ -262,7 +270,8 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
     rng: new Rng(options.seed ^ 0x5eed),
   };
   world.starts.forEach((tile, owner) => {
-    for (const type of START_UNITS) addUnit(state, owner, type, tile);
+    const people = peopleOf(state.players[owner]);
+    for (const type of START_UNITS) addUnit(state, owner, unitForPeople(people, type), tile);
     // Die eigene Heimat kennt man: Umgebung des Startfeldes gilt als erkundet.
     for (const t of tilesAround(state.map, tile, START_KNOWN_RADIUS)) state.players[owner].explored[t] = 1;
   });
@@ -294,7 +303,7 @@ export function handBackToHuman(state: GameState, id: number): void {
 export function addUnit(state: GameState, owner: number, type: number, tile: number, xp = 0): Unit {
   const u: Unit = {
     id: state.nextUnitId++, type, owner, tile, moves: unitMaxMoves(type, []), orders: Orders.None, path: null,
-    hp: 100, xp, promotions: [], acted: false,
+    hp: 100, xp, promotions: [...(UNIT_TYPES[type].startPromotions ?? [])], acted: false,
   };
   state.units.push(u);
   return u;
@@ -741,8 +750,10 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
       const slot = (['gov', 'econ', 'society'] as const).indexOf(d.category);
       if (p.doctrines[slot] === cmd.doctrine) return { moves: [] };
       p.doctrines[slot] = cmd.doctrine;
-      p.upheaval = 1;
-      return { moves: [], events: [{ player, text: `Neues Leitbild: ${d.name} – eine Runde Umbruch`, tile: -1 }] };
+      // Fromme Völker wechseln ohne Umbruch.
+      const calm = playerTraits(p).noUpheaval;
+      p.upheaval = calm ? 0 : 1;
+      return { moves: [], events: [{ player, text: `Neues Leitbild: ${d.name}${calm ? '' : ' – eine Runde Umbruch'}`, tile: -1 }] };
     }
     case 'setRate': {
       state.players[player].rate = Math.max(0, Math.min(100, Math.round(cmd.rate / 10) * 10));
@@ -991,8 +1002,9 @@ function processJobs(state: GameState, events: TurnEvent[]): void {
       u.job = null;
       continue;
     }
-    // Mit Ökologie geht das Säubern doppelt so schnell.
-    state.jobs[key] = (state.jobs[key] ?? 0) + (u.job === 'cleanup' && state.players[u.owner].techs[TechId.Ecology] ? 2 : 1);
+    // Mit Ökologie geht das Säubern doppelt so schnell; Terrassenbauer und Ackerbauern-Völker arbeiten schneller.
+    const rate = (UNIT_TYPES[u.type].workRate ?? 1) * (1 + playerTraits(state.players[u.owner]).workPct / 100);
+    state.jobs[key] = (state.jobs[key] ?? 0) + (u.job === 'cleanup' && state.players[u.owner].techs[TechId.Ecology] ? 2 : 1) * rate;
     if (state.jobs[key] >= jobTurns(u.job) && !done.has(key)) {
       done.add(key);
       applyJob(state.map, u.tile, u.job);
@@ -1059,7 +1071,17 @@ function processEconomy(state: GameState, events: TurnEvent[]): void {
     // Kaserne: neue Kampfeinheiten starten mit Erfahrung für eine Beförderung.
     const doctrineXp = state.players[c.owner].doctrines.reduce((s, d) => s + (DOCTRINES[d].effects.xp ?? 0), 0);
     const xp = (c.buildings.includes(BuildingId.Barracks) ? xpForNext(0) : 0) + doctrineXp;
-    for (const type of res.newUnits) addUnit(state, c.owner, type, c.tile, UNIT_TYPES[type].strength > 0 ? xp : 0);
+    // Kriegerische Völker (Landeinheiten) bzw. Seefahrer (Schiffe): kampferfahren aufgestellt.
+    const fx = playerTraits(state.players[c.owner]);
+    for (const type of res.newUnits) {
+      const t = UNIT_TYPES[type];
+      if (t.strength <= 0) {
+        addUnit(state, c.owner, type, c.tile);
+        continue;
+      }
+      const veteran = !t.air && (t.naval ? fx.veteranNaval : fx.veteranLand);
+      addUnit(state, c.owner, type, c.tile, xp + (veteran ? xpForNext(t.startPromotions?.length ?? 0) : 0));
+    }
     radiusChanged ||= res.radiusChanged;
     if (res.wonder !== undefined) {
       // Weltwunder: Auftrag bei allen anderen Städten entfernen.

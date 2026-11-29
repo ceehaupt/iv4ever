@@ -1,3 +1,4 @@
+import { playerTraits } from './rules/leaders';
 import { assignTiles, type City, cityAt, recomputeOwnership, type TurnEvent } from './city';
 import { type Battlefield, bestDefender, type Fighter, resolveCombat } from './combat';
 import { cargoOf, CommandError, type GameState, Orders, refreshVision, type Unit } from './game';
@@ -45,7 +46,7 @@ export function fighterOf(u: Unit): Fighter {
 export function cityDefenseAt(state: GameState, tile: number): number | null {
   const c = cityAt(state, tile);
   if (!c) return null;
-  let pct = 0;
+  let pct = playerTraits(state.players[c.owner]).cityDefensePct;
   for (const b of c.buildings) pct += BUILDINGS[b].defense;
   for (const other of state.cities) {
     if (other.owner !== c.owner) continue;

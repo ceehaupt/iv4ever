@@ -8,7 +8,8 @@ import { RESOURCES, ResourceKind } from './rules/resources';
 import { TechId } from './rules/techs';
 import { Feature, isWater, Relief, Terrain, type Yields } from './rules/terrain';
 import { UNIT_TYPES } from './rules/units';
-import { AI_BONUS } from './rules/leaders';
+import { AI_BONUS, peopleOf, playerTraits, unitForPeople } from './rules/leaders';
+import { NO_TRAITS, type TraitFx } from './rules/traits';
 import { type DoctrineEffects, sumEffects } from './rules/doctrines';
 
 /**
@@ -95,6 +96,8 @@ export interface PlayerContext {
   upheaval: boolean;
   /** Handel aus Handelsrouten je Stadt-ID. */
   routeTrade: Map<number, number>;
+  /** Eigenschaften des Volks. */
+  traits: TraitFx;
 }
 
 export const CITY_MIN_DISTANCE = 3;
@@ -124,9 +127,26 @@ export function cultureToNextRadius(c: City): number | null {
   return next === undefined ? null : next - c.culture;
 }
 
-export function buildCost(item: BuildItem): number {
-  return item.kind === 'unit' ? UNIT_TYPES[item.id].cost : BUILDINGS[item.id].cost;
+/** Produktionskosten; `fx` = Eigenschaften des Volks (Abschläge auf Siedler, Schiffe, Häfen, Wunder, Befestigungen). */
+export function buildCost(item: BuildItem, fx: TraitFx = NO_TRAITS): number {
+  let base: number;
+  let discount = 0;
+  if (item.kind === 'unit') {
+    const u = UNIT_TYPES[item.id];
+    base = u.cost;
+    if (u.canFound) discount = fx.settlerDiscount;
+    else if (u.naval) discount = fx.navalDiscount;
+  } else {
+    const b = BUILDINGS[item.id];
+    base = b.cost;
+    if (b.wonder) discount = fx.wonderDiscount;
+    else if (item.id === BuildingId.Harbor) discount = fx.navalDiscount;
+    else if (item.id === BuildingId.Palisade || item.id === BuildingId.Castle) discount = fx.wallsDiscount;
+  }
+  return discount ? Math.floor((base * (100 - discount) + 50) / 100) : base;
 }
+
+
 
 export function buildName(item: BuildItem): string {
   return item.kind === 'unit' ? UNIT_TYPES[item.id].name : BUILDINGS[item.id].name;
@@ -163,6 +183,8 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
   const coastalCity = isCoastal(state.map, c.tile);
   UNIT_TYPES.forEach((u, id) => {
     if (u.tech !== null && !knows(u.tech)) return;
+    // Spezialeinheiten stehen nicht in der Liste: Das Volk baut die Standardeinheit und erhält seine eigene.
+    if (u.replaces !== undefined) return;
     // Missionare verbreiten die Staatsreligion – ohne eine gibt es keine.
     if (u.missionary && stateReligion(state, c.owner) === undefined) return;
     if (u.naval && !coastalCity) return;
@@ -216,7 +238,7 @@ export function foundCity(state: GameState, owner: number, tile: number): City {
   const city: City = {
     id: state.nextCityId++,
     owner,
-    name: cityName(state.map.seed, owner, ownCount, taken),
+    name: peopleOf(state.players[owner])?.cities.find((n) => !taken.has(n)) ?? cityName(state.map.seed, owner, ownCount, taken),
     tile,
     size: 1,
     foodStored: 0,
@@ -347,7 +369,9 @@ export function playerContext(state: GameState, owner: number): PlayerContext {
   }
   const pl = state.players[owner];
   const bonus = pl.human || pl.barbarian ? 1 : AI_BONUS[state.options.difficulty ?? 'normal'];
+  const traits = playerTraits(pl);
   const doctrine = sumEffects(pl.doctrines ?? []);
+  doctrine.researchPct += traits.researchPct;
   const atWar = Object.entries(state.diplomacy?.relations ?? {}).some(([k, r]) => r.war && k.split(':').map(Number).includes(owner));
   // Handelsrouten: Grundwert 2 + 1 je 8 Felder Entfernung, +1 ins Ausland; Zielstadt erhält 1.
   const routeTrade = new Map<number, number>();
@@ -358,13 +382,14 @@ export function playerContext(state: GameState, owner: number): PlayerContext {
     if (from.owner === owner) {
       const v = 2 + Math.floor(tileDistance(state.map, from.tile, to.tile) / 8) + (to.owner !== owner ? 1 : 0) + doctrine.routeTrade +
         (knows(TechId.Globalization) ? 1 : 0);
-      routeTrade.set(from.id, (routeTrade.get(from.id) ?? 0) + v);
+      const withTraits = Math.floor((v * (100 + traits.routePct)) / 100);
+      routeTrade.set(from.id, (routeTrade.get(from.id) ?? 0) + withTraits);
     }
     if (to.owner === owner) routeTrade.set(to.id, (routeTrade.get(to.id) ?? 0) + 1);
   }
   return {
     knows, strategic, rate: pl.rate, capital, connected, luxuries: lux.size, all, bonus, doctrine, atWar,
-    upheaval: (pl.upheaval ?? 0) > 0, routeTrade,
+    upheaval: (pl.upheaval ?? 0) > 0, routeTrade, traits,
   };
 }
 
@@ -436,6 +461,7 @@ export function cityReport(state: GameState, c: City, ctx: PlayerContext = playe
   if (connected && c.id !== ctx.capital) y.trade += CONNECTION_TRADE;
   if (coastal) y.trade += ctx.all.coastalTrade;
   y.trade += ctx.routeTrade.get(c.id) ?? 0;
+  y.trade += ctx.traits.cityTrade;
 
   let culture = BASE_CULTURE;
   const d = ctx.doctrine;
@@ -536,16 +562,16 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
   } else if (item.kind === 'building' && BUILDINGS[item.id].wonder && builtWonders(state).has(item.id)) {
     c.queue.shift();
     ev(`${BUILDINGS[item.id].name} wurde anderswo vollendet – Produktion bleibt erhalten`);
-  } else if (c.prodStored >= buildCost(item)) {
+  } else if (c.prodStored >= buildCost(item, ctx.traits)) {
     const unit = item.kind === 'unit' ? UNIT_TYPES[item.id] : null;
     if (unit && unit.popCost > 0 && c.size <= unit.popCost) {
       ev(`${unit.name} braucht Größe ${unit.popCost + 1}`);
     } else {
-      c.prodStored -= buildCost(item);
+      c.prodStored -= buildCost(item, ctx.traits);
       c.queue.shift();
       if (unit) {
         c.size -= unit.popCost;
-        res.newUnits.push(item.id);
+        res.newUnits.push(unitForPeople(peopleOf(state.players[c.owner]), item.id));
       } else {
         c.buildings.push(item.id);
         if (BUILDINGS[item.id].wonder) res.wonder = item.id;

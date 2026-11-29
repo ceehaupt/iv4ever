@@ -45,6 +45,8 @@ interface SavedPlayer {
   faith?: number;
   foundedCity?: boolean;
   slot?: number;
+  color?: number;
+  leaderName?: string;
 }
 
 export interface SaveData {
@@ -114,6 +116,8 @@ export function toSaveData(s: GameState): SaveData {
       faith: p.faith ?? 0,
       ...(p.foundedCity ? { foundedCity: true } : {}),
       ...(p.slot !== undefined ? { slot: p.slot } : {}),
+      ...(p.color !== undefined ? { color: p.color } : {}),
+      ...(p.leaderName ? { leaderName: p.leaderName } : {}),
     })),
     units: s.units.map((u) => ({ ...u, path: u.path ? u.path.slice() : null, promotions: u.promotions.slice(), exploreSeen: u.exploreSeen?.slice() })),
     nextUnitId: s.nextUnitId,

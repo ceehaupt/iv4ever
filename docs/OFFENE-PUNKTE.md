@@ -68,7 +68,11 @@ Kennzeichnung: **[Erledigt]** = umgesetzt · **[Fehler]** = Verhalten ist falsch
   - Weltwunder (Ewige Flamme, Terrassengärten, Himmelswarte, Großes Amphitheater, Hafen der Händler, Wall der Ahnen,
     Akademie der Weisen, Weltausstellung, Leuchtfeuer des Wissens) und Großprojekt-Teile: eigene Namen, keine
     Personennamen, keine Übernahme bekannter Wunderlisten.
-  - Völker, Herrscher, Leitbilder, Religionen: frei erfunden.
+  - Leitbilder, Religionen: frei erfunden.
+  - **[28.11.2026, Wunsch des Projektinhabers]** Völker sind jetzt historisch (Römer, Griechen …) mit historischen Herrschern
+    und Städtenamen. Historische Namen sind frei; bewusst nicht die naheliegendsten Herrscher gewählt, die man aus
+    bekannten Genre-Titeln kennt (z. B. Itzcóatl statt Moctezuma). Eigenschaften, Spezialeinheiten und ihre Werte sind
+    eigene Entwürfe – bei der Liste der Völker und Spezialeinheiten bleiben Ähnlichkeiten, weil die Geschichte sie vorgibt.
   - Technologiebaum: eigene Struktur und eigene Kostenformel; Ähnlichkeiten nur dort, wo die Geschichte sie vorgibt
     (Bronze → Eisen, Schießpulver → Musketen).
   - **Zur Entscheidung:** Die Beförderungen (Kampferprobt I–III, Sturmtrupp, Stadtwache, Waldläufer, Flankenschutz,

@@ -2,6 +2,23 @@
 
 Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbeiten – Regeln und Erklärungen stehen in `REGELN.md`.
 
+## Völker
+
+| Volk | Herrscher | Eigenschaften | Spezialeinheit | Hauptstadt |
+|---|---|---|---|---|
+| Römer | Augustus | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🏛️ Baumeister: Weltwunder kosten 20 % weniger. | 🛡️ Legionär (statt Schwertkämpfer) | Rom |
+| Griechen | Perikles | 📜 Gelehrt: +10 % Forschung.<br>⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren. | 🏺 Hoplit (statt Speerkämpfer) | Athen |
+| Ägypter | Hatschepsut | 🏛️ Baumeister: Weltwunder kosten 20 % weniger.<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🛞 Streitwagen (statt Reiter) | Memphis |
+| Perser | Kyros II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>⛺ Siedlervolk: Siedler kosten 25 % weniger. | 🌙 Unsterbliche (statt Speerkämpfer) | Pasargadae |
+| Azteken | Itzcóatl | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🐆 Jaguarkrieger (statt Krieger) | Tenochtitlan |
+| Inder | Chandragupta | 🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch.<br>💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %. | 🐘 Kriegselefant (statt Ritter) | Pataliputra |
+| Osmanen | Mehmed II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🪖 Janitschar (statt Musketier) | Istanbul |
+| Inka | Túpac Yupanqui | 🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | ⛰️ Terrassenbauer (statt Arbeiter) | Cusco |
+| Japaner | Tokugawa Ieyasu | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🎎 Samurai (statt Pikenier) | Kyoto |
+| Mongolen | Kublai Khan | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>⛺ Siedlervolk: Siedler kosten 25 % weniger. | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
+| Chinesen | Kangxi | 📜 Gelehrt: +10 % Forschung.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🏹 Armbrustschütze (statt Langbogenschütze) | Changan |
+| Nordmänner | Harald Schönhaar | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>⛺ Siedlervolk: Siedler kosten 25 % weniger. | 🐉 Langschiff (statt Kriegsgaleere) | Trondheim |
+
 ## Gelände
 
 | Gelände | Erträge | Hinweis |
@@ -82,6 +99,18 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | 🎯 Flugabwehr | Nahkampf | 110 | 20 | – | 1 | Luftfahrt | – |
 | 🚢 Flugzeugträger | Schiff | 180 | 14 | – | 5 | Luftfahrt | – |
 | 📿 Missionar | Zivil | 50 | – | – | 2 | Theologie | – |
+| 🛡️ Legionär<br>nur Römer, statt Schwertkämpfer | Nahkampf | 40 | 7 | – | 1 | Eisenverarbeitung | Eisen |
+| 🏺 Hoplit<br>nur Griechen, statt Speerkämpfer | Nahkampf | 25 | 5 | – | 1 | Bronzeverarbeitung | Kupfer |
+| 🛞 Streitwagen<br>nur Ägypter, statt Reiter | Beritten | 30 | 5 | – | 2 | Tierzucht | Pferde |
+| 🌙 Unsterbliche<br>nur Perser, statt Speerkämpfer | Nahkampf | 25 | 4 | – | 1 | Bronzeverarbeitung | Kupfer |
+| 🏹 Armbrustschütze<br>nur Chinesen, statt Langbogenschütze | Fernkampf | 45 | 4 | 6 (2) | 1 | Baukunst | – |
+| 🎎 Samurai<br>nur Japaner, statt Pikenier | Nahkampf | 50 | 7 | – | 1 | Lehnswesen | Eisen |
+| 🐘 Kriegselefant<br>nur Inder, statt Ritter | Beritten | 70 | 13 | – | 1 | Lehnswesen | Pferde, Eisen |
+| 🐆 Jaguarkrieger<br>nur Azteken, statt Krieger | Nahkampf | 12 | 3 | – | 1 | – | – |
+| ⛰️ Terrassenbauer<br>nur Inka, statt Arbeiter | Zivil | 25 | – | – | 1 | – | – |
+| 🐉 Langschiff<br>nur Nordmänner, statt Kriegsgaleere | Schiff | 40 | 3 | – | 4 | Seefahrt | – |
+| 🏇 Pferdebogner<br>nur Mongolen, statt Bogenschütze | Fernkampf | 22 | 2 | 3 (2) | 2 | Jagd | – |
+| 🪖 Janitschar<br>nur Osmanen, statt Musketier | Nahkampf | 60 | 10 | – | 1 | Schießpulver | – |
 
 ## Beförderungen
 
@@ -153,13 +182,13 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | Technologie | Stufe | Kosten | Voraussetzungen | Schaltet frei |
 |---|---|---|---|---|
 | Ackerbau | 1 | 24 | – | 🌱 Farm |
-| Jagd | 1 | 24 | – | 🏕️ Jagdlager<br>🏹 Bogenschütze |
+| Jagd | 1 | 24 | – | 🏕️ Jagdlager<br>🏹 Bogenschütze<br>🏇 Pferdebogner (Mongolen) |
 | Mystik | 1 | 24 | – | ⛩️ Schrein<br>🔥 Ewige Flamme (Weltwunder)<br>📜 Erbmonarchie |
 | Bergbau | 1 | 24 | – | ⛏️ Mine |
 | Fischerei | 1 | 24 | – | ✨ Fisch und Perlen bringen ihren Bonus |
-| Tierzucht | 2 | 42 | Jagd | 🐂 Weide<br>🐎 Reiter |
+| Tierzucht | 2 | 42 | Jagd | 🐂 Weide<br>🐎 Reiter<br>🛞 Streitwagen (Ägypter) |
 | Töpferei | 2 | 42 | Ackerbau | 🌾 Kornspeicher |
-| Bronzeverarbeitung | 2 | 42 | Bergbau | 🛡️ Kaserne<br>🔱 Speerkämpfer<br>🪓 Roden<br>✨ Arbeiter können Wald und Dschungel roden |
+| Bronzeverarbeitung | 2 | 42 | Bergbau | 🛡️ Kaserne<br>🔱 Speerkämpfer<br>🏺 Hoplit (Griechen)<br>🌙 Unsterbliche (Perser)<br>🪓 Roden<br>✨ Arbeiter können Wald und Dschungel roden |
 | Rad | 2 | 42 | Ackerbau | 🛤️ Straße<br>✨ Arbeiter bauen Straßen |
 | Schrift | 3 | 70 | Töpferei | 📚 Bibliothek |
 | Segeln | 2 | 42 | Fischerei | ⚓ Hafen<br>🛶 Galeere |
@@ -168,22 +197,22 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | Holzhandwerk | 3 | 70 | Bronzeverarbeitung | 🪵 Sägewerk |
 | Währung | 4 | 110 | Schrift, Rad | 🏪 Markt<br>🐪 Händler<br>📜 Zunftwesen |
 | Steinmetzkunst | 3 | 70 | Bergbau, Mystik | 🧱 Steinbruch |
-| Seefahrt | 4 | 110 | Segeln, Kalender | ⛵ Hafen der Händler (Weltwunder)<br>⛵ Kriegsgaleere<br>✨ Küstenstädte sind über das Meer verbunden |
-| Eisenverarbeitung | 4 | 110 | Bronzeverarbeitung | ⚒️ Schmiede<br>⚔️ Schwertkämpfer |
+| Seefahrt | 4 | 110 | Segeln, Kalender | ⛵ Hafen der Händler (Weltwunder)<br>⛵ Kriegsgaleere<br>🐉 Langschiff (Nordmänner)<br>✨ Küstenstädte sind über das Meer verbunden |
+| Eisenverarbeitung | 4 | 110 | Bronzeverarbeitung | ⚒️ Schmiede<br>⚔️ Schwertkämpfer<br>🛡️ Legionär (Römer) |
 | Mathematik | 4 | 110 | Schrift, Steinmetzkunst | 🪨 Katapult |
 | Astronomie | 5 | 165 | Kalender, Mathematik | 🔭 Himmelswarte (Weltwunder)<br>🚢 Karavelle |
 | Philosophie | 4 | 110 | Schrift, Mystik | 🦉 Akademie der Weisen (Weltwunder) |
 | Theaterkunst | 5 | 165 | Mystik, Währung | 🎭 Theater<br>🏟️ Großes Amphitheater (Weltwunder) |
 | Gesetzgebung | 5 | 165 | Währung | ⚖️ Gerichtsgebäude<br>📜 Bürgerrepublik |
 | Ingenieurwesen | 5 | 165 | Mathematik, Rad | 🚰 Aquädukt<br>✨ Straßen kosten nur noch ¼ Bewegung |
-| Baukunst | 5 | 165 | Mathematik | 🎯 Langbogenschütze |
+| Baukunst | 5 | 165 | Mathematik | 🎯 Langbogenschütze<br>🏹 Armbrustschütze (Chinesen) |
 | Gelehrsamkeit | 6 | 240 | Philosophie, Astronomie | 🎓 Universität |
 | Theologie | 6 | 240 | Philosophie, Theaterkunst | ⛪ Kathedrale<br>📿 Missionar<br>📜 Tempelpflicht |
 | Burgenbau | 6 | 240 | Eisenverarbeitung, Ingenieurwesen | 🏰 Burg<br>🧱 Wall der Ahnen (Weltwunder)<br>🏗️ Tribok |
-| Lehnswesen | 7 | 330 | Gesetzgebung, Burgenbau | 🗡️ Pikenier<br>🏇 Ritter<br>✨ +1 freie Einheit je Stadt |
+| Lehnswesen | 7 | 330 | Gesetzgebung, Burgenbau | 🗡️ Pikenier<br>🏇 Ritter<br>🎎 Samurai (Japaner)<br>🐘 Kriegselefant (Inder)<br>✨ +1 freie Einheit je Stadt |
 | Bankwesen | 7 | 330 | Gesetzgebung, Gelehrsamkeit | 🏦 Bank<br>📜 Handelsherrschaft |
 | Buchdruck | 7 | 330 | Gelehrsamkeit, Theologie | 🖨️ Druckerei |
-| Schießpulver | 7 | 330 | Burgenbau | 💂 Musketier |
+| Schießpulver | 7 | 330 | Burgenbau | 💂 Musketier<br>🪖 Janitschar (Osmanen) |
 | Navigation | 6 | 240 | Seefahrt, Astronomie | ⛴️ Fregatte<br>✨ Alle Schiffe dürfen auf den Ozean |
 | Ökonomie | 8 | 430 | Bankwesen, Buchdruck | 📈 Börse<br>📜 Freier Markt |
 | Verfassung | 8 | 430 | Gesetzgebung, Buchdruck | 📜 Volksherrschaft<br>📜 Freiheitsrechte |

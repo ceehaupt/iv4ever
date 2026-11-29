@@ -34,7 +34,7 @@ test('Karteneditor: malen, prüfen, direkt spielen', async ({ page }) => {
 
 test('Szenario-Datei über „Laden“ starten', async ({ page }) => {
   page.on('dialog', (d) => void d.accept());
-  await page.goto('/');
+  await page.goto('/?quickstart');
   await expect(page.locator('#ready')).toContainText('Einheit', { timeout: 30_000 });
   const w = generateWorld({ width: 48, height: 30, seed: 42, players: 2 });
   const text = encodeScenario({ name: 'Duell am Fluss', description: '', map: w.map, starts: w.starts });
