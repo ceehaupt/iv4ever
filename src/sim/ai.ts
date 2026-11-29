@@ -1,8 +1,8 @@
 import { availableItems, type BuildItem, type City, cityAt, cityReport, foundingBlocker, playerContext, type PlayerContext } from './city';
 import { predictCombat } from './combat';
 import { economy, type GameState, Orders, type Player, ROUTE_MIN_DISTANCE, ROUTES_PER_CITY, type Unit } from './game';
-import { isMilitary, landmasses, moveTo, type Out, power, run } from './aiCommon';
-import { navalTurn } from './aiNaval';
+import { freeSiteScore, isMilitary, landmasses, moveTo, type Out, power, run } from './aiCommon';
+import { bestOverseasScore, canShipSettlers, navalTurn, SEA_SCOUT_TURN } from './aiNaval';
 import { cityPollution } from './environment';
 import { FAITH_BUILDINGS, foundBlocker, maxReligions, stateReligion, type TenetKey } from './religion';
 import { airBuildWish, airTurn } from './aiAir';
@@ -75,6 +75,8 @@ interface Situation {
   queuedMerchants: number;
   /** Missionare (unterwegs oder in Bau). */
   missionaries: number;
+  /** Zusätzliche Siedler über das Expansionsziel hinaus, wenn gute Plätze in Übersee bekannt und erreichbar sind. */
+  overseasSettlers: number;
   enemiesNear: (tile: number, radius: number) => number;
 }
 
@@ -93,6 +95,7 @@ function situation(state: GameState, pid: number): Situation {
     queuedMerchants: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && UNIT_TYPES[q.id].trade)).length,
     missionaries: own.filter((u) => UNIT_TYPES[u.type].missionary).length +
       cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && UNIT_TYPES[q.id].missionary)).length,
+    overseasSettlers: 0,
     enemiesNear: (tile, radius) =>
       enemyUnits.filter((u) => hostile(pid, u.owner) && tileDistance(state.map, u.tile, tile) <= radius).length,
   };
@@ -154,7 +157,7 @@ function chooseBuild(state: GameState, c: City, persona: Persona, sit: Situation
     if (u) return u;
   }
   // 2. Siedler, solange es Platz gibt
-  const target = Math.round(3 + 7 * persona.expansion);
+  const target = Math.round(3 + 7 * persona.expansion) + sit.overseasSettlers;
   if (c.size >= 2 && sit.cities.length + sit.settlers + sit.queuedSettlers < target && sit.settlers + sit.queuedSettlers < 2 &&
     sit.enemiesNear(c.tile, 4) === 0) {
     const s = items.find((i) => i.kind === 'unit' && i.id === UnitTypeId.Settler);
@@ -229,6 +232,22 @@ function manageCities(state: GameState, p: Player, sit: Situation, out: Out): vo
 
 // --- Einheiten ---------------------------------------------------------------------
 
+/** Der beste Platz daheim muss mindestens diesen Anteil des besten Platzes in Übersee erreichen, sonst geht es übers Meer. */
+const OVERSEAS_RATIO = 0.6;
+/** Ab diesem Standortwert (`freeSiteScore`) lohnen zusätzliche Siedler für Übersee. */
+const GOOD_OVERSEAS_SITE = 90;
+
+/** Bester bekannter freier Bauplatz auf einer Landmasse mit eigener Stadt (`freeSiteScore`). */
+function bestHomeScore(state: GameState, p: Player, mass: Int32Array): number {
+  const home = new Set(state.cities.filter((c) => c.owner === p.id).map((c) => mass[c.tile]));
+  let best = -Infinity;
+  for (let t = 0; t < mass.length; t++) {
+    if (!p.explored[t] || !home.has(mass[t]) || siteScore(state.map, t) <= best || foundingBlocker(state, p.id, t)) continue;
+    best = Math.max(best, freeSiteScore(state, t));
+  }
+  return best;
+}
+
 function knownLandCost(state: GameState, pid: number) {
   const p = state.players[pid];
   const occupied = new Set<number>();
@@ -238,7 +257,7 @@ function knownLandCost(state: GameState, pid: number) {
 }
 
 /** Liefert true, wenn der Siedler an Land keinen Bauplatz erreicht (dann übernimmt die Seefahrt, aiNaval.ts). */
-function settle(state: GameState, u: Unit, out: Out, claimed: Set<number>, mass: Int32Array): boolean {
+function settle(state: GameState, u: Unit, out: Out, claimed: Set<number>, mass: Int32Array, overseas: () => number): boolean {
   // Ziel auf einer anderen Landmasse (von der Seefahrt geplant): hier nichts tun.
   if (u.aiTarget !== undefined && mass[u.aiTarget] !== mass[u.tile] && !foundingBlocker(state, u.owner, u.aiTarget)) return true;
   if (u.orders === Orders.Goto && u.aiTarget !== undefined && !foundingBlocker(state, u.owner, u.aiTarget)) return false;
@@ -251,12 +270,14 @@ function settle(state: GameState, u: Unit, out: Out, claimed: Set<number>, mass:
       // Nur die eigene Landmasse – andere Inseln übernimmt die Seefahrt.
       if (!p.explored[t] || mass[t] !== mass[u.tile] || claimed.has(t) || foundingBlocker(state, u.owner, t)) continue;
       const d = tileDistance(state.map, u.tile, t);
-      const score = siteScore(state.map, t) - d * 3;
+      const score = freeSiteScore(state, t) - d * 3;
       if (score > bestScore) {
         bestScore = score;
         best = t;
       }
     }
+    // Lohnt sich das Land daheim kaum noch (gegenüber dem besten Platz in Übersee), übernimmt die Seefahrt.
+    if (best >= 0 && freeSiteScore(state, best) < OVERSEAS_RATIO * overseas()) return true;
     if (best < 0) {
       if (u.orders === Orders.None) run(state, u.owner, { type: 'fortify', unit: u.id }, out);
       return true;
@@ -576,6 +597,14 @@ export function aiTurn(state: GameState, out: Out): void {
     if (!foundBlocker(state, p.id)) run(state, p.id, { type: 'foundReligion', tenet: tenetFor(p.persona) }, out);
     chooseDoctrines(state, p, out);
     const sit = situation(state, p.id);
+    // Daheim kein lohnender Platz mehr, aber gute Plätze in Übersee bekannt und erreichbar:
+    // zwei Siedler mehr als das Expansionsziel (sie fahren übers Meer, siehe settle/aiNaval).
+    let overseasScore: number | undefined;
+    const overseas = () => (overseasScore ??= state.turn >= SEA_SCOUT_TURN && canShipSettlers(state, p.id) ? bestOverseasScore(state, p, mass) : -Infinity);
+    if (state.turn >= SEA_SCOUT_TURN && sit.cities.length >= 2) {
+      const os = overseas();
+      if (os >= GOOD_OVERSEAS_SITE && bestHomeScore(state, p, mass) < OVERSEAS_RATIO * os) sit.overseasSettlers = 2;
+    }
     manageCities(state, p, sit, out);
     promote(state, p, out);
     const claimedSites = new Set<number>();
@@ -585,7 +614,7 @@ export function aiTurn(state: GameState, out: Out): void {
     for (const u of state.units.filter((x) => x.owner === p.id)) {
       if (!state.units.includes(u) || u.carriedBy) continue;
       if (u.type === UnitTypeId.Settler) {
-        if (settle(state, u, out, claimedSites, mass)) stranded.push(u);
+        if (settle(state, u, out, claimedSites, mass, overseas)) stranded.push(u);
       } else if (UNIT_TYPES[u.type].canWork) work(state, u, out, roads, claimedJobs);
       else if (u.type === UnitTypeId.Scout) explore(state, u, out);
       else if (UNIT_TYPES[u.type].trade) trade(state, u, out);

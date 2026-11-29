@@ -123,6 +123,24 @@ Grafik, Texte und Balancing sind eigene Entwürfe (siehe `CLAUDE.md`, Abschnitt 
 - Wiedereinstieg nach Verbindungsabbruch oder Neuladen (Token, Kulanzzeit; bis dahin spielt die KI den Platz)
 - Speichern im Online-Spiel durch den Gastgeber, Fortsetzen in einem neuen Raum (fehlende Menschen übernimmt die KI)
 
+### Nach M10 – Ausbau (26.–29.11.2026) ✅
+- Technologiebaum-Ansicht mit Verbindungen und Hervorhebung
+- Befehl „Erkunden“ (E) für alle Einheiten; hält an, sobald Fremde in Sicht kommen; mehrere Erkunder teilen sich das Gebiet
+- Bedienung: Klick auf ein erreichbares Feld bewegt die Einheit, Einheiten in eigenen Städten per Klick wählbar,
+  Einstellung „Runde automatisch beenden“
+- Arbeiter-Automatik (Umschalt+A) nach Bedarf der Städte; dieselbe Logik nutzt die KI
+- KI erkundet die See (Grundlage für Siedlung und Invasion in Übersee); KI-Bündnisse ausbalanciert (Gedächtnis verblasst)
+- Regel: Krieg zerstört Handelsrouten zwischen den Kriegsparteien
+- Spieloption „Volk scheidet aus“ (erst ohne Städte und Einheiten)
+- Startbildschirm und Spieleinrichtung; **12 historische Völker** (ersetzen die 10 erfundenen Herrscher aus M6) mit je zwei
+  Eigenschaften, einer Spezialeinheit und eigenen Städtenamen
+- Rechtliche Namensprüfung (`docs/OFFENE-PUNKTE.md` → Rechtliches), i18n-Bestandsaufnahme (`docs/I18N.md`)
+
+## Nächste Schritte
+
+Konkrete Aufgaben stehen in `docs/AUFGABEN.md`. Größere offene Entscheidungen: Beförderungssystem (Rechtliches),
+Übersetzungsansatz, Veröffentlichung (Hosting, Domain), Lizenz.
+
 ## Entscheidungen
 
 | # | Thema | Entscheidung (25.11.2026) |

@@ -376,7 +376,6 @@ async function handle(msg: ToWorker): Promise<void> {
     case 'loadData': {
       try {
         const loaded = fromSaveData(decodeSave(msg.data));
-        for (const p of loaded.players) refreshVision(loaded, p.id);
         state = loaded;
         ended.clear();
         lastEvents = [];
@@ -425,7 +424,6 @@ async function handle(msg: ToWorker): Promise<void> {
       try {
         const loaded = fromSaveData(data);
         // Sicht ist abgeleitet und wird neu berechnet.
-        for (const p of loaded.players) refreshVision(loaded, p.id);
         state = loaded;
         mode = loaded.options.mode === 'online' ? 'single' : (loaded.options.mode ?? 'single');
         humans = state.players.filter((p) => p.human).map((p) => p.id);

@@ -43,7 +43,79 @@ Vernichtungskrieg führt. Gegen Menschen bleibt der Druck durch Feldzüge und di
 Leistung (Riesig, 8 Völker, 220 Runden): Kartenerzeugung 38 ms, KI-Runde Ø 20 ms, schlechteste 83 ms
 (Budget laut Roadmap: 200 ms bzw. 1 s).
 
+## Runde 2 – 27.11.2026: Bündnisse
+
+Befund: KIs schlossen untereinander kaum Bündnisse (Ø 0,5 je Partie), weil das Gedächtnis zwischen KIs nur negativ wurde und nie verblasste.
+
+Änderungen: Gedächtnis verblasst um 1 je 10 Runden Richtung 0; KIs bieten einander offene Grenzen ab Haltung +2 an.
+
+Ergebnis (8 Partien, Standard): Ø 1,8 Bündnisse und 2,0 offene Grenzen am Ende.
+
+## Runde 3 – 28.11.2026: nach der Arbeiter-Automatik
+
+6 Partien, Kontinente, Standard, 250 Runden. Die KI nutzt seitdem die Automatik der Arbeiter und wird dadurch produktiver.
+
+| Kennzahl | Wert |
+|---|---|
+| Siegarten | Projekt 4 · Kultur 1 · offen 1 (vorher Projekt 2) |
+| Ø Siegrunde | 239 |
+| Erste Stufe 5 / 10 / 15 | Runde 77 / 165 / 215 |
+| Ø Kriegserklärungen / eroberte Städte | 11,3 / 14,7 |
+
+Noch nicht nachjustiert – Stichprobe zu klein (Aufgabe: 12 Partien, auch Archipel).
+
+## Runde 4 – 28.11.2026: Völker
+
+12 Partien, Kontinente, Standard, 250 Runden, erstmals mit den 12 historischen Völkern (je Volk 6 Partien).
+
+| Kennzahl | Wert |
+|---|---|
+| Siegarten | Projekt 7 · Kultur 5 |
+| Ø Siegrunde | 221 |
+| Ø eroberte Städte / vernichtete Völker | 16,7 / 0,2 |
+| Abstand Erster/Zweiter | 1,3 × |
+
+Punkte je Volk (× Durchschnitt): Ägypter 1,37 · Mongolen 1,32 · Osmanen 1,14 · Inka 1,12 · Azteken 1,11 · Inder 1,00 ·
+Chinesen 0,97 · Römer 0,95 · Nordmänner 0,87 · Griechen 0,77 · Japaner 0,69 · Perser 0,66.
+
+Noch nicht nachjustiert: 6 Partien je Volk streuen stark, ein klares Muster nach Eigenschaften fehlt (Siedlervolk steht bei
+Mongolen vorn, bei Persern hinten; Wehrhaft bei Osmanen/Inka vorn, bei Japanern hinten). Einzig beide Seefahrer-Völker
+(Griechen, Nordmänner) liegen unter dem Schnitt – passt dazu, dass Seefahrt auf Kontinenten kaum zählt.
+Nächster Schritt: `GAMES=40`, auch Archipel, dann gezielt nachbessern.
+
+## Runde 5 – 29.11.2026: Völker und Übersee
+
+**Übersee-Siedlung:** Siedler fuhren nur übers Meer, wenn daheim gar kein gültiges Feld mehr frei war – das kam praktisch nie vor,
+weil zwischen den eigenen Städten immer eine Lücke bleibt. Jetzt zählen bei der Standortwahl Felder, die schon einer Stadt
+gehören, kaum noch (`freeSiteScore`); ist der beste Platz daheim unter 60 % des besten in Übersee, geht es aufs Schiff, und die KI
+baut dafür bis zu zwei Siedler über ihr Expansionsziel hinaus. Archipel (12 Partien): Ø 1,8 Städte in Übersee (vorher 0,3).
+
+**Völker:** 3 × 40 Partien Kontinente (Seeds 1000–1039 vor/nach den Änderungen, zur Kontrolle 2000–2039).
+
+| Volk | vorher (1000) | nachher (1000) | nachher (2000) |
+|---|---|---|---|
+| Inka | 1,41 | 1,46 | 1,18 |
+| Perser | 1,28 | 1,18 | 0,99 |
+| Mongolen | 1,07 | 1,08 | 1,34 |
+| Osmanen | 1,07 | 1,11 | 1,11 |
+| Ägypter | 1,01 | 1,10 | 1,05 |
+| Nordmänner | 1,03 | 1,01 | 1,03 |
+| Inder | 0,96 | 0,86 | 1,12 |
+| Römer | 0,83 | 0,98 | 0,92 |
+| Japaner | 0,89 | 0,81 | 0,90 |
+| Azteken | 0,85 | 0,97 | 0,83 |
+| Griechen | 0,90 | 0,78 | 0,83 |
+| Chinesen | 0,68 | 0,64 | 0,77 |
+
+Änderungen: Gelehrt +15 % (vorher +10 %) Forschung · Siedlervolk −20 % (vorher −25 %) auf Siedler ·
+Terrassenbauer (Inka) +25 % (vorher +50 %) Arbeitstempo, weil er sich mit Ackerbauern stapelt · Armbrustschütze (Chinesen) Stärke 5 (vorher 4).
+
+Befund: Mit gleichen Seeds bekommen die Völker dieselben Startplätze, deshalb schwanken die Werte zwischen den Seed-Reihen um
+±0,2. Die Punkte hängen vor allem an der Städtezahl. Dauerhaft hinten liegen Chinesen und Griechen (≈ 6 Städte) – Ursache ist
+eher ihre KI-Persönlichkeit (viel Forschung, wenig Expansion) als ihre Eigenschaften; die Chinesen gewinnen trotzdem
+regelmäßig (5 von 21 Partien in der Kontrollreihe). Siegarten: Kontinente ≈ 60 % Projekt, 35 % Kultur; Archipel 7 Projekt / 5 Kultur.
+
 ## Offene Beobachtungen
 
-- Seefahrt wird auf Archipel-Karten selten gebraucht (Ø 0,3 Städte in Übersee), weil die Inseln den Völkern meist reichen.
-- Der Punkteabstand zwischen Erstem und Zweitem liegt bei etwa 1,2 × – Partien bleiben lange offen.
+- Städte in Übersee: auf Archipel seit Runde 5 Ø 1,8, auf Kontinenten Ø 0,4 – dort ist meist noch Land daheim frei.
+- Der Punkteabstand zwischen Erstem und Zweitem liegt bei etwa 1,2–1,3 × – Partien bleiben lange offen.

@@ -12,11 +12,11 @@ export interface Trait {
 }
 
 export const TRAITS: Record<TraitKey, Trait> = {
-  scholarly: { key: 'scholarly', name: 'Gelehrt', icon: '📜', description: '+10 % Forschung.' },
+  scholarly: { key: 'scholarly', name: 'Gelehrt', icon: '📜', description: '+15 % Forschung.' },
   builder: { key: 'builder', name: 'Baumeister', icon: '🏛️', description: 'Weltwunder kosten 20 % weniger.' },
   trader: { key: 'trader', name: 'Händler', icon: '💰', description: '+1 Handel in jeder Stadt, Handelsrouten +50 %.' },
   seafaring: { key: 'seafaring', name: 'Seefahrer', icon: '⚓', description: 'Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.' },
-  expansive: { key: 'expansive', name: 'Siedlervolk', icon: '⛺', description: 'Siedler kosten 25 % weniger.' },
+  expansive: { key: 'expansive', name: 'Siedlervolk', icon: '⛺', description: 'Siedler kosten 20 % weniger.' },
   martial: { key: 'martial', name: 'Kriegerisch', icon: '⚔️', description: 'Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).' },
   defensive: { key: 'defensive', name: 'Wehrhaft', icon: '🛡️', description: 'Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte.' },
   agrarian: { key: 'agrarian', name: 'Ackerbauern', icon: '🌾', description: 'Arbeiter arbeiten 25 % schneller.' },
@@ -52,11 +52,11 @@ export function traitFx(keys: readonly TraitKey[] | undefined): TraitFx {
   const f = { ...NO_TRAITS };
   for (const k of keys) {
     switch (k) {
-      case 'scholarly': f.researchPct += 10; break;
+      case 'scholarly': f.researchPct += 15; break;
       case 'builder': f.wonderDiscount += 20; break;
       case 'trader': f.cityTrade += 1; f.routePct += 50; break;
       case 'seafaring': f.navalDiscount += 30; f.veteranNaval = true; break;
-      case 'expansive': f.settlerDiscount += 25; break;
+      case 'expansive': f.settlerDiscount += 20; break;
       case 'martial': f.veteranLand = true; break;
       case 'defensive': f.cityDefensePct += 25; f.wallsDiscount += 50; break;
       case 'agrarian': f.workPct += 25; break;

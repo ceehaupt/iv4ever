@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addUnit, applyCommand, endTurn, HUMAN, Orders, refreshVision } from './game';
 import { aiCity, islands, T } from './testWorld';
-import { landmasses } from './aiCommon';
+import { freeSiteScore, landmasses } from './aiCommon';
 import { relation } from './diplomacy';
 import { TechId } from './rules/techs';
 import { UNIT_TYPES, UnitTypeId } from './rules/units';
@@ -19,6 +19,16 @@ describe('KI-Seefahrt', () => {
     for (let t = 0; t < 15 && !s.cities.some((c) => c.owner === 1 && mass[c.tile] !== mass[T(2, 4)]); t++) endTurn(s);
     const overseas = s.cities.filter((c) => c.owner === 1 && mass[c.tile] !== mass[T(2, 4)]);
     expect(overseas.length).toBe(1);
+  });
+
+  it('Bauplätze zwischen bestehenden Städten zählen weniger (freeSiteScore)', () => {
+    const s = islands();
+    const site = T(2, 4);
+    const before = freeSiteScore(s, site);
+    aiCity(s, site);
+    const after = freeSiteScore(s, site);
+    expect(after).toBeLessThan(before * 0.8);
+    expect(after).toBeGreaterThan(0);
   });
 
   it('gibt ein Transportschiff in Auftrag, wenn ein Siedler festsitzt und kein Schiff da ist', () => {

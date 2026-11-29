@@ -7,17 +7,17 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | Volk | Herrscher | Eigenschaften | Spezialeinheit | Hauptstadt |
 |---|---|---|---|---|
 | Römer | Augustus | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🏛️ Baumeister: Weltwunder kosten 20 % weniger. | 🛡️ Legionär (statt Schwertkämpfer) | Rom |
-| Griechen | Perikles | 📜 Gelehrt: +10 % Forschung.<br>⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren. | 🏺 Hoplit (statt Speerkämpfer) | Athen |
+| Griechen | Perikles | 📜 Gelehrt: +15 % Forschung.<br>⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren. | 🏺 Hoplit (statt Speerkämpfer) | Athen |
 | Ägypter | Hatschepsut | 🏛️ Baumeister: Weltwunder kosten 20 % weniger.<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🛞 Streitwagen (statt Reiter) | Memphis |
-| Perser | Kyros II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>⛺ Siedlervolk: Siedler kosten 25 % weniger. | 🌙 Unsterbliche (statt Speerkämpfer) | Pasargadae |
+| Perser | Kyros II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🌙 Unsterbliche (statt Speerkämpfer) | Pasargadae |
 | Azteken | Itzcóatl | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🐆 Jaguarkrieger (statt Krieger) | Tenochtitlan |
 | Inder | Chandragupta | 🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch.<br>💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %. | 🐘 Kriegselefant (statt Ritter) | Pataliputra |
 | Osmanen | Mehmed II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🪖 Janitschar (statt Musketier) | Istanbul |
 | Inka | Túpac Yupanqui | 🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | ⛰️ Terrassenbauer (statt Arbeiter) | Cusco |
 | Japaner | Tokugawa Ieyasu | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🎎 Samurai (statt Pikenier) | Kyoto |
-| Mongolen | Kublai Khan | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>⛺ Siedlervolk: Siedler kosten 25 % weniger. | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
-| Chinesen | Kangxi | 📜 Gelehrt: +10 % Forschung.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🏹 Armbrustschütze (statt Langbogenschütze) | Changan |
-| Nordmänner | Harald Schönhaar | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>⛺ Siedlervolk: Siedler kosten 25 % weniger. | 🐉 Langschiff (statt Kriegsgaleere) | Trondheim |
+| Mongolen | Kublai Khan | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
+| Chinesen | Kangxi | 📜 Gelehrt: +15 % Forschung.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🏹 Armbrustschütze (statt Langbogenschütze) | Changan |
+| Nordmänner | Harald Schönhaar | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🐉 Langschiff (statt Kriegsgaleere) | Trondheim |
 
 ## Gelände
 
@@ -103,7 +103,7 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | 🏺 Hoplit<br>nur Griechen, statt Speerkämpfer | Nahkampf | 25 | 5 | – | 1 | Bronzeverarbeitung | Kupfer |
 | 🛞 Streitwagen<br>nur Ägypter, statt Reiter | Beritten | 30 | 5 | – | 2 | Tierzucht | Pferde |
 | 🌙 Unsterbliche<br>nur Perser, statt Speerkämpfer | Nahkampf | 25 | 4 | – | 1 | Bronzeverarbeitung | Kupfer |
-| 🏹 Armbrustschütze<br>nur Chinesen, statt Langbogenschütze | Fernkampf | 45 | 4 | 6 (2) | 1 | Baukunst | – |
+| 🏹 Armbrustschütze<br>nur Chinesen, statt Langbogenschütze | Fernkampf | 45 | 5 | 6 (2) | 1 | Baukunst | – |
 | 🎎 Samurai<br>nur Japaner, statt Pikenier | Nahkampf | 50 | 7 | – | 1 | Lehnswesen | Eisen |
 | 🐘 Kriegselefant<br>nur Inder, statt Ritter | Beritten | 70 | 13 | – | 1 | Lehnswesen | Pferde, Eisen |
 | 🐆 Jaguarkrieger<br>nur Azteken, statt Krieger | Nahkampf | 12 | 3 | – | 1 | – | – |

@@ -1,4 +1,4 @@
-# Spielregeln (Stand M10)
+# Spielregeln (Stand 29.11.2026)
 
 Eigene Entwürfe. Alle Zahlen stehen als Konstanten bzw. Tabellen im Code und lassen sich dort anpassen:
 `src/sim/city.ts`, `src/sim/game.ts`, `src/sim/rules/*.ts`.
@@ -13,8 +13,8 @@ Hier stehen die Regeln, die sich nicht aus Tabellen ablesen lassen.
   das Volk, kann Herrscher- und Volksnamen ändern und eine von 12 Farben wählen; kein Gegner bekommt dieselbe Farbe.
 - 12 historische Völker (`src/sim/rules/leaders.ts`, Tabelle „Völker“ in `REGELN-DATEN.md`). Jedes hat **zwei Eigenschaften**,
   eine **Spezialeinheit** und eigene **Städtenamen** (danach Ersatznamen aus Silben).
-- **Eigenschaften** (`src/sim/rules/traits.ts`): Gelehrt +10 % Forschung · Baumeister: Weltwunder −20 % · Händler: +1 Handel
-  je Stadt, Handelsrouten +50 % · Seefahrer: Schiffe und Häfen −30 %, neue Schiffe kampferfahren · Siedlervolk: Siedler −25 % ·
+- **Eigenschaften** (`src/sim/rules/traits.ts`): Gelehrt +15 % Forschung · Baumeister: Weltwunder −20 % · Händler: +1 Handel
+  je Stadt, Handelsrouten +50 % · Seefahrer: Schiffe und Häfen −30 %, neue Schiffe kampferfahren · Siedlervolk: Siedler −20 % ·
   Kriegerisch: neue Landeinheiten kampferfahren · Wehrhaft: Städte +25 % Verteidigung, Palisade/Burg −50 % · Ackerbauern:
   Arbeiter +25 % Tempo · Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. „Kampferfahren“ = Erfahrung für die nächste Beförderung.
 - **Spezialeinheit:** Das Volk baut die Standardeinheit (gleiche Kosten, Technologie, Ressourcen) und erhält stattdessen seine
@@ -181,7 +181,7 @@ Je Bereich gilt ein Leitbild; ein Wechsel kostet eine Runde **Umbruch** (keine F
 ## Diplomatie
 
 - Völker lernen sich kennen, sobald sie Einheiten, Städte oder Gebiet der anderen sehen. Grundzustand ist **Frieden**.
-- Angriffe auf Völker im Frieden erfordern eine **Kriegserklärung** (Rückfrage beim Angriff oder in der Diplomatie, D).
+- Angriffe auf Völker im Frieden erfordern eine **Kriegserklärung** (Rückfrage beim Angriff oder in der Diplomatie, K).
   Plünderer sind immer feindlich.
 - Im Frieden ohne **offene Grenzen** darf man fremdes Gebiet nicht betreten; bei Friedensschluss kehren Truppen
   aus fremdem Gebiet in die nächste eigene Stadt zurück (Schiffe samt Ladung in die nächste Küstenstadt).
@@ -222,8 +222,10 @@ Je Bereich gilt ein Leitbild; ein Wechsel kostet eine Runde **Umbruch** (keine F
 
 - **Feldzüge:** Kriegerische Herrscher sammeln ihre Armee in der Stadt, die dem Ziel am nächsten liegt, und ziehen erst
   geschlossen los; Fern- und Belagerungseinheiten greifen zuerst an.
-- **Seefahrt:** Findet ein Siedler an Land keinen Platz mehr, bringt ein Transportschiff ihn mit Begleitschutz auf eine andere
-  Landmasse. Kriegerische Herrscher landen Truppen bei Gegnern in Übersee; Kriegsschiffe greifen feindliche Schiffe an.
+- **Seefahrt:** Findet ein Siedler an Land keinen Platz mehr – oder ist der beste Platz daheim weniger als 60 % so gut wie der
+  beste bekannte in Übersee (Felder, die schon einer Stadt gehören, zählen dabei kaum) –, bringt ein Transportschiff ihn mit
+  Begleitschutz auf eine andere Landmasse. Ist daheim nichts Lohnendes mehr frei, aber in Übersee, baut die KI bis zu zwei
+  Siedler über ihr Expansionsziel hinaus. Kriegerische Herrscher landen Truppen bei Gegnern in Übersee; Kriegsschiffe greifen feindliche Schiffe an.
   Ab Runde 30 (mit mindestens zwei Städten) erkundet ein Schiff die Küsten, solange bekanntes Wasser an Unerforschtes grenzt –
   erst dadurch kennt die KI andere Landmassen.
 - **Händler:** Die KI baut Händler, solange Routenplätze frei sind, und wählt die lohnendste erreichbare Stadt.

@@ -5,7 +5,7 @@ import { predictCombat } from './combat';
 import { cargoOf, type GameState, Orders, pathFor, type Player, type Unit } from './game';
 import { forEachNeighbor, tileDistance } from './hex';
 import { siteScore } from './gen/starts';
-import { isMilitary, landmasses, moveTo, type Out, run } from './aiCommon';
+import { freeSiteScore, isMilitary, landmasses, moveTo, type Out, run } from './aiCommon';
 import { isWater, Relief, Terrain } from './rules/terrain';
 import { isNaval, UNIT_TYPES, UnitTypeId } from './rules/units';
 import { BuildingId } from './rules/buildings';
@@ -145,11 +145,37 @@ function overseasSite(ctx: NavalCtx, from: number): number {
       if (seaNeighbors(state, nb).length) coastal = true;
     });
     if (!coastal) continue;
-    const score = siteScore(state.map, t) - tileDistance(state.map, from, t) * 0.8;
+    const score = freeSiteScore(state, t) - tileDistance(state.map, from, t) * 0.8;
     if (score > bestScore) {
       bestScore = score;
       best = t;
     }
+  }
+  return best;
+}
+
+/** Kann der Spieler Siedler übers Meer bringen (Transportschiff vorhanden oder in einer Küstenstadt baubar)? */
+export function canShipSettlers(state: GameState, pid: number): boolean {
+  if (state.units.some((u) => u.owner === pid && cargoCap(u.type) > 0)) return true;
+  const cities = coastalCities(state, pid);
+  if (!cities.length) return false;
+  const pctx = playerContext(state, pid);
+  return availableItems(state, cities[0], pctx).some((i) => i.kind === 'unit' && cargoCap(i.id) > 0);
+}
+
+/**
+ * Bester bekannter Bauplatz auf einer anderen, noch unbesiedelten Landmasse (Wert nach `freeSiteScore`, ohne Entfernung);
+ * −Infinity, wenn es keinen gibt. Grundlage dafür, ob sich die Fahrt übers Meer lohnt.
+ */
+export function bestOverseasScore(state: GameState, p: Player, mass: Int32Array): number {
+  const home = new Set(state.cities.filter((c) => c.owner === p.id).map((c) => mass[c.tile]));
+  let best = -Infinity;
+  const n = state.map.width * state.map.height;
+  for (let t = 0; t < n; t++) {
+    if (!p.explored[t] || mass[t] < 0 || home.has(mass[t]) || state.tileOwner[t] >= 0) continue;
+    const s = siteScore(state.map, t);
+    if (s <= best || foundingBlocker(state, p.id, t)) continue;
+    best = Math.max(best, freeSiteScore(state, t));
   }
   return best;
 }
@@ -183,7 +209,7 @@ const warshipValue = (type: number) => (isWarship(type) ? UNIT_TYPES[type].stren
 // Ohne sie kennt die KI keine anderen Landmassen – und plant weder Siedlungen noch Invasionen in Übersee.
 
 /** Ab dieser Runde (und mit mindestens zwei Städten) schickt die KI ein Schiff auf Erkundung. */
-const SEA_SCOUT_TURN = 30;
+export const SEA_SCOUT_TURN = 30;
 
 /** Gibt es bekanntes, befahrbares Wasser neben Unerforschtem? */
 function seaFrontier(state: GameState, p: Player, ocean: boolean): boolean {

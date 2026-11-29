@@ -1,7 +1,8 @@
 // Gemeinsame Bausteine der Computerspieler (ai.ts, aiNaval.ts).
 import type { TurnEvent } from './city';
 import { applyCommand, type Command, CommandError, type CommandResult, type GameState, type MoveEvent, type Unit } from './game';
-import { forEachNeighbor } from './hex';
+import { forEachNeighbor, tilesAround } from './hex';
+import { siteScore } from './gen/starts';
 import type { GameMap } from './map';
 import { isWater } from './rules/terrain';
 import { isNaval, UNIT_TYPES } from './rules/units';
@@ -35,6 +36,23 @@ export function moveTo(state: GameState, u: Unit, target: number, out: Out): boo
 /** Landstreitkräfte (ohne Späher, Schiffe und Flugzeuge). */
 export const isMilitary = (type: number) => UNIT_TYPES[type].strength > 0 && UNIT_TYPES[type].cls !== 'recon' && !isNaval(type) && !UNIT_TYPES[type].air;
 export const power = (type: number) => UNIT_TYPES[type].strength + UNIT_TYPES[type].ranged * 0.8;
+
+/**
+ * Standortwert für eine neue Stadt: wie `siteScore`, aber Felder im Umkreis 2, die schon einer Stadt gehören, zählen kaum
+ * (eine Lücke zwischen bestehenden Städten bringt wenig neues Land).
+ */
+export function freeSiteScore(state: GameState, t: number): number {
+  const base = siteScore(state.map, t);
+  if (!Number.isFinite(base)) return base;
+  let owned = 0;
+  let total = 0;
+  for (const nb of tilesAround(state.map, t, 2)) {
+    if (nb === t) continue;
+    total++;
+    if (state.tileOwner[nb] >= 0) owned++;
+  }
+  return base * (1 - (0.7 * owned) / Math.max(1, total));
+}
 
 /** Landmassen-Kennung je Feld (−1 = Wasser); zusammenhängendes Land gehört zu einer Landmasse. */
 export function landmasses(m: GameMap): Int32Array {

@@ -3,7 +3,7 @@ import { assignTiles, type City, recomputeOwnership } from './city';
 import type { Camp } from './barbarians';
 import { createDiplomacy, type Diplomacy } from './diplomacy';
 import type { Victory } from './victory';
-import { DEFAULT_RATE, type GameState, newPlayer, type TradeRoute, type Unit } from './game';
+import { DEFAULT_RATE, type GameState, newPlayer, refreshVision, type TradeRoute, type Unit } from './game';
 import { DEFAULT_DOCTRINES } from './rules/doctrines';
 import { TECHS } from './rules/techs';
 import { type Persona, personaFor } from './rules/leaders';
@@ -247,5 +247,7 @@ export function fromSaveData(raw: SaveData): GameState {
   }
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);
+  // Sicht wird nicht gespeichert: neu berechnen, sonst wäre die KI in der ersten Runde nach dem Laden blind.
+  for (const p of state.players) refreshVision(state, p.id);
   return state;
 }
