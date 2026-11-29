@@ -22,4 +22,4 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Startbildschirm und Spieleinrichtung: Volk wählen, Herrscher- und Volksname eintragen, Farbe wählen ✅ 2026-11-28
 - [x] Völker: je zwei eigene Eigenschaften und eine Spezialeinheit (Vorschlag liegt vor, Freigabe abwarten), danach Balancing mit `npm run autoplay` ✅ 2026-11-28
 - [x] Balancing Völker: mit mehr Partien (`GAMES=40`) prüfen – erste 12 Partien: Ägypter/Mongolen vorn (1,3× Ø Punkte), Perser/Japaner/Griechen hinten (0,7×); Kultursiege etwas häufiger (5 statt 3) ✅ 2026-11-29
-- [ ] Entscheiden: KI-Persönlichkeit von Chinesen und Griechen expansiver machen? (bei den Punkten dauerhaft hinten, siehe `BALANCING.md` Runde 5)
+- [x] Entscheiden: KI-Persönlichkeit von Chinesen und Griechen expansiver machen? (bei den Punkten dauerhaft hinten, siehe `BALANCING.md` Runde 5) ✅ 2026-11-29

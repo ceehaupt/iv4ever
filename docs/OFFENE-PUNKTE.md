@@ -43,7 +43,7 @@ Kennzeichnung: **[Erledigt]** = umgesetzt · **[Fehler]** = Verhalten ist falsch
 - **[Erledigt]** Krieg zerstört Handelsrouten zwischen den Kriegsparteien (Regelentscheidung 27.11.2026).
 - **[Erledigt 29.11.2026] Balancing Völker:** 120 Partien ausgewertet, Gelehrt/Siedlervolk/Terrassenbauer/Armbrustschütze angepasst
   (`docs/BALANCING.md`, Runde 5). Spanne ≈ 0,7–1,35 × Ø Punkte, überwiegend Startplatz und KI-Persönlichkeit.
-  Chinesen und Griechen bleiben bei den Punkten hinten (forschungsorientierte, wenig expansive Persönlichkeit), gewinnen aber regelmäßig.
+  Griechen expansiver (0,75); Chinesen bleiben bei den Punkten hinten, gewinnen aber überdurchschnittlich oft (Großprojekt).
 - **[Erledigt 29.11.2026] Übersee-Siedlung:** Die KI vergleicht Bauplätze daheim mit denen in Übersee und fährt hinüber, wenn daheim
   nur noch Lücken bleiben → Archipel Ø 1,8 Städte in Übersee (vorher 0,3). Auf Kontinenten bleibt es selten, weil dort meist Land frei ist.
 - **[Grenze]** In reinen KI-Partien gibt es keinen Eroberungs- oder Vorherrschaftssieg (es siegen Kultur und Projekt).

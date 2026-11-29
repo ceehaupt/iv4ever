@@ -33,7 +33,7 @@ export const PERSONAS: readonly People[] = [
   { people: 'Römer', leader: 'Augustus', aggression: 0.7, expansion: 0.8, science: 0.4, builder: 0.6,
     traits: ['martial', 'builder'], unique: U.Legionary,
     cities: ['Rom', 'Ostia', 'Capua', 'Ravenna', 'Mediolanum', 'Aquileia', 'Verona', 'Neapolis', 'Brundisium', 'Pompeji', 'Ariminum', 'Tarraco', 'Lugdunum', 'Londinium'] },
-  { people: 'Griechen', leader: 'Perikles', aggression: 0.3, expansion: 0.5, science: 0.9, builder: 0.6,
+  { people: 'Griechen', leader: 'Perikles', aggression: 0.3, expansion: 0.75, science: 0.9, builder: 0.6,
     traits: ['scholarly', 'seafaring'], unique: U.Hoplite,
     cities: ['Athen', 'Sparta', 'Korinth', 'Theben', 'Argos', 'Delphi', 'Milet', 'Ephesos', 'Rhodos', 'Syrakus', 'Olympia', 'Megara', 'Massalia', 'Byzantion'] },
   { people: 'Ägypter', leader: 'Hatschepsut', aggression: 0.3, expansion: 0.5, science: 0.4, builder: 0.95,

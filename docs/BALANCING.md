@@ -115,6 +115,11 @@ Befund: Mit gleichen Seeds bekommen die Völker dieselben Startplätze, deshalb 
 eher ihre KI-Persönlichkeit (viel Forschung, wenig Expansion) als ihre Eigenschaften; die Chinesen gewinnen trotzdem
 regelmäßig (5 von 21 Partien in der Kontrollreihe). Siegarten: Kontinente ≈ 60 % Projekt, 35 % Kultur; Archipel 7 Projekt / 5 Kultur.
 
+**Nachtrag Persönlichkeiten:** Probeweise Expansion Griechen 0,5 → 0,75 und Chinesen 0,6 → 0,8 (40 Partien, Seeds 2000–2039).
+Griechen: Siege 1 → 3 von 22 (Schnitt ≈ 1 von 6), Punkte unverändert ≈ 0,8 – übernommen. Chinesen: Punkte 0,77 → 0,84,
+aber Siege 5 → 9 von 21 – zu stark, zurück auf 0,6. Bei forschungsorientierten Völkern zählen die Siege mehr als die Punkte:
+Sie gewinnen über das Großprojekt, nicht über die Fläche.
+
 ## Offene Beobachtungen
 
 - Städte in Übersee: auf Archipel seit Runde 5 Ø 1,8, auf Kontinenten Ø 0,4 – dort ist meist noch Land daheim frei.
