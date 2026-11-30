@@ -4,6 +4,7 @@ import type { GameMap } from '../sim/map';
 import { CityLayer } from './cityLayer';
 import { createResourceAtlas, createUnitAtlas } from './icons';
 import { buildMapView, changedRows, destroyMapView, type Fog, type MapView, rebuildRow } from './mapView';
+import { urbanWeights } from './satellite';
 import { BACKGROUND } from './palette';
 import { centerX, centerY, HEX, liftOf, pickTile, topPoly, worldSize } from './projection';
 import { TOKEN_SIZE, tokenPos, UnitLayer } from './unitLayer';
@@ -54,6 +55,12 @@ export class GameRenderer {
   private map: GameMap | null = null;
   private fog: Fog = null;
   private revealAll = false;
+  /** Detailansicht (Satellit) statt der einfachen Darstellung. */
+  private detailed = false;
+  /** Zuletzt gezeigte Städte (für die Siedlungsflächen der Detailansicht). */
+  private lastCities: readonly CityView[] = [];
+  private lastTileOwner: Int16Array | null = null;
+  private lastCamps: readonly number[] = [];
   private dirty = true;
   private overlayDirty = true;
   private gridVisible = true;
@@ -120,7 +127,8 @@ export class GameRenderer {
     if (this.view) destroyMapView(this.view);
     this.map = map;
     this.fog = null;
-    this.view = buildMapView(map);
+    this.view = buildMapView(map, this.detailed);
+    this.lastCities = [];
     this.world.addChildAt(this.view.root, 0);
     this.units.setMap(map, this.view.offsets);
     this.cities.setMap(map, this.view.offsets);
@@ -157,6 +165,45 @@ export class GameRenderer {
     this.dirty = true;
   }
 
+  /** Detailansicht: Siedlungsflächen aus den Städten – betroffene Zeilen neu aufbauen. */
+  private updateUrban(): void {
+    const view = this.view;
+    const map = this.map;
+    if (!view?.detailed || !map) return;
+    const next = urbanWeights(map, this.lastCities);
+    const prev = view.urban;
+    view.urban = next;
+    const rows = new Set<number>();
+    for (let i = 0; i < next.density.length; i++) {
+      if (prev && prev.density[i] === next.density[i] && prev.era[i] === next.era[i]) continue;
+      if (!prev && next.density[i] === 0) continue;
+      const r = (i / map.width) | 0;
+      for (const rr of [r - 1, r, r + 1]) if (rr >= 0 && rr < map.height) rows.add(rr);
+    }
+    // Ohne Nebel ist noch nichts gezeichnet – dann baut setFog die Zeilen auf.
+    if (!this.fog && !this.revealAll) return;
+    const fog = this.revealAll ? null : this.fog;
+    for (const r of rows) rebuildRow(view, map, r, fog, this.icons);
+    if (rows.size) this.dirty = true;
+  }
+
+  /** Zwischen einfacher Darstellung und Detailansicht umschalten (baut die Kartenebene neu auf). */
+  setDetailed(on: boolean): void {
+    if (this.detailed === on) return;
+    this.detailed = on;
+    this.cities.detailed = on;
+    if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
+    if (!this.map || !this.view) return;
+    destroyMapView(this.view);
+    this.view = buildMapView(this.map, on);
+    if (on) this.view.urban = urbanWeights(this.map, this.lastCities);
+    this.world.addChildAt(this.view.root, 0);
+    const fog = this.revealAll ? null : this.fog;
+    if (fog || this.revealAll) for (let r = 0; r < this.map.height; r++) rebuildRow(this.view, this.map, r, fog, this.icons);
+    this.applyCamera();
+    this.dirty = true;
+  }
+
   /** Debug: ganze Karte ohne Nebel zeigen. */
   toggleRevealAll(): boolean {
     this.revealAll = !this.revealAll;
@@ -182,6 +229,10 @@ export class GameRenderer {
 
   setCities(cities: CityView[], tileOwner: Int16Array, camps: readonly number[] = []): void {
     this.cities.update(cities, tileOwner, camps);
+    this.lastCities = cities;
+    this.lastTileOwner = tileOwner;
+    this.lastCamps = camps;
+    this.updateUrban();
     this.dirty = true;
   }
 
@@ -331,6 +382,7 @@ export class GameRenderer {
       for (let k = 0; k < copyVisible.length; k++) {
         const v = rowVisible && copyVisible[k];
         row.terrain[k].visible = v;
+        if (row.surface[k]) row.surface[k].visible = v;
         row.rivers[k].visible = v;
         row.grid[k].visible = v && showGrid;
         row.icons[k].visible = v && showIcons;

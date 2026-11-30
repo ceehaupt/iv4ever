@@ -205,8 +205,8 @@ export class UnitLayer {
       bar.rect(-w / 2, TOKEN_SIZE * 0.52, (w * Math.max(0, u.hp)) / 100, 3.5).fill(color);
       c.addChild(bar);
     }
-    if (u.promotable.length) {
-      // Beförderung möglich: kleiner goldener Stern.
+    if (u.awardChoices.length) {
+      // Auszeichnung wählbar: kleiner goldener Stern.
       const star = new BitmapText({ text: '★', style: { fontFamily: 'Arial', fontSize: 12, fill: 0xffd54a } });
       star.anchor.set(0.5);
       star.position.set(TOKEN_SIZE * 0.42, TOKEN_SIZE * 0.34);

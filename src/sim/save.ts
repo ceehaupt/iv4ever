@@ -10,6 +10,7 @@ import { type Persona, personaFor } from './rules/leaders';
 import type { GameMap } from './map';
 import type { MapGenOptions } from './mapgen';
 import { Rng } from './rng';
+import { migrateLegacyUnit } from './veterancy';
 
 /**
  * Speicherformat. Bei inkompatiblen Änderungen SAVE_VERSION erhöhen und in migrate() nachrüsten.
@@ -24,8 +25,9 @@ import { Rng } from './rng';
  * 6 – M8: Leitbilder und Umbruch je Spieler, Handelsrouten
  * 7 – Umwelt: Verschmutzung je Feld
  * 8 – Religion: Religionen, Glaube je Spieler (Stadtreligion steckt in den Städten)
+ * 9 – Ränge und Auszeichnungen statt Beförderungen (Stufe, offene Wahlen, Auszeichnungen, Taten je Einheit)
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 interface SavedPlayer {
   id: number;
@@ -119,7 +121,7 @@ export function toSaveData(s: GameState): SaveData {
       ...(p.color !== undefined ? { color: p.color } : {}),
       ...(p.leaderName ? { leaderName: p.leaderName } : {}),
     })),
-    units: s.units.map((u) => ({ ...u, path: u.path ? u.path.slice() : null, promotions: u.promotions.slice(), exploreSeen: u.exploreSeen?.slice() })),
+    units: s.units.map((u) => ({ ...u, path: u.path ? u.path.slice() : null, awards: u.awards.slice(), deeds: u.deeds.slice(), exploreSeen: u.exploreSeen?.slice() })),
     nextUnitId: s.nextUnitId,
     cities: s.cities.map((c) => structuredClone(c)),
     nextCityId: s.nextCityId,
@@ -190,6 +192,11 @@ function migrate(d: SaveData): SaveData {
   }
   if (d.version === 7) {
     d = { ...d, version: 8, religions: [], players: d.players.map((p) => ({ ...p, faith: 0 })) };
+  }
+  if (d.version === 8) {
+    const units = d.units.map((u) => ({ ...u }));
+    for (const u of units) migrateLegacyUnit(u);
+    d = { ...d, version: 9, units };
   }
   return d;
 }

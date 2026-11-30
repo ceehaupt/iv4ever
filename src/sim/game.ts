@@ -15,7 +15,9 @@ import { BUILDINGS, BuildingId } from './rules/buildings';
 import { type JobKind, JOB_NAMES } from './rules/improvements';
 import { canResearch, nextStepTowards, TECHS, TechId, techCost } from './rules/techs';
 import { isWater, tileMoveCost } from './rules/terrain';
-import { MOVE_SCALE, promotionChoices, PROMOTIONS, START_UNITS, UNIT_TYPES, unitMaxMoves, xpForNext } from './rules/units';
+import { MOVE_SCALE, START_UNITS, UNIT_TYPES, unitMaxMoves } from './rules/units';
+import { AWARDS, AwardId, xpForLevel } from './rules/veterancy';
+import { addDeed, awardChoices, initVeterancy } from './veterancy';
 import { markVisible } from './vision';
 import { DEFAULT_DOCTRINES, DOCTRINES } from './rules/doctrines';
 import { tileDistance } from './hex';
@@ -61,7 +63,13 @@ export interface Unit {
   /** Lebenspunkte 0–100. */
   hp: number;
   xp: number;
-  promotions: number[];
+  /** Erreichte Stufe (0 = Rekrut; Rang = min(Stufe, 3), siehe rules/veterancy.ts). */
+  level: number;
+  /** Noch offene Wahlen einer Auszeichnung (je Stufenaufstieg eine). */
+  picks: number;
+  awards: number[];
+  /** Taten-Zähler je Auszeichnung. */
+  deeds: number[];
   /** Hat sich in dieser Runde bewegt oder gekämpft (keine Heilung). */
   acted: boolean;
   /** An Bord dieses Schiffes (Einheiten-ID). */
@@ -178,7 +186,7 @@ export type Command =
   | { type: 'work'; unit: number; job: JobKind }
   | { type: 'research'; tech: number }
   | { type: 'attack'; unit: number; target: number }
-  | { type: 'promote'; unit: number; promotion: number }
+  | { type: 'award'; unit: number; award: number }
   | { type: 'load'; unit: number }
   | { type: 'declareWar'; target: number }
   | { type: 'propose'; target: number; proposal: Proposal }
@@ -301,18 +309,15 @@ export function handBackToHuman(state: GameState, id: number): void {
 }
 
 export function addUnit(state: GameState, owner: number, type: number, tile: number, xp = 0): Unit {
+  const t = UNIT_TYPES[type];
+  const awards = [...(t.startAwards ?? [])];
   const u: Unit = {
-    id: state.nextUnitId++, type, owner, tile, moves: unitMaxMoves(type, []), orders: Orders.None, path: null,
-    hp: 100, xp, promotions: [...(UNIT_TYPES[type].startPromotions ?? [])], acted: false,
+    id: state.nextUnitId++, type, owner, tile, moves: unitMaxMoves(type, awards), orders: Orders.None, path: null,
+    hp: 100, xp: t.strength > 0 ? Math.max(xp, xpForLevel(t.startRank ?? 0)) : 0, level: 0, picks: 0, awards, deeds: [], acted: false,
   };
+  initVeterancy(u);
   state.units.push(u);
   return u;
-}
-
-/** Kann die Einheit eine Beförderung wählen? */
-export function canPromote(u: Unit): boolean {
-  return UNIT_TYPES[u.type].strength > 0 && u.xp >= xpForNext(u.promotions.length) &&
-    promotionChoices(u.type, u.promotions).length > 0;
 }
 
 export function findUnit(state: GameState, id: number): Unit | undefined {
@@ -415,7 +420,7 @@ function planPath(state: GameState, u: Unit, target: number, occ: Int16Array): n
     map: state.map,
     from: u.tile,
     to: target,
-    maxMoves: unitMaxMoves(u.type, u.promotions),
+    maxMoves: unitMaxMoves(u.type, u.awards),
     movesLeft: u.moves,
     cost: costFor(state, u, occ),
   });
@@ -449,6 +454,7 @@ function continueMove(state: GameState, u: Unit, events: TurnEvent[], stopAfterS
     u.tile = next;
     u.acted = true;
     occ[next] = u.owner;
+    if (!naval && !ship && state.tileOwner[next] >= 0 && state.tileOwner[next] !== u.owner) addDeed(u, AwardId.ForcedMarch);
     u.moves = Math.max(0, u.moves - cost);
     if (naval) {
       for (const c of cargoOf(state, u)) c.tile = next;
@@ -805,13 +811,12 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       rebase(state, u, cmd.target);
       return { moves: [{ unit: u.id, owner: u.owner, steps: [from, cmd.target] }] };
     }
-    case 'promote': {
-      if (!canPromote(u)) throw new CommandError('Noch keine Beförderung möglich');
-      if (!promotionChoices(u.type, u.promotions).includes(cmd.promotion)) throw new CommandError('Diese Beförderung ist nicht wählbar');
-      u.promotions.push(cmd.promotion);
-      // Eine Beförderung gibt Zuversicht: +25 LP.
-      u.hp = Math.min(100, u.hp + 25);
-      if (PROMOTIONS[cmd.promotion].moves) u.moves += (PROMOTIONS[cmd.promotion].moves ?? 0) * MOVE_SCALE;
+    case 'award': {
+      if (u.picks <= 0) throw new CommandError('Noch keine Auszeichnung frei – erst die nächste Stufe erreichen');
+      if (!awardChoices(u).includes(cmd.award)) throw new CommandError('Diese Auszeichnung ist (noch) nicht verdient');
+      u.awards.push(cmd.award);
+      u.picks--;
+      u.moves += (AWARDS[cmd.award].moves ?? 0) * MOVE_SCALE;
       return { moves: [] };
     }
     case 'work': {
@@ -963,7 +968,7 @@ export function endTurn(state: GameState): { moves: MoveEvent[]; events: TurnEve
   healUnits(state);
   for (const u of state.units) {
     // Arbeitende Einheiten verbrauchen ihre Bewegung für den Auftrag.
-    u.moves = u.orders === Orders.Work ? 0 : unitMaxMoves(u.type, u.promotions);
+    u.moves = u.orders === Orders.Work ? 0 : unitMaxMoves(u.type, u.awards);
     if (u.orders === Orders.Skip) u.orders = Orders.None;
   }
   for (const u of state.units) {
@@ -1068,9 +1073,9 @@ function processEconomy(state: GameState, events: TurnEvent[]): void {
     inc.research += res.research;
     inc.gold += res.gold;
     income.set(c.owner, inc);
-    // Kaserne: neue Kampfeinheiten starten mit Erfahrung für eine Beförderung.
+    // Kaserne: neue Kampfeinheiten starten eine Stufe höher (Veteran).
     const doctrineXp = state.players[c.owner].doctrines.reduce((s, d) => s + (DOCTRINES[d].effects.xp ?? 0), 0);
-    const xp = (c.buildings.includes(BuildingId.Barracks) ? xpForNext(0) : 0) + doctrineXp;
+    const barracks = c.buildings.includes(BuildingId.Barracks) ? 1 : 0;
     // Kriegerische Völker (Landeinheiten) bzw. Seefahrer (Schiffe): kampferfahren aufgestellt.
     const fx = playerTraits(state.players[c.owner]);
     for (const type of res.newUnits) {
@@ -1080,7 +1085,7 @@ function processEconomy(state: GameState, events: TurnEvent[]): void {
         continue;
       }
       const veteran = !t.air && (t.naval ? fx.veteranNaval : fx.veteranLand);
-      addUnit(state, c.owner, type, c.tile, xp + (veteran ? xpForNext(t.startPromotions?.length ?? 0) : 0));
+      addUnit(state, c.owner, type, c.tile, xpForLevel(barracks + (veteran ? 1 : 0) + (t.startRank ?? 0)) + doctrineXp);
     }
     radiusChanged ||= res.radiusChanged;
     if (res.wonder !== undefined) {

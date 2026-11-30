@@ -3,7 +3,8 @@ import { availableItems, buildCost } from './city';
 import { applyCommand, createGame, endTurn, HUMAN } from './game';
 import { BuildingId } from './rules/buildings';
 import { DOCTRINES } from './rules/doctrines';
-import { PromotionId, UNIT_TYPES, UnitTypeId, xpForNext } from './rules/units';
+import { UNIT_TYPES, UnitTypeId } from './rules/units';
+import { AwardId, xpForLevel } from './rules/veterancy';
 import { generateWorld } from './mapgen';
 import { assignColors, cleanName, PERSONAS, PLAYER_COLOR_COUNT, playerTraits } from './rules/leaders';
 import { fromSaveData, toSaveData } from './save';
@@ -66,16 +67,17 @@ describe('Historische Völker: Eigenschaften, Spezialeinheit, Städtenamen', () 
     expect(s.units.some((u) => u.owner === HUMAN && u.type === UnitTypeId.Swordsman)).toBe(false);
   });
 
-  it('Azteken starten mit Jaguarkrieger (mit Waldläufer); Kriegerisch macht neue Einheiten kampferfahren', () => {
+  it('Azteken starten mit Jaguarkrieger (mit Waldkämpfer); Kriegerisch macht neue Einheiten kampferfahren', () => {
     const { s, c } = start(idx('Azteken'));
     const jaguar = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.JaguarWarrior)!;
     expect(jaguar).toBeDefined();
-    expect(jaguar.promotions).toEqual([PromotionId.Rough]);
+    expect(jaguar.awards).toEqual([AwardId.Woodsman]);
     c.queue = [{ kind: 'unit', id: UnitTypeId.Archer }];
     c.prodStored = 500;
     endTurn(s);
     const archer = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Archer)!;
-    expect(archer.xp).toBeGreaterThanOrEqual(xpForNext(0));
+    expect(archer.xp).toBeGreaterThanOrEqual(xpForLevel(1));
+    expect(archer.level).toBe(1);
   });
 
   it('Kostenabschläge und Umbruch je nach Eigenschaft', () => {

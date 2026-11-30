@@ -7,7 +7,7 @@ import { catalog, type CatalogTab } from '../sim/rules/catalog';
 type Tab = CatalogTab | 'basics';
 
 const TABS: [Tab, string][] = [
-  ['basics', 'Grundlagen'], ['peoples', 'Völker'], ['terrain', 'Gelände'], ['resources', 'Ressourcen'], ['units', 'Einheiten'], ['promotions', 'Beförderungen'],
+  ['basics', 'Grundlagen'], ['peoples', 'Völker'], ['terrain', 'Gelände'], ['resources', 'Ressourcen'], ['units', 'Einheiten'], ['veterancy', 'Ränge'],
   ['buildings', 'Gebäude'], ['wonders', 'Wunder & Projekt'], ['techs', 'Technologien'], ['doctrines', 'Leitbilder'], ['tenets', 'Religion'],
 ];
 

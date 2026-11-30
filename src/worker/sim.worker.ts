@@ -1,11 +1,14 @@
 import { PERSONAS, playerTraits } from '../sim/rules/leaders';
 import type { CityView, FromWorker, GameView, NewGameOptions, RemoteAction, ToWorker, ViewReason } from '../protocol';
-import { availableItems, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
+import { availableItems, lockedUnits, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
 import {
-  addUnit, applyCommand, canPromote, CommandError, createGame, currentResearch, economy, endTurn, type GameState, handBackToHuman, handOverToAi,
+  addUnit, applyCommand, CommandError, createGame, currentResearch, economy, endTurn, type GameState, handBackToHuman, handOverToAi,
   type MoveEvent, refreshVision,
 } from '../sim/game';
-import { promotionChoices, UnitTypeId, xpForNext } from '../sim/rules/units';
+import { UnitTypeId } from '../sim/rules/units';
+import { eraOfTechs } from '../sim/rules/eras';
+import { xpForLevel } from '../sim/rules/veterancy';
+import { awardChoices, awardProgress, rankOf } from '../sim/veterancy';
 import { tilesAround } from '../sim/hex';
 import { isWater, Relief } from '../sim/rules/terrain';
 import { type CombatEvent, cityDefenseAt } from '../sim/war';
@@ -82,6 +85,7 @@ function cityView(s: GameState, c: City, explored: Uint8Array): CityView | null 
     defense: cityDefenseAt(s, c.tile) ?? 0,
     religion: religionById(s, c.religion)?.name ?? null,
     holy: s.religions.some((r) => r.holyCity === c.id),
+    era: eraOfTechs(s.players[c.owner].techs),
   };
   if (c.owner !== viewer) return explored[c.tile] ? base : null;
   const report = cityReport(s, c);
@@ -100,6 +104,7 @@ function cityView(s: GameState, c: City, explored: Uint8Array): CityView | null 
       locked: c.locked.slice(),
       workable: workableTiles(s, c),
       available: availableItems(s, c),
+      lockedUnits: lockedUnits(s, c),
       report,
       turnsToGrow:
         report.surplus > 0 ? Math.max(1, Math.ceil((foodToGrow(c.size) - c.foodStored) / report.surplus)) : null,
@@ -176,9 +181,12 @@ function sendView(
             : null,
         hp: u.hp,
         xp: u.xp,
-        promotions: u.promotions.slice(),
-        xpNext: xpForNext(u.promotions.length),
-        promotable: u.owner === viewer && canPromote(u) ? promotionChoices(u.type, u.promotions) : [],
+        rank: rankOf(u),
+        awards: u.awards.slice(),
+        xpNext: xpForLevel(u.level + 1),
+        awardChoices: u.owner === viewer ? awardChoices(u) : [],
+        picks: u.owner === viewer ? u.picks : 0,
+        progress: u.owner === viewer ? awardProgress(u) : [],
         carriedBy: u.carriedBy ?? null,
         auto: u.owner === viewer && u.auto === true,
       })),

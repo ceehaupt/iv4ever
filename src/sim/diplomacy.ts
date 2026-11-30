@@ -4,6 +4,8 @@ import { type GameState, Orders, type Player, refreshVision } from './game';
 import { tileDistance } from './hex';
 import { TECHS, techCost } from './rules/techs';
 import { UNIT_TYPES } from './rules/units';
+import { RANKS } from './rules/veterancy';
+import { rankOf } from './veterancy';
 import { AI_TACTICS } from './rules/leaders';
 import { nearVictory } from './victory';
 
@@ -278,7 +280,7 @@ export function militaryPower(state: GameState, pid: number): number {
   for (const u of state.units) {
     if (u.owner !== pid) continue;
     const t = UNIT_TYPES[u.type];
-    sum += (t.strength + t.ranged * 0.8) * (u.hp / 100) * (1 + u.promotions.length * 0.15);
+    sum += (t.strength + t.ranged * 0.8) * (u.hp / 100) * (1 + RANKS[rankOf(u)].strength / 100 + u.awards.length * 0.08);
   }
   return sum + state.cities.filter((c) => c.owner === pid).length * 0.5;
 }

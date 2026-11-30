@@ -6,16 +6,16 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 
 | Volk | Herrscher | Eigenschaften | Spezialeinheit | Hauptstadt |
 |---|---|---|---|---|
-| Römer | Augustus | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🏛️ Baumeister: Weltwunder kosten 20 % weniger. | 🛡️ Legionär (statt Schwertkämpfer) | Rom |
+| Römer | Augustus | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>🏛️ Baumeister: Weltwunder kosten 20 % weniger. | 🛡️ Legionär (statt Schwertkämpfer) | Rom |
 | Griechen | Perikles | 📜 Gelehrt: +15 % Forschung.<br>⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren. | 🏺 Hoplit (statt Speerkämpfer) | Athen |
 | Ägypter | Hatschepsut | 🏛️ Baumeister: Weltwunder kosten 20 % weniger.<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🛞 Streitwagen (statt Reiter) | Memphis |
 | Perser | Kyros II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🌙 Unsterbliche (statt Speerkämpfer) | Pasargadae |
-| Azteken | Itzcóatl | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🐆 Jaguarkrieger (statt Krieger) | Tenochtitlan |
+| Azteken | Itzcóatl | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🐆 Jaguarkrieger (statt Krieger) | Tenochtitlan |
 | Inder | Chandragupta | 🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch.<br>💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %. | 🐘 Kriegselefant (statt Ritter) | Pataliputra |
 | Osmanen | Mehmed II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🪖 Janitschar (statt Musketier) | Istanbul |
 | Inka | Túpac Yupanqui | 🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | ⛰️ Terrassenbauer (statt Arbeiter) | Cusco |
-| Japaner | Tokugawa Ieyasu | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🎎 Samurai (statt Pikenier) | Kyoto |
-| Mongolen | Kublai Khan | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
+| Japaner | Tokugawa Ieyasu | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🎎 Samurai (statt Pikenier) | Kyoto |
+| Mongolen | Kublai Khan | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
 | Chinesen | Kangxi | 📜 Gelehrt: +15 % Forschung.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🏹 Armbrustschütze (statt Langbogenschütze) | Changan |
 | Nordmänner | Harald Schönhaar | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🐉 Langschiff (statt Kriegsgaleere) | Trondheim |
 
@@ -112,21 +112,21 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | 🏇 Pferdebogner<br>nur Mongolen, statt Bogenschütze | Fernkampf | 22 | 2 | 3 (2) | 2 | Jagd | – |
 | 🪖 Janitschar<br>nur Osmanen, statt Musketier | Nahkampf | 60 | 10 | – | 1 | Schießpulver | – |
 
-## Beförderungen
+## Ränge und Auszeichnungen
 
-| Beförderung | Wirkung | Voraussetzung |
+| Rang / Auszeichnung | Wirkung | Erreicht durch |
 |---|---|---|
-| Kampferprobt I | +15 % Stärke | – |
-| Kampferprobt II | +15 % Stärke | Kampferprobt I |
-| Kampferprobt III | +20 % Stärke | Kampferprobt II |
-| Waldläufer | +30 % in Hügeln, Wald und Dschungel | – |
-| Sturmtrupp I | +20 % beim Angriff auf Städte | – |
-| Sturmtrupp II | +30 % beim Angriff auf Städte | Sturmtrupp I |
-| Stadtwache I | +20 % Verteidigung in Städten | – |
-| Stadtwache II | +30 % Verteidigung in Städten | Stadtwache I |
-| Flankenschutz | +50 % gegen Berittene | Kampferprobt I |
-| Gewaltmarsch | +1 Bewegung | Kampferprobt II oder Waldläufer |
-| Feldscher | Einheiten auf dem Feld heilen +10 pro Runde | Kampferprobt I oder Stadtwache I |
+| 🎖️ Veteran | +10 % Stärke, eine Auszeichnung frei | 5 EP |
+| 🏅 Elite | +20 % Stärke, eine Auszeichnung frei | 15 EP |
+| 👑 Legende | +30 % Stärke, eine Auszeichnung frei | 30 EP |
+| 🌲 Waldkämpfer | +25 % in Hügeln, Wald und Dschungel | 2× Siege oder überstandene Angriffe in Hügeln, Wald oder Dschungel |
+| 🧱 Mauerbrecher | +25 % beim Angriff auf Städte | 2× überlebte Angriffe auf Städte (Eroberung zählt doppelt) |
+| 🏰 Stadthüter | +25 % Verteidigung in Städten | 2× abgewehrte Nahangriffe in einer Stadt |
+| 🐴 Reiterschreck | +40 % gegen Berittene | 2× besiegte oder abgewehrte Berittene |
+| 🥾 Gewaltmarsch | +1 Bewegung | 10× Felder in fremdem Staatsgebiet zurückgelegt |
+| 💪 Unverwüstlich | +10 LP Heilung je Runde, auch nach Kampf oder Bewegung | 2× Kämpfe schwer verwundet (unter 35 LP) überlebt |
+| 🎯 Scharfschütze | +20 % Fernkampf | 4× Fernangriffe |
+| 🛡️ Bollwerk | +25 % Verteidigung, wenn verschanzt | 2× abgewehrte Nahangriffe verschanzt außerhalb von Städten |
 
 ## Gebäude
 

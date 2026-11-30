@@ -332,6 +332,7 @@ function applySettings(s: Settings): void {
   sound.apply(s);
   setAnimationSpeed(s.animations);
   renderer.effects.enabled = s.animations !== 'off';
+  renderer.setDetailed(s.graphics === 'detailed');
   document.body.classList.toggle('high-contrast', s.highContrast);
   document.body.classList.toggle('large-text', s.largeText);
   setColorblind(s.colorblind);
@@ -698,7 +699,7 @@ function command(cmd: Parameters<typeof send>[0]): void {
 const combatEl = document.getElementById('combat')!;
 
 function fighter(u: UnitView): Fighter {
-  return { type: u.type, hp: u.hp, promotions: u.promotions, fortified: u.orders === Orders.Fortify };
+  return { type: u.type, hp: u.hp, rank: u.rank, awards: u.awards, fortified: u.orders === Orders.Fortify };
 }
 
 /** Sichtbares feindliches Ziel auf dem Feld? (Einheiten, Stadt oder Lager) */
@@ -893,8 +894,8 @@ function runAction(action: UnitAction, unitId: number): void {
       if (window.confirm('Einheit wirklich auflösen?')) command({ type: 'command', command: { type: 'disband', unit: u.id } });
       break;
     default: {
-      if (action.startsWith('promote:')) {
-        command({ type: 'command', command: { type: 'promote', unit: u.id, promotion: Number(action.slice(8)) } });
+      if (action.startsWith('award:')) {
+        command({ type: 'command', command: { type: 'award', unit: u.id, award: Number(action.slice(6)) } });
       } else if (action.startsWith('job:')) {
         const job = action.slice(4) as Parameters<typeof jobTurns>[0];
         command({ type: 'command', command: { type: 'work', unit: u.id, job } });

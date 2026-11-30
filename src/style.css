@@ -469,6 +469,17 @@ button.build {
   text-align: left;
 }
 
+/* Einheit mit fehlender Ressource: ausgegraut, Hinweis über die ganze Breite */
+button.build.locked {
+  grid-column: 1 / -1;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.build.locked .lock-reason {
+  white-space: normal;
+}
+
 .grid2 {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -774,7 +785,7 @@ button.tech.hl-self {
 
 /* --- M5: Kampf ------------------------------------------------------------- */
 
-.unit-actions.promote {
+.unit-actions.award {
   align-items: center;
   padding: 6px;
   border: 1px solid rgb(255 213 74 / 0.5);
@@ -782,9 +793,14 @@ button.tech.hl-self {
   background: rgb(255 213 74 / 0.08);
 }
 
-.unit-actions.promote small {
+.unit-actions.award small {
   color: var(--accent);
   margin-right: 4px;
+}
+
+.award-progress {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .unit-stats .tag {

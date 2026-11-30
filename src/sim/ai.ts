@@ -14,7 +14,8 @@ import { AI_TACTICS, type Persona, type Tactics } from './rules/leaders';
 import { nearVictory } from './victory';
 import { isWater, Relief } from './rules/terrain';
 import { TECHS, TechId } from './rules/techs';
-import { isNaval, MOVE_SCALE, promotionChoices, UNIT_TYPES, UnitTypeId } from './rules/units';
+import { isNaval, MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
+import { awardChoices } from './veterancy';
 import { cityDefenseAt, fighterOf } from './war';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
 import { isHostile, mayEnterTerritory } from './diplomacy';
@@ -581,9 +582,10 @@ function chooseDoctrines(state: GameState, p: Player, out: Out): void {
 function promote(state: GameState, p: Player, out: Out): void {
   for (const u of state.units) {
     if (u.owner !== p.id) continue;
-    const choices = promotionChoices(u.type, u.promotions);
+    // Angeboten wird zuerst, was die Einheit am meisten getan hat – das passt zu ihrer Rolle.
+    const choices = awardChoices(u);
     if (!choices.length) continue;
-    run(state, p.id, { type: 'promote', unit: u.id, promotion: choices[0] }, out);
+    run(state, p.id, { type: 'award', unit: u.id, award: choices[0] }, out);
   }
 }
 

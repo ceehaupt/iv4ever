@@ -11,6 +11,8 @@ import { generateWorld, type MapGenOptions } from '../sim/mapgen';
 import type { Difficulty } from '../sim/rules/leaders';
 import { TECHS } from '../sim/rules/techs';
 import { isNaval, UNIT_TYPES } from '../sim/rules/units';
+import { AWARDS } from '../sim/rules/veterancy';
+import { awardChoices } from '../sim/veterancy';
 import { score, VICTORY_NAMES } from '../sim/victory';
 
 const SIZES = {
@@ -54,6 +56,12 @@ interface GameStats {
   religiousCities: number;
   maxPolluted: number;
   airStrikes: number;
+  /** Anteil der Kampfeinheiten (Ende) ab Veteran in %. */
+  veterans: number;
+  /** Auszeichnungen je Kampfeinheit (Ende). */
+  awardsPerUnit: number;
+  /** Anteil der Kampfeinheiten mit freier Wahl, aber noch ohne verdiente Auszeichnung, in %. */
+  waitingPicks: number;
   msPerTurn: number;
   scoreSpread: number;
 }
@@ -138,8 +146,23 @@ function play(opts: MapGenOptions, turns: number): GameStats {
     religiousCities: s.cities.length ? Math.round((100 * s.cities.filter((c) => c.religion !== undefined).length) / s.cities.length) : 0,
     maxPolluted,
     airStrikes,
+    ...veterancyStats(s),
     msPerTurn: ms,
     scoreSpread: scores.length > 1 ? scores[0] / Math.max(1, scores[1]) : 1,
+  };
+}
+
+/** Verteilung der Auszeichnungen über alle Partien (überlebende Kampfeinheiten am Ende). */
+const awardCounts = AWARDS.map(() => 0);
+
+function veterancyStats(s: GameState): { veterans: number; awardsPerUnit: number; waitingPicks: number } {
+  const units = s.units.filter((u) => UNIT_TYPES[u.type].strength > 0 && !s.players[u.owner].barbarian);
+  for (const u of units) for (const a of u.awards) awardCounts[a]++;
+  const n = Math.max(1, units.length);
+  return {
+    veterans: Math.round((100 * units.filter((u) => u.level >= 1).length) / n),
+    awardsPerUnit: units.reduce((a, u) => a + u.awards.length, 0) / n,
+    waitingPicks: Math.round((100 * units.filter((u) => u.picks > 0 && !awardChoices(u).length).length) / n),
   };
 }
 
@@ -210,6 +233,9 @@ ${games} Partien · ${turns} Runden max. · ${sizeKey} · ${script} · ${difficu
 | Ø Religionen / Städte mit Religion | ${mean('religions')} / ${mean('religiousCities')} % |
 | Ø verschmutzte Felder (Ende / max.) | ${mean('polluted')} / ${mean('maxPolluted')} |
 | Ø max. Flugzeuge / Luftangriffe | ${mean('maxPlanes')} / ${mean('airStrikes')} |
+| Kampfeinheiten ab Veteran / Auszeichnungen je Einheit | ${mean('veterans')} % / ${mean('awardsPerUnit')} |
+| Kampfeinheiten mit Wahl, aber noch nichts verdient | ${mean('waitingPicks')} % |
+| Auszeichnungen (Ende, alle Partien) | ${AWARDS.map((a, i) => `${a.name} ${awardCounts[i]}`).join(' · ')} |
 | Abstand Erster/Zweiter (Punkte) | ${mean('scoreSpread')} × |
 | Ø Rechenzeit je Runde | ${mean('msPerTurn')} ms |
 

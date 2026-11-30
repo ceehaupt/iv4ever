@@ -96,6 +96,12 @@ export class CityPanel {
         return `<button type="button" class="build" data-build="${item.kind}:${item.id}" title="${itemInfo(item)}">
           <span>${itemIcon(item)} ${buildName(item)}</span><small>${buildCost(item)} ⚒ · ${t ? plural(t, 'Runde', 'Runden') : '–'}</small></button>`;
       })
+      .join('') + o.lockedUnits
+      .map((l) => {
+        const item: BuildItem = { kind: 'unit', id: l.id };
+        return `<button type="button" class="build locked" disabled title="${l.reason}">
+          <span>${itemIcon(item)} ${buildName(item)}</span><small class="lock-reason">${l.reason}</small></button>`;
+      })
       .join('');
     const buildings = o.buildings.length
       ? o.buildings.map((b) => `<span class="tag" title="${BUILDINGS[b].description}">${BUILDINGS[b].icon} ${BUILDINGS[b].name}</span>`).join('')

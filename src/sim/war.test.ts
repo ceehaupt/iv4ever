@@ -7,7 +7,9 @@ import { createMap } from './map';
 import { generateWorld } from './mapgen';
 import { Rng } from './rng';
 import { Feature, Relief, Terrain } from './rules/terrain';
-import { PromotionId, UnitTypeId, xpForNext } from './rules/units';
+import { UnitTypeId } from './rules/units';
+import { AwardId, AWARDS, xpForLevel } from './rules/veterancy';
+import { awardChoices, gainXp, recordCombat } from './veterancy';
 import { fromSaveData, toSaveData } from './save';
 import { relation } from './diplomacy';
 
@@ -16,7 +18,7 @@ const flat = () => {
   m.terrain.fill(Terrain.Grassland);
   return m;
 };
-const fighter = (type: number, extra: Partial<Fighter> = {}): Fighter => ({ type, hp: 100, promotions: [], fortified: false, ...extra });
+const fighter = (type: number, extra: Partial<Fighter> = {}): Fighter => ({ type, hp: 100, rank: 0, awards: [], fortified: false, ...extra });
 
 describe('Kampfformel', () => {
   const m = flat();
@@ -144,15 +146,63 @@ describe('Angriff und Eroberung', () => {
   });
 });
 
-describe('Beförderung und Heilung', () => {
-  it('Erfahrung erlaubt eine Beförderung, die stärkt und heilt', () => {
-    const { s, warrior } = battle();
-    expect(() => applyCommand(s, HUMAN, { type: 'promote', unit: warrior.id, promotion: PromotionId.Drill1 })).toThrow(CommandError);
-    warrior.xp = xpForNext(0);
+describe('Ränge, Auszeichnungen und Heilung', () => {
+  it('Erfahrung bringt den Rang automatisch, heilt und stärkt', () => {
+    const { warrior } = battle();
     warrior.hp = 50;
-    applyCommand(s, HUMAN, { type: 'promote', unit: warrior.id, promotion: PromotionId.Drill1 });
-    expect(warrior.promotions).toEqual([PromotionId.Drill1]);
+    const events: { player: number; text: string; tile: number }[] = [];
+    gainXp(warrior, xpForLevel(1), events);
+    expect(warrior.level).toBe(1);
+    expect(warrior.picks).toBe(1);
     expect(warrior.hp).toBe(75);
+    expect(events[0].text).toContain('Veteran');
+    const m = flat();
+    const bf: Battlefield = { map: m, attackerTile: 11, defenderTile: 12, cityDefense: null };
+    const att = fighter(UnitTypeId.Warrior);
+    expect(defensePower(fighter(UnitTypeId.Warrior, { rank: 1 }), att, bf, false))
+      .toBeGreaterThan(defensePower(fighter(UnitTypeId.Warrior), att, bf, false));
+  });
+
+  it('Auszeichnungen werden erst angeboten, wenn sie verdient sind', () => {
+    const { s, warrior } = battle();
+    gainXp(warrior, xpForLevel(1));
+    expect(awardChoices(warrior)).toEqual([]);
+    expect(() => applyCommand(s, HUMAN, { type: 'award', unit: warrior.id, award: AwardId.Warden })).toThrow(CommandError);
+    warrior.deeds[AwardId.Warden] = AWARDS[AwardId.Warden].need;
+    warrior.deeds[AwardId.Woodsman] = 1;
+    expect(awardChoices(warrior)).toEqual([AwardId.Warden]);
+    warrior.deeds[AwardId.Woodsman] = 4;
+    // Die am weitesten übererfüllte Tat zuerst, höchstens zwei.
+    expect(awardChoices(warrior)).toEqual([AwardId.Woodsman, AwardId.Warden]);
+    applyCommand(s, HUMAN, { type: 'award', unit: warrior.id, award: AwardId.Warden });
+    expect(warrior.awards).toEqual([AwardId.Warden]);
+    expect(warrior.picks).toBe(0);
+    expect(awardChoices(warrior)).toEqual([]);
+  });
+
+  it('Kämpfe werden als Taten verbucht – Beschuss zählt für den Verteidiger nicht', () => {
+    const { s, warrior } = battle();
+    const foe = addUnit(s, s.barbarian, UnitTypeId.Horseman, warrior.tile);
+    const facts = { ranged: false, city: true, rough: true, fortified: false, attackerDied: true, defenderDied: false };
+    warrior.hp = 30;
+    recordCombat(foe, warrior, facts);
+    expect(warrior.deeds[AwardId.Warden]).toBe(1);
+    expect(warrior.deeds[AwardId.Woodsman]).toBe(1);
+    expect(warrior.deeds[AwardId.HorseBane]).toBe(1);
+    expect(warrior.deeds[AwardId.Tenacious]).toBe(1);
+    expect(foe.deeds.every((d) => d === 0)).toBe(true);
+    recordCombat(foe, warrior, { ...facts, ranged: true, attackerDied: false });
+    expect(warrior.deeds[AwardId.Warden]).toBe(1);
+    expect(foe.deeds[AwardId.Marksman]).toBe(1);
+  });
+
+  it('Unverwüstlich heilt auch nach dem Kampf', () => {
+    const { s, warrior } = battle();
+    warrior.awards = [AwardId.Tenacious];
+    warrior.hp = 40;
+    warrior.acted = true;
+    endTurn(s);
+    expect(warrior.hp).toBeGreaterThanOrEqual(50);
   });
 
   it('ruhende Einheiten heilen am Rundenbeginn', () => {
@@ -187,25 +237,42 @@ describe('Plünderer', () => {
   });
 });
 
-describe('Speicherformat v4', () => {
-  it('erhält Lebenspunkte, Beförderungen, Lager; migriert v3', () => {
+describe('Speicherformat', () => {
+  it('erhält Lebenspunkte, Rang, Auszeichnungen, Lager; migriert v3', () => {
     const { s, warrior } = battle();
     warrior.hp = 42;
-    warrior.promotions = [PromotionId.Drill1];
+    gainXp(warrior, xpForLevel(1));
+    warrior.awards = [AwardId.Woodsman];
+    warrior.deeds[AwardId.Warden] = 1;
     s.camps.push({ tile: 3, timer: 2 });
     const loaded = fromSaveData(structuredClone(toSaveData(s)));
     const w = loaded.units.find((u) => u.id === warrior.id)!;
-    expect(w.hp).toBe(42);
-    expect(w.promotions).toEqual([PromotionId.Drill1]);
+    expect(w.hp).toBe(67);
+    expect(w.level).toBe(1);
+    expect(w.awards).toEqual([AwardId.Woodsman]);
+    expect(w.deeds[AwardId.Warden]).toBe(1);
     expect(loaded.camps).toEqual([{ tile: 3, timer: 2 }]);
     expect(loaded.players[loaded.barbarian].barbarian).toBe(true);
 
     const v4 = structuredClone(toSaveData(s));
     const v3 = { ...v4, version: 3, barbarian: undefined, camps: undefined,
       players: v4.players.filter((p) => !p.barbarian),
-      units: v4.units.filter((u) => u.owner !== v4.barbarian).map(({ hp: _h, xp: _x, promotions: _p, acted: _a, ...u }) => u) } as unknown as typeof v4;
+      units: v4.units.filter((u) => u.owner !== v4.barbarian).map(({ hp: _h, xp: _x, level: _l, picks: _k, awards: _w, deeds: _d, acted: _a, ...u }) => u) } as unknown as typeof v4;
     const migrated = fromSaveData(v3);
     expect(migrated.players[migrated.barbarian].barbarian).toBe(true);
-    expect(migrated.units.every((u) => u.hp === 100 && u.promotions.length === 0)).toBe(true);
+    expect(migrated.units.every((u) => u.hp === 100 && u.awards.length === 0 && u.level === 0)).toBe(true);
+  });
+
+  it('migriert Beförderungen aus Format 8 auf Rang und Auszeichnungen', () => {
+    const { s, warrior } = battle();
+    const v9 = structuredClone(toSaveData(s));
+    const v8 = { ...v9, version: 8, units: v9.units.map(({ level: _l, picks: _k, awards: _w, deeds: _d, ...u }) =>
+      u.id === warrior.id ? { ...u, xp: 16, promotions: [0, 3, 10] } : { ...u, promotions: [] }) } as unknown as typeof v9;
+    const w = fromSaveData(v8).units.find((u) => u.id === warrior.id)!;
+    expect(w.level).toBe(2); // 16 EP = Elite
+    expect(w.awards).toEqual([AwardId.Woodsman, AwardId.Tenacious]); // Waldläufer, Feldscher
+    expect(w.picks).toBe(0);
+    expect(w.deeds.length).toBe(AWARDS.length);
+    expect('promotions' in w).toBe(false);
   });
 });

@@ -6,7 +6,8 @@ import { roadStepCost } from './path';
 import { BUILDINGS } from './rules/buildings';
 import { DOCTRINES } from './rules/doctrines';
 import { Feature, Relief, Terrain } from './rules/terrain';
-import { TechId } from './rules/techs';
+import { TechId, TECHS } from './rules/techs';
+import { ERAS, eraOfTechs } from './rules/eras';
 import { MOVE_SCALE, UnitTypeId } from './rules/units';
 import { checkVictory } from './victory';
 import { fromSaveData, toSaveData } from './save';
@@ -81,5 +82,18 @@ describe('Spätere Zeitalter', () => {
     const loaded = fromSaveData(structuredClone(toSaveData(s)));
     expect(loaded.players[HUMAN].doctrines[0]).toBe(1);
     expect(loaded.routes).toEqual([{ from: 1, to: 2 }]);
+  });
+});
+
+describe('Zeitalter', () => {
+  it('folgen der höchsten erforschten Technologiestufe', () => {
+    const techs = new Uint8Array(TECHS.length);
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Antike');
+    techs[TechId.Feudalism] = 1;
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Mittelalter');
+    techs[TechId.Industrialization] = 1;
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Industrialisierung');
+    techs[TechId.Computers] = 1;
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Robotikzeitalter');
   });
 });

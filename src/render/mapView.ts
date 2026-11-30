@@ -1,4 +1,4 @@
-import { Container, Graphics, GraphicsContext, Sprite, type Texture } from 'pixi.js';
+import { Container, type Geometry, Graphics, GraphicsContext, type Mesh, type Shader, Sprite, type Texture } from 'pixi.js';
 import { Dir, neighborOf } from '../sim/hex';
 import { type GameMap, hasRiver } from '../sim/map';
 import { hash2 } from '../sim/rng';
@@ -7,6 +7,7 @@ import { Feature, isWater, Relief, Terrain } from '../sim/rules/terrain';
 import { mix, shade } from './color';
 import { ICON_CELL } from './icons';
 import { EARTH_COLOR, RIVER_COLOR, surfaceColor } from './palette';
+import { buildSurfaceRow, createSurfaceMesh, setSurfaceWorldWidth, type Urban } from './satellite';
 import { CORNER_X, CORNER_Y, centerX, centerY, HEX, liftOf, MAX_OVERHANG, TILT, topPoly, worldSize } from './projection';
 
 /**
@@ -17,6 +18,8 @@ import { CORNER_X, CORNER_Y, centerX, centerY, HEX, liftOf, MAX_OVERHANG, TILT, 
  * Ändert sich der Nebel, werden nur die betroffenen Zeilen neu aufgebaut.
  * Bei Weltumrundung wird jede Zeile dreimal instanziiert (Versatz −1, 0, +1 Weltbreite);
  * die Instanzen teilen sich die Geometrie. Zeichenreihenfolge zeilenweise hinten → vorn.
+ * Detailansicht: Feldoberflächen und Wände kommen aus einem Shader-Mesh je Zeile (satellite.ts);
+ * die Graphics-Ebene zeichnet dann nur noch Straßen, Verbesserungen und Verschmutzung darüber.
  */
 export interface MapRow {
   minY: number;
@@ -28,6 +31,9 @@ export interface MapRow {
   rivers: Graphics[];
   grid: Graphics[];
   icons: Container[];
+  /** Nur Detailansicht: Oberflächen-Mesh je Instanz und ihre gemeinsame Geometrie. */
+  surface: Mesh<Geometry, Shader>[];
+  surfaceGeometry: Geometry | null;
 }
 
 export interface MapView {
@@ -35,6 +41,9 @@ export interface MapView {
   rows: MapRow[];
   offsets: number[];
   worldWidth: number;
+  detailed: boolean;
+  /** Nur Detailansicht: Siedlungsdichte je Feld (aus den bekannten Städten, siehe satellite.ts). */
+  urban: Urban | null;
 }
 
 /** Nebelzustand je Feld: 0 unbekannt, 1 erkundet, 2 sichtbar. null = alles sichtbar. */
@@ -47,13 +56,14 @@ type Tint = (c: number) => number;
 const CLEAR: Tint = (c) => c;
 const FOGGED: Tint = (c) => shade(mix(c, 0x56606e, 0.35), 0.62);
 
-export function buildMapView(map: GameMap): MapView {
+export function buildMapView(map: GameMap, detailed = false): MapView {
   const root = new Container();
   root.eventMode = 'none';
   root.interactiveChildren = false;
   const worldWidth = worldSize(map).width;
   const offsets = map.wrapX ? [-worldWidth, 0, worldWidth] : [0];
   const rows: MapRow[] = [];
+  if (detailed) setSurfaceWorldWidth(map.wrapX ? worldWidth : 0);
 
   for (let r = 0; r < map.height; r++) {
     const row: MapRow = {
@@ -66,6 +76,8 @@ export function buildMapView(map: GameMap): MapView {
       rivers: [],
       grid: [],
       icons: [],
+      surface: [],
+      surfaceGeometry: null,
     };
     for (const off of offsets) {
       const t = new Graphics(row.tctx);
@@ -77,11 +89,16 @@ export function buildMapView(map: GameMap): MapView {
       row.rivers.push(rv);
       row.grid.push(g);
       row.icons.push(ic);
+      if (detailed) {
+        const s = createSurfaceMesh();
+        s.x = off;
+        row.surface.push(s);
+      }
     }
-    root.addChild(...row.terrain, ...row.rivers, ...row.grid, ...row.icons);
+    root.addChild(...row.surface, ...row.terrain, ...row.rivers, ...row.grid, ...row.icons);
     rows.push(row);
   }
-  return { root, rows, offsets, worldWidth };
+  return { root, rows, offsets, worldWidth, detailed, urban: null };
 }
 
 /** Zeile r neu zeichnen (nach Nebeländerung). */
@@ -91,6 +108,12 @@ export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, ico
   row.rctx.clear();
   row.gctx.clear();
   for (const ic of row.icons) ic.removeChildren().forEach((c) => c.destroy());
+  if (view.detailed) {
+    const geo = buildSurfaceRow(map, r, (i) => (fog ? fog[i] : 2), view.urban);
+    for (const s of row.surface) s.geometry = geo;
+    row.surfaceGeometry?.destroy();
+    row.surfaceGeometry = geo;
+  }
 
   const spots: { x: number; y: number; id: number; dim: boolean }[] = [];
   for (let c = 0; c < map.width; c++) {
@@ -100,11 +123,11 @@ export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, ico
       const tint = state === 2 ? CLEAR : FOGGED;
       const cx = centerX(c, r);
       const cy = centerY(r) - liftOf(map, i);
-      drawTile(row.tctx, map, i, c, r, cx, cy, tint);
-      row.gctx.poly(topPoly(cx, cy)).stroke({ width: 1, color: 0x06101c, alpha: 0.28 });
+      drawTile(row.tctx, map, i, c, r, cx, cy, tint, view.detailed);
+      row.gctx.poly(topPoly(cx, cy)).stroke({ width: 1, color: 0x06101c, alpha: view.detailed ? 0.14 : 0.28 });
       if (map.resource[i]) spots.push({ x: cx, y: cy - 1, id: map.resource[i], dim: state === 1 });
     }
-    drawRiverEdges(row.rctx, map, i, c, r, fog);
+    drawRiverEdges(row.rctx, map, i, c, r, fog, view.detailed);
   }
   for (const ic of row.icons) {
     for (const s of spots) {
@@ -128,6 +151,8 @@ export function changedRows(map: GameMap, prev: Fog, next: Fog): number[] {
       changed = prev![i] !== next![i];
     }
     if (changed) {
+      // Die Vorzeile mit: In der Detailansicht verlaufen ihre unteren Ecken in diese Zeile hinein.
+      if (r > 0) out.add(r - 1);
       out.add(r);
       if (r + 1 < map.height) out.add(r + 1);
     }
@@ -141,17 +166,27 @@ export function destroyMapView(view: MapView): void {
     row.tctx.destroy();
     row.rctx.destroy();
     row.gctx.destroy();
+    row.surfaceGeometry?.destroy();
   }
 }
 
 // --- Gelände -----------------------------------------------------------------
 
-function drawTile(g: GraphicsContext, map: GameMap, i: number, c: number, r: number, cx: number, cy: number, tint: Tint): void {
+function drawTile(
+  g: GraphicsContext, map: GameMap, i: number, c: number, r: number, cx: number, cy: number, tint: Tint, detailed: boolean,
+): void {
   const t = map.terrain[i];
   const rl = map.relief[i];
   const f = map.feature[i];
   const lift = liftOf(map, i);
   const h = hash2(c, r, map.seed ^ 0xabc);
+  if (detailed) {
+    // Oberfläche, Relief, Wald und Acker zeichnet der Shader; hier nur, was darauf steht.
+    if (isWater(t) || rl === Relief.Mountain) return;
+    if (map.road[i]) road(g, map, i, cx, cy, tint, true);
+    if (map.pollution?.[i]) smog(g, cx, cy, h, tint);
+    return;
+  }
   const base = shade(surfaceColor(t, rl, f), 0.95 + h * 0.1);
   const top = tint(base);
 
@@ -190,7 +225,21 @@ const EDGE_MID: readonly (readonly [number, number])[] = [[5, 0], [4, 5], [3, 4]
   ([a, b]) => [(CORNER_X[a] + CORNER_X[b]) / 2, (CORNER_Y[a] + CORNER_Y[b]) / 2] as const,
 );
 
-function road(g: GraphicsContext, map: GameMap, i: number, cx: number, cy: number, tint: Tint): void {
+function road(g: GraphicsContext, map: GameMap, i: number, cx: number, cy: number, tint: Tint, detailed = false): void {
+  if (detailed) {
+    // Luftbild: schmaler, heller Weg mit dunklem Rand
+    const ends: [number, number][] = [];
+    for (let d = 0; d < 6; d++) {
+      const n = neighborOf(map, i, d);
+      if (n >= 0 && map.road[n]) ends.push([cx + EDGE_MID[d][0], cy + EDGE_MID[d][1]]);
+    }
+    for (const [w, color, alpha] of [[3.2, 0x2a2418, 0.35], [1.7, 0xcfc2a4, 0.95]] as const) {
+      for (const [x, y] of ends) g.moveTo(cx, cy).lineTo(x, y);
+      if (ends.length) g.stroke({ width: w, color: tint(color), alpha, cap: 'round' });
+    }
+    g.circle(cx, cy, 1.4).fill(tint(0xcfc2a4));
+    return;
+  }
   const color = tint(0x8a6a44);
   let any = false;
   for (let d = 0; d < 6; d++) {
@@ -318,17 +367,46 @@ function jungle(g: GraphicsContext, cx: number, cy: number, c: number, r: number
  * SW-/SO-Kanten der Zeile darüber (die liegen an der Grenze zu dieser Zeile und würden sonst
  * von ihr überdeckt). Höhe = höhere der beiden Feldoberkanten.
  */
-function drawRiverEdges(g: GraphicsContext, map: GameMap, i: number, c: number, r: number, fog: Fog): void {
-  if (hasRiver(map, i, Dir.E)) riverEdge(g, map, i, c, r, Dir.E, 5, 0, fog);
+function drawRiverEdges(g: GraphicsContext, map: GameMap, i: number, c: number, r: number, fog: Fog, detailed: boolean): void {
+  if (hasRiver(map, i, Dir.E)) riverEdge(g, map, i, c, r, Dir.E, 5, 0, fog, detailed);
   if (r === 0) return;
   const ne = neighborOf(map, i, Dir.NE);
-  if (ne >= 0 && hasRiver(map, ne, Dir.SW)) riverEdge(g, map, ne, c + (r & 1 ? 1 : 0), r - 1, Dir.SW, 1, 2, fog);
+  if (ne >= 0 && hasRiver(map, ne, Dir.SW)) riverEdge(g, map, ne, c + (r & 1 ? 1 : 0), r - 1, Dir.SW, 1, 2, fog, detailed);
   const nw = neighborOf(map, i, Dir.NW);
-  if (nw >= 0 && hasRiver(map, nw, Dir.SE)) riverEdge(g, map, nw, c - (r & 1 ? 0 : 1), r - 1, Dir.SE, 0, 1, fog);
+  if (nw >= 0 && hasRiver(map, nw, Dir.SE)) riverEdge(g, map, nw, c - (r & 1 ? 0 : 1), r - 1, Dir.SE, 0, 1, fog, detailed);
+}
+
+const SAT_RIVER = 0x2c5f72;
+const SAT_RIVERBANK = 0x334a24;
+const MEANDER_STEPS = 8;
+
+/** Detailansicht: gewundener, schmaler Fluss mit dunklem Ufersaum; Enden exakt auf den Ecken (lückenlose Anschlüsse). */
+function meander(g: GraphicsContext, ax: number, ay: number, bx: number, by: number, seed: number, color: number, bank: number): void {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = Math.sqrt(dx * dx + dy * dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const amp = 2.2 + seed * 1.6;
+  const phase = seed * 6.283;
+  const pts: number[] = [];
+  for (let s = 0; s <= MEANDER_STEPS; s++) {
+    const t = s / MEANDER_STEPS;
+    const o = Math.sin(t * Math.PI) * Math.sin(t * 6.283 * 1.5 + phase) * amp;
+    pts.push(ax + dx * t + nx * o, ay + dy * t + ny * o * TILT);
+  }
+  const path = () => {
+    g.moveTo(pts[0], pts[1]);
+    for (let k = 2; k < pts.length; k += 2) g.lineTo(pts[k], pts[k + 1]);
+  };
+  path();
+  g.stroke({ width: 5, color: bank, alpha: 0.55, cap: 'round', join: 'round' });
+  path();
+  g.stroke({ width: 2.3, color, cap: 'round', join: 'round' });
 }
 
 function riverEdge(
-  g: GraphicsContext, map: GameMap, a: number, c: number, r: number, dir: number, k0: number, k1: number, fog: Fog,
+  g: GraphicsContext, map: GameMap, a: number, c: number, r: number, dir: number, k0: number, k1: number, fog: Fog, detailed: boolean,
 ): void {
   const b = neighborOf(map, a, dir);
   const sa = fog ? fog[a] : 2;
@@ -337,7 +415,14 @@ function riverEdge(
   const lift = Math.max(liftOf(map, a), b >= 0 ? liftOf(map, b) : 0);
   const cx = centerX(c, r);
   const cy = centerY(r) - lift;
-  const color = sa === 2 || sb === 2 ? RIVER_COLOR : FOGGED(RIVER_COLOR);
+  const seen = sa === 2 || sb === 2;
+  if (detailed) {
+    const seed = hash2(a, dir, map.seed ^ 0x51f);
+    meander(g, cx + CORNER_X[k0], cy + CORNER_Y[k0], cx + CORNER_X[k1], cy + CORNER_Y[k1], seed,
+      seen ? SAT_RIVER : FOGGED(SAT_RIVER), seen ? SAT_RIVERBANK : FOGGED(SAT_RIVERBANK));
+    return;
+  }
+  const color = seen ? RIVER_COLOR : FOGGED(RIVER_COLOR);
   g.moveTo(cx + CORNER_X[k0], cy + CORNER_Y[k0]).lineTo(cx + CORNER_X[k1], cy + CORNER_Y[k1]);
   g.stroke({ width: 4.5, color, cap: 'round' });
 }

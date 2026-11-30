@@ -5,10 +5,11 @@ import { toCss } from '../render/color';
 import { playerColor } from '../render/palette';
 import { Orders } from '../sim/game';
 import type { SaveMeta } from '../sim/save';
-import { CLASS_NAMES, MOVE_SCALE, PROMOTIONS, UNIT_TYPES } from '../sim/rules/units';
+import { CLASS_NAMES, MOVE_SCALE, UNIT_TYPES } from '../sim/rules/units';
+import { AWARDS, RANKS } from '../sim/rules/veterancy';
 
 export type UnitAction =
-  | 'fortify' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `promote:${number}`;
+  | 'fortify' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `award:${number}`;
 
 /** Arbeiteraufträge, die der Spieler grundsätzlich kennt, mit Grund, falls hier nicht möglich. */
 export interface JobOption {
@@ -257,14 +258,19 @@ export class GameUi {
           </div>
           ${t.strength > 0 ? `<div class="unit-stats">
             <span title="Lebenspunkte">❤️ ${selected.hp}/100</span>
-            <span title="Erfahrung bis zur nächsten Beförderung">⭐ ${selected.xp}/${selected.xpNext}</span>
-            ${selected.promotions.map((p) => `<span class="tag" title="${PROMOTIONS[p].description}">${PROMOTIONS[p].name}</span>`).join('')}
+            <span class="tag" title="Rang: ${RANKS[selected.rank].strength ? `+${RANKS[selected.rank].strength} % Stärke` : 'noch ohne Bonus'}">${RANKS[selected.rank].icon} ${RANKS[selected.rank].name}</span>
+            <span title="Erfahrung bis zur nächsten Stufe">⭐ ${selected.xp}/${selected.xpNext}</span>
+            ${selected.awards.map((a) => `<span class="tag" title="${AWARDS[a].description}">${AWARDS[a].icon} ${AWARDS[a].name}</span>`).join('')}
           </div>` : ''}
+          ${own && selected.progress.length ? `<div class="unit-stats award-progress">${selected.progress
+            .map((p) => `<span title="${AWARDS[p.award].name}: ${AWARDS[p.award].description} – verdient durch ${AWARDS[p.award].deed}">${AWARDS[p.award].icon} ${p.have}/${p.need}</span>`)
+            .join('')}</div>` : ''}
         </div>
       </div>
-      ${own && selected.promotable.length ? `<div class="unit-actions promote"><small>Beförderung wählen:</small>${selected.promotable
-        .map((p) => `<button type="button" data-action="promote:${p}" data-unit-id="${id}" title="${PROMOTIONS[p].description}">★ ${PROMOTIONS[p].name}</button>`)
+      ${own && selected.awardChoices.length ? `<div class="unit-actions award"><small>Auszeichnung wählen:</small>${selected.awardChoices
+        .map((a) => `<button type="button" data-action="award:${a}" data-unit-id="${id}" title="${AWARDS[a].description} (verdient durch ${AWARDS[a].deed})">${AWARDS[a].icon} ${AWARDS[a].name}</button>`)
         .join('')}</div>` : ''}
+      ${own && t.strength > 0 && selected.picks > 0 && !selected.awardChoices.length ? '<p class="hint">Eine Auszeichnung ist frei – sie wird angeboten, sobald die Einheit sie sich im Kampf oder auf dem Marsch verdient hat.</p>' : ''}
       ${actions ? `<div class="unit-actions">${actions}</div>` : ''}
       ${jobButtons ? `<div class="unit-actions jobs">${jobButtons}</div>` : ''}
       ${own && t.canWork && !jobs.length ? '<p class="hint">Noch keine Aufträge – erforsche z. B. Ackerbau, Bergbau oder Rad (T).</p>' : ''}

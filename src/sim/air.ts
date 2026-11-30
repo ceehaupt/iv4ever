@@ -11,6 +11,7 @@ import { isHostile, relation } from './diplomacy';
 import { isWater } from './rules/terrain';
 import { isAir, UNIT_TYPES } from './rules/units';
 import { type CombatEvent, cityDefenseAt, fighterOf, XP_RANGED, XP_SURVIVE } from './war';
+import { gainXp, recordCombat } from './veterancy';
 
 /** Einheiten, die am Boden bzw. auf See kämpfen (Flugzeuge verteidigen keine Felder). */
 export const isSurfaceFighter = (u: Unit) => UNIT_TYPES[u.type].strength > 0 && !isAir(u.type);
@@ -94,8 +95,9 @@ export function airStrike(state: GameState, u: Unit, target: number, events: Tur
   const o = resolveCombat(att, fighterOf(d), bf, true, state.rng);
   d.hp -= o.dmgDef;
   d.acted = true;
-  u.xp += XP_RANGED;
-  if (!o.defenderDies) d.xp += XP_SURVIVE;
+  recordCombat(u, d, { ranged: true, city: bf.cityDefense !== null, rough: false, fortified: false, attackerDied: false, defenderDied: o.defenderDies });
+  gainXp(u, XP_RANGED, events);
+  if (!o.defenderDies) gainXp(d, XP_SURVIVE, events);
   combats.push({
     attacker: u.id, attackerOwner: u.owner, attackerType: u.type, defender: d.id, defenderOwner: d.owner, defenderType: d.type,
     from: u.tile, tile: target, ranged: true, dmgAtt: 0, dmgDef: o.dmgDef, attackerDied: false, defenderDied: o.defenderDies,
@@ -105,7 +107,7 @@ export function airStrike(state: GameState, u: Unit, target: number, events: Tur
   if (o.defenderDies) {
     // Versenkte Schiffe nehmen ihre Ladung (auch Flugzeuge) mit.
     state.units = state.units.filter((x) => x !== d && x.carriedBy !== d.id);
-    u.xp += XP_RANGED;
+    gainXp(u, XP_RANGED, events);
     for (const p of [u.owner, d.owner]) events.push({ player: p, text: `${an} zerstört ${dn}`, tile: target });
   } else {
     for (const p of [u.owner, d.owner]) events.push({ player: p, text: `${an} trifft ${dn} (−${o.dmgDef} LP)`, tile: target });

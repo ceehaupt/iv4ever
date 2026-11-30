@@ -5,7 +5,8 @@ import { hasFreshWater, type GameMap, type Knows, resourceActive, tileYields, to
 import { cityName } from './names';
 import { BUILDINGS, BuildingId } from './rules/buildings';
 import { RESOURCES, ResourceKind } from './rules/resources';
-import { TechId } from './rules/techs';
+import { TechId, TECHS } from './rules/techs';
+import { IMPROVEMENTS, RESOURCE_IMPROVEMENT } from './rules/improvements';
 import { Feature, isWater, Relief, Terrain, type Yields } from './rules/terrain';
 import { UNIT_TYPES } from './rules/units';
 import { AI_BONUS, peopleOf, playerTraits, unitForPeople } from './rules/leaders';
@@ -204,6 +205,44 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
     items.push({ kind: 'building', id });
   });
   return items;
+}
+
+/**
+ * Einheiten, deren Technologie bekannt ist, die aber an fehlenden strategischen Ressourcen scheitern –
+ * mit einem Hinweis, was zu tun ist (für die ausgegraute Anzeige in der Bauliste).
+ */
+export function lockedUnits(state: GameState, c: City, ctx: PlayerContext = playerContext(state, c.owner)): { id: number; reason: string }[] {
+  const out: { id: number; reason: string }[] = [];
+  const coastal = isCoastal(state.map, c.tile);
+  UNIT_TYPES.forEach((u, id) => {
+    if (u.replaces !== undefined || (u.tech !== null && !ctx.knows(u.tech))) return;
+    if (u.missionary && stateReligion(state, c.owner) === undefined) return;
+    if (u.naval && !coastal) return;
+    const missing = u.resources.filter((r) => !ctx.strategic.has(r));
+    if (missing.length) out.push({ id, reason: missing.map((k) => resourceHint(state, c.owner, k, ctx)).join(' · ') });
+  });
+  return out;
+}
+
+/** Was fehlt, damit eine strategische Ressource zählt (Vorkommen, Verbesserung, Anbindung). */
+function resourceHint(state: GameState, owner: number, key: string, ctx: PlayerContext): string {
+  const resId = RESOURCES.findIndex((r) => r?.key === key);
+  const res = RESOURCES[resId]!;
+  const imp = IMPROVEMENTS[RESOURCE_IMPROVEMENT[key]];
+  const label = `${res.icon} ${res.name} fehlt`;
+  let deposit = false;
+  let improved = false;
+  for (let i = 0; i < state.tileOwner.length; i++) {
+    if (state.tileOwner[i] !== owner || state.map.resource[i] !== resId) continue;
+    deposit = true;
+    if (resourceActive(state.map, i, ctx.knows)) improved = true;
+  }
+  if (!deposit) return `${label}: kein Vorkommen im eigenen Gebiet`;
+  if (!improved) {
+    const tech = imp && !ctx.knows(imp.tech) ? ` (erst ${TECHS[imp.tech].name} erforschen)` : '';
+    return `${label}: ${imp?.name ?? 'Verbesserung'} auf dem Vorkommen bauen${tech}`;
+  }
+  return `${label}: Stadt am Vorkommen mit der Hauptstadt verbinden (Straße, Fluss oder Küste)`;
 }
 
 export function cityAt(state: GameState, tile: number): City | undefined {

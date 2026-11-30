@@ -87,8 +87,8 @@ Kennzeichnung: **[Erledigt]** = umgesetzt · **[Fehler]** = Verhalten ist falsch
     eigene Entwürfe – bei der Liste der Völker und Spezialeinheiten bleiben Ähnlichkeiten, weil die Geschichte sie vorgibt.
   - Technologiebaum: eigene Struktur und eigene Kostenformel; Ähnlichkeiten nur dort, wo die Geschichte sie vorgibt
     (Bronze → Eisen, Schießpulver → Musketen).
-  - **Zur Entscheidung:** Die Beförderungen (Kampferprobt I–III, Sturmtrupp, Stadtwache, Waldläufer, Flankenschutz,
-    Gewaltmarsch, Feldscher) ähneln in der Zusammenstellung dem Beförderungssystem eines bekannten Genre-Titels.
-    Namen und Werte sind eigene, das System als Ganzes aber nah dran – bei Bedarf umbauen (z. B. eigene Zweige statt
-    der klassischen Liste). Vor einer Veröffentlichung ggf. juristisch prüfen lassen.
+  - **[30.11.2026, entschieden: Variante C]** Der frühere Beförderungsbaum (Kampferprobt I–III, Sturmtrupp, Stadtwache …)
+    ähnelte in der Zusammenstellung dem eines bekannten Genre-Titels. Ersetzt durch ein eigenes System: automatische Ränge
+    (Veteran/Elite/Legende) und Auszeichnungen, die durch Taten verdient werden statt aus einem Baum gewählt
+    (`docs/REGELN.md` → Erfahrung, Ränge und Auszeichnungen). Vor einer Veröffentlichung ggf. trotzdem juristisch prüfen lassen.
 - **[Offen]** Lizenz für das Projekt ist noch nicht festgelegt (keine `LICENSE`-Datei).

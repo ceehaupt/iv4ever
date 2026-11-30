@@ -34,6 +34,8 @@ export class CityLayer {
   private readonly workCtx = new GraphicsContext();
   private map: GameMap | null = null;
   private labelCopies: Container[] = [];
+  /** Detailansicht: Städte zeigt das Luftbild als Siedlungsfläche – keine Häuser-Symbole. */
+  detailed = false;
 
   constructor() {
     for (const c of [this.ground, this.labels, this.work]) {
@@ -67,7 +69,7 @@ export class CityLayer {
     if (!map) return;
     this.drawBorders(map, tileOwner);
     this.houseCtx.clear();
-    for (const c of cities) this.drawHouses(map, c);
+    if (!this.detailed) for (const c of cities) this.drawHouses(map, c);
     for (const t of camps) this.drawCamp(map, t);
     for (const copy of this.labelCopies) {
       copy.removeChildren().forEach((ch) => ch.destroy({ children: true }));

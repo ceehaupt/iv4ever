@@ -1,9 +1,9 @@
-# Spielregeln (Stand 29.11.2026)
+# Spielregeln (Stand 30.11.2026)
 
 Eigene Entwürfe. Alle Zahlen stehen als Konstanten bzw. Tabellen im Code und lassen sich dort anpassen:
 `src/sim/city.ts`, `src/sim/game.ts`, `src/sim/rules/*.ts`.
 
-Die vollständigen Tabellen (Gelände, Ressourcen, Einheiten, Beförderungen, Gebäude, Wunder, Technologien, Leitbilder) stehen in
+Die vollständigen Tabellen (Gelände, Ressourcen, Einheiten, Ränge und Auszeichnungen, Gebäude, Wunder, Technologien, Leitbilder) stehen in
 [`REGELN-DATEN.md`](REGELN-DATEN.md). Sie wird mit `npm run docs` aus dem Code erzeugt; ein Test prüft, dass sie aktuell ist.
 Hier stehen die Regeln, die sich nicht aus Tabellen ablesen lassen.
 
@@ -16,7 +16,7 @@ Hier stehen die Regeln, die sich nicht aus Tabellen ablesen lassen.
 - **Eigenschaften** (`src/sim/rules/traits.ts`): Gelehrt +15 % Forschung · Baumeister: Weltwunder −20 % · Händler: +1 Handel
   je Stadt, Handelsrouten +50 % · Seefahrer: Schiffe und Häfen −30 %, neue Schiffe kampferfahren · Siedlervolk: Siedler −20 % ·
   Kriegerisch: neue Landeinheiten kampferfahren · Wehrhaft: Städte +25 % Verteidigung, Palisade/Burg −50 % · Ackerbauern:
-  Arbeiter +25 % Tempo · Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. „Kampferfahren“ = Erfahrung für die nächste Beförderung.
+  Arbeiter +25 % Tempo · Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. „Kampferfahren“ = startet eine Stufe höher (Veteran).
 - **Spezialeinheit:** Das Volk baut die Standardeinheit (gleiche Kosten, Technologie, Ressourcen) und erhält stattdessen seine
   eigene; die Bauliste zeigt sie direkt an. Startet ein Volk mit der ersetzten Einheit (Krieger), bekommt es gleich die eigene.
 
@@ -73,6 +73,7 @@ Werte aller Einheiten: [`REGELN-DATEN.md`](REGELN-DATEN.md#einheiten). Start mit
   Schiffe kämpfen nur gegen Schiffe; ein versenktes Schiff reißt seine Ladung mit. Schiffe in einer eroberten Stadt werden versenkt.
   Mit **Navigation** sind alle Schiffe hochseetauglich.
 - Strategische Ressourcen zählen, wenn sie verbessert, im eigenen Gebiet und an das Handelsnetz angebunden sind.
+  Fehlt eine, erscheint die Einheit ausgegraut in der Bauliste, mit dem Hinweis, was noch fehlt (Vorkommen, Verbesserung, Anbindung).
 - Bewegung intern in Zwölfteln (Straßen ⅓, mit Ingenieurwesen ¼, Eisenbahn ⅙).
 - Mit der letzten Bewegung darf jedes betretbare Feld noch betreten werden (die Runde ist danach vorbei).
 - Stapel: unbegrenzt viele eigene Einheiten pro Feld; fremde Einheiten und Städte blockieren.
@@ -137,7 +138,7 @@ Mit der Technologie **Luftfahrt** (Stufe 13, nach Verbrennungsmotor und Funktech
 - **Schaden** je Seite = 28 × (eigene / gegnerische Stärke)^1,3 × Zufall 0,8–1,2. **Nahkampf**: beide Seiten nehmen Schaden;
   **Fernkampf** (Reichweite 2): nur der Verteidiger. Fallen beide, überlebt die Seite mit dem kleineren Defizit mit 1 LP.
 - **Verteidigung**: Hügel/Wald +25 %, Dschungel +15 %, Fluss zwischen den Feldern +25 % (nur Nahkampf), befestigt +25 %,
-  Stadt +25 % + Gebäude (Palisade 50, Burg 100) + Wunder, dazu Einheiten- und Beförderungsboni.
+  Stadt +25 % + Gebäude (Palisade 50, Burg 100) + Wunder, dazu Einheiten-, Rang- und Auszeichnungsboni.
 - Gegen einen Stapel kämpft immer dessen **bester Verteidiger**. Fällt der letzte Kämpfer, rückt ein Nahkämpfer nach:
   Zivilisten werden gefangen (Siedler werden zu Arbeitern), Städte erobert, Lager ausgehoben (+25 Gold).
   In einer Stadt verteidigen auch Einheiten, die auf ein Schiff verladen sind; Schiffe und Flugzeuge im Hafen gehen bei der Eroberung verloren.
@@ -147,15 +148,31 @@ Mit der Technologie **Luftfahrt** (Stufe 13, nach Verbrennungsmotor und Funktech
   wenn auch seine letzte Einheit gefallen ist.
 - Angreifen beendet den Zug der Einheit. Die Vorhersage (Maus über dem Ziel) zeigt Siegchance und Schadensspannen.
 - **Heilung** am Rundenbeginn, wenn die Einheit nicht gezogen hat oder angegriffen wurde: +10 im Feld, +15 im eigenen Gebiet,
-  +25 in eigener Stadt (+10 mit Feldscher auf dem Feld).
+  +25 in eigener Stadt. Mit „Unverwüstlich“ +10 zusätzlich, auch nach Kampf oder Bewegung.
 
-### Erfahrung und Beförderungen
+### Erfahrung, Ränge und Auszeichnungen
 
-- Sieg im Nahkampf +3, Fernkampftreffer +1 (+2 bei Tötung), Überleben als Verteidiger +2. Kaserne: neue Einheiten mit 5 EP.
-- Beförderung ab 5 / 12 / 22 / 35 / 52 / 75 / 100 EP; jede Beförderung heilt +25 LP.
-- Kampferprobt I–III (+15/+15/+20 %), Waldläufer (+30 % in Hügeln/Wald/Dschungel), Sturmtrupp I–II (+20/+30 % gegen Städte),
-  Stadtwache I–II (+20/+30 % in Städten), Flankenschutz (+50 % gegen Berittene), Gewaltmarsch (+1 Bewegung),
-  Feldscher (+10 Heilung auf dem Feld). Voraussetzungen siehe `src/sim/rules/units.ts`.
+Eigener Entwurf (seit 30.11.2026, ersetzt den früheren Beförderungsbaum): Ränge kommen automatisch, Auszeichnungen
+werden durch Taten verdient statt aus einem Baum gewählt. Daten: `src/sim/rules/veterancy.ts`, Logik: `src/sim/veterancy.ts`.
+
+- **Erfahrung:** Sieg im Nahkampf +3, Fernkampftreffer +1 (+2 bei Tötung), Überleben als Verteidiger +2.
+- **Ränge** kommen automatisch: Veteran ab 5 EP (+10 % Stärke), Elite ab 15 (+20 %), Legende ab 30 (+30 %); danach alle
+  +25 EP eine weitere Stufe ohne Stärkebonus. Jeder Stufenaufstieg heilt +25 LP und gibt **eine freie Auszeichnung**.
+- **Auszeichnungen** sind an Taten gebunden. Jede Einheit zählt mit, was sie tut (z. B. abgewehrte Nahangriffe in einer Stadt,
+  Siege im Wald, Felder in fremdem Staatsgebiet). Eine Auszeichnung wird erst angeboten, wenn die Tat oft genug vollbracht ist;
+  zur Wahl stehen höchstens zwei, die am weitesten übererfüllten zuerst. Ist nichts verdient, bleibt die Wahl offen.
+- Beschuss auszusitzen zählt für den Verteidiger nicht als Tat; eine Stadteroberung zählt doppelt für „Mauerbrecher“.
+- **Kaserne** und **Kriegerisch/Seefahrer** lassen neue Einheiten je eine Stufe höher starten (beides: Elite);
+  Machtstaat gibt +5 EP. Spezialeinheiten starten mit einer festen Auszeichnung bzw. als Veteran (Samurai).
+- Die KI nimmt die erste angebotene Auszeichnung – also die, die am besten zur bisherigen Rolle der Einheit passt.
+- Speicherstände bis Format 8 werden umgerechnet: Rang aus der Erfahrung, Waldläufer → Waldkämpfer, Sturmtrupp → Mauerbrecher,
+  Stadtwache → Stadthüter, Flankenschutz → Reiterschreck, Gewaltmarsch bleibt, Feldscher → Unverwüstlich.
+
+### Zeitalter
+
+Aus der höchsten erforschten Technologiestufe (`src/sim/rules/eras.ts`): Antike (ab Stufe 1), Mittelalter (6), Aufklärung (8),
+Industrialisierung (10), Moderne (12), Robotikzeitalter (14, mit „Computer“). Bisher nur für die Darstellung: In der Detailansicht
+ändern Städte damit ihr Aussehen.
 
 ## Leitbilder
 

@@ -8,6 +8,7 @@ import { cleanName, type Difficulty, DIFFICULTY_NAMES, PERSONAS, PLAYER_COLOR_CO
 import { PLAYER_COLOR_NAMES, slotColor } from '../render/palette';
 import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
+import { AWARDS, RANKS } from '../sim/rules/veterancy';
 import { RESOURCE_KIND_NAME, RESOURCES } from '../sim/rules/resources';
 import { RIVER_DEFENSE, tileDefense, tileMoveCost, tileName } from '../sim/rules/terrain';
 
@@ -217,7 +218,8 @@ export class Hud {
       if (u.ranged !== base.ranged) diff.push(`Fernkampf ${u.ranged} statt ${base.ranged}`);
       if (u.moves !== base.moves) diff.push(`Bewegung ${u.moves} statt ${base.moves}`);
       if (u.workRate) diff.push(`arbeitet ${Math.round((u.workRate - 1) * 100)} % schneller`);
-      if (u.startPromotions?.length) diff.push('startet mit Beförderung');
+      if (u.startRank) diff.push(`startet als ${RANKS[u.startRank].name}`);
+      for (const a of u.startAwards ?? []) diff.push(`startet mit ${AWARDS[a].icon} ${AWARDS[a].name}`);
       this.peopleInfo.innerHTML = `<strong>${esc(sel.people)}</strong> – ${sel.traits.map((t) => `${TRAITS[t].icon} <b>${TRAITS[t].name}</b>: ${TRAITS[t].description}`).join(' ')}
         <br>${u.icon} <b>${esc(u.name)}</b> ersetzt ${esc(base.name)} (${diff.join(', ')}). Hauptstadt: ${esc(sel.cities[0])}.`;
     } else this.peopleInfo.textContent = 'Ein zufälliges Volk mit seinen Eigenschaften und seiner Spezialeinheit.';

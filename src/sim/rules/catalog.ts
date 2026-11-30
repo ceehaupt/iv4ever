@@ -6,12 +6,13 @@ import { CLEAR_TECH, IMPROVEMENTS, RESOURCE_IMPROVEMENT, ROAD_TECH } from './imp
 import { RESOURCE_KIND_NAME, RESOURCES } from './resources';
 import { TECHS, techCost } from './techs';
 import { FEATURE, RELIEF, TERRAIN } from './terrain';
-import { CLASS_NAMES, PROMOTIONS, UNIT_TYPES } from './units';
+import { CLASS_NAMES, UNIT_TYPES } from './units';
+import { AWARDS, RANKS, xpForLevel } from './veterancy';
 import { TENETS } from '../religion';
 import { PERSONAS } from './leaders';
 import { TRAITS } from './traits';
 
-export type CatalogTab = 'peoples' | 'terrain' | 'resources' | 'units' | 'promotions' | 'buildings' | 'wonders' | 'techs' | 'doctrines' | 'tenets';
+export type CatalogTab = 'peoples' | 'terrain' | 'resources' | 'units' | 'veterancy' | 'buildings' | 'wonders' | 'techs' | 'doctrines' | 'tenets';
 
 export interface CatalogTable {
   title: string;
@@ -87,11 +88,14 @@ export function catalog(tab: CatalogTab): CatalogTable {
           u.ranged ? `${u.ranged} (${u.range})` : '–', String(u.moves), techName(u.tech),
           u.resources.map((k) => RESOURCES.find((r) => r?.key === k)?.name ?? k).join(', ') || '–']),
       };
-    case 'promotions':
+    case 'veterancy':
       return {
-        title: 'Beförderungen',
-        head: ['Beförderung', 'Wirkung', 'Voraussetzung'],
-        rows: PROMOTIONS.map((p) => [p.name, p.description, p.requires.map((r) => PROMOTIONS[r].name).join(' oder ') || '–']),
+        title: 'Ränge und Auszeichnungen',
+        head: ['Rang / Auszeichnung', 'Wirkung', 'Erreicht durch'],
+        rows: [
+          ...RANKS.slice(1).map((r, i) => [`${r.icon} ${r.name}`, `+${r.strength} % Stärke, eine Auszeichnung frei`, `${xpForLevel(i + 1)} EP`]),
+          ...AWARDS.map((a) => [`${a.icon} ${a.name}`, a.description, `${a.need}× ${a.deed}`]),
+        ],
       };
     case 'buildings':
       return {
@@ -126,7 +130,7 @@ export function catalog(tab: CatalogTab): CatalogTable {
   }
 }
 
-export const CATALOG_TABS: CatalogTab[] = ['peoples', 'terrain', 'resources', 'units', 'promotions', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
+export const CATALOG_TABS: CatalogTab[] = ['peoples', 'terrain', 'resources', 'units', 'veterancy', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
 
 const mdCell = (c: string) => c.replace(/\|/g, '\\|').replace(/\n/g, '<br>');
 

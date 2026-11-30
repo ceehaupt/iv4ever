@@ -65,7 +65,7 @@ Grafik, Texte und Balancing sind eigene Entwürfe (siehe `CLAUDE.md`, Abschnitt 
 - Einheitenklassen Nahkampf, Fernkampf, Beritten, Belagerung; 9 neue Einheiten, strategische Ressourcen als Voraussetzung
 - Kampf mit Lebenspunkten, Schadensformel, Gelände-/Fluss-/Befestigungs-/Stadtboni, Fernkampf ohne Gegenschaden
 - Kampfvorhersage beim Überfahren des Ziels, bester Verteidiger eines Stapels, Gefangennahme von Zivilisten
-- Erfahrung und eigener Beförderungsbaum (11 Beförderungen), Kaserne, Heilung
+- Erfahrung und Beförderungen, Kaserne, Heilung (seit 30.11.2026 ersetzt durch Ränge und verdiente Auszeichnungen)
 - Stadteroberung inkl. Palastumzug, Vernichtung von Spielern
 - Plünderer als neutrale Fraktion mit Lagern, eigener einfacher KI und Gold für ausgehobene Lager
 - Speicherformat v4 mit Migration
@@ -138,7 +138,7 @@ Grafik, Texte und Balancing sind eigene Entwürfe (siehe `CLAUDE.md`, Abschnitt 
 
 ## Nächste Schritte
 
-Konkrete Aufgaben stehen in `docs/AUFGABEN.md`. Größere offene Entscheidungen: Beförderungssystem (Rechtliches),
+Konkrete Aufgaben stehen in `docs/AUFGABEN.md`. Größere offene Entscheidungen:
 Übersetzungsansatz, Veröffentlichung (Hosting, Domain), Lizenz.
 
 ## Entscheidungen

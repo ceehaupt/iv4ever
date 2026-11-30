@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { cityRadius, cityReport, foodToGrow, workableTiles } from './city';
+import { availableItems, cityRadius, cityReport, foodToGrow, lockedUnits, workableTiles } from './city';
+import { Improvement } from './rules/improvements';
+import { RESOURCES } from './rules/resources';
+import { TechId } from './rules/techs';
 import { applyCommand, CommandError, createGame, endTurn, type GameState, HUMAN } from './game';
 import { tileDistance, tilesAround } from './hex';
 import { generateWorld } from './mapgen';
@@ -144,5 +147,27 @@ describe('Speichern mit Städten', () => {
     const loaded = fromSaveData(v1);
     expect(loaded.cities).toEqual([]);
     expect(loaded.players[0].rate).toBe(60);
+  });
+});
+
+describe('Bauliste: fehlende Ressourcen', () => {
+  it('zeigt Speerkämpfer ohne Kupfer ausgegraut mit passendem Hinweis', () => {
+    const { s, cityId } = gameWithCity();
+    const c = city(s, cityId);
+    const copper = RESOURCES.findIndex((r) => r?.key === 'copper');
+    const p = s.players[HUMAN];
+    p.techs[TechId.BronzeWorking] = 1;
+    for (let i = 0; i < s.map.resource.length; i++) if (s.map.resource[i] === copper) s.map.resource[i] = 0;
+    const spear = (l: { id: number; reason: string }[]) => l.find((x) => x.id === UnitTypeId.Spearman);
+    expect(spear(lockedUnits(s, c))?.reason).toContain('kein Vorkommen');
+
+    const t = tilesAround(s.map, c.tile, 1).find((x) => x !== c.tile && s.tileOwner[x] === HUMAN)!;
+    s.map.resource[t] = copper;
+    expect(spear(lockedUnits(s, c))?.reason).toContain('Mine auf dem Vorkommen bauen (erst Bergbau erforschen)');
+
+    p.techs[TechId.Mining] = 1;
+    s.map.improvement[t] = Improvement.Mine;
+    expect(spear(lockedUnits(s, c))).toBeUndefined();
+    expect(availableItems(s, c).some((i) => i.kind === 'unit' && i.id === UnitTypeId.Spearman)).toBe(true);
   });
 });

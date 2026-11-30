@@ -3,7 +3,8 @@ import { neighborOf } from './hex';
 import { type GameMap, hasRiver } from './map';
 import type { Rng } from './rng';
 import { Feature, Relief, RIVER_DEFENSE, tileDefense } from './rules/terrain';
-import { PROMOTIONS, type PromotionType, UNIT_TYPES } from './rules/units';
+import { UNIT_TYPES } from './rules/units';
+import { AWARDS, type AwardType, RANKS } from './rules/veterancy';
 
 /**
  * Kampfregeln (eigener Entwurf, siehe docs/REGELN.md):
@@ -16,7 +17,9 @@ import { PROMOTIONS, type PromotionType, UNIT_TYPES } from './rules/units';
 export interface Fighter {
   type: number;
   hp: number;
-  promotions: readonly number[];
+  /** Rang 0–3 (rules/veterancy.ts). */
+  rank: number;
+  awards: readonly number[];
   fortified: boolean;
 }
 
@@ -36,10 +39,14 @@ const EXPONENT = 1.3;
 const ROLL_MIN = 0.8;
 const ROLL_MAX = 1.2;
 
-function promo(f: Fighter, key: keyof PromotionType): number {
+function award(f: Fighter, key: keyof AwardType): number {
   let sum = 0;
-  for (const p of f.promotions) sum += (PROMOTIONS[p][key] as number | undefined) ?? 0;
+  for (const a of f.awards) sum += (AWARDS[a][key] as number | undefined) ?? 0;
   return sum;
+}
+
+function rankBonus(f: Fighter): number {
+  return RANKS[f.rank]?.strength ?? 0;
 }
 
 function hpFactor(hp: number): number {
@@ -61,11 +68,12 @@ export function attackPower(att: Fighter, def: Fighter, bf: Battlefield, ranged:
   const t = UNIT_TYPES[att.type];
   const dt = UNIT_TYPES[def.type];
   const base = ranged ? t.ranged : t.strength;
-  let pct = promo(att, 'strength');
+  let pct = rankBonus(att);
   pct += t.vs?.[dt.cls] ?? 0;
-  if (dt.cls === 'mounted') pct += promo(att, 'vsMounted');
-  if (bf.cityDefense !== null) pct += (t.vsCity ?? 0) + promo(att, 'vsCity');
-  if (isRough(bf.map, bf.defenderTile)) pct += promo(att, 'rough');
+  if (ranged) pct += award(att, 'rangedPct');
+  if (dt.cls === 'mounted') pct += award(att, 'vsMounted');
+  if (bf.cityDefense !== null) pct += (t.vsCity ?? 0) + award(att, 'vsCity');
+  if (isRough(bf.map, bf.defenderTile)) pct += award(att, 'rough');
   return base * (1 + pct / 100) * hpFactor(att.hp);
 }
 
@@ -73,14 +81,14 @@ export function defensePower(def: Fighter, att: Fighter, bf: Battlefield, ranged
   const t = UNIT_TYPES[def.type];
   const at = UNIT_TYPES[att.type];
   const m = bf.map;
-  let pct = promo(def, 'strength');
+  let pct = rankBonus(def);
   pct += tileDefense(m.relief[bf.defenderTile], m.feature[bf.defenderTile]);
   if (!ranged && riverBetween(m, bf.attackerTile, bf.defenderTile)) pct += RIVER_DEFENSE;
-  if (def.fortified) pct += FORTIFY_BONUS;
-  if (bf.cityDefense !== null) pct += BASE_CITY_DEFENSE + bf.cityDefense + (t.cityDefense ?? 0) + promo(def, 'cityDefense');
-  if (isRough(m, bf.defenderTile)) pct += promo(def, 'rough');
+  if (def.fortified) pct += FORTIFY_BONUS + award(def, 'fortified');
+  if (bf.cityDefense !== null) pct += BASE_CITY_DEFENSE + bf.cityDefense + (t.cityDefense ?? 0) + award(def, 'cityDefense');
+  if (isRough(m, bf.defenderTile)) pct += award(def, 'rough');
   pct += t.vs?.[at.cls] ?? 0;
-  if (at.cls === 'mounted') pct += promo(def, 'vsMounted');
+  if (at.cls === 'mounted') pct += award(def, 'vsMounted');
   return t.strength * (1 + pct / 100) * hpFactor(def.hp);
 }
 
@@ -138,11 +146,11 @@ export interface Prediction {
 
 /**
  * Luftkampf ohne Gelände: Abfangjäger gegen Flugzeug (beide nehmen Schaden) bzw. Flugabwehr gegen Flugzeug
- * (`ranged`: nur das Flugzeug). Stärken sind die reinen Kampfwerte, Lebenspunkte und Beförderungen zählen.
+ * (`ranged`: nur das Flugzeug). Stärken sind die reinen Kampfwerte, Lebenspunkte und Rang zählen.
  */
 export function resolveAirDuel(att: Fighter, def: Fighter, ranged: boolean, rng: Rng): CombatOutcome {
-  const A = UNIT_TYPES[att.type].strength * (1 + promo(att, 'strength') / 100) * hpFactor(att.hp);
-  const D = UNIT_TYPES[def.type].strength * (1 + promo(def, 'strength') / 100) * hpFactor(def.hp);
+  const A = UNIT_TYPES[att.type].strength * (1 + rankBonus(att) / 100) * hpFactor(att.hp);
+  const D = UNIT_TYPES[def.type].strength * (1 + rankBonus(def) / 100) * hpFactor(def.hp);
   return outcome(att, def, A, D, ranged, rng.range(ROLL_MIN, ROLL_MAX), rng.range(ROLL_MIN, ROLL_MAX));
 }
 

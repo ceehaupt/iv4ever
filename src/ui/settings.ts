@@ -12,6 +12,8 @@ export interface Settings extends SoundSettings {
   tutorial: boolean;
   /** Runde automatisch beenden, sobald nach einem Befehl keine Einheit mehr auf Befehle wartet. */
   autoEndTurn: boolean;
+  /** Kartendarstellung: einfach (schnell) oder detailliert (Satellitenbild-Anmutung, braucht mehr Grafikleistung). */
+  graphics: 'simple' | 'detailed';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   largeText: false,
   tutorial: true,
   autoEndTurn: false,
+  graphics: 'simple',
 };
 
 const KEY = 'iv4ever.settings';
@@ -153,6 +156,10 @@ export class SettingsPanel {
         <p class="hint">Ist nichts mehr zu tun, endet die Runde von selbst – nach dem letzten Befehl und auch zu Rundenbeginn, sobald die Züge der automatischen Einheiten (nacheinander) zu sehen waren. Angehalten wird bei wartender Einheit, Stadt ohne Bauauftrag, fehlendem Forschungsziel oder offenem Angebot; offene Fenster schieben das Rundenende auf.</p>
       </section>
       <section><h3>Darstellung</h3>
+        <label>Karte <select name="graphics">
+          <option value="simple" ${s.graphics === 'simple' ? 'selected' : ''}>einfach (schnell)</option>
+          <option value="detailed" ${s.graphics === 'detailed' ? 'selected' : ''}>detailliert (Satellit)</option>
+        </select></label>
         <label>Animationen <select name="animations">
           <option value="fast" ${s.animations === 'fast' ? 'selected' : ''}>schnell</option>
           <option value="normal" ${s.animations === 'normal' ? 'selected' : ''}>normal</option>

@@ -63,11 +63,17 @@ export interface UnitView {
   job: { kind: JobKind; progress: number; turns: number } | null;
   hp: number;
   xp: number;
-  promotions: number[];
-  /** Erfahrung für die nächste Beförderung. */
+  /** Rang 0–3 (Rekrut … Legende, rules/veterancy.ts). */
+  rank: number;
+  awards: number[];
+  /** Erfahrung für die nächste Stufe. */
   xpNext: number;
-  /** Wählbare Beförderungen (leer = derzeit keine). */
-  promotable: number[];
+  /** Wählbare Auszeichnungen (leer = derzeit keine; nur eigene Einheiten). */
+  awardChoices: number[];
+  /** Offene Wahl, für die noch keine Auszeichnung verdient ist (nur eigene Einheiten). */
+  picks: number;
+  /** Fortschritt zu weiteren Auszeichnungen (nur eigene Einheiten). */
+  progress: { award: number; have: number; need: number }[];
   /** An Bord dieses Schiffes. */
   carriedBy: number | null;
   /** Arbeiter im Automatikmodus (nur eigene Einheiten). */
@@ -131,6 +137,8 @@ export interface CityView {
   /** Religion, der die Stadt folgt (Name), sonst null. */
   religion: string | null;
   holy: boolean;
+  /** Zeitalter des Besitzers (rules/eras.ts) – bestimmt das Aussehen der Stadt in der Detailansicht. */
+  era: number;
   own?: {
     foodStored: number;
       /** Verschmutzung je Runde (Chance je Punkt 4 %, dass ein Feld verschmutzt). */
@@ -144,6 +152,8 @@ export interface CityView {
     locked: number[];
     workable: number[];
     available: BuildItem[];
+    /** Einheiten mit bekannter Technologie, aber fehlender Ressource (ausgegraut, mit Hinweis). */
+    lockedUnits: { id: number; reason: string }[];
     report: CityReport;
     /** Runden bis zum Wachstum (null = wächst nicht). */
     turnsToGrow: number | null;

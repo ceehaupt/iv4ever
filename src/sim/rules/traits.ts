@@ -17,7 +17,7 @@ export const TRAITS: Record<TraitKey, Trait> = {
   trader: { key: 'trader', name: 'Händler', icon: '💰', description: '+1 Handel in jeder Stadt, Handelsrouten +50 %.' },
   seafaring: { key: 'seafaring', name: 'Seefahrer', icon: '⚓', description: 'Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.' },
   expansive: { key: 'expansive', name: 'Siedlervolk', icon: '⛺', description: 'Siedler kosten 20 % weniger.' },
-  martial: { key: 'martial', name: 'Kriegerisch', icon: '⚔️', description: 'Neue Landeinheiten sind kampferfahren (sofort eine Beförderung).' },
+  martial: { key: 'martial', name: 'Kriegerisch', icon: '⚔️', description: 'Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).' },
   defensive: { key: 'defensive', name: 'Wehrhaft', icon: '🛡️', description: 'Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte.' },
   agrarian: { key: 'agrarian', name: 'Ackerbauern', icon: '🌾', description: 'Arbeiter arbeiten 25 % schneller.' },
   devout: { key: 'devout', name: 'Fromm', icon: '🙏', description: '+50 % Glaube, Leitbildwechsel ohne Umbruch.' },
@@ -33,7 +33,7 @@ export interface TraitFx {
   wallsDiscount: number;
   cityTrade: number;
   routePct: number;
-  /** Neue Schiffe bzw. Landeinheiten starten mit Erfahrung für eine Beförderung. */
+  /** Neue Schiffe bzw. Landeinheiten starten eine Stufe höher (Rang, siehe rules/veterancy.ts). */
   veteranNaval: boolean;
   veteranLand: boolean;
   cityDefensePct: number;

@@ -120,7 +120,28 @@ Griechen: Siege 1 → 3 von 22 (Schnitt ≈ 1 von 6), Punkte unverändert ≈ 0,
 aber Siege 5 → 9 von 21 – zu stark, zurück auf 0,6. Bei forschungsorientierten Völkern zählen die Siege mehr als die Punkte:
 Sie gewinnen über das Großprojekt, nicht über die Fläche.
 
+## Runde 6 – 30.11.2026: Ränge und Auszeichnungen
+
+Neues Erfahrungssystem (statt Beförderungsbaum), 40 Partien · 250 Runden · Kontinente · Seeds 2000–2039, Vergleich mit Runde 5:
+
+| Kennzahl | vorher | nachher |
+|---|---|---|
+| Siege Projekt / Kultur / offen | 27 / 13 / 0 | 29 / 10 / 1 |
+| Ø Kriegserklärungen / eroberte Städte | 13,3 / 20,1 | 12,8 / 21,4 |
+| Abstand Erster/Zweiter | 1,3 × | 1,3 × |
+
+Kampfeinheiten am Ende: 52 % ab Veteran, 0,1 Auszeichnungen je Einheit; 42 % haben eine freie Wahl, aber noch nichts verdient.
+Verteilung (alle Partien): Gewaltmarsch 1071 · Scharfschütze 632 · Waldkämpfer 308 · Mauerbrecher 104 · Unverwüstlich 103 ·
+Stadthüter 84 · Reiterschreck 32 · Bollwerk 0. Gewaltmarsch zählte zuerst alle Felder außerhalb des eigenen Gebiets (8 Partien:
+414 von 666) – jetzt nur noch fremdes Staatsgebiet, 10 Felder. Bollwerk bekommt die KI nie, weil sie außerhalb von Städten
+kaum verschanzt verteidigt.
+
+Befund: Die Partien laufen wie vorher, das System verschiebt das Gesamtgleichgewicht nicht. Auszeichnungen sind selten
+und Gewaltmarsch ist noch am häufigsten – siehe offene Beobachtungen.
+
 ## Offene Beobachtungen
 
 - Städte in Übersee: auf Archipel seit Runde 5 Ø 1,8, auf Kontinenten Ø 0,4 – dort ist meist noch Land daheim frei.
 - Der Punkteabstand zwischen Erstem und Zweitem liegt bei etwa 1,2–1,3 × – Partien bleiben lange offen.
+- Auszeichnungen (Runde 6): Gewaltmarsch weiterhin am häufigsten, Bollwerk nie (KI), viele freie Wahlen bleiben offen.
+  Mögliche Stellschrauben: Gewaltmarsch 15–20 Felder, Stadthüter/Bollwerk ab 1 Tat, KI verschanzt an Engstellen.

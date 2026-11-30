@@ -1,12 +1,14 @@
 import { playerTraits } from './rules/leaders';
 import { assignTiles, type City, cityAt, recomputeOwnership, type TurnEvent } from './city';
-import { type Battlefield, bestDefender, type Fighter, resolveCombat } from './combat';
+import { type Battlefield, bestDefender, type Fighter, isRough, resolveCombat } from './combat';
 import { cargoOf, CommandError, type GameState, Orders, refreshVision, type Unit } from './game';
 import { tileDistance } from './hex';
 import { isWater } from './rules/terrain';
 import { cutWarRoutes, isHostile, relation } from './diplomacy';
 import { BUILDINGS, BuildingId } from './rules/buildings';
-import { PROMOTIONS, UNIT_TYPES, UnitTypeId } from './rules/units';
+import { UNIT_TYPES, UnitTypeId } from './rules/units';
+import { AwardId, AWARDS } from './rules/veterancy';
+import { addDeed, gainXp, rankOf, recordCombat } from './veterancy';
 
 /** Gold für das Ausheben eines Plündererlagers. */
 export const CAMP_REWARD = 25;
@@ -16,8 +18,6 @@ export const XP_SURVIVE = 2;
 const HEAL_FIELD = 10;
 const HEAL_TERRITORY = 15;
 const HEAL_CITY = 25;
-/** Zusatzheilung je Beförderung (Feldscher). */
-const PROMO_HEAL = PROMOTIONS.map((p) => p.heal ?? 0);
 
 export interface CombatEvent {
   attacker: number;
@@ -39,7 +39,7 @@ export interface CombatEvent {
 }
 
 export function fighterOf(u: Unit): Fighter {
-  return { type: u.type, hp: u.hp, promotions: u.promotions, fortified: u.orders === Orders.Fortify };
+  return { type: u.type, hp: u.hp, rank: rankOf(u), awards: u.awards, fortified: u.orders === Orders.Fortify };
 }
 
 /** Verteidigungsbonus einer Stadt in % (Gebäude + Wunder des Besitzers), null = keine Stadt. */
@@ -142,7 +142,8 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
     const d = enemies[k];
     ev.defender = d.id;
     ev.defenderType = d.type;
-    const o = resolveCombat(att, fighterOf(d), bf, ranged, state.rng);
+    const df = fighterOf(d);
+    const o = resolveCombat(att, df, bf, ranged, state.rng);
     ev.dmgAtt = o.dmgAtt;
     ev.dmgDef = o.dmgDef;
     u.hp -= o.dmgAtt;
@@ -152,17 +153,22 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
     ev.defenderDied = o.defenderDies;
     const an = UNIT_TYPES[u.type].name;
     const dn = UNIT_TYPES[d.type].name;
+    recordCombat(u, d, {
+      ranged, city: bf.cityDefense !== null, rough: isRough(state.map, target), fortified: df.fortified,
+      attackerDied: o.attackerDies, defenderDied: o.defenderDies,
+    });
+    const xp = (x: Unit, n: number) => gainXp(x, n, events, state.players[x.owner].barbarian === true);
     if (o.defenderDies) {
       // Ein versenktes Schiff reißt seine Ladung mit.
       state.units = state.units.filter((x) => x !== d && x.carriedBy !== d.id);
-      u.xp += ranged ? XP_RANGED + 1 : XP_WIN;
+      xp(u, ranged ? XP_RANGED + 1 : XP_WIN);
     } else {
-      d.xp += XP_SURVIVE;
-      if (ranged) u.xp += XP_RANGED;
+      xp(d, XP_SURVIVE);
+      if (ranged) xp(u, XP_RANGED);
     }
     if (o.attackerDies) {
       state.units = state.units.filter((x) => x !== u && x.carriedBy !== u.id);
-      d.xp += XP_WIN;
+      xp(d, XP_WIN);
     }
     const verdict = o.defenderDies ? `${dn} besiegt` : o.attackerDies ? `${an} gefallen` : `${dn} −${o.dmgDef} LP`;
     const text = `${playerName(state, u.owner)} (${an}) greift ${playerName(state, d.owner)} (${dn}) an: ${verdict}`;
@@ -218,6 +224,7 @@ function occupyTile(state: GameState, u: Unit, target: number, ev: CombatEvent, 
   const city = cityAt(state, target);
   if (city && city.owner !== u.owner) {
     ev.capturedCity = city.name;
+    addDeed(u, AwardId.Breacher);
     captureCity(state, city, u.owner, events);
   }
 }
@@ -266,21 +273,15 @@ export function checkEliminations(state: GameState, events: TurnEvent[]): void {
 
 /** Heilung am Rundenbeginn für Einheiten, die in der letzten Runde nicht gekämpft oder sich bewegt haben. */
 export function healUnits(state: GameState): void {
-  const medic = new Map<string, number>();
   for (const u of state.units) {
-    for (const p of u.promotions) {
-      const h = PROMO_HEAL[p];
-      if (h) {
-        const key = `${u.owner}:${u.tile}`;
-        medic.set(key, Math.max(medic.get(key) ?? 0, h));
+    if (u.hp < 100) {
+      let heal = 0;
+      for (const a of u.awards) heal += AWARDS[a].selfHeal ?? 0;
+      if (!u.acted) {
+        const city = cityAt(state, u.tile);
+        heal += city && city.owner === u.owner ? HEAL_CITY : state.tileOwner[u.tile] === u.owner ? HEAL_TERRITORY : HEAL_FIELD;
       }
-    }
-  }
-  for (const u of state.units) {
-    if (!u.acted && u.hp < 100) {
-      const city = cityAt(state, u.tile);
-      const base = city && city.owner === u.owner ? HEAL_CITY : state.tileOwner[u.tile] === u.owner ? HEAL_TERRITORY : HEAL_FIELD;
-      u.hp = Math.min(100, u.hp + base + (medic.get(`${u.owner}:${u.tile}`) ?? 0));
+      u.hp = Math.min(100, u.hp + heal);
     }
     u.acted = false;
   }
