@@ -6,7 +6,8 @@ import { createResourceAtlas, createUnitAtlas } from './icons';
 import { buildMapView, changedRows, destroyMapView, type Fog, type MapView, rebuildRow } from './mapView';
 import { urbanWeights } from './satellite';
 import { BACKGROUND } from './palette';
-import { centerX, centerY, HEX, liftOf, pickTile, topPoly, worldSize } from './projection';
+import { HeightField } from './heightfield';
+import { centerX, centerY, HEX, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
 import { TOKEN_SIZE, tokenPos, UnitLayer } from './unitLayer';
 import { EffectsLayer } from './effects';
 
@@ -127,6 +128,7 @@ export class GameRenderer {
     if (this.view) destroyMapView(this.view);
     this.map = map;
     this.fog = null;
+    setHeightField(this.detailed ? new HeightField(map) : null);
     this.view = buildMapView(map, this.detailed);
     this.lastCities = [];
     this.world.addChildAt(this.view.root, 0);
@@ -192,9 +194,11 @@ export class GameRenderer {
     if (this.detailed === on) return;
     this.detailed = on;
     this.cities.detailed = on;
-    if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
     if (!this.map || !this.view) return;
     destroyMapView(this.view);
+    setHeightField(on ? new HeightField(this.map) : null);
+    // Grenzen und Schilder liegen auf dem Gelände – nach dem Wechsel des Höhenfelds neu zeichnen.
+    if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
     this.view = buildMapView(this.map, on);
     if (on) this.view.urban = urbanWeights(this.map, this.lastCities);
     this.world.addChildAt(this.view.root, 0);
@@ -459,7 +463,7 @@ export class GameRenderer {
     const map = this.map!;
     const c = i % map.width;
     const r = (i / map.width) | 0;
-    return topPoly(centerX(c, r) + offset, centerY(r) - liftOf(map, i));
+    return tileOutline(centerX(c, r) + offset, centerY(r));
   }
 
   // --- Eingabe -------------------------------------------------------------

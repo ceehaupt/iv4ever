@@ -32,3 +32,4 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Detailansicht: Häuser-Symbole der Städte über der Siedlungsfläche behalten oder durch ein dezenteres Stadtzeichen ersetzen? ✅ 2026-11-30
 - [x] Detailansicht: Städte als Luftbild-Siedlung, Ausdehnung nach Größe, Aussehen je Zeitalter (Antike bis Robotikzeitalter) ✅ 2026-11-30
 - [ ] Entscheiden: eigene Technologie für das Robotikzeitalter? (beginnt bisher mit „Computer“)
+- [x] Gelände: Säulen und Seitenwände abgeschafft – Detailansicht als durchgehende Landschaft mit echten Bergen und Hügeln, einfache Ansicht flach mit größeren Berg- und Hügelsymbolen ✅ 2026-11-30

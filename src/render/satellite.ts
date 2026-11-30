@@ -4,7 +4,8 @@ import type { GameMap } from '../sim/map';
 import { hash2 } from '../sim/rng';
 import { Improvement } from '../sim/rules/improvements';
 import { Feature, isWater, Relief, Terrain } from '../sim/rules/terrain';
-import { CORNER_X, CORNER_Y, centerX, centerY, HEX, liftOf, TILT } from './projection';
+import type { HeightField } from './heightfield';
+import { CORNER_X, CORNER_Y, centerX, centerY, HEX, TILT } from './projection';
 
 /**
  * Detailansicht „Satellit“: Die Feldoberflächen werden von einem eigenen Shader gezeichnet.
@@ -26,7 +27,6 @@ const SAT_TERRAIN: readonly number[] = [
   0xe6ebee, // Schnee
   0x26586c, // See
 ];
-const SAT_EARTH = 0x4f4031;
 
 /** Floats je Feld: Farbe (3), Material A (4), Material B (4), Siedlung (1). */
 const PROPS = 12;
@@ -101,6 +101,7 @@ in vec4 aMatB;
 in vec3 aInfo;
 in vec4 aExtra;
 in vec2 aLocal;
+in vec2 aShape;
 uniform mat3 uProjectionMatrix;
 uniform mat3 uWorldTransformMatrix;
 uniform mat3 uTransformMatrix;
@@ -111,6 +112,7 @@ out vec4 vMatB;
 out vec3 vInfo;
 out vec4 vExtra;
 out vec2 vLocal;
+out vec2 vShape;
 void main() {
   mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
   gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
@@ -121,6 +123,7 @@ void main() {
   vInfo = aInfo;
   vExtra = aExtra;
   vLocal = aLocal;
+  vShape = aShape;
 }
 `;
 
@@ -130,9 +133,10 @@ in vec2 vGround;
 in vec3 vColor;
 in vec4 vMatA;   // Laubwald, Dschungel, Fels, Hügel
 in vec4 vMatB;   // Wasser, Kälte, Sand, Acker
-in vec3 vInfo;   // eigenes Feld Wasser, Wandschattierung (0 = Oberseite), Nebel
+in vec3 vInfo;   // eigenes Feld Wasser, Nebel, Geländehöhe (Weltpixel)
 in vec4 vExtra;  // Verbesserung (eigenes Feld), Siedlung (verlaufend), Feld-Zufallswert, Zeitalter der Siedlung
 in vec2 vLocal;  // Lage im Feld (Mitte 0, Ecken Länge 1)
+in vec2 vShape;  // Licht aus der Geländeform (0–1), Steilheit (0 flach – 1 senkrecht)
 uniform float uWorldWidth;
 out vec4 finalColor;
 
@@ -196,11 +200,10 @@ mat2 rot(float a) {
   return mat2(c, -s, s, c);
 }
 
-// Höhenfeld für die Schattierung (Pixel-Einheiten)
+// Feines Relief für die Schattierung (Pixel-Einheiten); die große Form (Berge, Hügel) steckt in der Geometrie
 float height(vec2 p) {
   float h = fbm(p * 0.09) * 1.2;
-  if (vMatA.z > 0.01) h += vMatA.z * ridged(p * 0.045) * 26.0;
-  if (vMatA.w > 0.01) h += vMatA.w * (smoothstep(0.3, 0.8, fbm(p * 0.028)) * 18.0 + fbm(p * 0.09) * 3.0);
+  if (vMatA.z > 0.01) h += vMatA.z * ridged(p * 0.09) * 5.0;
   if (vMatB.z > 0.01) h += vMatB.z * (sin(p.x * 0.22 + p.y * 0.07 + fbm(p * 0.02) * 9.0) * 0.5 + 0.5) * 1.6;
   return h;
 }
@@ -452,28 +455,36 @@ vec3 surface(vec2 p) {
     col = mix(col, canopy, edge * (1.0 - clearing * 0.85));
   }
 
+  // Fels: im Gebirge und überall an steilen Hängen; Schnee oberhalb der Schneegrenze (in kalten Gegenden tiefer)
   float rock = vMatA.z;
-  if (rock > 0.01) {
-    float r = ridged(p * 0.045);
-    vec3 stone = mix(vec3(0.33, 0.30, 0.27), vec3(0.55, 0.51, 0.46), r * 0.8 + fine * 0.2);
-    float m = smoothstep(0.3, 0.6, rock + (mid - 0.5) * 0.5);
+  float slope = vShape.y;
+  float alt = vInfo.z;
+  if (vInfo.x < 0.5) {
+    float r = ridged(p * 0.09);
+    vec3 stone = mix(vec3(0.33, 0.30, 0.27), vec3(0.56, 0.52, 0.47), r * 0.8 + fine * 0.2);
+    float m = max(smoothstep(0.35, 0.65, rock + (mid - 0.5) * 0.5) * smoothstep(0.05, 0.25, slope + 0.1),
+      smoothstep(0.45, 0.7, slope + (fine - 0.5) * 0.15));
     col = mix(col, stone, m);
-    float snowLine = mix(1.02, 0.78, cold);
-    col = mix(col, vec3(0.93, 0.95, 0.97), smoothstep(snowLine, snowLine + 0.08, r) * m);
+    float snowLine = mix(40.0, 24.0, cold);
+    float snow = smoothstep(snowLine, snowLine + 5.0, alt + (r - 0.5) * 8.0 + (mid - 0.5) * 6.0);
+    col = mix(col, vec3(0.93, 0.95, 0.97) * (0.95 + 0.05 * fine), snow * (1.0 - smoothstep(0.75, 0.9, slope)));
   }
 
   // Verbesserung und Siedlung liegen auf dem Gelände, vor der Schattierung
   if (vInfo.x < 0.5) {
     col = improvement(col, p, vLocal, floor(vExtra.x + 0.5), vExtra.z, mid, fine);
-    if (vExtra.y > 0.01) col = urbanArea(col, p, vExtra.y, mid, floor(vExtra.w + 0.5));
+    // Keine Häuser an steilen Hängen und im Gebirge
+    float buildable = (1.0 - smoothstep(0.3, 0.55, vShape.y)) * (1.0 - smoothstep(0.3, 0.7, vMatA.z));
+    if (vExtra.y * buildable > 0.01) col = urbanArea(col, p, vExtra.y * buildable, mid, floor(vExtra.w + 0.5));
   }
 
-  // Schattierung aus dem Höhenfeld, Licht von links oben
+  // Schattierung: Licht aus der Geländeform plus feines Relief, Licht von links oben
   float e = 1.5;
   float h0 = height(p);
   vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), h0 - height(p + vec2(0.0, e)), e * 1.2));
-  float light = clamp(dot(n, normalize(vec3(-0.6, -0.7, 0.75))), 0.0, 1.0);
-  col *= 0.55 + 0.6 * light;
+  float detail = dot(n, normalize(vec3(-0.6, -0.7, 0.75))) - 0.63;
+  float light = clamp(vShape.x + detail, 0.0, 1.0);
+  col *= 0.45 + 0.75 * light;
 
   float water = vMatB.x;
   if (vInfo.x > 0.5) {
@@ -497,16 +508,7 @@ vec3 surface(vec2 p) {
 
 void main() {
   vec2 p = vGround;
-  float fog = vInfo.z;
-
-  // Seitenwand: Erde mit Schichten, abgedunkelt
-  if (vInfo.y > 0.0) {
-    float strata = noise(vec2(p.x * 0.15, p.y * 0.9)) * 0.25 + noise(p * 0.6) * 0.1;
-    vec3 c = vColor * (0.8 + strata) * vInfo.y;
-    if (fog > 0.5) c = mix(c, vec3(0.337, 0.376, 0.431), 0.35) * 0.62;
-    finalColor = vec4(c, 1.0);
-    return;
-  }
+  float fog = vInfo.y;
 
   // Umrundung: Muster periodisch machen – kurz vor der Naht in die Fortsetzung vom Kartenanfang überblenden
   vec3 col;
@@ -541,12 +543,12 @@ export function setSurfaceWorldWidth(width: number): void {
 /** Leere Geometrie (ein entartetes Dreieck) für Zeilen ohne bekannte Felder. */
 function emptyGeometry(): Geometry {
   return makeGeometry(new Float32Array(6), new Float32Array(6), new Float32Array(9), new Float32Array(12), new Float32Array(12),
-    new Float32Array(9), new Float32Array(12), new Float32Array(6), new Uint32Array([0, 1, 2]));
+    new Float32Array(9), new Float32Array(12), new Float32Array(6), new Float32Array(6), new Uint32Array([0, 1, 2]));
 }
 
 function makeGeometry(
   pos: Float32Array, ground: Float32Array, color: Float32Array, a: Float32Array, b: Float32Array, info: Float32Array,
-  extra: Float32Array, local: Float32Array, idx: Uint32Array,
+  extra: Float32Array, local: Float32Array, shape: Float32Array, idx: Uint32Array,
 ): Geometry {
   return new Geometry({
     attributes: {
@@ -558,19 +560,99 @@ function makeGeometry(
       aInfo: { buffer: info, format: 'float32x3' },
       aExtra: { buffer: extra, format: 'float32x4' },
       aLocal: { buffer: local, format: 'float32x2' },
+      aShape: { buffer: shape, format: 'float32x2' },
     },
     indexBuffer: idx,
   });
 }
 
-/** Geometrie der Feldoberflächen (und Seitenwände) einer Kartenzeile. state: 0 unbekannt, 1 erkundet, 2 sichtbar. */
-export function buildSurfaceRow(map: GameMap, r: number, fogState: (i: number) => number, urban: Urban | null): Geometry {
+/**
+ * Vorlage eines Feldes: Sechseck aus 6 Dreiecken (Mitte, Ecke k, Ecke k+1), jedes N-fach unterteilt.
+ * Punkte mit Lage (Weltpixel relativ zur Mitte, in der Grundebene) und Gewichten (Mitte, Ecke k, Ecke k+1);
+ * gemeinsame Punkte benachbarter Dreiecke werden zusammengelegt.
+ */
+const SUBDIV = 3;
+interface TemplatePoint {
+  x: number;
+  y: number;
+  k: number;
+  a: number;
+  b: number;
+}
+const TEMPLATE = (() => {
+  const points: TemplatePoint[] = [];
+  const index = new Map<string, number>();
+  const tris: { i: number[]; y: number }[] = [];
+  const pointAt = (k: number, i: number, j: number): number => {
+    const a = i / SUBDIV;
+    const b = j / SUBDIV;
+    const k1 = (k + 1) % 6;
+    const x = a * CORNER_X[k] + b * CORNER_X[k1];
+    const y = a * CORNER_Y[k] + b * CORNER_Y[k1];
+    const key = `${Math.round(x * 1000)},${Math.round(y * 1000)}`;
+    let id = index.get(key);
+    if (id === undefined) {
+      id = points.length;
+      // Auf einer Speiche (b = 0) bzw. der Mitte gelten nur Mitte und Ecke k – unabhängig vom Dreieck.
+      points.push(b === 0 ? { x, y, k, a, b: 0 } : a === 0 ? { x, y, k: k1, a: b, b: 0 } : { x, y, k, a, b });
+      index.set(key, id);
+    }
+    return id;
+  };
+  for (let k = 0; k < 6; k++) {
+    for (let i = 0; i < SUBDIV; i++) {
+      for (let j = 0; j < SUBDIV - i; j++) {
+        const p0 = pointAt(k, i, j);
+        const p1 = pointAt(k, i + 1, j);
+        const p2 = pointAt(k, i, j + 1);
+        tris.push({ i: [p0, p1, p2], y: 0 });
+        if (j < SUBDIV - i - 1) tris.push({ i: [p1, pointAt(k, i + 1, j + 1), p2], y: 0 });
+      }
+    }
+  }
+  for (const t of tris) t.y = (points[t.i[0]].y + points[t.i[1]].y + points[t.i[2]].y) / 3;
+  return { points, tris };
+})();
+
+/** Höhe, Licht und Steilheit je Vorlagenpunkt und Feld – hängen nur von der Karte ab, daher zwischengespeichert. */
+const sampleCache = new WeakMap<HeightField, Map<number, Float32Array>>();
+
+function tileSamples(field: HeightField, i: number, cx: number, cy0: number): Float32Array {
+  let perField = sampleCache.get(field);
+  if (!perField) sampleCache.set(field, (perField = new Map()));
+  let s = perField.get(i);
+  if (!s) {
+    const n = TEMPLATE.points.length;
+    s = new Float32Array(n * 3);
+    for (let q = 0; q < n; q++) {
+      const pt = TEMPLATE.points[q];
+      const gx = cx + pt.x;
+      const gy = (cy0 + pt.y) / TILT;
+      const h = field.at(gx, gy);
+      const { light, slope } = field.shape(gx, gy, h);
+      s[q * 3] = h;
+      s[q * 3 + 1] = light;
+      s[q * 3 + 2] = slope;
+    }
+    perField.set(i, s);
+  }
+  return s;
+}
+
+/**
+ * Geometrie der Feldoberflächen einer Kartenzeile als durchgehende Landschaft (Höhen aus dem Höhenfeld).
+ * state: 0 unbekannt, 1 erkundet, 2 sichtbar. Dreiecke werden von hinten nach vorn sortiert (Maleralgorithmus
+ * innerhalb der Zeile), damit Bergrücken ihre Rückseite verdecken.
+ */
+export function buildSurfaceRow(
+  map: GameMap, r: number, fogState: (i: number) => number, urban: Urban | null, field: HeightField,
+): Geometry {
   const visible: number[] = [];
   for (let c = 0; c < map.width; c++) if (fogState(r * map.width + c) > 0) visible.push(c);
   if (!visible.length) return emptyGeometry();
 
-  const VERTS = 7 + 8; // Fächer + zwei Wände
-  const n = visible.length * VERTS;
+  const np = TEMPLATE.points.length;
+  const n = visible.length * np;
   const pos = new Float32Array(n * 2);
   const ground = new Float32Array(n * 2);
   const color = new Float32Array(n * 3);
@@ -579,75 +661,27 @@ export function buildSurfaceRow(map: GameMap, r: number, fogState: (i: number) =
   const info = new Float32Array(n * 3);
   const extra = new Float32Array(n * 4);
   const local = new Float32Array(n * 2);
-  const idx: number[] = [];
+  const shape = new Float32Array(n * 2);
+  const tris: { i0: number; i1: number; i2: number; y: number }[] = [];
   const own = new Float32Array(PROPS);
   const tmp = new Float32Array(PROPS);
-  const corner = new Float32Array(PROPS);
+  const corners = Array.from({ length: 6 }, () => new Float32Array(PROPS));
+  const mix = new Float32Array(PROPS);
   let v = 0;
-
-  // Verbesserung und Zufallswert des aktuellen Feldes, Lage im Feld (für put)
-  let imp = 0;
-  let th = 0;
-  let era = 0;
-  let lx = 0;
-  let ly = 0;
-  const put = (x: number, y: number, gx: number, gy: number, p: Float32Array, water: number, wall: number, fog: number): number => {
-    extra[v * 4] = imp;
-    extra[v * 4 + 1] = p[11];
-    extra[v * 4 + 2] = th;
-    extra[v * 4 + 3] = era;
-    local[v * 2] = lx;
-    local[v * 2 + 1] = ly;
-    pos[v * 2] = x;
-    pos[v * 2 + 1] = y;
-    ground[v * 2] = gx;
-    ground[v * 2 + 1] = gy;
-    color.set(p.subarray(0, 3), v * 3);
-    a.set(p.subarray(3, 7), v * 4);
-    b.set(p.subarray(7, 11), v * 4);
-    info[v * 3] = water;
-    info[v * 3 + 1] = wall;
-    info[v * 3 + 2] = fog;
-    return v++;
-  };
 
   for (const c of visible) {
     const i = r * map.width + c;
     const fog = fogState(i) === 1 ? 1 : 0;
-    const lift = liftOf(map, i);
     const cx = centerX(c, r);
-    const gy0 = centerY(r) / TILT;
-    const cy = centerY(r) - lift;
+    const cy0 = centerY(r);
     const water = isWater(map.terrain[i]) ? 1 : 0;
+    const imp = map.improvement[i];
+    const th = hash2(c, r, map.seed ^ 0x3c1);
+    const era = urban ? urban.era[i] : 0;
     tileProps(map, i, own, 0, urban);
-    imp = map.improvement[i];
-    th = hash2(c, r, map.seed ^ 0x3c1);
-    era = urban ? urban.era[i] : 0;
-    lx = 0;
-    ly = 0;
-
-    // Wände zuerst (liegen unter der Oberseite)
-    if (lift > 0) {
-      const earth = new Float32Array(PROPS);
-      rgb(SAT_EARTH, earth, 0);
-      for (let k = 0; k < 3; k++) earth[k] = earth[k] * 0.55 + own[k] * 0.45;
-      for (const [k0, k1, shade] of [[0, 1, 0.6], [1, 2, 0.8]] as const) {
-        const ax = cx + CORNER_X[k0];
-        const ay = cy + CORNER_Y[k0];
-        const bx = cx + CORNER_X[k1];
-        const by = cy + CORNER_Y[k1];
-        const w0 = put(ax, ay, ax, ay, earth, 0, shade, fog);
-        const w1 = put(bx, by, bx, by, earth, 0, shade, fog);
-        const w2 = put(bx, by + lift, bx, by + lift, earth, 0, shade, fog);
-        const w3 = put(ax, ay + lift, ax, ay + lift, earth, 0, shade, fog);
-        idx.push(w0, w1, w2, w0, w2, w3);
-      }
-    }
-
-    // Oberseite: Mitte = eigenes Feld, Ecken = Mittel der drei angrenzenden Felder
-    const center = put(cx, cy, cx, gy0, own, water, 0, fog);
-    const ring: number[] = [];
+    // Ecken = Mittel der drei angrenzenden Felder (unbekannte Nachbarn zählen nicht)
     for (let k = 0; k < 6; k++) {
+      const corner = corners[k];
       corner.set(own);
       let count = 1;
       for (const d of [5 - k, (6 - k) % 6]) {
@@ -661,14 +695,46 @@ export function buildSurfaceRow(map: GameMap, r: number, fogState: (i: number) =
       // Leichte Zufallsabweichung der Farbe je Ecke – bricht die Wiederholung auf.
       const jitter = 0.96 + hash2(c * 6 + k, r, map.seed ^ 0x5a7) * 0.08;
       for (let q = 0; q < 3; q++) corner[q] *= jitter;
-      lx = CORNER_X[k] / HEX;
-      ly = CORNER_Y[k] / TILT / HEX;
-      ring.push(put(cx + CORNER_X[k], cy + CORNER_Y[k], cx + CORNER_X[k], gy0 + CORNER_Y[k] / TILT, corner, water, 0, fog));
     }
-    for (let k = 0; k < 6; k++) idx.push(center, ring[k], ring[(k + 1) % 6]);
+    const samples = tileSamples(field, i, cx, cy0);
+    const base = v;
+    for (let q = 0; q < np; q++) {
+      const pt = TEMPLATE.points[q];
+      const k1 = (pt.k + 1) % 6;
+      const wc = 1 - pt.a - pt.b;
+      for (let m = 0; m < PROPS; m++) mix[m] = wc * own[m] + pt.a * corners[pt.k][m] + pt.b * corners[k1][m];
+      const h = samples[q * 3];
+      pos[v * 2] = cx + pt.x;
+      pos[v * 2 + 1] = cy0 + pt.y - h;
+      ground[v * 2] = cx + pt.x;
+      ground[v * 2 + 1] = (cy0 + pt.y) / TILT;
+      color.set(mix.subarray(0, 3), v * 3);
+      a.set(mix.subarray(3, 7), v * 4);
+      b.set(mix.subarray(7, 11), v * 4);
+      info[v * 3] = water;
+      info[v * 3 + 1] = fog;
+      info[v * 3 + 2] = h;
+      extra[v * 4] = imp;
+      extra[v * 4 + 1] = mix[11];
+      extra[v * 4 + 2] = th;
+      extra[v * 4 + 3] = era;
+      local[v * 2] = pt.x / HEX;
+      local[v * 2 + 1] = pt.y / TILT / HEX;
+      shape[v * 2] = samples[q * 3 + 1];
+      shape[v * 2 + 1] = samples[q * 3 + 2];
+      v++;
+    }
+    for (const t of TEMPLATE.tris) tris.push({ i0: base + t.i[0], i1: base + t.i[1], i2: base + t.i[2], y: t.y });
   }
-  return makeGeometry(pos.slice(0, v * 2), ground.slice(0, v * 2), color.slice(0, v * 3), a.slice(0, v * 4),
-    b.slice(0, v * 4), info.slice(0, v * 3), extra.slice(0, v * 4), local.slice(0, v * 2), new Uint32Array(idx));
+  // Hinten (kleineres y) zuerst; innerhalb gleicher Tiefe stabil nach Feldern.
+  tris.sort((p, q) => p.y - q.y);
+  const idx = new Uint32Array(tris.length * 3);
+  tris.forEach((t, k) => {
+    idx[k * 3] = t.i0;
+    idx[k * 3 + 1] = t.i1;
+    idx[k * 3 + 2] = t.i2;
+  });
+  return makeGeometry(pos, ground, color, a, b, info, extra, local, shape, idx);
 }
 
 export function createSurfaceMesh(): Mesh<Geometry, Shader> {

@@ -5,7 +5,7 @@ import { type GameMap, tileYields } from '../sim/map';
 import { hash2 } from '../sim/rng';
 import { shade } from './color';
 import { playerColor } from './palette';
-import { CORNER_X, CORNER_Y, centerX, centerY, liftOf, topPoly } from './projection';
+import { CORNER_X, CORNER_Y, centerX, centerY, groundLine, liftOf, tileOutline } from './projection';
 
 /** Ecken je Kantenrichtung (O, NO, NW, W, SW, SO). */
 const EDGE_CORNERS: readonly (readonly [number, number])[] = [[5, 0], [4, 5], [3, 4], [2, 3], [1, 2], [0, 1]];
@@ -15,6 +15,13 @@ function tileCenter(map: GameMap, i: number): { x: number; y: number } {
   const c = i % map.width;
   const r = (i / map.width) | 0;
   return { x: centerX(c, r), y: centerY(r) - liftOf(map, i) };
+}
+
+/** Mittelpunkt in der Grundebene (ohne Höhe) – Ausgangspunkt für Linien, die dem Gelände folgen. */
+function tileGround(map: GameMap, i: number): { x: number; y: number } {
+  const c = i % map.width;
+  const r = (i / map.width) | 0;
+  return { x: centerX(c, r), y: centerY(r) };
 }
 
 /**
@@ -87,7 +94,8 @@ export class CityLayer {
     const locked = new Set(city.own.locked);
     for (const t of [city.tile, ...city.own.workable]) {
       const p = tileCenter(map, t);
-      const poly = topPoly(p.x, p.y);
+      const g0 = tileGround(map, t);
+      const poly = tileOutline(g0.x, g0.y);
       // Das Stadtfeld wird immer bewirtschaftet und bekommt keinen Rahmen.
       if (locked.has(t)) g.poly(poly).stroke({ width: 3, color: 0xffd54a });
       else if (worked.has(t)) g.poly(poly).stroke({ width: 2.5, color: 0xffffff, alpha: 0.95 });
@@ -124,15 +132,18 @@ export class CityLayer {
       const o = owner[i];
       if (o < 0) continue;
       const color = playerColor(o);
-      const p = tileCenter(map, i);
-      g.poly(topPoly(p.x, p.y)).fill({ color, alpha: 0.13 });
+      const p = tileGround(map, i);
+      // Detailansicht: nur ein Hauch Gebietsfarbe, damit das Luftbild nicht eingefärbt wirkt.
+      g.poly(tileOutline(p.x, p.y)).fill({ color, alpha: this.detailed ? 0.06 : 0.13 });
       for (let d = 0; d < 6; d++) {
         const n = neighborOf(map, i, d);
         if (n >= 0 && owner[n] === o) continue;
         const [a, b] = EDGE_CORNERS[d];
-        g.moveTo(p.x + CORNER_X[a] * BORDER_INSET, p.y + CORNER_Y[a] * BORDER_INSET)
-          .lineTo(p.x + CORNER_X[b] * BORDER_INSET, p.y + CORNER_Y[b] * BORDER_INSET)
-          .stroke({ width: 3, color, alpha: 0.9, cap: 'round' });
+        const l = groundLine(p.x + CORNER_X[a] * BORDER_INSET, p.y + CORNER_Y[a] * BORDER_INSET,
+          p.x + CORNER_X[b] * BORDER_INSET, p.y + CORNER_Y[b] * BORDER_INSET);
+        g.moveTo(l[0], l[1]);
+        for (let k = 2; k < l.length; k += 2) g.lineTo(l[k], l[k + 1]);
+        g.stroke({ width: 3, color, alpha: 0.9, cap: 'round', join: 'round' });
       }
     }
   }

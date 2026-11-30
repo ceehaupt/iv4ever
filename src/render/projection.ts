@@ -1,11 +1,12 @@
 import { axialRound, axialToOffsetCol, SQRT3, tileAt } from '../sim/hex';
 import type { GameMap } from '../sim/map';
-import { Relief, TERRAIN } from '../sim/rules/terrain';
+import type { HeightField } from './heightfield';
 
 /**
- * 2.5D-Projektion: Die Hex-Ebene wird vertikal gestaucht (Kippung) und Felder werden
- * je nach Relief angehoben. Gezeichnet wird zeilenweise von hinten (oben) nach vorn (unten),
- * dadurch verdecken nähere Felder korrekt die weiter entfernten (Maleralgorithmus).
+ * 2.5D-Projektion: Die Hex-Ebene wird vertikal gestaucht (Kippung). Gezeichnet wird zeilenweise von hinten
+ * (oben) nach vorn (unten), dadurch verdecken nähere Felder die weiter entfernten (Maleralgorithmus).
+ * Einfache Ansicht: flache Ebene (Höhe 0). Detailansicht: durchgehendes Höhenfeld (heightfield.ts);
+ * alles, was auf der Karte liegt, fragt seine Höhe hier ab (liftOf, groundHeight, tileOutline, pickTile).
  */
 
 /** Hex-Radius (Mittelpunkt → Ecke) in Weltpixeln. */
@@ -14,10 +15,19 @@ export const HEX = 32;
 export const TILT = 0.62;
 export const COL_W = SQRT3 * HEX;
 export const ROW_H = 1.5 * HEX;
-/** Anhebung je Relief in Weltpixeln. */
-export const LIFT = { water: 0, flat: 6, hill: 13, mountain: 20 } as const;
-/** Wie weit Gebirgsspitzen und Bäume über die Feldoberkante ragen. */
-export const MAX_OVERHANG = 30;
+/** Wie weit Gebirge (Höhenfeld) bzw. Berg- und Baumsymbole über die Feldoberkante ragen. */
+export const MAX_OVERHANG = 64;
+
+/** Aktuelles Höhenfeld (null = flache Ebene, einfache Ansicht). */
+let field: HeightField | null = null;
+
+export function setHeightField(f: HeightField | null): void {
+  field = f;
+}
+
+export function heightField(): HeightField | null {
+  return field;
+}
 
 /**
  * Eckpunkte relativ zum Mittelpunkt, Winkel 30° + 60°·i (y nach unten):
@@ -40,10 +50,49 @@ export function centerY(r: number): number {
   return ROW_H * r * TILT;
 }
 
-export function liftOf(map: GameMap, i: number): number {
-  if (TERRAIN[map.terrain[i]].water) return LIFT.water;
-  const rl = map.relief[i];
-  return rl === Relief.Mountain ? LIFT.mountain : rl === Relief.Hill ? LIFT.hill : LIFT.flat;
+/** Höhe des Feldmittelpunkts über der Grundebene. */
+export function liftOf(_map: GameMap, i: number): number {
+  return field ? field.center(i) : 0;
+}
+
+/** Höhe an einer Stelle der Grundebene (Weltkoordinaten ohne Anhebung). */
+export function groundHeight(wx: number, wy: number): number {
+  return field ? field.at(wx, wy / TILT) : 0;
+}
+
+/** Wie viele Stützpunkte je Feldkante Linien bekommen, die dem Gelände folgen. */
+const EDGE_STEPS = 4;
+
+/**
+ * Feldumriss, der dem Gelände folgt (geschlossenes Polygon in Weltkoordinaten).
+ * cx/cy0: Mittelpunkt in der Grundebene (ohne Anhebung); inset < 1 zieht den Umriss zur Mitte.
+ */
+export function tileOutline(cx: number, cy0: number, inset = 1): number[] {
+  const steps = field ? EDGE_STEPS : 1;
+  const p: number[] = [];
+  for (let k = 0; k < 6; k++) {
+    const k1 = (k + 1) % 6;
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const x = cx + (CORNER_X[k] + (CORNER_X[k1] - CORNER_X[k]) * t) * inset;
+      const y = cy0 + (CORNER_Y[k] + (CORNER_Y[k1] - CORNER_Y[k]) * t) * inset;
+      p.push(x, y - groundHeight(x, y));
+    }
+  }
+  return p;
+}
+
+/** Linie zwischen zwei Punkten der Grundebene, die dem Gelände folgt (flache Ebene: Anfang und Ende). */
+export function groundLine(ax: number, ay: number, bx: number, by: number, steps = EDGE_STEPS): number[] {
+  const n = field ? steps : 1;
+  const p: number[] = [];
+  for (let s = 0; s <= n; s++) {
+    const t = s / n;
+    const x = ax + (bx - ax) * t;
+    const y = ay + (by - ay) * t;
+    p.push(x, y - groundHeight(x, y));
+  }
+  return p;
 }
 
 /** Oberseite eines Feldes als Polygon (cy bereits angehoben). */
@@ -56,12 +105,17 @@ export function topPoly(cx: number, cy: number): number[] {
   return p;
 }
 
-/** Sichtbare Silhouette inkl. Seitenwände – für die Mausauswahl. */
-function silhouette(cx: number, cy: number, lift: number): number[] {
-  const p: number[] = [];
-  for (const k of [2, 3, 4, 5, 0]) p.push(cx + CORNER_X[k], cy + CORNER_Y[k]);
-  for (const k of [0, 1, 2]) p.push(cx + CORNER_X[k], cy + CORNER_Y[k] + lift);
-  return p;
+
+/** Liegt der Punkt in einem Dreieck aus Mittelpunkt und zwei benachbarten Umrisspunkten? */
+function inFan(x: number, y: number, cx: number, cy: number, out: number[]): boolean {
+  // Direkt auf dem Gipfel (Spitze aller Dreiecke) versagt der Dreieckstest – dort zählt die Nähe.
+  if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < 4) return true;
+  const n = out.length / 2;
+  for (let k = 0; k < n; k++) {
+    const k1 = (k + 1) % n;
+    if (pointInPoly(x, y, [cx, cy, out[2 * k], out[2 * k + 1], out[2 * k1], out[2 * k1 + 1]])) return true;
+  }
+  return false;
 }
 
 function pointInPoly(x: number, y: number, p: number[]): boolean {
@@ -84,17 +138,21 @@ export function pickTile(map: GameMap, wx: number, wy: number): number {
   const fy = wy / TILT;
   const [q, r0] = axialRound(((SQRT3 / 3) * wx - fy / 3) / HEX, ((2 / 3) * fy) / HEX);
   const c0 = axialToOffsetCol(q, r0);
-  // Zeilen weiter vorn (größeres r) können durch ihre Anhebung den Punkt überdecken.
+  if (!field) return tileAt(map, c0, r0);
+  // Gelände: Zeilen weiter vorn (größeres r) können mit ihren Bergen den Punkt überdecken.
+  // Geprüft wird der Feldumriss samt Mittelpunkt (Fächer) – das deckt Gipfel über dem Umriss ab.
   for (let r = r0 + 2; r >= r0 - 1; r--) {
     for (let c = c0 - 2; c <= c0 + 2; c++) {
       const i = tileAt(map, c, r);
       if (i < 0) continue;
       const cx = centerX(c, r); // ungewrappte Spalte → Geometrie passt zum Punkt
       if (Math.abs(wx - cx) > HEX) continue;
-      const lift = liftOf(map, i);
-      if (pointInPoly(wx, wy, silhouette(cx, centerY(r) - lift, lift))) return i;
+      const out = tileOutline(cx, centerY(r));
+      const top = centerY(r) - liftOf(map, i);
+      if (pointInPoly(wx, wy, out) || inFan(wx, wy, cx, top, out)) return i;
     }
   }
+  // Nichts getroffen (z. B. hoch über einem Gipfel): das Feld in der Grundebene
   return tileAt(map, c0, r0);
 }
 

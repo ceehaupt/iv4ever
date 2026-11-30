@@ -15,7 +15,6 @@ export const TERRAIN_COLOR: readonly number[] = [
 
 export const ICE_COLOR = 0xdce9f1;
 export const ROCK_COLOR = 0x7a7065;
-export const EARTH_COLOR = 0x5a4634;
 export const FLOODPLAIN_COLOR = 0x9fae5a;
 export const RIVER_COLOR = 0x3f92d2;
 export const BACKGROUND = 0x0a1020;

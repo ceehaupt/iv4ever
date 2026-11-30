@@ -6,9 +6,12 @@ import { Improvement } from '../sim/rules/improvements';
 import { Feature, isWater, Relief, Terrain } from '../sim/rules/terrain';
 import { mix, shade } from './color';
 import { ICON_CELL } from './icons';
-import { EARTH_COLOR, RIVER_COLOR, surfaceColor } from './palette';
+import { RIVER_COLOR, surfaceColor } from './palette';
 import { buildSurfaceRow, createSurfaceMesh, setSurfaceWorldWidth, type Urban } from './satellite';
-import { CORNER_X, CORNER_Y, centerX, centerY, HEX, liftOf, MAX_OVERHANG, TILT, topPoly, worldSize } from './projection';
+import {
+  CORNER_X, CORNER_Y, centerX, centerY, groundHeight, groundLine, HEX, heightField, liftOf, MAX_OVERHANG, TILT, tileOutline, topPoly,
+  worldSize,
+} from './projection';
 
 /**
  * Statische Kartendarstellung mit Nebel des Krieges.
@@ -108,8 +111,9 @@ export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, ico
   row.rctx.clear();
   row.gctx.clear();
   for (const ic of row.icons) ic.removeChildren().forEach((c) => c.destroy());
-  if (view.detailed) {
-    const geo = buildSurfaceRow(map, r, (i) => (fog ? fog[i] : 2), view.urban);
+  const field = heightField();
+  if (view.detailed && field) {
+    const geo = buildSurfaceRow(map, r, (i) => (fog ? fog[i] : 2), view.urban, field);
     for (const s of row.surface) s.geometry = geo;
     row.surfaceGeometry?.destroy();
     row.surfaceGeometry = geo;
@@ -124,7 +128,7 @@ export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, ico
       const cx = centerX(c, r);
       const cy = centerY(r) - liftOf(map, i);
       drawTile(row.tctx, map, i, c, r, cx, cy, tint, view.detailed);
-      row.gctx.poly(topPoly(cx, cy)).stroke({ width: 1, color: 0x06101c, alpha: view.detailed ? 0.14 : 0.28 });
+      row.gctx.poly(view.detailed ? tileOutline(cx, centerY(r)) : topPoly(cx, cy)).stroke({ width: 1, color: 0x06101c, alpha: view.detailed ? 0.14 : 0.28 });
       if (map.resource[i]) spots.push({ x: cx, y: cy - 1, id: map.resource[i], dim: state === 1 });
     }
     drawRiverEdges(row.rctx, map, i, c, r, fog, view.detailed);
@@ -178,23 +182,17 @@ function drawTile(
   const t = map.terrain[i];
   const rl = map.relief[i];
   const f = map.feature[i];
-  const lift = liftOf(map, i);
   const h = hash2(c, r, map.seed ^ 0xabc);
   if (detailed) {
     // Oberfläche, Relief, Wald und Acker zeichnet der Shader; hier nur, was darauf steht.
     if (isWater(t) || rl === Relief.Mountain) return;
-    if (map.road[i]) road(g, map, i, cx, cy, tint, true);
+    if (map.road[i]) road(g, map, i, cx, centerY(r), tint, true);
     if (map.pollution?.[i]) smog(g, cx, cy, h, tint);
     return;
   }
   const base = shade(surfaceColor(t, rl, f), 0.95 + h * 0.1);
   const top = tint(base);
 
-  if (lift > 0) {
-    const wall = mix(base, EARTH_COLOR, 0.45);
-    sideWall(g, cx, cy, 0, 1, lift, tint(shade(wall, 0.6)));
-    sideWall(g, cx, cy, 1, 2, lift, tint(shade(wall, 0.8)));
-  }
   g.poly(topPoly(cx, cy)).fill(top);
 
   if (isWater(t)) {
@@ -227,17 +225,20 @@ const EDGE_MID: readonly (readonly [number, number])[] = [[5, 0], [4, 5], [3, 4]
 
 function road(g: GraphicsContext, map: GameMap, i: number, cx: number, cy: number, tint: Tint, detailed = false): void {
   if (detailed) {
-    // Luftbild: schmaler, heller Weg mit dunklem Rand
-    const ends: [number, number][] = [];
+    // Luftbild: schmaler, heller Weg mit dunklem Rand, folgt dem Gelände. Hier ist cy die Grundebene (ohne Höhe).
+    const lines: number[][] = [];
     for (let d = 0; d < 6; d++) {
       const n = neighborOf(map, i, d);
-      if (n >= 0 && map.road[n]) ends.push([cx + EDGE_MID[d][0], cy + EDGE_MID[d][1]]);
+      if (n >= 0 && map.road[n]) lines.push(groundLine(cx, cy, cx + EDGE_MID[d][0], cy + EDGE_MID[d][1]));
     }
     for (const [w, color, alpha] of [[3.2, 0x2a2418, 0.35], [1.7, 0xcfc2a4, 0.95]] as const) {
-      for (const [x, y] of ends) g.moveTo(cx, cy).lineTo(x, y);
-      if (ends.length) g.stroke({ width: w, color: tint(color), alpha, cap: 'round' });
+      for (const l of lines) {
+        g.moveTo(l[0], l[1]);
+        for (let k = 2; k < l.length; k += 2) g.lineTo(l[k], l[k + 1]);
+      }
+      if (lines.length) g.stroke({ width: w, color: tint(color), alpha, cap: 'round', join: 'round' });
     }
-    g.circle(cx, cy, 1.4).fill(tint(0xcfc2a4));
+    g.circle(cx, cy - groundHeight(cx, cy), 1.4).fill(tint(0xcfc2a4));
     return;
   }
   const color = tint(0x8a6a44);
@@ -290,14 +291,6 @@ function improvement(g: GraphicsContext, id: number, cx: number, cy: number, tin
   }
 }
 
-function sideWall(g: GraphicsContext, cx: number, cy: number, a: number, b: number, lift: number, color: number): void {
-  const ax = cx + CORNER_X[a];
-  const ay = cy + CORNER_Y[a];
-  const bx = cx + CORNER_X[b];
-  const by = cy + CORNER_Y[b];
-  g.poly([ax, ay, bx, by, bx, by + lift, ax, ay + lift]).fill(color);
-}
-
 function waves(g: GraphicsContext, cx: number, cy: number, h: number, color: number): void {
   const x = cx + (h - 0.75) * 20;
   const y = cy + (h - 0.7) * 10;
@@ -305,13 +298,15 @@ function waves(g: GraphicsContext, cx: number, cy: number, h: number, color: num
   g.stroke({ width: 1.2, color, alpha: 0.55 });
 }
 
+/** Einfache Ansicht: zwei gewölbte Kuppen, die über das (flache) Feld ragen. */
 function hills(g: GraphicsContext, cx: number, cy: number, base: number, tint: Tint): void {
-  const light = tint(shade(base, 1.12));
-  const dark = tint(shade(base, 0.82));
-  g.ellipse(cx - 7, cy + 3, 12, 5.5).fill(dark);
-  g.ellipse(cx - 8, cy + 2, 11, 4.5).fill(light);
-  g.ellipse(cx + 9, cy - 2, 9, 4.5).fill(dark);
-  g.ellipse(cx + 8, cy - 3, 8, 3.6).fill(light);
+  const light = tint(shade(base, 1.14));
+  const dark = tint(shade(base, 0.78));
+  for (const [x, y, w, h] of [[cx + 9, cy - 1, 11, 9], [cx - 7, cy + 5, 14, 11]] as const) {
+    g.moveTo(x - w, y).quadraticCurveTo(x, y - h * 2, x + w, y).closePath().fill(dark);
+    g.moveTo(x - w, y).quadraticCurveTo(x - w * 0.35, y - h * 1.9, x + w * 0.1, y - h * 0.4).quadraticCurveTo(x - w * 0.4, y, x - w, y)
+      .closePath().fill(light);
+  }
 }
 
 function peak(g: GraphicsContext, x: number, baseY: number, w: number, h: number, light: number, dark: number, snow: number): void {
@@ -326,9 +321,10 @@ function mountain(g: GraphicsContext, cx: number, cy: number, cold: boolean, tin
   const light = tint(cold ? 0xa7a9ad : 0x9a8f83);
   const dark = tint(cold ? 0x6d7177 : 0x5f564d);
   const snow = tint(0xf1f4f6);
-  peak(g, cx - 10, cy + 5, 11, 17, light, dark, snow);
-  peak(g, cx + 9, cy + 6, 10, 14, light, dark, snow);
-  peak(g, cx + 1, cy + 8, 15, 26, light, dark, snow);
+  // Einfache Ansicht: deutlich höhere Gipfel über dem flachen Feld
+  peak(g, cx - 12, cy + 5, 13, 26, light, dark, snow);
+  peak(g, cx + 12, cy + 6, 12, 22, light, dark, snow);
+  peak(g, cx + 1, cy + 9, 18, 40, light, dark, snow);
 }
 
 const TREE_SLOTS: readonly (readonly [number, number])[] = [
@@ -393,7 +389,9 @@ function meander(g: GraphicsContext, ax: number, ay: number, bx: number, by: num
   for (let s = 0; s <= MEANDER_STEPS; s++) {
     const t = s / MEANDER_STEPS;
     const o = Math.sin(t * Math.PI) * Math.sin(t * 6.283 * 1.5 + phase) * amp;
-    pts.push(ax + dx * t + nx * o, ay + dy * t + ny * o * TILT);
+    const x = ax + dx * t + nx * o;
+    const y = ay + dy * t + ny * o * TILT;
+    pts.push(x, y - groundHeight(x, y));
   }
   const path = () => {
     g.moveTo(pts[0], pts[1]);
@@ -417,8 +415,10 @@ function riverEdge(
   const cy = centerY(r) - lift;
   const seen = sa === 2 || sb === 2;
   if (detailed) {
+    // Punkte in der Grundebene; meander legt sie aufs Gelände.
     const seed = hash2(a, dir, map.seed ^ 0x51f);
-    meander(g, cx + CORNER_X[k0], cy + CORNER_Y[k0], cx + CORNER_X[k1], cy + CORNER_Y[k1], seed,
+    const cy0 = centerY(r);
+    meander(g, cx + CORNER_X[k0], cy0 + CORNER_Y[k0], cx + CORNER_X[k1], cy0 + CORNER_Y[k1], seed,
       seen ? SAT_RIVER : FOGGED(SAT_RIVER), seen ? SAT_RIVERBANK : FOGGED(SAT_RIVERBANK));
     return;
   }
