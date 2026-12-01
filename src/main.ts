@@ -726,7 +726,7 @@ function command(cmd: Parameters<typeof send>[0]): void {
 const combatEl = document.getElementById('combat')!;
 
 function fighter(u: UnitView): Fighter {
-  return { type: u.type, hp: u.hp, rank: u.rank, awards: u.awards, fortified: u.orders === Orders.Fortify };
+  return { type: u.type, hp: u.hp, rank: u.rank, awards: u.awards, fortified: u.orders === Orders.Fortify || u.orders === Orders.Sentry };
 }
 
 /** Sichtbares feindliches Ziel auf dem Feld? (Einheiten, Stadt oder Lager) */
@@ -921,6 +921,9 @@ function runAction(action: UnitAction, unitId: number): void {
       break;
     case 'skip':
       command({ type: 'command', command: { type: 'skip', unit: u.id } });
+      break;
+    case 'sentry':
+      command({ type: 'command', command: { type: 'sentry', unit: u.id } });
       break;
     case 'disband':
       if (confirmDialog('Einheit wirklich auflösen?')) command({ type: 'command', command: { type: 'disband', unit: u.id } });
@@ -1283,7 +1286,10 @@ function onKeyDown(e: KeyboardEvent): void {
       if (own) runAction('disband', u.id);
       break;
     case 'fortify':
-      if (own) runAction(u.auto || u.orders === Orders.Fortify || u.orders === Orders.Goto || u.orders === Orders.Explore ? 'wake' : 'fortify', u.id);
+      if (own) runAction(u.auto || u.orders === Orders.Fortify || u.orders === Orders.Sentry || u.orders === Orders.Goto || u.orders === Orders.Explore ? 'wake' : 'fortify', u.id);
+      break;
+    case 'sentry':
+      if (own) runAction(u.orders === Orders.Sentry ? 'wake' : 'sentry', u.id);
       break;
     case 'moveMode':
       if (own) runAction('moveMode', u.id);

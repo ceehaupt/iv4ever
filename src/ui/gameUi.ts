@@ -9,7 +9,7 @@ import { CLASS_NAMES, MOVE_SCALE, UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS } from '../sim/rules/veterancy';
 
 export type UnitAction =
-  | 'fortify' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `award:${number}`;
+  | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `award:${number}`;
 
 /** Arbeiteraufträge, die der Spieler grundsätzlich kennt, mit Grund, falls hier nicht möglich. */
 export interface JobOption {
@@ -189,6 +189,8 @@ export class GameUi {
         ? `automatisch: ${activity}`
       : selected.orders === Orders.Fortify
         ? t.strength > 0 ? 'befestigt' : 'schläft'
+      : selected.orders === Orders.Sentry
+        ? 'hält Wache'
         : selected.orders === Orders.Goto
           ? 'unterwegs'
           : selected.orders === Orders.Explore
@@ -211,6 +213,10 @@ export class GameUi {
           !selected.auto && (selected.orders === Orders.None || selected.orders === Orders.Skip)
             ? btn('fortify', t.strength > 0 ? 'Befestigen' : 'Schlafen', 'F')
             : btn('wake', 'Aufwecken', 'F'),
+          ...(!t.air && !selected.auto && (selected.orders === Orders.None || selected.orders === Orders.Skip)
+            ? [btn('sentry', 'Wache halten', 'Shift+F', true,
+              'Wie Befestigen (Verteidigungsbonus, Heilung) – wacht aber auf, sobald ein Kriegsgegner oder Plünderer neu in Sicht kommt')]
+            : []),
           btn('skip', 'Überspringen', 'Leer', selected.moves > 0),
           ...(t.canWork && !selected.auto ? [btn('automate', 'Automatisch arbeiten', 'Shift+A', true,
             'Wählt selbst Felder und Aufträge nach Bedarf der Städte (Nahrung, Produktion, Straßen, Roden); Aufwecken beendet den Modus')] : []),

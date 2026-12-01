@@ -2,7 +2,7 @@
 // Eine Taste ist z. B. "b", "Shift+R", "Enter", "ArrowUp" (KeyboardEvent.key, Buchstaben klein; Umschalt als Präfix).
 
 export type KeyAction =
-  | 'endTurn' | 'skip' | 'nextUnit' | 'disband' | 'fortify' | 'moveMode' | 'found' | 'load' | 'route' | 'spread' | 'explore' | 'automate' | 'center'
+  | 'endTurn' | 'skip' | 'nextUnit' | 'disband' | 'fortify' | 'sentry' | 'moveMode' | 'found' | 'load' | 'route' | 'spread' | 'explore' | 'automate' | 'center'
   | 'grid' | 'resources' | 'techs' | 'diplomacy' | 'doctrines' | 'newMap' | 'handbook'
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight' | 'cursorMode';
 
@@ -17,6 +17,7 @@ export const KEY_ACTIONS: { id: KeyAction; label: string; group: string }[] = [
   { id: 'newMap', label: 'Neues Spiel …', group: 'Allgemein' },
   { id: 'skip', label: 'Einheit überspringen', group: 'Einheiten' },
   { id: 'fortify', label: 'Befestigen / Aufwecken', group: 'Einheiten' },
+  { id: 'sentry', label: 'Wache halten (weckt bei Gegnern in Sicht)', group: 'Einheiten' },
   { id: 'moveMode', label: 'Bewegen (dann Feld wählen)', group: 'Einheiten' },
   { id: 'explore', label: 'Automatisch erkunden', group: 'Einheiten' },
   { id: 'automate', label: 'Arbeiter automatisch arbeiten lassen', group: 'Einheiten' },
@@ -41,6 +42,7 @@ export const DEFAULT_KEYS: Record<KeyAction, string[]> = {
   nextUnit: ['Tab', '.'],
   disband: ['Delete', 'Backspace'],
   fortify: ['f'],
+  sentry: ['Shift+F'],
   moveMode: ['m'],
   found: ['b'],
   load: ['l'],

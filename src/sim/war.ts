@@ -1,7 +1,7 @@
 import { playerTraits } from './rules/leaders';
 import { assignTiles, type City, cityAt, recomputeOwnership, type TurnEvent } from './city';
 import { type Battlefield, bestDefender, type Fighter, isRough, resolveCombat } from './combat';
-import { cargoOf, CommandError, type GameState, Orders, refreshVision, type Unit } from './game';
+import { cargoOf, CommandError, type GameState, isFortified, Orders, refreshVision, type Unit } from './game';
 import { tileDistance } from './hex';
 import { isWater } from './rules/terrain';
 import { cutWarRoutes, isHostile, relation } from './diplomacy';
@@ -39,7 +39,7 @@ export interface CombatEvent {
 }
 
 export function fighterOf(u: Unit): Fighter {
-  return { type: u.type, hp: u.hp, rank: rankOf(u), awards: u.awards, fortified: u.orders === Orders.Fortify };
+  return { type: u.type, hp: u.hp, rank: rankOf(u), awards: u.awards, fortified: isFortified(u) };
 }
 
 /** Verteidigungsbonus einer Stadt in % (Gebäude + Wunder des Besitzers), null = keine Stadt. */

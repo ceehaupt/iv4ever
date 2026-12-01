@@ -180,11 +180,13 @@ export class UnitLayer {
     icon.scale.set(scale * 0.95);
     c.addChild(disc, icon);
 
-    if (u.orders === Orders.Fortify) {
+    if (u.orders === Orders.Fortify || u.orders === Orders.Sentry) {
       const sh = new Sprite(at.shield);
       sh.anchor.set(0.5);
       sh.scale.set(scale * 0.45);
       sh.position.set(-TOKEN_SIZE * 0.38, TOKEN_SIZE * 0.36);
+      // Wache: hellblaues Schild (befestigt, aber wachsam)
+      if (u.orders === Orders.Sentry) sh.tint = 0x8ecbf0;
       c.addChild(sh);
     }
     if (u.owner === this.human) {

@@ -12,6 +12,7 @@ import { AwardId, AWARDS, xpForLevel } from './rules/veterancy';
 import { awardChoices, gainXp, recordCombat } from './veterancy';
 import { fromSaveData, toSaveData } from './save';
 import { relation } from './diplomacy';
+import { fighterOf } from './war';
 
 const flat = () => {
   const m = createMap(10, 8, 1, true);
@@ -284,5 +285,43 @@ describe('Kampfvorschau mit Einheit ohne Kampfkraft', () => {
     const p = predictCombat(fighter(UnitTypeId.Worker), fighter(UnitTypeId.Warrior), bf, false);
     expect(p.win).toBe(0);
     expect(p.loss).toBeGreaterThan(0.99);
+  });
+});
+
+describe('Wache halten', () => {
+  // Testwelt in Runde 1: Plünderer ziehen erst ab Runde 15, stehen also still.
+  it('verteidigt wie befestigt und wacht auf, sobald ein Gegner neu in Sicht kommt', () => {
+    const { s, warrior, target } = battle();
+    applyCommand(s, HUMAN, { type: 'sentry', unit: warrior.id });
+    expect(warrior.orders).toBe(Orders.Sentry);
+    expect(fighterOf(warrior).fortified).toBe(true); // Verteidigungsbonus wie beim Befestigen
+    endTurn(s);
+    expect(warrior.orders).toBe(Orders.Sentry); // ohne Gegner bleibt die Wache stehen
+    addUnit(s, s.barbarian, UnitTypeId.Warrior, target);
+    const { events } = endTurn(s);
+    expect(warrior.orders).toBe(Orders.None);
+    expect(events.some((e) => e.player === HUMAN && e.text.includes('auf Wache') && e.text.includes('Plünderer'))).toBe(true);
+  });
+
+  it('ein Gegner, der schon beim Befehl in Sicht ist, weckt nicht jede Runde neu; Aufwecken beendet die Wache', () => {
+    const { s, warrior, target } = battle();
+    addUnit(s, s.barbarian, UnitTypeId.Warrior, target);
+    refreshVision(s, HUMAN);
+    applyCommand(s, HUMAN, { type: 'sentry', unit: warrior.id });
+    endTurn(s);
+    endTurn(s);
+    expect(warrior.orders).toBe(Orders.Sentry);
+    applyCommand(s, HUMAN, { type: 'wake', unit: warrior.id });
+    expect(warrior.orders).toBe(Orders.None);
+  });
+
+  it('fremde Einheiten im Frieden wecken nicht', () => {
+    const { s, warrior, target } = battle();
+    applyCommand(s, HUMAN, { type: 'sentry', unit: warrior.id });
+    const other = s.players.find((p) => !p.human && !p.barbarian)!;
+    addUnit(s, other.id, UnitTypeId.Warrior, target);
+    endTurn(s);
+    expect(relation(s, HUMAN, other.id).war).toBe(false);
+    expect(warrior.orders).toBe(Orders.Sentry);
   });
 });

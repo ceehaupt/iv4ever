@@ -47,7 +47,14 @@ export const Orders = {
   Work: 4,
   /** Erkundet selbstständig, bis nichts mehr erreichbar ist oder Feinde auftauchen. */
   Explore: 5,
+  /** Wache halten: wie befestigt, wacht aber auf, sobald ein neuer Gegner in Sicht kommt. */
+  Sentry: 6,
 } as const;
+
+/** Verteidigt verschanzt (Befestigen oder Wache): +Verteidigung. */
+export function isFortified(u: { orders: number }): boolean {
+  return u.orders === Orders.Fortify || u.orders === Orders.Sentry;
+}
 
 export interface Unit {
   id: number;
@@ -174,6 +181,7 @@ export type Command =
   | { type: 'move'; unit: number; target: number }
   | { type: 'fortify'; unit: number }
   | { type: 'skip'; unit: number }
+  | { type: 'sentry'; unit: number }
   | { type: 'wake'; unit: number }
   | { type: 'explore'; unit: number }
   | { type: 'automate'; unit: number }
@@ -516,6 +524,30 @@ function exploreTargetPath(state: GameState, u: Unit, occ: Int16Array): number[]
 }
 
 /** Fremde Einheiten im eigenen Sichtfeld der Einheit (nicht dem des ganzen Volks). */
+/** Feindliche Einheiten (Kriegsgegner, Plünderer) in Sichtweite der Einheit. */
+function hostileInSight(state: GameState, u: Unit): Unit[] {
+  return foreignInSight(state, u).filter((o) => state.players[o.owner].barbarian || relation(state, u.owner, o.owner).war);
+}
+
+/**
+ * Wachen prüfen (am Ende der Runde, nach den Zügen der anderen): Ist ein Gegner neu in Sicht gekommen,
+ * wacht die Einheit auf und meldet sich. Gegner, die schon beim letzten Prüfen zu sehen waren, wecken nicht erneut.
+ */
+function checkSentries(state: GameState, events: TurnEvent[]): void {
+  for (const u of state.units) {
+    if (u.orders !== Orders.Sentry) continue;
+    const inSight = hostileInSight(state, u);
+    const known = new Set(u.exploreSeen ?? []);
+    u.exploreSeen = inSight.map((o) => o.id);
+    const fresh = inSight.find((o) => !known.has(o.id));
+    if (!fresh) continue;
+    u.orders = Orders.None;
+    u.exploreSeen = undefined;
+    const who = state.players[fresh.owner].barbarian ? 'Plünderer' : state.players[fresh.owner].name;
+    events.push({ player: u.owner, text: `${UNIT_TYPES[u.type].name} auf Wache: ${UNIT_TYPES[fresh.type].name} (${who}) in Sicht`, tile: u.tile });
+  }
+}
+
 function foreignInSight(state: GameState, u: Unit): Unit[] {
   const sight = new Uint8Array(state.map.width * state.map.height);
   markVisible(state.map, u.tile, UNIT_TYPES[u.type].sight, sight);
@@ -863,6 +895,15 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
     case 'skip':
       u.orders = Orders.Skip;
       return { moves: [] };
+    case 'sentry':
+      if (UNIT_TYPES[u.type].air) throw new CommandError('Flugzeuge halten keine Wache');
+      u.orders = Orders.Sentry;
+      u.path = null;
+      u.job = null;
+      u.auto = false;
+      // Gegner, die schon in Sicht sind, wecken nicht – nur neu auftauchende.
+      u.exploreSeen = hostileInSight(state, u).map((o) => o.id);
+      return { moves: [] };
     case 'explore': {
       if (UNIT_TYPES[u.type].air) throw new CommandError('Flugzeuge können nicht erkunden');
       if (u.carriedBy) throw new CommandError('Erst an Land gehen');
@@ -999,6 +1040,7 @@ export function endTurn(state: GameState): { moves: MoveEvent[]; events: TurnEve
   // Auch Völker, deren letzter Siedler unterwegs gefallen ist, scheiden aus (nicht nur bei Eroberung).
   checkEliminations(state, turnEvents);
   for (const p of state.players) refreshVision(state, p.id);
+  checkSentries(state, turnEvents);
   updateContacts(state, turnEvents);
   const won = checkVictory(state);
   if (won) {
