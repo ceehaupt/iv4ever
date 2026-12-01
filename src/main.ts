@@ -31,7 +31,9 @@ import { VICTORY_NAMES } from './sim/victory';
 import { GameUi, type JobOption, type UnitAction } from './ui/gameUi';
 import { Hud } from './ui/hud';
 import { TitleScreen } from './ui/titleScreen';
-import type { TitleGlobe } from './render/globe';import { Minimap } from './ui/minimap';
+import type { TitleGlobe } from './render/globe';
+import { hexTopoUrl } from './render/titleBackground';
+import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
 import { tileAt } from './sim/hex';
@@ -362,7 +364,7 @@ function applySettings(s: Settings): void {
   renderer.setDetailed(s.graphics === 'detailed');
   globe?.setAnimate(s.animations !== 'off');
   if (s.titleGlobeOff) hideTitleBackdrop();
-  else if (title.visible) showTitleBackdrop();
+  updateTitleBackground();
   document.body.classList.toggle('high-contrast', s.highContrast);
   document.body.classList.toggle('large-text', s.largeText);
   setColorblind(s.colorblind);
@@ -409,6 +411,26 @@ function hideTitleBackdrop(): void {
   title.setBackdrop(null);
   globe?.destroy();
   globe = null;
+}
+
+/** Hexraster mit Höhenlinien schon gezeichnet? (einmal je Sitzung genügt) */
+let topoDrawn = false;
+
+/** Hintergrund des sichtbaren Startbildschirms: 3D-Erde oder, wenn abgeschaltet, Hexraster mit Höhenlinien. */
+function updateTitleBackground(): void {
+  if (view || !title.visible) return;
+  if (!settings.titleGlobeOff) {
+    showTitleBackdrop();
+    return;
+  }
+  if (topoDrawn) return;
+  topoDrawn = true;
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  // Für die größte Fenstergröße zeichnen (CSS skaliert per „cover“), damit Vergrößern nichts aufdeckt.
+  const w = Math.min(Math.round(Math.max(screen.width, innerWidth) * scale), 3840);
+  const h = Math.min(Math.round(Math.max(screen.height, innerHeight) * scale), 2400);
+  const url = track('Menühintergrund zeichnen', () => hexTopoUrl(w, h, scale));
+  if (url) document.getElementById('title')!.style.backgroundImage = `url(${url})`;
 }
 
 let tutorialIdle = true;
@@ -1412,6 +1434,6 @@ if (pendingScenario) {
   hud.requestNewMap(false, false);
 } else {
   title.show();
-  showTitleBackdrop();
+  updateTitleBackground();
   worker.postMessage({ type: 'listSaves' });
 }

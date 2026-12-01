@@ -1417,11 +1417,9 @@ button:disabled {
 /* Startbildschirm */
 #title {
   z-index: 5; /* unter Einrichtung, Einstellungen und Handbuch (spätere Overlays) */
-  /* Ursprünglicher Hintergrund; die 3D-Erde (src/render/globe.ts) liegt darüber, wenn sie nicht abgeschaltet ist. */
-  background:
-    radial-gradient(ellipse at 50% 35%, rgb(60 123 232 / 0.25), transparent 60%),
-    radial-gradient(ellipse at 20% 90%, rgb(47 191 113 / 0.18), transparent 55%),
-    var(--bg);
+  /* Darüber liegt die 3D-Erde (src/render/globe.ts); ist sie abgeschaltet, setzt main.ts das Hexraster
+     mit Höhenlinien (src/render/titleBackground.ts) als Hintergrundbild. */
+  background: #070c18 center / cover no-repeat;
 }
 
 #globe {
