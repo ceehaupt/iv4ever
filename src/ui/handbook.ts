@@ -24,7 +24,7 @@ function content(tab: Tab): string {
         <ul>
           <li><b>Städte</b> wachsen durch Nahrung, bauen mit Produktion und erzeugen Handel (Forschung/Gold).</li>
           <li><b>Stimmung</b> und <b>Versorgung</b> begrenzen das Wachstum: Luxusgüter, Gebäude und Leitbilder helfen.</li>
-          <li><b>Arbeiter</b> verbessern Felder; Ressourcen wirken erst verbessert. Straßen und Flüsse bilden das Handelsnetz.</li>
+          <li><b>Arbeiter</b> verbessern Felder; Ressourcen wirken erst verbessert – auf der Karte zeigt das eine gefüllte Plakette mit ✓. Straßen und Flüsse bilden das Handelsnetz.</li>
           <li><b>Kampf</b>: Lebenspunkte, Gelände, Flüsse und Befestigung zählen; die Vorschau zeigt die Siegchance.</li>
           <li><b>Diplomatie</b>: Grundzustand ist Frieden; Krieg muss erklärt werden. Handel mit Gold und Technologien.</li>
         </ul>

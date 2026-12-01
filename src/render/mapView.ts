@@ -1,11 +1,11 @@
 import { Container, type Geometry, Graphics, GraphicsContext, type Mesh, type Shader, Sprite, type Texture } from 'pixi.js';
 import { Dir, neighborOf } from '../sim/hex';
-import { type GameMap, hasRiver } from '../sim/map';
+import { type GameMap, hasRiver, resourceActive } from '../sim/map';
 import { hash2 } from '../sim/rng';
 import { Improvement } from '../sim/rules/improvements';
 import { Feature, isWater, Relief, Terrain } from '../sim/rules/terrain';
 import { mix, shade } from './color';
-import { ICON_CELL } from './icons';
+import { ICON_CELL, IMPROVED_OFFSET } from './icons';
 import { RIVER_COLOR, surfaceColor } from './palette';
 import { buildSurfaceRow, createSurfaceMesh, setSurfaceWorldWidth, type Urban } from './satellite';
 import {
@@ -129,7 +129,11 @@ export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, ico
       const cy = centerY(r) - liftOf(map, i);
       drawTile(row.tctx, map, i, c, r, cx, cy, tint, view.detailed);
       row.gctx.poly(view.detailed ? tileOutline(cx, centerY(r)) : topPoly(cx, cy)).stroke({ width: 1, color: 0x06101c, alpha: view.detailed ? 0.14 : 0.28 });
-      if (map.resource[i]) spots.push({ x: cx, y: cy - 1, id: map.resource[i], dim: state === 1 });
+      // Ausgebaute Ressource (passende Verbesserung liegt): gefüllte Plakette mit Häkchen.
+      if (map.resource[i]) {
+        const id = map.resource[i] + (resourceActive(map, i) ? IMPROVED_OFFSET : 0);
+        spots.push({ x: cx, y: cy - 1, id, dim: state === 1 });
+      }
     }
     drawRiverEdges(row.rctx, map, i, c, r, fog, view.detailed);
   }

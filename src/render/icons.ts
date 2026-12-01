@@ -1,5 +1,5 @@
 import { Rectangle, Texture } from 'pixi.js';
-import { RESOURCES } from '../sim/rules/resources';
+import { type ResourceInfo, RESOURCES } from '../sim/rules/resources';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { drawUnitGlyph } from './unitIcons';
 
@@ -25,27 +25,62 @@ function slice(canvas: HTMLCanvasElement, cols: number, count: number): Texture[
   );
 }
 
+/** Füllung ausgebauter Ressourcen: Artfarbe abgedunkelt, damit das Symbol lesbar bleibt. */
+const FILL = ['#2f6b22', '#5e3482', '#7a2d24'];
+/** Abzeichen „ausgebaut“ (wie --accent im Stylesheet). */
+const BADGE = '#ffd54a';
+
+/** Atlas-Index der ausgebauten Variante: `IMPROVED_OFFSET + Ressourcen-ID`. */
+export const IMPROVED_OFFSET = RESOURCES.length;
+
+function drawResourceBadge(ctx: CanvasRenderingContext2D, x: number, y: number, res: ResourceInfo, improved: boolean): void {
+  ctx.beginPath();
+  ctx.arc(x, y, CELL * 0.44, 0, Math.PI * 2);
+  ctx.fillStyle = improved ? FILL[res.kind] : 'rgba(12, 18, 32, 0.78)';
+  ctx.fill();
+  ctx.lineWidth = CELL * (improved ? 0.08 : 0.06);
+  ctx.strokeStyle = RING[res.kind];
+  ctx.stroke();
+  ctx.fillText(res.icon, x, y + CELL * 0.03);
+  if (!improved) return;
+  // Goldener Punkt mit Häkchen unten rechts (als Pfad, damit es überall gleich aussieht).
+  const bx = x + CELL * 0.3;
+  const by = y + CELL * 0.3;
+  const r = CELL * 0.17;
+  ctx.beginPath();
+  ctx.arc(bx, by, r, 0, Math.PI * 2);
+  ctx.fillStyle = BADGE;
+  ctx.fill();
+  ctx.lineWidth = CELL * 0.035;
+  ctx.strokeStyle = '#141820';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(bx - r * 0.5, by + r * 0.02);
+  ctx.lineTo(bx - r * 0.12, by + r * 0.42);
+  ctx.lineTo(bx + r * 0.52, by - r * 0.38);
+  ctx.lineWidth = CELL * 0.055;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
 /**
  * Ressourcen-Symbole als ein einziger Textur-Atlas (ein Upload, alle Sprites batchen in einen Draw-Call).
+ * Je Ressource zwei Zellen: unberührt (Index = ID) und ausgebaut (`IMPROVED_OFFSET + ID`).
  * Platzhalter-Emojis in einer Plakette – wird in M9 durch eigene Grafik ersetzt.
  */
 export function createResourceAtlas(): Texture[] {
-  const { canvas, ctx, cols } = atlasCanvas(RESOURCES.length);
+  const count = 2 * RESOURCES.length;
+  const { canvas, ctx, cols } = atlasCanvas(count);
   ctx.font = `${CELL * 0.5}px ${EMOJI_FONT}`;
-  RESOURCES.forEach((res, id) => {
-    if (!res) return;
-    const x = (id % cols) * CELL + CELL / 2;
-    const y = Math.floor(id / cols) * CELL + CELL / 2;
-    ctx.beginPath();
-    ctx.arc(x, y, CELL * 0.44, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(12, 18, 32, 0.78)';
-    ctx.fill();
-    ctx.lineWidth = CELL * 0.06;
-    ctx.strokeStyle = RING[res.kind];
-    ctx.stroke();
-    ctx.fillText(res.icon, x, y + CELL * 0.03);
-  });
-  return slice(canvas, cols, RESOURCES.length);
+  for (let k = 0; k < count; k++) {
+    const res = RESOURCES[k % RESOURCES.length];
+    if (!res) continue;
+    const x = (k % cols) * CELL + CELL / 2;
+    const y = Math.floor(k / cols) * CELL + CELL / 2;
+    drawResourceBadge(ctx, x, y, res, k >= IMPROVED_OFFSET);
+  }
+  return slice(canvas, cols, count);
 }
 
 export interface UnitAtlas {
