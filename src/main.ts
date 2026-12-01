@@ -284,6 +284,11 @@ const diploPanel = new DiploPanel({
   onRespond: (id, accept) => command({ type: 'command', command: { type: 'respond', proposal: id, accept } }),
   onCancelAlliance: (civ) => command({ type: 'command', command: { type: 'cancelAlliance', target: civ } }),
 });
+// Wappen im Diplomatiefenster: Volksplatz aus der Spielansicht (Plünderer ohne Wappen)
+diploPanel.slotOf = (id) => {
+  const p = view?.players.find((x) => x.id === id);
+  return p && !p.barbarian ? p.slot : undefined;
+};
 const doctrinePanel = new DoctrinePanel(
   (doctrine) => command({ type: 'command', command: { type: 'setDoctrine', doctrine } }),
   (tenet) => command({ type: 'command', command: { type: 'foundReligion', tenet } }),

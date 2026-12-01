@@ -911,6 +911,19 @@ button.tech.hl-self {
   display: inline-block;
 }
 
+/* Wappen im Diplomatiefenster (Kopf je Volk, Angebote, Rangliste) */
+.diplo-box .emblem {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.diplo-box .emblem.small {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+}
+
 .civ .status {
   margin-left: auto;
   font-size: 12px;
@@ -1184,8 +1197,71 @@ body.large-text .panel input {
   background: rgb(255 213 74 / 0.04);
 }
 
+/* Spezialeinheit unter „Völker“: Bild + Name als Sprung zur Einheitenliste */
+.handbook-content .unit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 2px 10px 2px 4px;
+  background: none;
+  border-color: transparent;
+}
+
+.handbook-content .unit-link:hover,
+.handbook-content .unit-link:focus-visible {
+  border-color: var(--accent);
+  background: rgb(255 213 74 / 0.08);
+}
+
+.handbook-content .unit-link > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.handbook-content .unit-link b {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.handbook-content .unit-link small {
+  color: var(--muted);
+}
+
+/* Ziel des Sprungs kurz aufleuchten lassen */
+.handbook-content tr.flash td {
+  animation: hb-flash 1.6s ease-out;
+}
+
+@keyframes hb-flash {
+  0%,
+  30% {
+    background: rgb(255 213 74 / 0.3);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handbook-content tr.flash td {
+    animation: none;
+    background: rgb(255 213 74 / 0.2);
+  }
+}
+
+.handbook-content .unit-tag .emblem.tiny {
+  width: 24px;
+  height: 24px;
+  margin: -3px 5px -3px -6px;
+  vertical-align: middle;
+}
+
 .handbook-content .unit-tag {
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
   color: var(--accent);
   border: 1px solid rgb(255 213 74 / 0.4);
   border-radius: 999px;
@@ -1234,7 +1310,14 @@ body.large-text .panel input {
   font-weight: 600;
   position: sticky;
   top: 0;
-  background: var(--panel);
+  z-index: 1;
+  /* deckend, sonst scheinen beim Scrollen die Zeilen durch (--panel ist halbtransparent) */
+  background: #0f1828;
+  box-shadow: 0 1px 0 var(--border);
+}
+
+body.high-contrast .handbook-content th {
+  background: #000;
 }
 
 #tutorial {

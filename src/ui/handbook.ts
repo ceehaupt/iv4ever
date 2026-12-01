@@ -3,6 +3,7 @@ import { PLAYER_COLORS, slotColor } from '../render/palette';
 import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
 import { catalog, type CatalogTab, peopleWith } from '../sim/rules/catalog';
+import { PERSONAS } from '../sim/rules/leaders';
 import { UNIT_TYPES } from '../sim/rules/units';
 
 /**
@@ -16,9 +17,15 @@ const TABS: [Tab, string][] = [
   ['buildings', 'Gebäude'], ['wonders', 'Wunder & Projekt'], ['techs', 'Technologien'], ['doctrines', 'Leitbilder'], ['tenets', 'Religion'],
 ];
 
-function table(head: string[], rows: string[][], rowClass: (i: number) => string = () => ''): string {
+/** Tabelle; `rowAttrs` liefert zusätzliche Attribute je Zeile (Klasse, Sprungziel). */
+function table(head: string[], rows: string[][], rowAttrs: (i: number) => string = () => ''): string {
   return `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr class="${rowClass(i)}">${r.map((c) => `<td>${c.replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    <tbody>${rows.map((r, i) => `<tr ${rowAttrs(i)}>${r.map((c) => `<td>${c.replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+/** Einheitenbild im eingestellten Stil (Plakette oder Pixelfigur). */
+function portrait(type: number): string {
+  return `<img class="unit-portrait${options.unitStyle === 'pixel' ? ' pixel' : ''}" alt="" src="${unitPortraitUrl(type, options.unitStyle, options.color)}">`;
 }
 
 /**
@@ -37,9 +44,11 @@ function unitTable(): string {
   });
   const rows = order.map((i) => {
     const u = UNIT_TYPES[i];
-    const img = `<img class="unit-portrait${options.unitStyle === 'pixel' ? ' pixel' : ''}" alt="" src="${unitPortraitUrl(i, options.unitStyle, options.color)}">`;
+    const img = portrait(i);
     const base = u.replaces !== undefined ? UNIT_TYPES[u.replaces] : null;
-    const tag = base ? `<span class="unit-tag" title="Nur für dieses Volk baubar">${peopleWith(u)} · ersetzt ${base.name}</span>` : '';
+    const owner = PERSONAS.findIndex((p) => p.unique === i);
+    const crest = owner >= 0 ? `<img class="emblem tiny" alt="" src="${emblemUrl(owner, slotColor(owner))}">` : '';
+    const tag = base ? `<span class="unit-tag" title="Nur für dieses Volk baubar">${crest}${peopleWith(u)} · ersetzt ${base.name}</span>` : '';
     const name = `<span class="unit-name">${img}<span>${u.name}${tag}</span></span>`;
     const stats = t.rows[i].slice(1);
     const baseStats = u.replaces !== undefined ? t.rows[u.replaces].slice(1) : null;
@@ -52,7 +61,7 @@ function unitTable(): string {
     };
     return [name, ...stats.map(diff)];
   });
-  return table(t.head, rows, (k) => (UNIT_TYPES[order[k]].replaces !== undefined ? 'unique' : ''));
+  return table(t.head, rows, (k) => `data-unit="${order[k]}"${UNIT_TYPES[order[k]].replaces !== undefined ? ' class="unique"' : ''}`);
 }
 
 function content(tab: Tab): string {
@@ -71,11 +80,17 @@ function content(tab: Tab): string {
     case 'units':
       return unitTable();
     case 'peoples': {
-      // Wappen vor dem Volksnamen (in der Farbe des Volks)
+      // Wappen vor dem Volksnamen; Spezialeinheit mit Bild und Sprung zur Einheitenliste
       const t = catalog(tab);
-      const rows = t.rows.map((r, i) => [
-        `<span class="unit-name"><img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}"><span>${r[0]}</span></span>`, ...r.slice(1),
-      ]);
+      const col = t.head.indexOf('Spezialeinheit');
+      const rows = t.rows.map((r, i) => {
+        const out = [`<span class="unit-name"><img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}"><span>${r[0]}</span></span>`, ...r.slice(1)];
+        const u = PERSONAS[i].unique;
+        const base = UNIT_TYPES[UNIT_TYPES[u].replaces ?? u];
+        out[col] = `<button type="button" class="unit-link" data-goto-unit="${u}" title="In der Einheitenliste zeigen">
+          ${portrait(u)}<span><b>${UNIT_TYPES[u].name}</b><small>statt ${base.name}</small></span></button>`;
+        return out;
+      });
       return table(t.head, rows);
     }
     default: {
@@ -116,6 +131,20 @@ export function openHandbook(el: HTMLElement, opts: Partial<HandbookOptions> = {
       if (tab) {
         current = tab;
         render(el);
+        return;
+      }
+      // Sprung von „Völker“ zur Spezialeinheit in der Einheitenliste: Reiter wechseln, hinscrollen, kurz hervorheben
+      const unit = t.closest<HTMLElement>('[data-goto-unit]')?.dataset.gotoUnit;
+      if (unit !== undefined) {
+        current = 'units';
+        render(el);
+        const row = el.querySelector<HTMLElement>(`tr[data-unit="${unit}"]`);
+        if (!row) return;
+        row.scrollIntoView({ block: 'center' });
+        row.classList.add('flash');
+        row.tabIndex = -1;
+        row.focus({ preventScroll: true });
+        setTimeout(() => row.classList.remove('flash'), 1600);
       }
     });
   }

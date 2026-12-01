@@ -4,7 +4,10 @@
  */
 type Glyph =
   | 'tent' | 'pick' | 'eye' | 'club' | 'spear' | 'bow' | 'horse' | 'sword' | 'catapult' | 'cannon' | 'sail' | 'steamship'
-  | 'bag' | 'rifle' | 'tank' | 'transport' | 'plane' | 'bomber' | 'flak' | 'carrier';
+  | 'bag' | 'rifle' | 'tank' | 'transport' | 'plane' | 'bomber' | 'flak' | 'carrier'
+  // Spezialeinheiten der Völker und Missionar – je ein eigenes Symbol
+  | 'scutum' | 'aspis' | 'chariot' | 'wicker' | 'crossbow' | 'katana' | 'elephant' | 'jaguar' | 'terrace' | 'longship'
+  | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern';
 
 const GLYPH_BY_KEY: Record<string, Glyph> = {
   settler: 'tent', worker: 'pick', scout: 'eye', warrior: 'club', spearman: 'spear', archer: 'bow', horseman: 'horse',
@@ -12,8 +15,17 @@ const GLYPH_BY_KEY: Record<string, Glyph> = {
   galley: 'sail', war_galley: 'sail', caravel: 'sail', merchant: 'bag', musketeer: 'rifle', cannon: 'cannon',
   cavalry: 'horse', frigate: 'sail', rifleman: 'rifle', artillery: 'cannon', ironclad: 'steamship', infantry: 'rifle',
   tank: 'tank', destroyer: 'steamship', transport: 'transport',
-  fighter: 'plane', bomber: 'bomber', flak: 'flak', carrier: 'carrier',
+  fighter: 'plane', bomber: 'bomber', flak: 'flak', carrier: 'carrier', missionary: 'lantern',
+  legionary: 'scutum', hoplite: 'aspis', chariot: 'chariot', immortal: 'wicker', crossbowman: 'crossbow', samurai: 'katana',
+  war_elephant: 'elephant', jaguar: 'jaguar', terrace_builder: 'terrace', longship: 'longship', horse_archer: 'horsebow',
+  janissary: 'bork', gendarme: 'lance', arquebusier: 'arquebus', east_indiaman: 'indiaman', almogavar: 'javelins',
+  bandeirante: 'brimhat',
 };
+
+/** Symbol einer Einheit; undefined, wenn keines hinterlegt ist (dann wird die Axt gezeichnet). */
+export function unitGlyph(key: string): Glyph | undefined {
+  return GLYPH_BY_KEY[key];
+}
 
 /** Zeichnet das Piktogramm zentriert bei (x, y) in einem Quadrat der Kantenlänge s. */
 export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, s: number): void {
@@ -256,6 +268,279 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       shape(() => ctx.roundRect(-34, 6, 68, 22, 10));
       shape(() => ctx.roundRect(-18, -12, 34, 20, 6));
       line([[12, -4], [38, -14]], 6);
+      break;
+
+    // --- Spezialeinheiten -----------------------------------------------------------
+    case 'scutum':
+      // Hoher gewölbter Rechteckschild mit Buckel, Kurzschwert dahinter
+      line([[14, 30], [34, -30]], 7);
+      shape(() => ctx.roundRect(-26, -34, 40, 68, 8));
+      shape(() => ctx.arc(-6, 0, 8, 0, Math.PI * 2));
+      line([[-20, -24], [8, -24]], 3);
+      line([[-20, 24], [8, 24]], 3);
+      break;
+    case 'aspis':
+      // Großer Rundschild mit Speer
+      line([[-30, 34], [30, -34]], 6);
+      shape(() => ctx.arc(-4, 4, 26, 0, Math.PI * 2));
+      shape(() => ctx.arc(-4, 4, 10, 0, Math.PI * 2));
+      shape(() => {
+        ctx.moveTo(36, -38);
+        ctx.lineTo(22, -32);
+        ctx.lineTo(30, -24);
+        ctx.closePath();
+      });
+      break;
+    case 'chariot': {
+      // Wagenkasten über großem Speichenrad, Deichsel nach vorn
+      line([[0, -4], [38, -4]], 5);
+      shape(() => {
+        ctx.moveTo(-30, -24);
+        ctx.lineTo(4, -24);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(-30, 0);
+        ctx.closePath();
+      });
+      shape(() => ctx.arc(-12, 14, 20, 0, Math.PI * 2));
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 4;
+        ctx.moveTo(-12 + Math.cos(a) * 18, 14 + Math.sin(a) * 18);
+        ctx.lineTo(-12 - Math.cos(a) * 18, 14 - Math.sin(a) * 18);
+      }
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.lineWidth = 7;
+      break;
+    }
+    case 'wicker':
+      // Geflochtener Langschild (Querstreifen) mit Speer
+      line([[22, 36], [22, -26]], 6);
+      shape(() => {
+        ctx.moveTo(22, -40);
+        ctx.lineTo(14, -24);
+        ctx.lineTo(30, -24);
+        ctx.closePath();
+      });
+      shape(() => ctx.roundRect(-30, -30, 38, 64, 16));
+      ctx.beginPath();
+      for (let y = -18; y <= 22; y += 10) {
+        ctx.moveTo(-26, y);
+        ctx.lineTo(4, y);
+      }
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.lineWidth = 7;
+      break;
+    case 'crossbow':
+      // Schaft quer, Bogen vorn senkrecht, Sehne
+      line([[-34, 4], [24, 4]], 9);
+      ctx.beginPath();
+      ctx.arc(10, 4, 28, -Math.PI / 2.2, Math.PI / 2.2);
+      ctx.lineWidth = 15;
+      ctx.stroke();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.strokeStyle = '#141820';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(19, -22);
+      ctx.lineTo(-4, 4);
+      ctx.lineTo(19, 30);
+      ctx.stroke();
+      ctx.lineWidth = 7;
+      break;
+    case 'katana':
+      // Leicht gebogene Klinge mit runder Parierscheibe und langem Griff
+      shape(() => {
+        ctx.moveTo(-14, 16);
+        ctx.quadraticCurveTo(10, -6, 36, -36);
+        ctx.quadraticCurveTo(18, -4, -6, 22);
+        ctx.closePath();
+      });
+      shape(() => ctx.ellipse(-12, 20, 10, 6, -0.8, 0, Math.PI * 2));
+      line([[-16, 24], [-32, 38]], 8);
+      break;
+    case 'elephant':
+      shape(() => {
+        ctx.moveTo(-36, 30);
+        ctx.lineTo(-36, -2);
+        ctx.quadraticCurveTo(-30, -26, 2, -24);
+        ctx.quadraticCurveTo(26, -30, 32, -10);
+        ctx.quadraticCurveTo(38, 6, 34, 30);
+        ctx.lineTo(26, 30);
+        ctx.quadraticCurveTo(26, 12, 22, 6);
+        ctx.lineTo(18, 30);
+        ctx.lineTo(8, 30);
+        ctx.lineTo(8, 14);
+        ctx.lineTo(-18, 14);
+        ctx.lineTo(-18, 30);
+        ctx.closePath();
+      });
+      shape(() => ctx.ellipse(10, -6, 9, 13, 0.2, 0, Math.PI * 2));
+      line([[26, 2], [34, 10]], 4);
+      ctx.fillStyle = '#141820';
+      ctx.beginPath();
+      ctx.arc(22, -14, 3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 'jaguar': {
+      // Pfotenabdruck: Ballen und vier Zehen
+      shape(() => ctx.ellipse(0, 14, 20, 17, 0, 0, Math.PI * 2));
+      for (const [x, y] of [[-26, -8], [-10, -26], [10, -26], [26, -8]] as const) shape(() => ctx.ellipse(x, y, 9, 11, x / 60, 0, Math.PI * 2));
+      break;
+    }
+    case 'terrace':
+      // Terrassierter Hang: Stufen mit Pflanzen
+      shape(() => {
+        ctx.moveTo(-38, 32);
+        ctx.lineTo(-38, 18);
+        ctx.lineTo(-18, 18);
+        ctx.lineTo(-18, 2);
+        ctx.lineTo(2, 2);
+        ctx.lineTo(2, -14);
+        ctx.lineTo(22, -14);
+        ctx.lineTo(22, -30);
+        ctx.lineTo(38, -30);
+        ctx.lineTo(38, 32);
+        ctx.closePath();
+      });
+      for (const [x, y] of [[-28, 18], [-8, 2], [12, -14], [30, -30]] as const) line([[x, y], [x, y - 10]], 4);
+      break;
+    case 'longship':
+      // Drachenboot: geschwungener Rumpf mit hohem Steven, Rundschilde an der Bordwand
+      shape(() => {
+        ctx.moveTo(-40, -10);
+        ctx.quadraticCurveTo(-36, 24, 0, 24);
+        ctx.quadraticCurveTo(36, 24, 38, -18);
+        ctx.quadraticCurveTo(44, -30, 34, -32);
+        ctx.quadraticCurveTo(30, -18, 28, 6);
+        ctx.lineTo(-28, 6);
+        ctx.closePath();
+      });
+      for (const x of [-18, -2, 14]) shape(() => ctx.arc(x, 12, 6, 0, Math.PI * 2));
+      line([[-4, 6], [-4, -34]], 5);
+      break;
+    case 'horsebow':
+      // Pferdekopf mit Bogen davor
+      shape(() => {
+        ctx.moveTo(-34, 34);
+        ctx.lineTo(-30, 2);
+        ctx.quadraticCurveTo(-26, -26, -4, -30);
+        ctx.lineTo(2, -22);
+        ctx.quadraticCurveTo(18, -14, 16, -2);
+        ctx.lineTo(6, 0);
+        ctx.quadraticCurveTo(-4, -4, -8, 6);
+        ctx.lineTo(-2, 34);
+        ctx.closePath();
+      });
+      ctx.beginPath();
+      ctx.arc(12, 6, 28, -Math.PI / 2.6, Math.PI / 2.6);
+      ctx.lineWidth = 13;
+      ctx.stroke();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.strokeStyle = '#141820';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(23, -20);
+      ctx.lineTo(23, 32);
+      ctx.stroke();
+      ctx.lineWidth = 7;
+      break;
+    case 'bork':
+      // Hohe, nach hinten fallende Filzmütze mit Stirnband, Muskete dahinter
+      line([[-30, 34], [34, -24]], 6);
+      shape(() => {
+        ctx.moveTo(-22, 22);
+        ctx.lineTo(-18, -6);
+        ctx.quadraticCurveTo(-30, -30, -10, -38);
+        ctx.quadraticCurveTo(6, -36, 10, -10);
+        ctx.lineTo(18, 22);
+        ctx.closePath();
+      });
+      shape(() => ctx.rect(-24, 14, 44, 10));
+      break;
+    case 'lance':
+      // Schräge Turnierlanze mit Wimpel und Brechscheibe
+      line([[-34, 34], [30, -30]], 7);
+      shape(() => {
+        ctx.moveTo(16, -16);
+        ctx.lineTo(28, -40);
+        ctx.lineTo(40, -14);
+        ctx.lineTo(28, -22);
+        ctx.closePath();
+      });
+      shape(() => {
+        ctx.moveTo(-10, 2);
+        ctx.lineTo(4, 16);
+        ctx.lineTo(-16, 26);
+        ctx.closePath();
+      });
+      break;
+    case 'arquebus':
+      // Lange Büchse auf Gabelstütze
+      line([[-38, 0], [36, -14]], 8);
+      shape(() => {
+        ctx.moveTo(-38, 0);
+        ctx.lineTo(-30, 14);
+        ctx.lineTo(-18, 8);
+        ctx.lineTo(-22, -4);
+        ctx.closePath();
+      });
+      line([[14, -10], [14, 34]], 5);
+      line([[6, -18], [14, -8], [22, -20]], 4);
+      break;
+    case 'indiaman':
+      // Bauchiger Rumpf mit hohem Heck, drei Masten
+      shape(() => {
+        ctx.moveTo(-40, -6);
+        ctx.lineTo(-24, -6);
+        ctx.lineTo(-24, 6);
+        ctx.lineTo(40, 6);
+        ctx.lineTo(28, 28);
+        ctx.lineTo(-30, 28);
+        ctx.closePath();
+      });
+      for (const [x, h] of [[-12, 34], [6, 40], [22, 30]] as const) {
+        line([[x, 6], [x, -h]], 4);
+        shape(() => ctx.rect(x - 7, -h + 6, 14, 12));
+      }
+      break;
+    case 'javelins':
+      // Zwei gekreuzte Wurfspieße
+      for (const [x0, x1] of [[-30, 26], [30, -26]] as const) {
+        line([[x0, 34], [x1, -24]], 6);
+        shape(() => {
+          const dir = x1 > x0 ? 1 : -1;
+          ctx.moveTo(x1 + dir * 10, -38);
+          ctx.lineTo(x1 - dir * 6, -26);
+          ctx.lineTo(x1 + dir * 6, -18);
+          ctx.closePath();
+        });
+      }
+      break;
+    case 'brimhat':
+      // Breitkrempiger Hut über einem Wanderstab
+      line([[18, 34], [26, -30]], 6);
+      shape(() => ctx.ellipse(-4, 6, 38, 10, 0, 0, Math.PI * 2));
+      shape(() => {
+        ctx.moveTo(-20, 4);
+        ctx.quadraticCurveTo(-22, -24, -4, -26);
+        ctx.quadraticCurveTo(14, -24, 12, 4);
+        ctx.closePath();
+      });
+      line([[-20, -2], [12, -2]], 4);
+      break;
+    case 'lantern':
+      // Wanderstab mit Laterne (Missionar)
+      line([[-6, 36], [-6, -30]], 7);
+      line([[-6, -30], [14, -30], [14, -22]], 5);
+      shape(() => ctx.roundRect(4, -20, 20, 26, 5));
+      ctx.fillStyle = '#141820';
+      ctx.fillRect(10, -12, 8, 10);
       break;
   }
   ctx.restore();

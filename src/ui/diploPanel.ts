@@ -1,5 +1,6 @@
 import type { DiplomacyView, VictoryView } from '../protocol';
 import { toCss } from '../render/color';
+import { emblemUrl } from '../render/emblems';
 import { playerColor } from '../render/palette';
 import type { Proposal, TradeItem } from '../sim/diplomacy';
 import { TECHS } from '../sim/rules/techs';
@@ -24,6 +25,17 @@ export class DiploPanel {
   private readonly el = document.getElementById('diplopanel')!;
   private diplo: DiplomacyView | null = null;
   private victory: VictoryView | null = null;
+
+  /** Volksplatz eines Spielers (aus der Spielansicht) – für das Wappen; undefined = Farbfeld statt Wappen. */
+  slotOf: (player: number) => number | undefined = () => undefined;
+
+  /** Wappen des Spielers in seiner Farbe, ersatzweise ein Farbfeld (ältere Spielstände, Plünderer). */
+  private badge(player: number, cls: string): string {
+    const slot = this.slotOf(player);
+    return slot === undefined
+      ? `<span class="swatch ${cls}" style="background:${toCss(playerColor(player))}"></span>`
+      : `<img class="emblem ${cls}" alt="" src="${emblemUrl(slot, playerColor(player))}">`;
+  }
 
   constructor(private readonly h: DiploHandlers) {
     this.el.addEventListener('click', (e) => {
@@ -117,7 +129,7 @@ export class DiploPanel {
     const pending = d.pending
       .map((p) => {
         const civ = d.civs.find((c) => c.id === p.from);
-        return `<div class="pending"><span>${civ?.name ?? 'Jemand'} ${p.text}</span>
+        return `<div class="pending">${civ ? this.badge(civ.id, 'small') : ''}<span>${civ?.name ?? 'Jemand'} ${p.text}</span>
           <button type="button" data-act="accept" data-id="${p.id}">Annehmen</button>
           <button type="button" data-act="decline" data-id="${p.id}">Ablehnen</button></div>`;
       })
@@ -129,7 +141,7 @@ export class DiploPanel {
           .map((c) => `
         <article class="civ">
           <header>
-            <span class="swatch" style="background:${toCss(playerColor(c.id))}"></span>
+            ${this.badge(c.id, '')}
             <strong>${c.name}</strong> <small>${c.leader}</small>
             <span class="status ${c.war ? 'war' : 'peace'}">${c.war ? 'Krieg' : c.alliance ? 'Bündnis' : c.openBorders ? 'Frieden · offene Grenzen' : 'Frieden'}</span>
           </header>
@@ -154,7 +166,7 @@ export class DiploPanel {
           .join('')
       : '<p class="hint">Noch keine anderen Völker getroffen.</p>';
     const pr = v.progress;
-    const ranking = v.ranking.map((r, k) => `<li${r.name === 'Du' ? ' class="me"' : ''}>${k + 1}. ${r.name} – ${r.score}</li>`).join('');
+    const ranking = v.ranking.map((r) => `<li${r.name === 'Du' ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${r.name} – ${r.score}</li>`).join('');
     this.el.innerHTML = `
       <div class="diplo-box panel">
         <header><h2>Diplomatie</h2><button type="button" class="x" data-close title="Schließen (Esc)">✕</button></header>
