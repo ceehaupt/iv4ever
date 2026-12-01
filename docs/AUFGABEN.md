@@ -41,3 +41,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Völker: Franzosen, Deutsche, Engländer, Spanier, Portugiesen mit Eigenschaften, Spezialeinheit und Städten; 18 Spielerfarben; Balancing ✅ 2026-12-01
 - [x] Erkunden: Ziel nach Zugkosten (nicht Feldzahl) und nach jedem Schritt neu prüfen ✅ 2026-12-01
 - [ ] Flaky e2e: „Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit“ schlug am 01.12. einmal im Gesamtlauf fehl (danach 3× grün)
+- [x] Wache halten (Shift+F): wie Befestigen, wacht bei neu gesichteten Gegnern auf ✅ 2026-12-01
+- [x] Kartenerzeugung: Gebirgsketten durch Plattentektonik, Flüsse nur bergab ✅ 2026-12-01

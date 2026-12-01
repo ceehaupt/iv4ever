@@ -161,6 +161,24 @@ Franzosen Forschung 0,6 → 0,5, Expansion 0,7 → 0,6, Baulust 0,85 → 0,75.
 Befund: Die neuen Völker liegen im Feld der alten. Händler-Völker (Osmanen, Perser) und die Franzosen bleiben im oberen
 Drittel; Chinesen in der Seed-Reihe 2000 weiter weit hinten (Startplätze), in 3000 im Mittelfeld.
 
+## Runde 8 – 01.12.2026: Plattentektonik und Flüsse bergab
+
+Neue Kartenerzeugung: Gebirgsketten an Plattengrenzen (91 % der Gebirgsfelder in Ketten ab 6 Feldern, vorher 40 %;
+Ø Gebirgsgruppe 12,3 statt 2,5 Felder), Flüsse nur bergab (vorher 18 % der Flussschritte bergauf). Gesamtlänge der Flüsse
+85 % des alten Werts, dafür mehr (kürzere) Flüsse. Anteile Gebirge/Hügel unverändert.
+
+40 Partien · 250 Runden · Kontinente · Seeds 2000–2039, Vergleich mit Runde 7:
+
+| Kennzahl | vorher | nachher |
+|---|---|---|
+| Siege Projekt / Kultur / offen | 26 / 12 / 2 | 28 / 10 / 2 |
+| Ø Städte je Volk | 9,2 | 8,4 |
+| Ø Kriegserklärungen / eroberte Städte | 11,7 / 21,5 | 9,2 / 16,9 |
+| Abstand Erster/Zweiter | 1,2 × | 1,3 × |
+
+Befund: Zusammenhängende Gebirgsketten wirken als natürliche Grenzen – weniger Kriege und Eroberungen, etwas weniger
+Städte. Siegarten unverändert; vorerst keine Anpassung.
+
 ## Offene Beobachtungen
 
 - Städte in Übersee: auf Archipel seit Runde 5 Ø 1,8, auf Kontinenten Ø 0,4 – dort ist meist noch Land daheim frei.

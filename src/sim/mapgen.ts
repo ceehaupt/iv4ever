@@ -1,7 +1,8 @@
-import { generateRivers } from './gen/rivers';
+import { generateRivers, type RiverCourse } from './gen/rivers';
+import { plateTectonics } from './gen/tectonics';
 import { placeResources } from './gen/resources';
 import { chooseStarts } from './gen/starts';
-import { forEachNeighbor } from './hex';
+import { forEachNeighbor, neighborOf } from './hex';
 import { createMap, type GameMap } from './map';
 import { WrapNoise } from './noise';
 import { hash2, Rng } from './rng';
@@ -45,12 +46,16 @@ export interface MapGenOptions {
 
 export interface GeneratedWorld {
   map: GameMap;
+  /** Flussläufe (nur für Tests und Auswertung). */
+  rivers?: RiverCourse[];
   /** Startfeld je Spieler (Index 0 = menschlicher Spieler). */
   starts: number[];
 }
 
 /** Zeilenabstand in Spaltenbreiten – Rauschen läuft in "flachen" Hex-Koordinaten, damit nichts verzerrt. */
 const ROW = Math.sqrt(3) / 2;
+/** Glättungsdurchgänge der Grundhöhe für die Flussläufe. */
+const RIVER_SMOOTH_PASSES = 6;
 const LAND_RATIO: Record<SeaLevel, number> = { low: 0.44, normal: 0.36, high: 0.28 };
 const CLIMATE_SHIFT: Record<Climate, number> = { cool: -0.08, temperate: 0, warm: 0.08 };
 
@@ -168,6 +173,11 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     }
   }
 
+  // Plattentektonik: Gebirge falten sich an aufeinander zu driftenden Plattengrenzen auf – an Land als Ketten,
+  // im Meer als Inselbögen; auseinander driftende Grenzen senken das Land leicht ab.
+  const { uplift } = plateTectonics(map, rng, nWarp, seed);
+  for (let i = 0; i < n; i++) elev[i] += uplift[i] > 0 ? uplift[i] * 0.28 : uplift[i] * 0.1;
+
   const sea = quantile(elev, 1 - landRatio);
   const land: number[] = [];
   let maxElev = sea;
@@ -185,8 +195,10 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     const r = (i / W) | 0;
     const px = (i % W) + 0.5 * (r & 1);
     const height01 = (elev[i] - sea) / (maxElev - sea || 1);
-    // Kleine Höhengewichtung, sonst entstehen im Landesinneren Gebirgsklumpen statt Ketten.
-    ridge[k] = nRidge.ridged(px, r * ROW, seed + 31, 4) + height01 * 0.12;
+    // Hauptanteil: Hebung an Plattengrenzen (Ketten); entlang der Kette schwankt sie (Gipfel und Pässe).
+    // Kleiner Rauschanteil: alte, abgetragene Bergländer abseits der Grenzen (meist Hügel).
+    const along = 0.6 + 0.8 * nDetail.fbm(px, r * ROW, seed + 91, 3);
+    ridge[k] = Math.max(0, uplift[i]) * along + nRidge.ridged(px, r * ROW, seed + 31, 4) * 0.3 + height01 * 0.05;
   }
   const mountainT = quantile(ridge, 0.92);
   const hillT = quantile(ridge, 0.72);
@@ -257,10 +269,36 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
   }
 
   // --- 5. Flüsse, Ressourcen, Starts ----------------------------------------
-  generateRivers(map, { elev, count: Math.round(land.length / 45), rng });
+  // Geländehöhe für die Flüsse: Grundhöhe plus Relief – ein Fluss darf nie bergauf fließen (siehe gen/rivers.ts).
+  // Die Grundhöhe wird vorher geglättet: Feines Rauschen erzeugt sonst viele kleine Mulden, in denen ein streng
+  // bergab fließender Fluss stecken bliebe (nur kurze Küstenflüsse). Das Relief selbst bleibt unverändert.
+  const span = maxElev - sea || 1;
+  let base = elev;
+  for (let pass = 0; pass < RIVER_SMOOTH_PASSES; pass++) {
+    const next = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let sum = base[i] * 2;
+      let w = 2;
+      for (let d = 0; d < 6; d++) {
+        const nb = neighborOf(map, i, d);
+        if (nb >= 0) {
+          sum += base[nb];
+          w++;
+        }
+      }
+      next[i] = sum / w;
+    }
+    base = next;
+  }
+  const terrainHeight = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const rl = isLand[i] ? map.relief[i] : Relief.Flat;
+    terrainHeight[i] = base[i] + (rl === Relief.Mountain ? 1.0 : rl === Relief.Hill ? 0.4 : 0) * span;
+  }
+  const rivers = generateRivers(map, { elev: terrainHeight, count: Math.round(land.length / 30), rng });
   placeResources(map, rng);
   const starts = chooseStarts(map, opts.players, rng);
-  return { map, starts };
+  return { map, starts, rivers };
 }
 
 /** Kleine abgeschlossene Wasserflächen werden Seen, Wasser neben Land wird Küste. */

@@ -27,6 +27,12 @@ Erträge und Bewegungskosten je Gelände: siehe [`REGELN-DATEN.md`](REGELN-DATEN
 Zuschläge: Hügel +1 ⚒, Bewegung 2, +25 % Verteidigung · Wald +1 ⚒, Bewegung 2, +25 % · Dschungel −1 🌾, Bewegung 2, +15 % ·
 Schwemmland +2 🌾 · Fluss an einer Kante +1 💰 · Gebirge und Packeis unpassierbar · Ressourcen siehe [`REGELN-DATEN.md`](REGELN-DATEN.md#ressourcen).
 
+**Kartenerzeugung** (`src/sim/mapgen.ts`, `src/sim/gen/`): Die Welt besteht aus 6–16 driftenden Platten (Plattentektonik nach
+Wegeners Kontinentaldrift). Wo Platten aufeinander zu driften, falten sich **Gebirgsketten** entlang der Grenze auf, mit Hügeln an
+den Flanken und einzelnen Pässen; im Meer entstehen Inselbögen, auseinander driftende Platten senken das Land leicht ab.
+Abseits der Grenzen gibt es alte, abgetragene Hügelländer. Gebirge machen weiterhin etwa 8 %, Hügel etwa 20 % des Landes aus.
+**Flüsse fließen nur bergab** (Gebirge > Hügel > Ebene > Meer) – von hohen Quellen ins Meer, in einen See oder in einen anderen Fluss.
+
 **Ressourcen wirken erst mit ihrer Verbesserung** (Weizen/Reis → Farm, Rinder/Schafe/Pferde → Weide, Wild/Pelze → Jagdlager,
 Stein → Steinbruch, Kupfer/Eisen/Edelsteine/Gold/Salz → Mine, Datteln/Wein/Gewürze/Seide → Plantage);
 Fisch und Perlen wirken mit der Technologie Fischerei.
@@ -77,6 +83,9 @@ Werte aller Einheiten: [`REGELN-DATEN.md`](REGELN-DATEN.md#einheiten). Start mit
 - Bewegung intern in Zwölfteln (Straßen ⅓, mit Ingenieurwesen ¼, Eisenbahn ⅙).
 - Mit der letzten Bewegung darf jedes betretbare Feld noch betreten werden (die Runde ist danach vorbei).
 - Stapel: unbegrenzt viele eigene Einheiten pro Feld; fremde Einheiten und Städte blockieren.
+- **Wache halten (Shift+F):** Wie Befestigen (befestigt +25 % Verteidigung, Heilung wie in Ruhe), aber die Einheit wacht auf und meldet sich,
+  sobald ein Kriegsgegner oder Plünderer **neu** in ihre Sichtweite kommt. Gegner, die beim Befehl schon zu sehen sind, wecken nicht;
+  fremde Einheiten im Frieden ebenfalls nicht. Befestigen (F) bleibt dauerhaftes Schlafen ohne Wecken.
 - **Erkunden (E):** Jede Einheit außer Flugzeugen zieht auf Befehl jede Runde selbst zum nächsten erreichbaren Feld am Rand des Bekannten
   (Landeinheiten über Land, Schiffe übers Wasser). „Nächstes“ heißt: in den wenigsten Zugkosten (Wald, Hügel kosten mehr, Straßen weniger).
   Ist das Unbekannte am Ziel unterwegs schon aufgedeckt, sucht die Einheit sofort das nächstgelegene neue Ziel. Erkunden mehrere eigene Einheiten, meidet jede Ziele, die näher als 4 Felder
@@ -138,7 +147,7 @@ Mit der Technologie **Luftfahrt** (Stufe 13, nach Verbrennungsmotor und Funktech
 - Jede Einheit hat **100 Lebenspunkte**; Verletzte kämpfen schwächer (Stärke × (50 % + 50 % × LP-Anteil)).
 - **Schaden** je Seite = 28 × (eigene / gegnerische Stärke)^1,3 × Zufall 0,8–1,2. **Nahkampf**: beide Seiten nehmen Schaden;
   **Fernkampf** (Reichweite 2): nur der Verteidiger. Fallen beide, überlebt die Seite mit dem kleineren Defizit mit 1 LP.
-- **Verteidigung**: Hügel/Wald +25 %, Dschungel +15 %, Fluss zwischen den Feldern +25 % (nur Nahkampf), befestigt +25 %,
+- **Verteidigung**: Hügel/Wald +25 %, Dschungel +15 %, Fluss zwischen den Feldern +25 % (nur Nahkampf), befestigt bzw. auf Wache +25 %,
   Stadt +25 % + Gebäude (Palisade 50, Burg 100) + Wunder, dazu Einheiten-, Rang- und Auszeichnungsboni.
 - Gegen einen Stapel kämpft immer dessen **bester Verteidiger**. Fällt der letzte Kämpfer, rückt ein Nahkämpfer nach:
   Zivilisten werden gefangen (Siedler werden zu Arbeitern), Städte erobert, Lager ausgehoben (+25 Gold).

@@ -47,13 +47,17 @@ interface VEdge {
 }
 
 export interface RiverOptions {
-  /** Höhe je Feld (aus der Kartengenerierung). */
+  /** Geländehöhe je Feld einschließlich Relief (Gebirge > Hügel > Ebene). Flüsse fließen darauf streng bergab. */
   elev: Float32Array;
   count: number;
   rng: Rng;
 }
 
-export function generateRivers(m: GameMap, o: RiverOptions): void {
+/** Ein Flusslauf als Folge von Ecken; je Ecke die angrenzenden Felder (Quelle zuerst, Mündung zuletzt). */
+export type RiverCourse = number[][];
+
+export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
+  const courses: RiverCourse[] = [];
   const n = m.width * m.height;
   const vCount = n * 2;
 
@@ -122,14 +126,17 @@ export function generateRivers(m: GameMap, o: RiverOptions): void {
       let bestH = Infinity;
       for (const e of adj[v]) {
         if (visited.has(e.to)) continue;
-        // Kante muss zwischen zwei Landfeldern liegen, nicht durch Gebirge auf beiden Seiten.
+        // Kante muss zwischen zwei Landfeldern liegen.
         if (!isLand(e.tile) || !isLand(e.other)) continue;
+        // Physik: Wasser fließt nur bergab. Gleich hohe oder höhere Ecken scheiden aus.
+        if (vHeight[e.to] >= vHeight[v]) continue;
         const h = vHeight[e.to] + o.rng.next() * 0.02;
         if (h < bestH) {
           bestH = h;
           best = e;
         }
       }
+      // Kein Weg bergab (Senke): Dieser Fluss entsteht nicht – lieber eine andere Quelle versuchen.
       if (!best) break;
       path.push(best);
       visited.add(best.to);
@@ -144,6 +151,7 @@ export function generateRivers(m: GameMap, o: RiverOptions): void {
       usedSourceTiles.add(e.other);
     }
     onRiver[src] = 1;
+    courses.push([vTiles[src], ...path.map((e) => vTiles[e.to])]);
     made++;
   }
 
@@ -152,4 +160,5 @@ export function generateRivers(m: GameMap, o: RiverOptions): void {
     if (m.terrain[i] !== Terrain.Desert || m.relief[i] !== Relief.Flat || m.feature[i] !== Feature.None) continue;
     if (touchesRiver(m, i)) m.feature[i] = Feature.Floodplain;
   }
+  return courses;
 }

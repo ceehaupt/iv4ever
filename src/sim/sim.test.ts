@@ -3,7 +3,7 @@ import { Dir, hexDistance, neighbor, neighborOf, tileDistance, tilesInRadius } f
 import { hasRiver, touchesRiver } from './map';
 import { generateMap, generateWorld } from './mapgen';
 import { RESOURCES, resourceFits } from './rules/resources';
-import { isWater, Terrain } from './rules/terrain';
+import { isWater, Relief, Terrain } from './rules/terrain';
 
 const grid = { width: 20, height: 20, wrapX: false };
 const wrapGrid = { width: 20, height: 20, wrapX: true };
@@ -109,4 +109,66 @@ describe('Weltgenerierung', () => {
       if (map.feature[i] === 4) expect(touchesRiver(map, i)).toBe(true);
     }
   });
+
+  it('Flüsse fließen nie bergauf (Ebene < Hügel < Gebirge, Wasser am tiefsten)', () => {
+    for (const script of ['continents', 'pangaea', 'archipelago'] as const) {
+      for (const seed of [3, 11, 42]) {
+        const { map, rivers } = generateWorld({ ...opts, seed, script });
+        const lvl = (t: number) => (isWater(map.terrain[t]) ? -1 : map.relief[t] === Relief.Mountain ? 2 : map.relief[t] === Relief.Hill ? 1 : 0);
+        const vh = (ts: number[]) => ts.reduce((a, t) => a + lvl(t), 0) / ts.length;
+        expect(rivers!.length).toBeGreaterThan(0);
+        for (const course of rivers!) {
+          for (let k = 1; k < course.length; k++) expect(vh(course[k])).toBeLessThanOrEqual(vh(course[k - 1]) + 1e-9);
+        }
+      }
+    }
+  });
+
+  it('Gebirge bilden Ketten (Plattentektonik) und behalten ihre Flächenanteile', () => {
+    let mountains = 0;
+    let inChains = 0;
+    let land = 0;
+    let hills = 0;
+    for (const seed of [3, 11, 42, 77]) {
+      const { map } = generateWorld({ ...opts, seed });
+      const n = map.terrain.length;
+      const isM = (i: number) => !isWater(map.terrain[i]) && map.relief[i] === Relief.Mountain;
+      const comp = new Int32Array(n).fill(-1);
+      const sizes: number[] = [];
+      for (let i = 0; i < n; i++) {
+        if (!isWater(map.terrain[i])) {
+          land++;
+          if (map.relief[i] === Relief.Hill) hills++;
+        }
+        if (!isM(i) || comp[i] >= 0) continue;
+        const id = sizes.length;
+        let size = 0;
+        const q = [i];
+        comp[i] = id;
+        while (q.length) {
+          const t = q.pop()!;
+          size++;
+          for (let d = 0; d < 6; d++) {
+            const nb = neighborOf(map, t, d);
+            if (nb >= 0 && isM(nb) && comp[nb] < 0) {
+              comp[nb] = id;
+              q.push(nb);
+            }
+          }
+        }
+        sizes.push(size);
+      }
+      for (let i = 0; i < n; i++) {
+        if (!isM(i)) continue;
+        mountains++;
+        if (sizes[comp[i]] >= 6) inChains++;
+      }
+    }
+    expect(inChains / mountains).toBeGreaterThan(0.75); // früher (nur Rauschen) etwa 40 %
+    expect(mountains / land).toBeGreaterThan(0.06);
+    expect(mountains / land).toBeLessThan(0.1);
+    expect(hills / land).toBeGreaterThan(0.16);
+    expect(hills / land).toBeLessThan(0.24);
+  });
 });
+
