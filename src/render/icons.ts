@@ -1,7 +1,7 @@
 import { Rectangle, Texture } from 'pixi.js';
 import { type ResourceInfo, RESOURCES } from '../sim/rules/resources';
 import { UNIT_TYPES } from '../sim/rules/units';
-import { PIXEL_PALETTE, PIXEL_SIZE, pixelSprite, TEAM_SHADE } from './pixelSprites';
+import { PIXEL_SIZE, pixelSprite, shadedRgb, teamValue } from './pixelSprites';
 import { drawUnitGlyph } from './unitIcons';
 
 const CELL = 64;
@@ -111,16 +111,18 @@ function createPixelAtlas(): { base: Texture[]; team: Texture[] } {
   UNIT_TYPES.forEach((t, id) => {
     const [bx, by] = cell(id);
     const [tx, ty] = cell(n + id);
-    pixelSprite(t.key).forEach((row, y) => {
+    const sprite = pixelSprite(t.key);
+    sprite.rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) {
         const ch = row[x];
         if (ch === '.') continue;
-        const shade = TEAM_SHADE[ch];
-        if (shade === undefined) {
-          ctx.fillStyle = PIXEL_PALETTE[ch];
+        const sh = sprite.shade[y][x];
+        const tv = teamValue(ch, sh);
+        if (tv === undefined) {
+          ctx.fillStyle = `rgb(${shadedRgb(ch, sh).join(',')})`;
           ctx.fillRect(bx + x, by + y, 1, 1);
         } else {
-          const v = Math.round(255 * shade);
+          const v = Math.round(255 * tv);
           ctx.fillStyle = `rgb(${v},${v},${v})`;
           ctx.fillRect(tx + x, ty + y, 1, 1);
         }

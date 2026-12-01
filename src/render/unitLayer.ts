@@ -5,7 +5,7 @@ import type { GameMap } from '../sim/map';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { ICON_CELL, type UnitAtlas } from './icons';
 import { playerColor } from './palette';
-import { PIXEL_SIZE } from './pixelSprites';
+import { PIXEL_FEET_ROW, PIXEL_SIZE } from './pixelSprites';
 import { centerX, centerY, liftOf } from './projection';
 
 /** Durchmesser einer Einheiten-Plakette in Weltpixeln. */
@@ -14,9 +14,9 @@ export const TOKEN_SIZE = 30;
 export const TOKEN_RAISE = 13;
 /** Einheitendarstellung: Plakette mit Symbol oder Pixelfigur. */
 export type UnitStyle = 'badge' | 'pixel';
-/** Pixelfigur: 24er-Raster 1,5-fach (Weltpixel); Füße in Rasterzeile 21. */
-const PIXEL_SCALE = 1.5;
-const PIXEL_FEET = 21.5 / PIXEL_SIZE;
+/** Pixelfigur: 32er-Raster, gut 36 Weltpixel hoch; Anker an den Füßen. */
+const PIXEL_SCALE = 1.15;
+const PIXEL_FEET = (PIXEL_FEET_ROW + 0.5) / PIXEL_SIZE;
 /** Dauer eines Animationsschritts (Einstellung „Animationen“: schnell/normal/aus). */
 let STEP_MS = 140;
 export function setAnimationSpeed(speed: 'fast' | 'normal' | 'off'): void {
