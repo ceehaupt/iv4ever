@@ -179,6 +179,11 @@ Neue Kartenerzeugung: Gebirgsketten an Plattengrenzen (91 % der Gebirgsfelder in
 Befund: Zusammenhängende Gebirgsketten wirken als natürliche Grenzen – weniger Kriege und Eroberungen, etwas weniger
 Städte. Siegarten unverändert; vorerst keine Anpassung.
 
+Leistung (Riesig, 8 Völker, 220 Runden): Mit der neuen Karte schließen die KIs in der Testpartie Bündnisse. Jede Neuberechnung
+der Sicht (nach jedem Schritt einer Einheit) rechnet dann auch die der Verbündeten neu, und die KI-Runde stieg auf Ø 81 ms
+(schlechteste 319 ms, auf CI Ø 173 ms über dem Testlimit von 150 ms). Nach der Optimierung der Sichtberechnung
+(`computeVision` ohne Set, eine statt zwei Feldschleifen) sind es Ø 40 ms, schlechteste 144 ms, bei unverändertem Spielverlauf.
+
 ## Offene Beobachtungen
 
 - Städte in Übersee: auf Archipel seit Runde 5 Ø 1,8, auf Kontinenten Ø 0,4 – dort ist meist noch Land daheim frei.
