@@ -466,7 +466,8 @@ async function toggleHandbook(): Promise<void> {
     return;
   }
   const { openHandbook } = await import('./ui/handbook');
-  openHandbook(handbookEl);
+  // Einheitenbilder wie auf der Karte: eingestellter Stil, im Spiel in der eigenen Farbe.
+  openHandbook(handbookEl, { unitStyle: settings.unitStyle, ...(view ? { color: playerColor(view.human) } : {}) });
 }
 document.getElementById('handbookbtn')!.addEventListener('click', () => void toggleHandbook());
 // Audio darf erst nach einer Nutzereingabe starten; Klicks auf Knöpfe klingen leise.

@@ -1148,6 +1148,59 @@ body.large-text .panel input {
   background: rgb(255 213 74 / 0.15);
 }
 
+/* Einheitenbild vor dem Namen (Plakette oder Pixelfigur je Einstellung) */
+.handbook-content .unit-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.handbook-content tr:has(.unit-name) td {
+  vertical-align: middle;
+}
+
+.handbook-content .unit-name > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Spezialeinheit eines Volks: eingerückt unter der ersetzten Einheit, mit Marke */
+.handbook-content tr.unique td:first-child {
+  padding-left: 22px;
+  border-left: 2px solid var(--accent);
+}
+
+.handbook-content tr.unique {
+  background: rgb(255 213 74 / 0.04);
+}
+
+.handbook-content .unit-tag {
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid rgb(255 213 74 / 0.4);
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+
+.handbook-content .unit-diff {
+  color: var(--accent);
+}
+
+.handbook-content .unit-portrait {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.handbook-content .unit-portrait.pixel {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+
 .handbook-content table {
   width: 100%;
   border-collapse: collapse;

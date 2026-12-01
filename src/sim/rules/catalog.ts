@@ -44,7 +44,8 @@ export function techUnlocks(id: number): string[] {
 }
 
 /** Volk, dem eine Spezialeinheit gehört. */
-const peopleWith = (u: (typeof UNIT_TYPES)[number]) => PERSONAS.find((p) => UNIT_TYPES[p.unique] === u)?.people ?? '?';
+/** Volk, dem eine Spezialeinheit gehört (für Handbuch und Regeltabellen). */
+export const peopleWith = (u: (typeof UNIT_TYPES)[number]) => PERSONAS.find((p) => UNIT_TYPES[p.unique] === u)?.people ?? '?';
 
 const y = (f: number, p: number, t: number) => `🌾${f} ⚒️${p} 💰${t}`;
 const techName = (id: number | null) => (id === null ? '–' : TECHS[id].name);
