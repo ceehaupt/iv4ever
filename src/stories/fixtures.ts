@@ -3,6 +3,7 @@ import type { BuildItem, CityReport } from '../sim/city';
 import { tilesAround } from '../sim/hex';
 import type { GameMap } from '../sim/map';
 import { generateWorld } from '../sim/mapgen';
+import type { SaveMeta } from '../sim/save';
 import { BuildingId } from '../sim/rules/buildings';
 import { TECHS } from '../sim/rules/techs';
 import { UnitTypeId } from '../sim/rules/units';
@@ -104,4 +105,22 @@ export function ownership(map: GameMap, cities: readonly CityView[]): Int16Array
   const owner = new Int16Array(map.width * map.height).fill(-1);
   for (const c of cities) for (const t of tilesAround(map, c.tile, 2)) owner[t] = c.owner;
   return owner;
+}
+
+const SAVE_SAMPLES: readonly Omit<SaveMeta, 'slot' | 'savedAt'>[] = [
+  { label: 'Ägypter', turn: 87, mapLabel: 'Kontinente · Standard' },
+  { label: 'Autosave', turn: 142, mapLabel: 'Inselwelt · Groß' },
+  { label: 'Hotseat mit Lea', turn: 23, mapLabel: 'Pangäa · Klein' },
+  { label: 'Szenario: Mittelmeer', turn: 1, mapLabel: 'Mittelmeer' },
+  { label: 'Babylonier', turn: 210, mapLabel: 'Kontinente · Riesig' },
+];
+
+/** `count` Speicherstände, der erste ist der neueste (feste Zeitpunkte, damit Stories stabil bleiben). */
+export function saveList(count: number): SaveMeta[] {
+  const base = Date.UTC(2026, 10, 30, 18, 0);
+  return Array.from({ length: count }, (_, i) => ({
+    ...SAVE_SAMPLES[i % SAVE_SAMPLES.length],
+    slot: `slot-${i}`,
+    savedAt: base - i * 26 * 3600_000,
+  }));
 }
