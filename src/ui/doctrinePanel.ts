@@ -2,6 +2,7 @@ import { CATEGORY_NAMES, DOCTRINES, type DoctrineCategory } from '../sim/rules/d
 import { TECHS } from '../sim/rules/techs';
 import type { ReligionView } from '../protocol';
 import { FAITH_TO_FOUND, TENETS, type TenetKey } from '../sim/religion';
+import { confirmDialog } from '../diag/diag';
 
 /** Leitbilder (P): je Bereich ein aktives Leitbild; Wechsel kostet eine Runde Umbruch. */
 export class DoctrinePanel {
@@ -26,7 +27,7 @@ export class DoctrinePanel {
       const b = t.closest<HTMLElement>('[data-doctrine]');
       if (!b || b.hasAttribute('disabled')) return;
       const id = Number(b.dataset.doctrine);
-      if (window.confirm(`${DOCTRINES[id].name} einführen? Das kostet eine Runde Umbruch (keine Forschung, kein Gold).`)) onChoose(id);
+      if (confirmDialog(`${DOCTRINES[id].name} einführen? Das kostet eine Runde Umbruch (keine Forschung, kein Gold).`)) onChoose(id);
     });
   }
 

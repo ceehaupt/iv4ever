@@ -35,7 +35,7 @@ import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
 import { tileAt } from './sim/hex';
-import { initDiag, memoryMb, note, onWorkerCrumb, track, workerAnswered, workerRequested } from './diag/diag';
+import { confirmDialog, initDiag, memoryMb, note, onWorkerCrumb, track, workerAnswered, workerRequested } from './diag/diag';
 
 /**
  * Steuerung auf dem Hauptthread: Auswahl, Eingaben, Wegvorschau. Der Spielzustand selbst
@@ -43,16 +43,26 @@ import { initDiag, memoryMb, note, onWorkerCrumb, track, workerAnswered, workerR
  */
 const worker = new Worker(new URL('./worker/sim.worker.ts', import.meta.url), { type: 'module' });
 // Absturzprotokoll (src/diag): Spur und Lebenszeichen an den Wachhund im Worker → logs/ABSTURZ.md
-initDiag(worker, () => ({
-  graphics: settings?.graphics ?? '?',
-  zoom: renderer?.camera.zoom ?? 1,
-  memoryMb: memoryMb(),
-  openPanels: [
-    cityPanel?.openCityId >= 0 ? 'Stadt' : '', techPanel?.open ? 'Technologien' : '', diploPanel?.open ? 'Diplomatie' : '',
-    settingsPanel?.open ? 'Einstellungen' : '',
-  ].filter(Boolean).join(', '),
-  selectedUnit: selected,
-}));
+let diagFrames = 0;
+let diagGpu = '';
+initDiag(worker, () => {
+  const frames = renderer?.frames ?? 0;
+  const fps = frames - diagFrames;
+  diagFrames = frames;
+  if (!diagGpu && renderer) diagGpu = renderer.gpuInfo();
+  return {
+    fps,
+    gpu: diagGpu || '?',
+    graphics: settings?.graphics ?? '?',
+    zoom: renderer?.camera.zoom ?? 1,
+    memoryMb: memoryMb(),
+    openPanels: [
+      cityPanel?.openCityId >= 0 ? 'Stadt' : '', techPanel?.open ? 'Technologien' : '', diploPanel?.open ? 'Diplomatie' : '',
+      settingsPanel?.open ? 'Einstellungen' : '',
+    ].filter(Boolean).join(', '),
+    selectedUnit: selected,
+  };
+});
 /** Online-Spiel aktiv? Dann gehen Spielaktionen über den Server, nicht direkt an die Simulation. */
 let onlineGame = false;
 const send = (msg: ToWorker) => {
@@ -326,7 +336,7 @@ const renderer = new GameRenderer(document.getElementById('game')!, {
         updatePathPreview();
       });
     }
-    updateCombatTooltip(x, y);
+    track('Kampfvorschau', () => updateCombatTooltip(x, y));
   },
   onClick: (tile) => track('Klick auf Feld', () => handleClick(tile)),
   onRightClick: (tile) => track('Rechtsklick auf Feld', () => {
@@ -572,7 +582,7 @@ function importText(text: string): void {
 }
 
 function confirmDiscard(): boolean {
-  return !view || view.turn <= 1 || window.confirm('Das laufende Spiel wird verworfen. Fortfahren?');
+  return !view || view.turn <= 1 || confirmDialog('Das laufende Spiel wird verworfen. Fortfahren?');
 }
 
 // --- Auswahl -------------------------------------------------------------------
@@ -850,7 +860,7 @@ function moveOrAttack(u: UnitView, tile: number): void {
     const peaceful = peacefulOwnerAt(u, tile);
     if (peaceful >= 0) {
       const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'diesem Volk';
-      if (!window.confirm(`Mit ${civ} herrscht Frieden. Krieg erklären und angreifen?`)) return;
+      if (!confirmDialog(`Mit ${civ} herrscht Frieden. Krieg erklären und angreifen?`)) return;
       send({ type: 'command', command: { type: 'declareWar', target: peaceful } });
     }
     combatEl.hidden = true;
@@ -867,7 +877,7 @@ function moveOrAttack(u: UnitView, tile: number): void {
     const peaceful = peacefulOwnerAt(u, tile);
     if (peaceful >= 0) {
       const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'diesem Volk';
-      if (!window.confirm(`Mit ${civ} herrscht Frieden. Krieg erklären und angreifen?`)) return;
+      if (!confirmDialog(`Mit ${civ} herrscht Frieden. Krieg erklären und angreifen?`)) return;
       send({ type: 'command', command: { type: 'declareWar', target: peaceful } });
     }
     combatEl.hidden = true;
@@ -908,7 +918,7 @@ function runAction(action: UnitAction, unitId: number): void {
       command({ type: 'command', command: { type: 'skip', unit: u.id } });
       break;
     case 'disband':
-      if (window.confirm('Einheit wirklich auflösen?')) command({ type: 'command', command: { type: 'disband', unit: u.id } });
+      if (confirmDialog('Einheit wirklich auflösen?')) command({ type: 'command', command: { type: 'disband', unit: u.id } });
       break;
     default: {
       if (action.startsWith('award:')) {

@@ -275,6 +275,10 @@ export interface DiagInfo {
   selectedUnit: number;
   /** Tab im Hintergrund: Der Browser drosselt dann die Zeitgeber (Lebenszeichen nur noch etwa minütlich). */
   hidden: boolean;
+  /** Gezeichnete Bilder in der letzten Sekunde. */
+  fps: number;
+  /** Grafikkarte, Zeichenfläche, Pixeldichte. */
+  gpu: string;
 }
 
 /** Nachrichten Simulations-Worker → Hauptthread. */

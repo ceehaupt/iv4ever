@@ -80,6 +80,8 @@ export function reportFromMain(kind: string, title: string, details: string): vo
 function check(): void {
   // Tab im Hintergrund: Lebenszeichen kommen gedrosselt (etwa minütlich) – das ist kein Hänger.
   if (!lastBeat || hangReported || busy || info?.hidden) return;
+  // Ein offener Bestätigungsdialog wartet auf den Spieler – das ist kein Hänger.
+  if (mainTrail.openStep()?.startsWith('Dialog')) return;
   const now = Date.now();
   if (now - idleSince < GRACE_MS) return;
   const silent = now - lastBeat;
@@ -97,7 +99,7 @@ function context(): string {
   const now = Date.now();
   const i = info;
   const view = i
-    ? `- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}\n- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n- Ausgewählte Einheit: ${i.selectedUnit >= 0 ? i.selectedUnit : 'keine'}`
+    ? `- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}, ${i.fps} Bilder/s\n- Grafik: ${i.gpu}\n- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n- Ausgewählte Einheit: ${i.selectedUnit >= 0 ? i.selectedUnit : 'keine'}`
     : '- (noch kein Lebenszeichen erhalten)';
   return `### Spiel\n\n${ctx?.summary() ?? '- kein Spiel'}\n\n### Darstellung (letztes Lebenszeichen)\n\n${view}\n\n` +
     `### Letzte Schritte des Hauptthreads (neueste unten)\n\n${mainTrail.markdown(now)}\n\n` +

@@ -5,7 +5,7 @@ import { CityLayer } from './cityLayer';
 import { createResourceAtlas, createUnitAtlas } from './icons';
 import { buildMapView, changedRows, destroyMapView, type Fog, type MapView, rebuildRow } from './mapView';
 import { urbanWeights } from './satellite';
-import { track } from '../diag/diag';
+import { note, reportIssue, track } from '../diag/diag';
 import { BACKGROUND } from './palette';
 import { HeightField } from './heightfield';
 import { centerX, centerY, HEX, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
@@ -59,6 +59,22 @@ export class GameRenderer {
   private revealAll = false;
   /** Detailansicht (Satellit) statt der einfachen Darstellung. */
   private detailed = false;
+  /** Gezeichnete Bilder seit dem Start (für Bilder je Sekunde im Absturzprotokoll). */
+  frames = 0;
+
+  /** Grafikkarte, Pixeldichte und Größe der Zeichenfläche (Absturzprotokoll). */
+  gpuInfo(): string {
+    const canvas = this.app.canvas;
+    let gpu = 'unbekannt';
+    try {
+      const gl = (this.app.renderer as unknown as { gl?: WebGL2RenderingContext }).gl;
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      if (gl && ext) gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+    } catch {
+      // nicht verfügbar
+    }
+    return `${gpu} · Zeichenfläche ${canvas.width}×${canvas.height} px (Pixeldichte ${this.app.renderer.resolution})`;
+  }
   /** Zuletzt gezeigte Städte (für die Siedlungsflächen der Detailansicht). */
   private lastCities: readonly CityView[] = [];
   private lastTileOwner: Int16Array | null = null;
@@ -361,11 +377,11 @@ export class GameRenderer {
     this.lastTime = time;
     this.applyKeyboard(dt);
     if (this.units.animating) {
-      this.units.tick(performance.now());
+      track('Einheiten-Animation', () => this.units.tick(performance.now()));
       this.dirty = true;
     }
     if (this.effects.active) {
-      this.effects.tick(performance.now());
+      track('Effekte', () => this.effects.tick(performance.now()));
       this.dirty = true;
     }
     if (this.dirty || this.overlayDirty) {
@@ -376,8 +392,9 @@ export class GameRenderer {
         const t0 = performance.now();
         this.app.renderer.render(this.app.stage);
         this.lastRenderMs = performance.now() - t0;
+        this.frames++;
       });
-      this.events.onFrame();
+      track('Nach dem Bild (Minikarte, Anzeige)', () => this.events.onFrame());
     }
     requestAnimationFrame(this.frame);
   };
@@ -530,6 +547,10 @@ export class GameRenderer {
     const canvas = this.app.canvas;
     canvas.style.touchAction = 'none';
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Grafikkarte hat den Kontext verloren (Treiber-Neustart, Überlastung): ins Absturzprotokoll.
+    canvas.addEventListener('webglcontextlost', () => reportIssue('Grafik', 'WebGL-Kontext verloren',
+      '**Was passiert ist:** Der Browser hat den WebGL-Kontext verloren (Grafiktreiber neu gestartet oder überlastet). Die Karte bleibt dann leer oder das Spiel hängt.'));
+    canvas.addEventListener('webglcontextrestored', () => note('WebGL-Kontext wiederhergestellt'));
 
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button === 2) {
@@ -555,7 +576,7 @@ export class GameRenderer {
       }
     });
 
-    canvas.addEventListener('pointermove', (e) => {
+    canvas.addEventListener('pointermove', (e) => track('Maus bewegen', () => {
       const d = this.drag;
       if (d && d.id === e.pointerId) {
         const dx = e.offsetX - d.x;
@@ -570,7 +591,7 @@ export class GameRenderer {
         return;
       }
       this.setHover(this.pick(e.offsetX, e.offsetY), e.clientX, e.clientY);
-    });
+    }));
 
     const endDrag = (e: PointerEvent) => {
       const d = this.drag;
@@ -591,7 +612,7 @@ export class GameRenderer {
         // Trackpad-Pinch kommt als wheel-Event mit ctrlKey.
         const speed = e.ctrlKey ? 0.01 : 0.0015;
         const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-        this.zoomAt(e.offsetX, e.offsetY, Math.exp(-delta * speed));
+        track('Zoomen', () => this.zoomAt(e.offsetX, e.offsetY, Math.exp(-delta * speed)));
       },
       { passive: false },
     );

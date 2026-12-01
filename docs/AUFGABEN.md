@@ -37,4 +37,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Entscheiden: Linksklick auf ein Feld mit eigenen Einheiten/eigener Stadt bei ausgewählter Einheit – ziehen oder auswählen? (Vorschlag: ziehen, wenn in dieser Runde erreichbar, mit Hinweis am Mauszeiger)
 - [x] Absturzprotokoll: Hänger und Fehler im Dev-Server nach `logs/ABSTURZ.md` schreiben (mit Spur und Spielstand) ✅ 2026-12-01
 - [ ] Hänger nach etwa 58 Runden: beim nächsten Auftreten `logs/ABSTURZ.md` auswerten und beheben
+  (01.12.: erster Bericht – Runde 61, große Karte 140×88, Detailansicht, Zoom 3; kein offener Schritt. Spur jetzt lückenlos, Grafikkarte und Bilder/s im Bericht, Dialoge zählen nicht mehr als Hänger)
 - [x] Völker: Franzosen, Deutsche, Engländer, Spanier, Portugiesen mit Eigenschaften, Spezialeinheit und Städten; 18 Spielerfarben; Balancing ✅ 2026-12-01

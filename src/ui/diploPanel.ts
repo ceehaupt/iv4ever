@@ -4,6 +4,7 @@ import { playerColor } from '../render/palette';
 import type { Proposal, TradeItem } from '../sim/diplomacy';
 import { TECHS } from '../sim/rules/techs';
 import { CULTURE_CITIES, CULTURE_PER_CITY, DOMINATION_LAND, DOMINATION_POP, VICTORY_NAMES } from '../sim/victory';
+import { confirmDialog } from '../diag/diag';
 
 export interface DiploHandlers {
   onDeclareWar(civ: number): void;
@@ -36,7 +37,7 @@ export class DiploPanel {
       const civ = Number(b.dataset.civ);
       switch (b.dataset.act) {
         case 'war':
-          if (window.confirm('Wirklich den Krieg erklären?')) h.onDeclareWar(civ);
+          if (confirmDialog('Wirklich den Krieg erklären?')) h.onDeclareWar(civ);
           break;
         case 'peace':
           h.onPropose(civ, { kind: 'peace' });
@@ -54,7 +55,7 @@ export class DiploPanel {
           h.onPropose(civ, { kind: 'alliance' });
           break;
         case 'cancel-alliance':
-          if (window.confirm('Bündnis wirklich kündigen? Der Partner wird das nicht vergessen.')) h.onCancelAlliance(civ);
+          if (confirmDialog('Bündnis wirklich kündigen? Der Partner wird das nicht vergessen.')) h.onCancelAlliance(civ);
           break;
         case 'accept':
         case 'decline':

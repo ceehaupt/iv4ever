@@ -15,11 +15,13 @@ const FREEZE_REPORT_MS = 2000;
 const LONG_TASK_NOTE_MS = 250;
 
 let worker: Worker | null = null;
-const FALLBACK: DiagInfo = { graphics: '?', zoom: 1, memoryMb: null, openPanels: '', selectedUnit: -1, hidden: false };
+const FALLBACK: DiagInfo = { graphics: '?', zoom: 1, memoryMb: null, openPanels: '', selectedUnit: -1, hidden: false, fps: 0, gpu: '?' };
 let info: () => DiagInfo = () => FALLBACK;
 const mainTrail = new Trail(80);
 const workerTrail = new Trail(40);
 let pendingSince = 0;
+/** Zeitfenster offener Dialoge (performance.now) – blockieren den Hauptthread, sind aber kein Hänger. */
+const dialogs: { start: number; end: number }[] = [];
 let workerStuckReported = false;
 const lastReport = new Map<string, number>();
 
@@ -37,6 +39,9 @@ export function initDiag(w: Worker, getInfo: () => Omit<DiagInfo, 'hidden'>): vo
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         const ms = Math.round(entry.duration);
+        const from = entry.startTime;
+        const to = entry.startTime + entry.duration;
+        if (dialogs.some((d) => d.start < to && d.end > from)) continue; // Dialog wartete auf den Spieler
         if (ms >= FREEZE_REPORT_MS) {
           const open = mainTrail.openStep();
           direct('Kurzer Hänger', `Hauptthread ${(ms / 1000).toFixed(1)} s blockiert`,
@@ -60,6 +65,26 @@ function crumb(name: string, phase: Crumb['phase'], ms?: number): void {
   const c: Crumb = { at: Date.now(), name, phase, ms };
   mainTrail.add(c);
   post({ type: 'diagCrumb', crumb: c });
+}
+
+/** Bestätigungsdialog – in der Spur als „Dialog“ vermerkt, damit die Wartezeit nicht als Hänger zählt. */
+export function confirmDialog(text: string): boolean {
+  const name = `Dialog: ${text.slice(0, 40)}`;
+  crumb(name, 'begin');
+  const start = performance.now();
+  try {
+    return window.confirm(text);
+  } finally {
+    const end = performance.now();
+    dialogs.push({ start, end });
+    if (dialogs.length > 20) dialogs.shift();
+    crumb(name, 'end', end - start);
+  }
+}
+
+/** Auffälligkeit melden, die kein Fehler im Code ist (z. B. Grafik). */
+export function reportIssue(kind: string, title: string, details: string): void {
+  direct(kind, title, details);
 }
 
 /** Einzelereignis in der Spur. */
@@ -141,7 +166,7 @@ function direct(kind: string, title: string, details: string): void {
   } catch {
     i = FALLBACK;
   }
-  const markdown = `${details}\n\n### Darstellung\n\n- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}\n` +
+  const markdown = `${details}\n\n### Darstellung\n\n- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}, ${i.fps} Bilder/s\n- Grafik: ${i.gpu}\n` +
     `- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n\n` +
     `### Letzte Schritte des Hauptthreads (neueste unten)\n\n${mainTrail.markdown(now)}\n\n` +
     `### Letzte Schritte des Workers (neueste unten)\n\n${workerTrail.markdown(now, 20)}\n`;
