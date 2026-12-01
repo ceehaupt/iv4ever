@@ -31,8 +31,7 @@ export interface GameUiHandlers {
   onImport(text: string): void;
   onRate(rate: number): void;
   onEventClick(tile: number): void;
-  onOpenTech(): void;
-  onOpenDiplomacy(): void;
+  onOpenTech(): void;  onOpenDiplomacy(): void;
 }
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -71,6 +70,9 @@ export class GameUi {
   private readonly researchEl = $<HTMLButtonElement>('research');
   private readonly diploEl = $<HTMLButtonElement>('diplobtn');
   private toastTimer = 0;
+  /** Kein Forschungsziel gewählt: Rundenknopf zeigt „Forschung wählen“ (onEndTurn öffnet dann den Technologiebaum). */
+  private researchMissing = false;
+  private readonly endTurnHtml = this.endTurn.innerHTML;
 
   constructor(h: GameUiHandlers) {
     this.endTurn.addEventListener('click', () => h.onEndTurn());
@@ -145,6 +147,11 @@ export class GameUi {
   setResearch(summary: string, missing: boolean): void {
     this.researchEl.textContent = `🔬 ${summary}`;
     this.researchEl.classList.toggle('pulse', missing);
+    if (missing !== this.researchMissing) {
+      this.researchMissing = missing;
+      this.endTurn.innerHTML = missing ? this.endTurnHtml.replace('Runde beenden', '🔬 Forschung wählen') : this.endTurnHtml;
+      this.endTurn.title = missing ? 'Kein Forschungsziel gewählt – öffnet den Technologiebaum' : '';
+    }
   }
 
   hideEvents(): void {

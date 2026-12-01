@@ -31,9 +31,20 @@ async function twoPlayers(browser: Browser, beforeStart?: (host: Page) => Promis
   return { host, guest };
 }
 
+/** Rundenknopf; ohne Forschungsziel führt er erst zum Technologiebaum – dann ein Ziel wählen. */
+async function clickEndTurn(p: Page): Promise<void> {
+  if ((await p.locator('#endturn').textContent())?.includes('Forschung wählen')) {
+    await p.click('#endturn');
+    await p.locator('#techpanel [data-tech]:not(.known)').first().click();
+    await p.keyboard.press('Escape');
+    await expect(p.locator('#endturn')).toContainText('Runde beenden');
+  }
+  await p.click('#endturn');
+}
+
 async function endRound(host: Page, guest: Page, expected: number): Promise<void> {
-  await host.click('#endturn');
-  await guest.click('#endturn');
+  await clickEndTurn(host);
+  await clickEndTurn(guest);
   for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText(`Runde ${expected}`, { timeout: 20_000 });
 }
 
@@ -47,15 +58,15 @@ test('Online: Runde mit zwei Menschen, Chat, danach Abgang eines Spielers', asyn
   await guest.press('#chatinput', 'Enter');
   await expect(host.locator('#chatlog')).toContainText('Bo: Hallo!');
 
-  await host.click('#endturn');
+  await clickEndTurn(host);
   await expect(host.locator('#toast')).toContainText('Warte auf', { timeout: 10_000 });
-  await guest.click('#endturn');
+  await clickEndTurn(guest);
   for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
 
   // Gast geht; nach der Kulanzzeit übernimmt die KI und der Gastgeber spielt allein weiter.
   await guest.context().close();
   await expect(host.locator('#toast')).toContainText('Verbindung verloren', { timeout: 10_000 });
-  await host.click('#endturn');
+  await clickEndTurn(host);
   await expect(host.locator('#turn')).toHaveText('Runde 3', { timeout: 20_000 });
 });
 

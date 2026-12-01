@@ -251,7 +251,7 @@ let mapStats = '';
 const hud = new Hud();
 const minimap = new Minimap(document.getElementById('minimap') as HTMLCanvasElement, (x, y) => renderer.centerOn(x, y));
 const ui = new GameUi({
-  onEndTurn: endTurn,
+  onEndTurn: endTurnOrChooseResearch,
   onAction: (action, unitId) => runAction(action, unitId),
   onSelectUnit: (id) => selectUnit(id, false),
   onSave: save,
@@ -580,7 +580,7 @@ function autoEndBlocker(v: GameView): string | null {
   if (readyUnits().length) return 'Einheit wartet';
   if (v.victory.winner) return 'Sieg';
   if (v.diplomacy.pending.length) return 'offenes Angebot';
-  if (v.research.current < 0 && v.research.known.length < TECHS.length) return 'kein Forschungsziel gewählt';
+  if (researchMissing(v)) return 'kein Forschungsziel gewählt';
   const idle = v.cities.find((c) => c.owner === v.human && c.own && !c.own.queue.length);
   return idle ? `${idle.name} baut nichts` : null;
 }
@@ -1023,6 +1023,17 @@ function endTurn(): void {
   command({ type: 'endTurn' });
 }
 
+/** Kein Forschungsziel gewählt (und noch etwas zu erforschen)? */
+function researchMissing(v: GameView): boolean {
+  return v.research.current < 0 && v.research.known.length < TECHS.length;
+}
+
+/** Rundenknopf/-taste: ohne Forschungsziel zuerst zum Technologiebaum, sonst Runde beenden. */
+function endTurnOrChooseResearch(): void {
+  if (view && researchMissing(view)) techPanel.show();
+  else endTurn();
+}
+
 /** Spielstand als Datei anbieten (Export). */
 function downloadSave(data: string, turn: number): void {
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
@@ -1109,7 +1120,7 @@ function onWorkerMessage(msg: FromWorker): void {
         tutorial.begin(view);
       } else tutorial.update(view);
       if (msg.reason === 'command' && msg.events.length) ui.toast(msg.events[msg.events.length - 1].text);
-      ui.setResearch(TechPanel.summary(view.research), view.research.current < 0);
+      ui.setResearch(TechPanel.summary(view.research), researchMissing(view));
       renderer.setCities(view.cities, view.tileOwner, view.camps);
       // Eigene Angriffe: Ergebnis kurz einblenden.
       for (const c of msg.combats) {
@@ -1334,7 +1345,7 @@ function onKeyDown(e: KeyboardEvent): void {
   switch (action) {
     case 'endTurn':
       e.preventDefault();
-      if (!busy) endTurn();
+      if (!busy) endTurnOrChooseResearch();
       break;
     case 'skip':
       e.preventDefault();

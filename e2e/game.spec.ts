@@ -8,11 +8,21 @@ const TECH_COUNT = TECHS.length;
  * (Früher wurde hier per Seed eine zweite Karte erzeugt – auf langsamen CI-Rechnern lief der nächste
  * Testschritt dann noch gegen das alte Spiel, und die neue Karte überschrieb den Rundenwechsel.)
  */
-async function newGame(page: Page): Promise<void> {
+async function newGame(page: Page, { research = true } = {}): Promise<void> {
   page.on('dialog', (d) => void d.accept());
   await page.goto('/?quickstart');
   await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 30_000 });
   await expect(page.locator('#ready')).toContainText('Einheit', { timeout: 30_000 });
+  // Ohne Forschungsziel führen Rundenknopf und Enter zum Technologiebaum – daher gleich eines wählen.
+  if (research) await chooseResearch(page);
+}
+
+async function chooseResearch(page: Page): Promise<void> {
+  await page.keyboard.press('t');
+  await page.locator('#techpanel [data-tech]:not(.known)').first().click();
+  await page.keyboard.press('t');
+  await expect(page.locator('#techpanel')).toBeHidden();
+  await expect(page.locator('#endturn')).toContainText('Runde beenden');
 }
 
 test('Stadt gründen und Runde beenden', async ({ page }) => {
@@ -24,6 +34,23 @@ test('Stadt gründen und Runde beenden', async ({ page }) => {
   await page.keyboard.press('b');
   await expect(page.locator('#citypanel')).toBeVisible({ timeout: 10_000 });
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+});
+
+test('Rundenknopf und Enter ohne Forschungsziel öffnen den Technologiebaum', async ({ page }) => {
+  await newGame(page, { research: false });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#endturn')).toContainText('Forschung wählen');
+  await page.click('#endturn');
+  await expect(page.locator('#techpanel')).toBeVisible();
+  await page.click('#techpanel [data-close]');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#techpanel')).toBeVisible();
+  await expect(page.locator('#turn')).toHaveText('Runde 1');
+  await page.locator('#techpanel [data-tech]:not(.known)').first().click();
+  await page.click('#techpanel [data-close]');
+  await expect(page.locator('#endturn')).toContainText('Runde beenden');
   await page.keyboard.press('Enter');
   await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
 });
@@ -122,11 +149,14 @@ test('Spielstand als Datei exportieren und wieder importieren', async ({ page })
   await page.keyboard.press('Enter');
   await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
   await page.click('#load');
+  await expect(page.locator('#saves')).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-file="export"]')]);
   const file = await download.path();
   await page.keyboard.press('Enter');
   await expect(page.locator('#turn')).toHaveText('Runde 3', { timeout: 20_000 });
   await page.click('#load');
+  // Die Liste kommt asynchron vom Worker und ersetzt das (versteckte) alte Eingabefeld – erst danach die Datei setzen.
+  await expect(page.locator('#saves')).toBeVisible();
   await page.setInputFiles('[data-file="import"]', file);
   try {
     await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
