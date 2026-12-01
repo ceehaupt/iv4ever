@@ -139,6 +139,28 @@ kaum verschanzt verteidigt.
 Befund: Die Partien laufen wie vorher, das System verschiebt das Gesamtgleichgewicht nicht. Auszeichnungen sind selten
 und Gewaltmarsch ist noch am häufigsten – siehe offene Beobachtungen.
 
+## Runde 7 – 01.12.2026: europäische Völker
+
+Neu: Franzosen, Deutsche, Engländer, Spanier, Portugiesen (17 Völker). Je 40 Partien · 250 Runden · Kontinente,
+Seeds 2000–2039 und 3000–3039 (jedes Volk in 12–18 Partien).
+
+Erster Lauf: Deutsche hinten (0,66 × Ø, 5,5 Städte) – wie die anderen forschungsorientierten Völker zu wenig Expansion;
+Engländer gewannen 7 von 16 bzw. 7 von 17 Partien, Franzosen 6 von 14 bzw. 6 von 17 (fast nur Projektsiege).
+
+Änderungen (nur KI-Persönlichkeit): Deutsche Expansion 0,6 → 0,75 · Engländer Forschung 0,6 → 0,45, Expansion 0,75 → 0,65 ·
+Franzosen Forschung 0,6 → 0,5, Expansion 0,7 → 0,6, Baulust 0,85 → 0,75.
+
+| Volk | Punkte (× Ø) 2000 / 3000 | Siege 2000 / 3000 |
+|---|---|---|
+| Franzosen | 1,13 / 1,26 | 4 von 14 / 6 von 17 |
+| Spanier | 1,13 / 1,07 | 4 von 17 / 0 von 16 |
+| Portugiesen | 1,10 / 1,09 | 4 von 18 / 6 von 15 |
+| Engländer | 0,98 / 1,07 | 3 von 16 / 3 von 17 |
+| Deutsche | 0,81 / 1,07 | 2 von 15 / 5 von 18 |
+
+Befund: Die neuen Völker liegen im Feld der alten. Händler-Völker (Osmanen, Perser) und die Franzosen bleiben im oberen
+Drittel; Chinesen in der Seed-Reihe 2000 weiter weit hinten (Startplätze), in 3000 im Mittelfeld.
+
 ## Offene Beobachtungen
 
 - Städte in Übersee: auf Archipel seit Runde 5 Ø 1,8, auf Kontinenten Ø 0,4 – dort ist meist noch Land daheim frei.

@@ -56,6 +56,11 @@ export const UnitTypeId = {
   Longship: 42,
   HorseArcher: 43,
   Janissary: 44,
+  Gendarme: 45,
+  Arquebusier: 46,
+  EastIndiaman: 47,
+  Almogavar: 48,
+  Bandeirante: 49,
 } as const;
 
 /** Einheitenklassen – bestimmen Boni und Konter. */
@@ -209,7 +214,7 @@ const like = (base: number, u: Partial<UnitType> & Pick<UnitType, 'key' | 'name'
 });
 const UT = {
   Warrior: 3, Spearman: 4, Archer: 5, Horseman: 6, Swordsman: 7, Longbowman: 9, Pikeman: 10, Knight: 11, WarGalley: 14,
-  Musketeer: 17, Worker: 1,
+  Musketeer: 17, Worker: 1, Scout: 2, Frigate: 20,
 } as const;
 export const UNIT_TYPES: readonly UnitType[] = [
   ...BASE_UNITS,
@@ -225,6 +230,11 @@ export const UNIT_TYPES: readonly UnitType[] = [
   like(UT.WarGalley, { key: 'longship', name: 'Langschiff', icon: '🐉', moves: 4 }),
   like(UT.Archer, { key: 'horse_archer', name: 'Pferdebogner', icon: '🏇', moves: 2 }),
   like(UT.Musketeer, { key: 'janissary', name: 'Janitschar', icon: '🪖', strength: 10 }),
+  like(UT.Knight, { key: 'gendarme', name: 'Gendarm', icon: '🐎', strength: 12 }),
+  like(UT.Musketeer, { key: 'arquebusier', name: 'Arkebusier', icon: '🎯', cityDefense: 25 }),
+  like(UT.Frigate, { key: 'east_indiaman', name: 'Ostindienfahrer', icon: '🚢', cargo: 3, trade: true }),
+  like(UT.Swordsman, { key: 'almogavar', name: 'Almogávar', icon: '🗡️', moves: 2 }),
+  like(UT.Scout, { key: 'bandeirante', name: 'Bandeirante', icon: '🧗', strength: 3, sight: 3 }),
 ];
 
 export function isAir(type: number): boolean {

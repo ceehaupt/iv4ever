@@ -273,6 +273,8 @@ export interface DiagInfo {
   memoryMb: number | null;
   openPanels: string;
   selectedUnit: number;
+  /** Tab im Hintergrund: Der Browser drosselt dann die Zeitgeber (Lebenszeichen nur noch etwa minütlich). */
+  hidden: boolean;
 }
 
 /** Nachrichten Simulations-Worker → Hauptthread. */

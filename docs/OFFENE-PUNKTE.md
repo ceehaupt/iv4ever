@@ -85,6 +85,11 @@ Kennzeichnung: **[Erledigt]** = umgesetzt · **[Fehler]** = Verhalten ist falsch
     und Städtenamen. Historische Namen sind frei; bewusst nicht die naheliegendsten Herrscher gewählt, die man aus
     bekannten Genre-Titeln kennt (z. B. Itzcóatl statt Moctezuma). Eigenschaften, Spezialeinheiten und ihre Werte sind
     eigene Entwürfe – bei der Liste der Völker und Spezialeinheiten bleiben Ähnlichkeiten, weil die Geschichte sie vorgibt.
+  - **[01.12.2026, Wunsch des Projektinhabers]** Dazu Franzosen (Heinrich IV.), Deutsche (Otto I.), Engländer (Alfred der Große),
+    Spanier (Karl V.), Portugiesen (Manuel I.). Bewusst nicht die aus bekannten Genre-Titeln vertrauten Herrscher (Napoleon,
+    Jeanne d'Arc, Bismarck, Friedrich, Barbarossa, Elisabeth, Victoria, Isabella, Philipp II., João III.) und nicht deren
+    Spezialeinheiten (Musketier, Landsknecht, Langbogen, Rotrock, Konquistador, Tercio, Nau). Eigene Spezialeinheiten:
+    Gendarm, Arkebusier, Ostindienfahrer, Almogávar, Bandeirante.
   - Technologiebaum: eigene Struktur und eigene Kostenformel; Ähnlichkeiten nur dort, wo die Geschichte sie vorgibt
     (Bronze → Eisen, Schießpulver → Musketen).
   - **[30.11.2026, entschieden: Variante C]** Der frühere Beförderungsbaum (Kampferprobt I–III, Sturmtrupp, Stadtwache …)

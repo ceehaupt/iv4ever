@@ -94,3 +94,27 @@ describe('Historische Völker: Eigenschaften, Spezialeinheit, Städtenamen', () 
     expect(s.players[HUMAN].upheaval).toBe(0);
   });
 });
+
+describe('Europäische Völker', () => {
+  it('haben je eine eigene Eigenschaftspaarung und eine Spezialeinheit; Farben reichen für alle Völker', () => {
+    const combos = PERSONAS.map((p) => [...p.traits].sort().join('+'));
+    expect(new Set(combos).size).toBe(PERSONAS.length);
+    for (const name of ['Franzosen', 'Deutsche', 'Engländer', 'Spanier', 'Portugiesen']) {
+      const p = PERSONAS.find((x) => x.people === name)!;
+      expect(p).toBeDefined();
+      expect(UNIT_TYPES[p.unique].replaces).toBeDefined();
+      expect(p.cities.length).toBeGreaterThanOrEqual(14);
+    }
+    expect(PLAYER_COLOR_COUNT).toBeGreaterThanOrEqual(PERSONAS.length);
+    // Jedes Volk hat ohne Wahl eine eigene Grundfarbe
+    const colors = assignColors(PERSONAS.map((_, i) => i), []);
+    expect(new Set(colors).size).toBe(PERSONAS.length);
+  });
+
+  it('Portugiesen starten mit dem Bandeirante statt dem Späher', () => {
+    const o = { ...opts, leader: PERSONAS.findIndex((p) => p.people === 'Portugiesen') };
+    const s = createGame(generateWorld(o), o);
+    expect(s.units.some((u) => u.owner === HUMAN && u.type === UnitTypeId.Bandeirante)).toBe(true);
+    expect(s.units.some((u) => u.owner === HUMAN && u.type === UnitTypeId.Scout)).toBe(false);
+  });
+});

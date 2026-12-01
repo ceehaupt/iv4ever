@@ -5,7 +5,7 @@ import { createMap } from './map';
 import { generateWorld } from './mapgen';
 import { findPath, landCost } from './path';
 import { Feature, isWater, Relief, Terrain } from './rules/terrain';
-import { MOVE_SCALE, UnitTypeId } from './rules/units';
+import { MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
 import { fromSaveData, SAVE_VERSION, toSaveData } from './save';
 import { markVisible } from './vision';
 
@@ -97,7 +97,8 @@ describe('Spielablauf', () => {
     expect(s.players[s.barbarian].barbarian).toBe(true);
     for (const p of s.players.filter((pl) => !pl.barbarian)) {
       const own = s.units.filter((u) => u.owner === p.id);
-      expect(own.map((u) => u.type).sort()).toEqual([UnitTypeId.Settler, UnitTypeId.Scout, UnitTypeId.Warrior].sort());
+      // Spezialeinheiten (z. B. Bandeirante statt Späher) zählen als die Einheit, die sie ersetzen.
+      expect(own.map((u) => UNIT_TYPES[u.type].replaces ?? u.type).sort()).toEqual([UnitTypeId.Settler, UnitTypeId.Scout, UnitTypeId.Warrior].sort());
       expect(new Set(own.map((u) => u.tile))).toEqual(new Set([s.starts[p.id]]));
       expect(p.explored[s.starts[p.id]]).toBe(1);
     }

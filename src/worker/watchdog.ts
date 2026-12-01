@@ -78,7 +78,8 @@ export function reportFromMain(kind: string, title: string, details: string): vo
 }
 
 function check(): void {
-  if (!lastBeat || hangReported || busy) return;
+  // Tab im Hintergrund: Lebenszeichen kommen gedrosselt (etwa minütlich) – das ist kein Hänger.
+  if (!lastBeat || hangReported || busy || info?.hidden) return;
   const now = Date.now();
   if (now - idleSince < GRACE_MS) return;
   const silent = now - lastBeat;

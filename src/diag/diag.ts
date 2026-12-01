@@ -15,17 +15,20 @@ const FREEZE_REPORT_MS = 2000;
 const LONG_TASK_NOTE_MS = 250;
 
 let worker: Worker | null = null;
-let info: () => DiagInfo = () => ({ graphics: '?', zoom: 1, memoryMb: null, openPanels: '', selectedUnit: -1 });
+const FALLBACK: DiagInfo = { graphics: '?', zoom: 1, memoryMb: null, openPanels: '', selectedUnit: -1, hidden: false };
+let info: () => DiagInfo = () => FALLBACK;
 const mainTrail = new Trail(80);
 const workerTrail = new Trail(40);
 let pendingSince = 0;
 let workerStuckReported = false;
 const lastReport = new Map<string, number>();
 
-export function initDiag(w: Worker, getInfo: () => DiagInfo): void {
+export function initDiag(w: Worker, getInfo: () => Omit<DiagInfo, 'hidden'>): void {
   worker = w;
-  info = getInfo;
+  info = () => ({ ...getInfo(), hidden: document.hidden });
   setInterval(beat, 1000);
+  // Sichtbarkeit sofort melden: Im Hintergrund schläft der Wachhund (gedrosselte Zeitgeber sind kein Hänger).
+  document.addEventListener('visibilitychange', beat);
   window.addEventListener('error', (e) => reportError('Fehler', e.error ?? e.message));
   window.addEventListener('unhandledrejection', (e) => reportError('Fehler (Promise)', e.reason));
   // Der Worker selbst ist abgestürzt (Skriptfehler beim Laden o. Ä.) – er kann nichts mehr melden.
@@ -95,7 +98,7 @@ function beat(): void {
   try {
     i = info();
   } catch {
-    i = { graphics: '?', zoom: 1, memoryMb: null, openPanels: '', selectedUnit: -1 };
+    i = FALLBACK;
   }
   post({ type: 'diagBeat', at: Date.now(), info: i });
   if (pendingSince && !workerStuckReported && Date.now() - pendingSince > WORKER_STUCK_MS) {
@@ -136,7 +139,7 @@ function direct(kind: string, title: string, details: string): void {
   try {
     i = info();
   } catch {
-    i = { graphics: '?', zoom: 1, memoryMb: null, openPanels: '', selectedUnit: -1 };
+    i = FALLBACK;
   }
   const markdown = `${details}\n\n### Darstellung\n\n- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}\n` +
     `- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n\n` +

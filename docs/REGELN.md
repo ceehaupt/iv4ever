@@ -10,8 +10,8 @@ Hier stehen die Regeln, die sich nicht aus Tabellen ablesen lassen.
 ## Spielbeginn und Völker
 
 - Beim Start der App erscheint ein Startbildschirm (Weiterspielen, Neues Spiel, Laden, Editor). Unter „Neues Spiel“ wählt man
-  das Volk, kann Herrscher- und Volksnamen ändern und eine von 12 Farben wählen; kein Gegner bekommt dieselbe Farbe.
-- 12 historische Völker (`src/sim/rules/leaders.ts`, Tabelle „Völker“ in `REGELN-DATEN.md`). Jedes hat **zwei Eigenschaften**,
+  das Volk, kann Herrscher- und Volksnamen ändern und eine von 18 Farben wählen; kein Gegner bekommt dieselbe Farbe.
+- 17 historische Völker (`src/sim/rules/leaders.ts`, Tabelle „Völker“ in `REGELN-DATEN.md`). Jedes hat **zwei Eigenschaften**,
   eine **Spezialeinheit** und eigene **Städtenamen** (danach Ersatznamen aus Silben).
 - **Eigenschaften** (`src/sim/rules/traits.ts`): Gelehrt +15 % Forschung · Baumeister: Weltwunder −20 % · Händler: +1 Handel
   je Stadt, Handelsrouten +50 % · Seefahrer: Schiffe und Häfen −30 %, neue Schiffe kampferfahren · Siedlervolk: Siedler −20 % ·

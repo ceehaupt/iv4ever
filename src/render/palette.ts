@@ -22,10 +22,13 @@ export const BACKGROUND = 0x0a1020;
 /** Spielerfarben (Platz = Player.color; Anzahl = PLAYER_COLOR_COUNT). */
 export const PLAYER_COLORS: readonly number[] = [
   0xe8453c, 0x3c7be8, 0xf2c230, 0x9b4de0, 0x2fbf71, 0xf07f2a, 0x29c7d4, 0xe04da6, 0xf5f5f5, 0x7a5230, 0xa9d63a, 0x2a3f9e,
+  // 12–17: Grundfarben der europäischen Völker (Franzosen … Portugiesen) und eine Reserve
+  0xb39ddb, 0x8a8f98, 0x9e1b32, 0xf4a582, 0x1b6e3a, 0x8ecbf0,
 ];
 /** Namen der Spielerfarben (Auswahl vor Spielbeginn, Screenreader). */
 export const PLAYER_COLOR_NAMES: readonly string[] = [
   'Rot', 'Blau', 'Gelb', 'Violett', 'Grün', 'Orange', 'Türkis', 'Pink', 'Weiß', 'Braun', 'Hellgrün', 'Marineblau',
+  'Lavendel', 'Grau', 'Dunkelrot', 'Lachs', 'Dunkelgrün', 'Himmelblau',
 ];
 export const BARBARIAN_COLOR = 0x2a2a2e;
 
@@ -39,6 +42,7 @@ export function setBarbarianId(id: number): void {
 /** Farbschema mit besser unterscheidbaren Farben für Farbsehschwäche (an Okabe-Ito angelehnt, erweitert). */
 export const COLORBLIND_COLORS: readonly number[] = [
   0xe69f00, 0x56b4e9, 0x009e73, 0xf0e442, 0x0072b2, 0xd55e00, 0xcc79a7, 0xffffff, 0x8a6d3b, 0x9aa0a6, 0x6a3d9a, 0xb2df8a,
+  0x882255, 0x44aa99, 0x999933, 0x332288, 0xddcc77, 0xaa4499,
 ];
 let colorblind = false;
 export function setColorblind(on: boolean): void {

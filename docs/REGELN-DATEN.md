@@ -18,6 +18,11 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | Mongolen | Kublai Khan | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
 | Chinesen | Kangxi | 📜 Gelehrt: +15 % Forschung.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🏹 Armbrustschütze (statt Langbogenschütze) | Changan |
 | Nordmänner | Harald Schönhaar | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🐉 Langschiff (statt Kriegsgaleere) | Trondheim |
+| Franzosen | Heinrich IV. | 🏛️ Baumeister: Weltwunder kosten 20 % weniger.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🐎 Gendarm (statt Ritter) | Paris |
+| Deutsche | Otto I. | 📜 Gelehrt: +15 % Forschung.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🎯 Arkebusier (statt Musketier) | Aachen |
+| Engländer | Alfred der Große | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %. | 🚢 Ostindienfahrer (statt Fregatte) | Winchester |
+| Spanier | Karl V. | 🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🗡️ Almogávar (statt Schwertkämpfer) | Toledo |
+| Portugiesen | Manuel I. | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🧗 Bandeirante (statt Späher) | Lissabon |
 
 ## Gelände
 
@@ -111,6 +116,11 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | 🐉 Langschiff<br>nur Nordmänner, statt Kriegsgaleere | Schiff | 40 | 3 | – | 4 | Seefahrt | – |
 | 🏇 Pferdebogner<br>nur Mongolen, statt Bogenschütze | Fernkampf | 22 | 2 | 3 (2) | 2 | Jagd | – |
 | 🪖 Janitschar<br>nur Osmanen, statt Musketier | Nahkampf | 60 | 10 | – | 1 | Schießpulver | – |
+| 🐎 Gendarm<br>nur Franzosen, statt Ritter | Beritten | 70 | 12 | – | 2 | Lehnswesen | Pferde, Eisen |
+| 🎯 Arkebusier<br>nur Deutsche, statt Musketier | Nahkampf | 60 | 9 | – | 1 | Schießpulver | – |
+| 🚢 Ostindienfahrer<br>nur Engländer, statt Fregatte | Schiff | 75 | 7 | – | 5 | Navigation | – |
+| 🗡️ Almogávar<br>nur Spanier, statt Schwertkämpfer | Nahkampf | 40 | 6 | – | 2 | Eisenverarbeitung | Eisen |
+| 🧗 Bandeirante<br>nur Portugiesen, statt Späher | Aufklärung | 15 | 3 | – | 2 | – | – |
 
 ## Ränge und Auszeichnungen
 
@@ -198,7 +208,7 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | Währung | 4 | 110 | Schrift, Rad | 🏪 Markt<br>🐪 Händler<br>📜 Zunftwesen |
 | Steinmetzkunst | 3 | 70 | Bergbau, Mystik | 🧱 Steinbruch |
 | Seefahrt | 4 | 110 | Segeln, Kalender | ⛵ Hafen der Händler (Weltwunder)<br>⛵ Kriegsgaleere<br>🐉 Langschiff (Nordmänner)<br>✨ Küstenstädte sind über das Meer verbunden |
-| Eisenverarbeitung | 4 | 110 | Bronzeverarbeitung | ⚒️ Schmiede<br>⚔️ Schwertkämpfer<br>🛡️ Legionär (Römer) |
+| Eisenverarbeitung | 4 | 110 | Bronzeverarbeitung | ⚒️ Schmiede<br>⚔️ Schwertkämpfer<br>🛡️ Legionär (Römer)<br>🗡️ Almogávar (Spanier) |
 | Mathematik | 4 | 110 | Schrift, Steinmetzkunst | 🪨 Katapult |
 | Astronomie | 5 | 165 | Kalender, Mathematik | 🔭 Himmelswarte (Weltwunder)<br>🚢 Karavelle |
 | Philosophie | 4 | 110 | Schrift, Mystik | 🦉 Akademie der Weisen (Weltwunder) |
@@ -209,11 +219,11 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 | Gelehrsamkeit | 6 | 240 | Philosophie, Astronomie | 🎓 Universität |
 | Theologie | 6 | 240 | Philosophie, Theaterkunst | ⛪ Kathedrale<br>📿 Missionar<br>📜 Tempelpflicht |
 | Burgenbau | 6 | 240 | Eisenverarbeitung, Ingenieurwesen | 🏰 Burg<br>🧱 Wall der Ahnen (Weltwunder)<br>🏗️ Tribok |
-| Lehnswesen | 7 | 330 | Gesetzgebung, Burgenbau | 🗡️ Pikenier<br>🏇 Ritter<br>🎎 Samurai (Japaner)<br>🐘 Kriegselefant (Inder)<br>✨ +1 freie Einheit je Stadt |
+| Lehnswesen | 7 | 330 | Gesetzgebung, Burgenbau | 🗡️ Pikenier<br>🏇 Ritter<br>🎎 Samurai (Japaner)<br>🐘 Kriegselefant (Inder)<br>🐎 Gendarm (Franzosen)<br>✨ +1 freie Einheit je Stadt |
 | Bankwesen | 7 | 330 | Gesetzgebung, Gelehrsamkeit | 🏦 Bank<br>📜 Handelsherrschaft |
 | Buchdruck | 7 | 330 | Gelehrsamkeit, Theologie | 🖨️ Druckerei |
-| Schießpulver | 7 | 330 | Burgenbau | 💂 Musketier<br>🪖 Janitschar (Osmanen) |
-| Navigation | 6 | 240 | Seefahrt, Astronomie | ⛴️ Fregatte<br>✨ Alle Schiffe dürfen auf den Ozean |
+| Schießpulver | 7 | 330 | Burgenbau | 💂 Musketier<br>🪖 Janitschar (Osmanen)<br>🎯 Arkebusier (Deutsche) |
+| Navigation | 6 | 240 | Seefahrt, Astronomie | ⛴️ Fregatte<br>🚢 Ostindienfahrer (Engländer)<br>✨ Alle Schiffe dürfen auf den Ozean |
 | Ökonomie | 8 | 430 | Bankwesen, Buchdruck | 📈 Börse<br>📜 Freier Markt |
 | Verfassung | 8 | 430 | Gesetzgebung, Buchdruck | 📜 Volksherrschaft<br>📜 Freiheitsrechte |
 | Physik | 8 | 430 | Buchdruck | – |

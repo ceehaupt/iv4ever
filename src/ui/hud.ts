@@ -218,6 +218,10 @@ export class Hud {
       if (u.ranged !== base.ranged) diff.push(`Fernkampf ${u.ranged} statt ${base.ranged}`);
       if (u.moves !== base.moves) diff.push(`Bewegung ${u.moves} statt ${base.moves}`);
       if (u.workRate) diff.push(`arbeitet ${Math.round((u.workRate - 1) * 100)} % schneller`);
+      if (u.sight !== base.sight) diff.push(`Sicht ${u.sight} statt ${base.sight}`);
+      if ((u.cityDefense ?? 0) !== (base.cityDefense ?? 0)) diff.push(`+${(u.cityDefense ?? 0) - (base.cityDefense ?? 0)} % Verteidigung in Städten`);
+      if ((u.cargo ?? 0) !== (base.cargo ?? 0)) diff.push(`Ladung ${u.cargo ?? 0} statt ${base.cargo ?? 0}`);
+      if (u.trade && !base.trade) diff.push('kann Handelsrouten errichten');
       if (u.startRank) diff.push(`startet als ${RANKS[u.startRank].name}`);
       for (const a of u.startAwards ?? []) diff.push(`startet mit ${AWARDS[a].icon} ${AWARDS[a].name}`);
       this.peopleInfo.innerHTML = `<strong>${esc(sel.people)}</strong> – ${sel.traits.map((t) => `${TRAITS[t].icon} <b>${TRAITS[t].name}</b>: ${TRAITS[t].description}`).join(' ')}

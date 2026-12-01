@@ -66,6 +66,23 @@ export const PERSONAS: readonly People[] = [
   { people: 'Nordmänner', leader: 'Harald Schönhaar', aggression: 0.8, expansion: 0.7, science: 0.3, builder: 0.2,
     traits: ['seafaring', 'expansive'], unique: U.Longship,
     cities: ['Trondheim', 'Bergen', 'Uppsala', 'Birka', 'Haithabu', 'Ribe', 'Roskilde', 'Kaupang', 'Sigtuna', 'Oslo', 'Jelling', 'Stavanger', 'Tønsberg', 'Lund'] },
+  // [01.12.2026] Mittel- und westeuropäische Völker. Herrscher bewusst nicht die naheliegendsten aus bekannten
+  // Genre-Titeln; Spezialeinheiten eigene Entwürfe (siehe docs/OFFENE-PUNKTE.md → Rechtliches).
+  { people: 'Franzosen', leader: 'Heinrich IV.', aggression: 0.5, expansion: 0.6, science: 0.5, builder: 0.75,
+    traits: ['builder', 'agrarian'], unique: U.Gendarme,
+    cities: ['Paris', 'Orléans', 'Reims', 'Lyon', 'Bordeaux', 'Marseille', 'Rouen', 'Tours', 'Toulouse', 'Chartres', 'Amiens', 'Avignon', 'Nantes', 'Dijon'] },
+  { people: 'Deutsche', leader: 'Otto I.', aggression: 0.5, expansion: 0.75, science: 0.8, builder: 0.6,
+    traits: ['scholarly', 'defensive'], unique: U.Arquebusier,
+    cities: ['Aachen', 'Magdeburg', 'Köln', 'Mainz', 'Regensburg', 'Nürnberg', 'Lübeck', 'Frankfurt', 'Augsburg', 'Hamburg', 'Worms', 'Quedlinburg', 'Erfurt', 'Bremen'] },
+  { people: 'Engländer', leader: 'Alfred der Große', aggression: 0.5, expansion: 0.65, science: 0.45, builder: 0.5,
+    traits: ['seafaring', 'trader'], unique: U.EastIndiaman,
+    cities: ['Winchester', 'London', 'York', 'Canterbury', 'Bristol', 'Oxford', 'Norwich', 'Exeter', 'Lincoln', 'Chester', 'Plymouth', 'Southampton', 'Durham', 'Cambridge'] },
+  { people: 'Spanier', leader: 'Karl V.', aggression: 0.7, expansion: 0.85, science: 0.4, builder: 0.6,
+    traits: ['devout', 'expansive'], unique: U.Almogavar,
+    cities: ['Toledo', 'Madrid', 'Sevilla', 'Granada', 'Córdoba', 'Valladolid', 'Burgos', 'Salamanca', 'Saragossa', 'Valencia', 'Barcelona', 'Cádiz', 'León', 'Santiago de Compostela'] },
+  { people: 'Portugiesen', leader: 'Manuel I.', aggression: 0.4, expansion: 0.8, science: 0.55, builder: 0.55,
+    traits: ['seafaring', 'devout'], unique: U.Bandeirante,
+    cities: ['Lissabon', 'Porto', 'Coimbra', 'Braga', 'Évora', 'Guimarães', 'Sagres', 'Lagos', 'Faro', 'Setúbal', 'Tomar', 'Aveiro', 'Viseu', 'Funchal'] },
 ];
 
 /** Volk eines Spielers (über seinen Platz), sonst undefined (Plünderer, sehr alte Spielstände). */
@@ -84,7 +101,7 @@ export function unitForPeople(people: People | undefined, type: number): number 
 }
 
 /** Anzahl der Spielerfarben (Paletten in render/palette.ts haben genau so viele Einträge). */
-export const PLAYER_COLOR_COUNT = 12;
+export const PLAYER_COLOR_COUNT = 18;
 /** Höchstlänge selbst gewählter Namen (Herrscher, Volk). */
 export const MAX_NAME_LENGTH = 24;
 

@@ -92,7 +92,7 @@ function situation(state: GameState, pid: number): Situation {
     settlers: own.filter((u) => u.type === UnitTypeId.Settler).length,
     queuedSettlers: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && q.id === UnitTypeId.Settler)).length,
     queuedWorkers: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && q.id === UnitTypeId.Worker)).length,
-    merchants: own.filter((u) => UNIT_TYPES[u.type].trade).length,
+    merchants: own.filter((u) => UNIT_TYPES[u.type].trade && !UNIT_TYPES[u.type].naval).length,
     queuedMerchants: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && UNIT_TYPES[q.id].trade)).length,
     missionaries: own.filter((u) => UNIT_TYPES[u.type].missionary).length +
       cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && UNIT_TYPES[q.id].missionary)).length,
@@ -618,8 +618,9 @@ export function aiTurn(state: GameState, out: Out): void {
       if (u.type === UnitTypeId.Settler) {
         if (settle(state, u, out, claimedSites, mass, overseas)) stranded.push(u);
       } else if (UNIT_TYPES[u.type].canWork) work(state, u, out, roads, claimedJobs);
-      else if (u.type === UnitTypeId.Scout) explore(state, u, out);
-      else if (UNIT_TYPES[u.type].trade) trade(state, u, out);
+      // Späher samt Spezialeinheiten, die ihn ersetzen (Bandeirante); Handelsschiffe kämpfen mit der Flotte.
+      else if ((UNIT_TYPES[u.type].replaces ?? u.type) === UnitTypeId.Scout) explore(state, u, out);
+      else if (UNIT_TYPES[u.type].trade && !UNIT_TYPES[u.type].naval) trade(state, u, out);
       else if (UNIT_TYPES[u.type].missionary) mission(state, u, out);
     }
     const sit2 = situation(state, p.id);
