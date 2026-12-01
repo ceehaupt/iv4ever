@@ -31,6 +31,8 @@ import { VICTORY_NAMES } from './sim/victory';
 import { GameUi, type JobOption, type UnitAction } from './ui/gameUi';
 import { Hud } from './ui/hud';
 import { TitleScreen } from './ui/titleScreen';
+import type { TitleGlobe } from './render/globe';
+import { hexTopoUrl } from './render/titleBackground';
 import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
@@ -360,6 +362,9 @@ function applySettings(s: Settings): void {
   setAnimationSpeed(s.animations);
   renderer.effects.enabled = s.animations !== 'off';
   renderer.setDetailed(s.graphics === 'detailed');
+  globe?.setAnimate(s.animations !== 'off');
+  if (s.titleGlobeOff) hideTitleBackdrop();
+  updateTitleBackground();
   document.body.classList.toggle('high-contrast', s.highContrast);
   document.body.classList.toggle('large-text', s.largeText);
   setColorblind(s.colorblind);
@@ -372,6 +377,62 @@ function applySettings(s: Settings): void {
     tutorial.begin(view);
   }
 }
+/** Erde hinter dem Startbildschirm (nur bis zum ersten Spiel, dann freigegeben). */
+let globe: TitleGlobe | null = null;
+/** Erde wird gerade geladen (nicht doppelt anlegen, wenn die Einstellung schnell umgeschaltet wird). */
+let globeLoading = false;
+
+/**
+ * Startbildschirm: die Erde aus dem Orbit zeigen (abschaltbar: Einstellung „3D-Erde im Hauptmenü ausschalten“).
+ * Erst nach dem ersten Bild laden, damit das Menü sofort steht.
+ */
+function showTitleBackdrop(): void {
+  if (globe || globeLoading || view || settings.titleGlobeOff) return;
+  globeLoading = true;
+  requestAnimationFrame(() => setTimeout(() => void (async () => {
+    try {
+      const { TitleGlobe } = await import('./render/globe');
+      const g = await TitleGlobe.create(document.getElementById('globe') as HTMLCanvasElement);
+      // Spiel hat inzwischen begonnen oder die Erde wurde abgeschaltet
+      if (view || settings.titleGlobeOff) return g.destroy();
+      globe = g;
+      g.setAnimate(settings.animations !== 'off');
+      title.setBackdrop(g);
+    } catch (e) {
+      note(`Startbildschirm-Kulisse fehlt: ${String(e)}`); // rein dekorativ – Menü funktioniert trotzdem
+    } finally {
+      globeLoading = false;
+    }
+  })(), 0));
+}
+
+/** Erde abschalten und GPU-Speicher freigeben. */
+function hideTitleBackdrop(): void {
+  title.setBackdrop(null);
+  globe?.destroy();
+  globe = null;
+}
+
+/** Hexraster mit Höhenlinien schon gezeichnet? (einmal je Sitzung genügt) */
+let topoDrawn = false;
+
+/** Hintergrund des sichtbaren Startbildschirms: 3D-Erde oder, wenn abgeschaltet, Hexraster mit Höhenlinien. */
+function updateTitleBackground(): void {
+  if (view || !title.visible) return;
+  if (!settings.titleGlobeOff) {
+    showTitleBackdrop();
+    return;
+  }
+  if (topoDrawn) return;
+  topoDrawn = true;
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  // Für die größte Fenstergröße zeichnen (CSS skaliert per „cover“), damit Vergrößern nichts aufdeckt.
+  const w = Math.min(Math.round(Math.max(screen.width, innerWidth) * scale), 3840);
+  const h = Math.min(Math.round(Math.max(screen.height, innerHeight) * scale), 2400);
+  const url = track('Menühintergrund zeichnen', () => hexTopoUrl(w, h, scale));
+  if (url) document.getElementById('title')!.style.backgroundImage = `url(${url})`;
+}
+
 let tutorialIdle = true;
 const tutorial = new Tutorial(() => {
   tutorialIdle = true;
@@ -1018,6 +1079,7 @@ function onWorkerMessage(msg: FromWorker): void {
       const prevSelected = selected;
       view = msg.view;
       title.hide();
+      hideTitleBackdrop();
       // Farben vor allem Zeichnen setzen (Grenzen, Städte, Einheiten).
       setPlayerSlots(view.players.map((p) => p.color ?? p.slot));
       showCivName(view);
@@ -1372,5 +1434,6 @@ if (pendingScenario) {
   hud.requestNewMap(false, false);
 } else {
   title.show();
+  updateTitleBackground();
   worker.postMessage({ type: 'listSaves' });
 }

@@ -8,7 +8,12 @@ export interface TitleHandlers {
   onSettings: () => void;
 }
 
-const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+export interface TitleBackdrop {
+  start(): void;
+  stop(): void;
+}
+
+const esc =(t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** Startbildschirm beim Öffnen der App: Weiterspielen, neues Spiel, laden, Editor. */
 export class TitleScreen {
@@ -16,6 +21,7 @@ export class TitleScreen {
   private readonly continueBtn = this.el.querySelector<HTMLButtonElement>('[data-act="continue"]')!;
   private readonly savesEl = this.el.querySelector<HTMLElement>('.title-saves')!;
   private saves: SaveMeta[] = [];
+  private backdrop: TitleBackdrop | null = null;
 
   constructor(h: TitleHandlers) {
     this.el.addEventListener('click', (e) => {
@@ -58,12 +64,21 @@ export class TitleScreen {
 
   show(): void {
     this.el.hidden = false;
+    this.backdrop?.start();
     this.render();
     this.el.querySelector<HTMLElement>(this.continueBtn.hidden ? '[data-act="new"]' : '[data-act="continue"]')?.focus();
   }
 
   hide(): void {
     this.el.hidden = true;
+    this.backdrop?.stop();
+  }
+
+  /** Kulisse hinter dem Menü (Planet); läuft nur, solange der Startbildschirm sichtbar ist. */
+  setBackdrop(b: TitleBackdrop | null): void {
+    if (this.backdrop !== b) this.backdrop?.stop();
+    this.backdrop = b;
+    if (b && this.visible) b.start();
   }
 
   /** Spielstände aus dem Worker: neuester zuerst; „Weiterspielen“ lädt ihn. */

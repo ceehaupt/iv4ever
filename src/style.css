@@ -1417,13 +1417,21 @@ button:disabled {
 /* Startbildschirm */
 #title {
   z-index: 5; /* unter Einrichtung, Einstellungen und Handbuch (spätere Overlays) */
-  background:
-    radial-gradient(ellipse at 50% 35%, rgb(60 123 232 / 0.25), transparent 60%),
-    radial-gradient(ellipse at 20% 90%, rgb(47 191 113 / 0.18), transparent 55%),
-    var(--bg);
+  /* Darüber liegt die 3D-Erde (src/render/globe.ts); ist sie abgeschaltet, setzt main.ts das Hexraster
+     mit Höhenlinien (src/render/titleBackground.ts) als Hintergrundbild. */
+  background: #070c18 center / cover no-repeat;
+}
+
+#globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .title-box {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1431,6 +1439,11 @@ button:disabled {
   width: min(380px, 100%);
   max-height: calc(100vh - 32px);
   overflow: auto;
+  padding: 24px 20px;
+  border-radius: 14px;
+  background: rgb(10 16 28 / 0.55);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 12px 48px rgb(0 0 0 / 0.45);
 }
 
 .title-box h1 {

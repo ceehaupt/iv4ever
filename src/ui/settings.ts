@@ -14,6 +14,8 @@ export interface Settings extends SoundSettings {
   autoEndTurn: boolean;
   /** Kartendarstellung: einfach (schnell) oder detailliert (Satellitenbild-Anmutung, braucht mehr Grafikleistung). */
   graphics: 'simple' | 'detailed';
+  /** Sich drehende Erde hinter dem Hauptmenü abschalten (schlichter dunkler Hintergrund, spart Grafikleistung). */
+  titleGlobeOff: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tutorial: true,
   autoEndTurn: false,
   graphics: 'simple',
+  titleGlobeOff: false,
 };
 
 const KEY = 'iv4ever.settings';
@@ -165,6 +168,7 @@ export class SettingsPanel {
           <option value="normal" ${s.animations === 'normal' ? 'selected' : ''}>normal</option>
           <option value="off" ${s.animations === 'off' ? 'selected' : ''}>aus (reduzierte Bewegung)</option>
         </select></label>
+        ${check('titleGlobeOff', '3D-Erde im Hauptmenü ausschalten')}
         ${check('highContrast', 'Hoher Kontrast')} ${check('largeText', 'Große Schrift')} ${check('colorblind', 'Farben für Farbsehschwäche')}
       </section>
       <section><h3>Tastenbelegung</h3>
