@@ -101,7 +101,7 @@ function context(): string {
   const view = i
     ? `- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}, ${i.fps} Bilder/s\n- Grafik: ${i.gpu}\n- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n- Ausgewählte Einheit: ${i.selectedUnit >= 0 ? i.selectedUnit : 'keine'}`
     : '- (noch kein Lebenszeichen erhalten)';
-  return `### Spiel\n\n${ctx?.summary() ?? '- kein Spiel'}\n\n### Darstellung (letztes Lebenszeichen)\n\n${view}\n\n` +
+  return `### Spiel\n\n- Spielversion: ${__APP_VERSION__} (Git-Stand, mit dem der Dev-Server lief)\n${ctx?.summary() ?? '- kein Spiel'}\n\n### Darstellung (letztes Lebenszeichen)\n\n${view}\n\n` +
     `### Letzte Schritte des Hauptthreads (neueste unten)\n\n${mainTrail.markdown(now)}\n\n` +
     `### Letzte Schritte des Workers (neueste unten)\n\n${workerTrail.markdown(now, 20)}\n`;
 }

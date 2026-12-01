@@ -166,7 +166,7 @@ function direct(kind: string, title: string, details: string): void {
   } catch {
     i = FALLBACK;
   }
-  const markdown = `${details}\n\n### Darstellung\n\n- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}, ${i.fps} Bilder/s\n- Grafik: ${i.gpu}\n` +
+  const markdown = `${details}\n\n- Spielversion: ${__APP_VERSION__}\n\n### Darstellung\n\n- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}, ${i.fps} Bilder/s\n- Grafik: ${i.gpu}\n` +
     `- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n\n` +
     `### Letzte Schritte des Hauptthreads (neueste unten)\n\n${mainTrail.markdown(now)}\n\n` +
     `### Letzte Schritte des Workers (neueste unten)\n\n${workerTrail.markdown(now, 20)}\n`;
