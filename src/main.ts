@@ -31,6 +31,7 @@ import { VICTORY_NAMES } from './sim/victory';
 import { GameUi, type JobOption, type UnitAction } from './ui/gameUi';
 import { Hud } from './ui/hud';
 import { TitleScreen } from './ui/titleScreen';
+import type { TitleGlobe } from './render/globe';
 import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
@@ -360,6 +361,7 @@ function applySettings(s: Settings): void {
   setAnimationSpeed(s.animations);
   renderer.effects.enabled = s.animations !== 'off';
   renderer.setDetailed(s.graphics === 'detailed');
+  globe?.setAnimate(s.animations !== 'off');
   document.body.classList.toggle('high-contrast', s.highContrast);
   document.body.classList.toggle('large-text', s.largeText);
   setColorblind(s.colorblind);
@@ -372,6 +374,25 @@ function applySettings(s: Settings): void {
     tutorial.begin(view);
   }
 }
+/** Erde hinter dem Startbildschirm (nur bis zum ersten Spiel, dann freigegeben). */
+let globe: TitleGlobe | null = null;
+
+/** Startbildschirm: die Erde aus dem Orbit zeigen. Erst nach dem ersten Bild laden, damit das Menü sofort steht. */
+function showTitleBackdrop(): void {
+  requestAnimationFrame(() => setTimeout(() => void (async () => {
+    try {
+      const { TitleGlobe } = await import('./render/globe');
+      const g = await TitleGlobe.create(document.getElementById('globe') as HTMLCanvasElement);
+      if (view) return g.destroy(); // Spiel hat inzwischen begonnen
+      globe = g;
+      g.setAnimate(settings.animations !== 'off');
+      title.setBackdrop(g);
+    } catch (e) {
+      note(`Startbildschirm-Kulisse fehlt: ${String(e)}`); // rein dekorativ – Menü funktioniert trotzdem
+    }
+  })(), 0));
+}
+
 let tutorialIdle = true;
 const tutorial = new Tutorial(() => {
   tutorialIdle = true;
@@ -1018,6 +1039,8 @@ function onWorkerMessage(msg: FromWorker): void {
       const prevSelected = selected;
       view = msg.view;
       title.hide();
+      globe?.destroy();
+      globe = null;
       // Farben vor allem Zeichnen setzen (Grenzen, Städte, Einheiten).
       setPlayerSlots(view.players.map((p) => p.color ?? p.slot));
       showCivName(view);
@@ -1372,5 +1395,6 @@ if (pendingScenario) {
   hud.requestNewMap(false, false);
 } else {
   title.show();
+  showTitleBackdrop();
   worker.postMessage({ type: 'listSaves' });
 }
