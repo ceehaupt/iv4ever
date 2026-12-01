@@ -17,15 +17,16 @@ describe('Leistung', () => {
     const s = createGame(generateWorld(HUGE), HUGE);
     let worst = 0;
     let total = 0;
-    const turns = 220;
-    for (let t = 0; t < turns && !s.winner; t++) {
+    let played = 0; // Die Partie kann vor Runde 220 enden – Schnitt nur über gespielte Runden.
+    for (let t = 0; t < 220 && !s.winner; t++) {
       const t0 = performance.now();
       endTurn(s);
       const dt = performance.now() - t0;
       total += dt;
+      played++;
       worst = Math.max(worst, dt);
     }
     expect(worst).toBeLessThan(1000);
-    expect(total / turns).toBeLessThan(150);
+    expect(total / played).toBeLessThan(150);
   }, 120_000);
 });

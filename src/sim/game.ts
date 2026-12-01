@@ -332,8 +332,10 @@ export function findUnit(state: GameState, id: number): Unit | undefined {
   return state.units.find((u) => u.id === id);
 }
 
-/** Sicht eines Spielers neu berechnen und Erkundetes ergänzen. */
-/** Sicht eines Spielers neu berechnen – Verbündete teilen ihre Sicht, daher auch deren Sicht aktualisieren. */
+/**
+ * Sicht eines Spielers neu berechnen und Erkundetes ergänzen – Verbündete teilen ihre Sicht, daher auch deren Sicht
+ * aktualisieren. Läuft nach jedem Schritt jeder Einheit: heißer Pfad, daher ohne Set und mit nur einer Feldschleife.
+ */
 export function refreshVision(state: GameState, playerId: number): void {
   const allies = alliesOf(state, playerId);
   computeVision(state, playerId, allies);
@@ -342,16 +344,26 @@ export function refreshVision(state: GameState, playerId: number): void {
 
 function computeVision(state: GameState, playerId: number, allies: number[]): void {
   const p = state.players[playerId];
-  const sources = new Set([playerId, ...allies]);
-  p.visible.fill(0);
+  // Quellen der Sicht: der Spieler selbst und seine Verbündeten (1 = Quelle).
+  const src = new Uint8Array(state.players.length);
+  src[playerId] = 1;
+  for (const a of allies) src[a] = 1;
+  const vis = p.visible;
+  const explored = p.explored;
+  const owner = state.tileOwner;
+  vis.fill(0);
   for (const u of state.units) {
-    if (sources.has(u.owner)) markVisible(state.map, u.tile, UNIT_TYPES[u.type].sight, p.visible);
+    if (src[u.owner] === 1) markVisible(state.map, u.tile, UNIT_TYPES[u.type].sight, vis);
   }
   for (const c of state.cities) {
-    if (sources.has(c.owner)) markVisible(state.map, c.tile, CITY_SIGHT, p.visible);
+    if (src[c.owner] === 1) markVisible(state.map, c.tile, CITY_SIGHT, vis);
   }
-  for (let i = 0; i < p.visible.length; i++) if (sources.has(state.tileOwner[i])) p.visible[i] = 1;
-  for (let i = 0; i < p.visible.length; i++) if (p.visible[i]) p.explored[i] = 1;
+  // Eigenes Gebiet ist sichtbar; alles Sichtbare gilt als erkundet.
+  for (let i = 0; i < vis.length; i++) {
+    const o = owner[i];
+    if (o >= 0 && src[o] === 1) vis[i] = 1;
+    if (vis[i] === 1) explored[i] = 1;
+  }
 }
 
 /** Feld → Besitzer der dort stehenden Einheiten (-1 = leer). Stapel sind nur einfarbig möglich. */
