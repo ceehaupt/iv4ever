@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "server": "node server/relay.mjs",
-    "docs": "UPDATE_DOCS=1 vitest run src/sim/rules/catalog.test.ts",
+    "docs": "vitest run src/sim/rules/catalog.test.ts --mode docs",
     "test:e2e": "playwright test",
-    "autoplay": "AUTOPLAY=1 vitest run src/tools/autoplay.test.ts",
+    "autoplay": "vitest run src/tools/autoplay.test.ts --mode autoplay",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
