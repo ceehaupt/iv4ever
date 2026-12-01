@@ -276,3 +276,13 @@ describe('Speicherformat', () => {
     expect('promotions' in w).toBe(false);
   });
 });
+
+describe('Kampfvorschau mit Einheit ohne Kampfkraft', () => {
+  it('endet und liefert eine Vorhersage (Arbeiter gegen Krieger)', () => {
+    const m = flat();
+    const bf: Battlefield = { map: m, attackerTile: 11, defenderTile: 12, cityDefense: null };
+    const p = predictCombat(fighter(UnitTypeId.Worker), fighter(UnitTypeId.Warrior), bf, false);
+    expect(p.win).toBe(0);
+    expect(p.loss).toBeGreaterThan(0.99);
+  });
+});

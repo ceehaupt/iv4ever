@@ -96,6 +96,24 @@ describe('Automatische Arbeiter', () => {
     expect(r.events?.some((e) => e.text.includes('Automatik unterbrochen'))).toBe(true);
   });
 
+  it('Automatik wiederholt einschalten mit einem Plünderer direkt daneben: kein Hänger, Arbeiter bleibt steuerbar', () => {
+    const { s, city } = withCity();
+    const c = cityOf(s, city);
+    // Arbeiter auf freiem Feld neben der Stadt, Plünderer direkt daneben
+    const field = tilesAround(s.map, c.tile, 1).find((t) => t !== c.tile && s.map.terrain[t] === s.map.terrain[c.tile])!;
+    const w = addUnit(s, HUMAN, UnitTypeId.Worker, field);
+    const near = tilesAround(s.map, field, 1).find((t) => t !== field && t !== c.tile && s.map.terrain[t] === s.map.terrain[c.tile])!;
+    addUnit(s, s.barbarian, UnitTypeId.Warrior, near);
+    refreshVision(s, HUMAN);
+    for (let k = 0; k < 5; k++) {
+      if (!s.units.includes(w)) break; // gefangen oder vertrieben – auch das ist in Ordnung
+      const r = applyCommand(s, HUMAN, { type: 'automate', unit: w.id });
+      expect(r).toBeDefined();
+      expect(w.auto).toBe(false); // Gefahr in der Nähe: Automatik bleibt aus
+      endTurn(s);
+    }
+  });
+
   it('der Automatikmodus übersteht Speichern und Laden', () => {
     const { s, city } = withCity();
     const w = addUnit(s, HUMAN, UnitTypeId.Worker, cityOf(s, city).tile);

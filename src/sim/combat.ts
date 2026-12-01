@@ -92,8 +92,13 @@ export function defensePower(def: Fighter, att: Fighter, bf: Battlefield, ranged
   return t.strength * (1 + pct / 100) * hpFactor(def.hp);
 }
 
+/** Grenzen des Stärkeverhältnisses – echte Kämpfe liegen weit darin; schützt vor 0 und ∞ (z. B. Angreifer ohne Stärke). */
+const RATIO_MIN = 1e-3;
+const RATIO_MAX = 1e3;
+
 function damage(ratio: number, roll: number): number {
-  return Math.max(1, Math.min(MAX_HP, Math.round(BASE_DAMAGE * detPow(ratio, EXPONENT) * roll)));
+  const r = ratio > RATIO_MAX ? RATIO_MAX : ratio < RATIO_MIN ? RATIO_MIN : ratio;
+  return Math.max(1, Math.min(MAX_HP, Math.round(BASE_DAMAGE * detPow(r, EXPONENT) * roll)));
 }
 
 export interface CombatOutcome {

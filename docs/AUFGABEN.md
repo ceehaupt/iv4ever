@@ -36,7 +36,8 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Detailansicht: weiche Küstenlinie aus dem Höhenfeld (Strand an flachen Ufern, Felsküste an Hügeln, Klippen an Bergen), Wassertiefe; Land gibt höchstens ein Viertel ans Meer ab ✅ 2026-12-01
 - [ ] Entscheiden: Linksklick auf ein Feld mit eigenen Einheiten/eigener Stadt bei ausgewählter Einheit – ziehen oder auswählen? (Vorschlag: ziehen, wenn in dieser Runde erreichbar, mit Hinweis am Mauszeiger)
 - [x] Absturzprotokoll: Hänger und Fehler im Dev-Server nach `logs/ABSTURZ.md` schreiben (mit Spur und Spielstand) ✅ 2026-12-01
-- [ ] Hänger nach etwa 58 Runden: beim nächsten Auftreten `logs/ABSTURZ.md` auswerten und beheben
-  (01.12.: erster Bericht – Runde 61, große Karte 140×88, Detailansicht, Zoom 3; kein offener Schritt. Spur jetzt lückenlos, Grafikkarte und Bilder/s im Bericht, Dialoge zählen nicht mehr als Hänger)
+- [x] Hänger nach etwa 58 Runden: beim nächsten Auftreten `logs/ABSTURZ.md` auswerten und beheben ✅ 2026-12-01
+  (Ursache laut Absturzlog vom zweiten Rechner: Kampfvorschau mit einer Einheit ohne Kampfkraft über einem Gegner → Stärkeverhältnis 0, Gegenschlag ∞ → Endlosschleife in `detLn`. Behoben in detmath/combat/main, Regressionstests)
 - [x] Völker: Franzosen, Deutsche, Engländer, Spanier, Portugiesen mit Eigenschaften, Spezialeinheit und Städten; 18 Spielerfarben; Balancing ✅ 2026-12-01
 - [x] Erkunden: Ziel nach Zugkosten (nicht Feldzahl) und nach jedem Schritt neu prüfen ✅ 2026-12-01
+- [ ] Flaky e2e: „Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit“ schlug am 01.12. einmal im Gesamtlauf fehl (danach 3× grün)

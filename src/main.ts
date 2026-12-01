@@ -790,9 +790,14 @@ function updateCombatTooltip(x: number, y: number): void {
     return;
   }
   const problem = attackProblem(u, hoverTile);
-  const p = predictionFor(u, hoverTile);
+  // Einheiten ohne Kampfkraft (Arbeiter, Siedler …) können nicht angreifen – keine Siegchance berechnen.
+  const ut = UNIT_TYPES[u.type];
+  const p = ut.strength > 0 || ut.ranged > 0 ? predictionFor(u, hoverTile) : null;
   let html: string;
-  if (p && p.prediction && p.defender) {
+  if (ut.strength <= 0 && ut.ranged <= 0) {
+    // Der Hinweis „kann nicht angreifen“ folgt unten aus attackProblem.
+    html = `<div class="odds bad">Kein Angriff möglich</div>`;
+  } else if (p && p.prediction && p.defender) {
     const pr = p.prediction;
     const pct = Math.round(pr.win * 100);
     const cls = pr.win >= 0.7 ? 'good' : pr.win >= 0.4 ? 'mid' : 'bad';
