@@ -23,6 +23,7 @@ import { fromSaveData, type SaveData, SaveError, type SaveMeta, toSaveData } fro
 import { decodeSave, encodeSave } from '../sim/saveCodec';
 import { maxMoves } from '../sim/rules/units';
 import { getSave, listSaves, putSave } from './storage';
+import { onBeat, onMainCrumb, reportFromMain, reportWorkerError, startWatchdog, workerBegin, workerEnd } from './watchdog';
 import { stateHash } from '../sim/hash';
 import { cityPollution } from '../sim/environment';
 import { decodeScenario, ScenarioError, scenarioWorld } from '../sim/scenario';
@@ -466,9 +467,37 @@ async function handle(msg: ToWorker): Promise<void> {
   }
 }
 
+// Absturzprotokoll: Wachhund für den Hauptthread (watchdog.ts); Bericht mit Spielstand zum Nachstellen.
+startWatchdog({
+  summary: () => {
+    const s = state;
+    if (!s) return '- kein Spiel geladen';
+    const p = s.players[viewer];
+    const alive = s.players.filter((x) => x.alive && !x.barbarian).length;
+    return `- Runde ${s.turn}, Karte ${s.map.width}×${s.map.height} (${s.options.script ?? '?'}), Seed ${s.options.seed}\n` +
+      `- Spieler: ${p ? p.name : '?'} · ${alive} Völker am Leben\n` +
+      `- Einheiten: ${s.units.length} (eigene ${s.units.filter((u) => u.owner === viewer).length}) · Städte: ${s.cities.length} (eigene ${s.cities.filter((c) => c.owner === viewer).length})`;
+  },
+  save: () => (state ? encodeSave(toSaveData(state)) : null),
+});
+
+/** Name eines Auftrags für die Spur (Befehle mit ihrer Art). */
+const taskName = (m: ToWorker) => `Worker: ${m.type}${m.type === 'command' ? ` ${m.command.type}` : ''}`;
+
 self.onmessage = (e: MessageEvent<ToWorker>) => {
-  handle(e.data).catch((err: unknown) => {
-    console.error(err);
-    notice(`Interner Fehler: ${err instanceof Error ? err.message : String(err)}`, 'error');
-  });
+  const msg = e.data;
+  // Absturzprotokoll-Nachrichten des Hauptthreads laufen am Spielablauf vorbei.
+  if (msg.type === 'diagCrumb') return onMainCrumb(msg.crumb);
+  if (msg.type === 'diagBeat') return onBeat(msg.at, msg.info);
+  if (msg.type === 'diagReport') return reportFromMain(msg.kind, msg.title, msg.details);
+  const name = taskName(msg);
+  const t0 = performance.now();
+  post({ type: 'diagCrumb', crumb: workerBegin(name) });
+  handle(msg)
+    .catch((err: unknown) => {
+      console.error(err);
+      reportWorkerError(err);
+      notice(`Interner Fehler: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    })
+    .finally(() => post({ type: 'diagCrumb', crumb: workerEnd(name, performance.now() - t0) }));
 };

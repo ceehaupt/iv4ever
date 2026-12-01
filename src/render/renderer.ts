@@ -5,6 +5,7 @@ import { CityLayer } from './cityLayer';
 import { createResourceAtlas, createUnitAtlas } from './icons';
 import { buildMapView, changedRows, destroyMapView, type Fog, type MapView, rebuildRow } from './mapView';
 import { urbanWeights } from './satellite';
+import { track } from '../diag/diag';
 import { BACKGROUND } from './palette';
 import { HeightField } from './heightfield';
 import { centerX, centerY, HEX, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
@@ -125,6 +126,10 @@ export class GameRenderer {
 
   /** Neue Karte. Gezeichnet wird erst, wenn mit setFog der Nebel bekannt ist. */
   setMap(map: GameMap): void {
+    track('Karte aufbauen', () => this.setMapImpl(map));
+  }
+
+  private setMapImpl(map: GameMap): void {
     if (this.view) destroyMapView(this.view);
     this.map = map;
     this.fog = null;
@@ -144,6 +149,10 @@ export class GameRenderer {
   }
 
   setFog(fog: Uint8Array): void {
+    track('Karte: Nebel aktualisieren', () => this.setFogImpl(fog));
+  }
+
+  private setFogImpl(fog: Uint8Array): void {
     if (!this.map || !this.view) return;
     const prev = this.fog;
     this.fog = fog;
@@ -155,6 +164,10 @@ export class GameRenderer {
 
   /** Felder haben sich verändert (Verbesserung, Straße, Rodung) → betroffene Zeilen neu zeichnen. */
   refreshTiles(tiles: number[]): void {
+    track('Karte: Felder neu zeichnen', () => this.refreshTilesImpl(tiles));
+  }
+
+  private refreshTilesImpl(tiles: number[]): void {
     if (!this.map || !this.view || !tiles.length) return;
     const fog = this.revealAll ? null : this.fog;
     const rows = new Set<number>();
@@ -191,6 +204,10 @@ export class GameRenderer {
 
   /** Zwischen einfacher Darstellung und Detailansicht umschalten (baut die Kartenebene neu auf). */
   setDetailed(on: boolean): void {
+    track('Kartenansicht umschalten', () => this.setDetailedImpl(on));
+  }
+
+  private setDetailedImpl(on: boolean): void {
     if (this.detailed === on) return;
     this.detailed = on;
     this.cities.detailed = on;
@@ -221,6 +238,10 @@ export class GameRenderer {
 
   /** Gibt die Dauer der Bewegungsanimationen in ms zurück. sequential = eigene Züge nacheinander zeigen (Rundenwechsel). */
   setUnits(units: UnitView[], human: number, moves: { unit: number; steps: number[] }[], sequential = false): number {
+    return track('Einheiten zeichnen', () => this.setUnitsImpl(units, human, moves, sequential));
+  }
+
+  private setUnitsImpl(units: UnitView[], human: number, moves: { unit: number; steps: number[] }[], sequential: boolean): number {
     const ms = this.units.setUnits(units, human, moves, performance.now(), sequential);
     this.dirty = true;
     return ms;
@@ -232,6 +253,10 @@ export class GameRenderer {
   }
 
   setCities(cities: CityView[], tileOwner: Int16Array, camps: readonly number[] = []): void {
+    track('Städte und Grenzen zeichnen', () => this.setCitiesImpl(cities, tileOwner, camps));
+  }
+
+  private setCitiesImpl(cities: CityView[], tileOwner: Int16Array, camps: readonly number[]): void {
     this.cities.update(cities, tileOwner, camps);
     this.lastCities = cities;
     this.lastTileOwner = tileOwner;
@@ -345,11 +370,13 @@ export class GameRenderer {
     }
     if (this.dirty || this.overlayDirty) {
       this.dirty = false;
-      this.applyCamera();
-      if (this.overlayDirty) this.drawOverlay();
-      const t0 = performance.now();
-      this.app.renderer.render(this.app.stage);
-      this.lastRenderMs = performance.now() - t0;
+      track('Bild zeichnen', () => {
+        this.applyCamera();
+        if (this.overlayDirty) this.drawOverlay();
+        const t0 = performance.now();
+        this.app.renderer.render(this.app.stage);
+        this.lastRenderMs = performance.now() - t0;
+      });
       this.events.onFrame();
     }
     requestAnimationFrame(this.frame);

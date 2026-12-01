@@ -37,6 +37,15 @@ Enzyklopädie-Texte, Grafiken, UI-Layout/-Look, Musik, Sounds, Szenarien. Histor
 - `src/ui/` – DOM-UI (HUD, Minimap).
 - `editor.html` + `src/editor/` – Karteneditor (eigene Seite, nutzt den Renderer); Szenario-Format in `src/sim/scenario.ts`.
 
+## Absturzprotokoll
+
+- Im Dev-Server (`npm run dev`) zeichnet das Spiel Hänger und Fehler auf: `src/diag/` (Spur im Hauptthread),
+  `src/worker/watchdog.ts` (Wachhund im Worker), `vite.config.ts` → `diagPlugin` schreibt nach `logs/ABSTURZ.md`
+  (nicht im Git), Spielstand je Bericht daneben als `logs/absturz-*.iv4save`.
+- Auf „schau ins Absturzlog“: `logs/ABSTURZ.md` lesen (neueste Einträge unten). Der Schritt mit
+  „◀ begonnen, nicht beendet“ ist meist die Ursache; den Spielstand laden, nachstellen, beheben, Test dazu.
+- Neue aufwendige Arbeiten im Hauptthread mit `track('Name', () => …)` aus `src/diag/diag.ts` umklammern.
+
 ## Performance-Regeln
 
 - Rendern nur, wenn `dirty`. Keine Pro-Frame-Allokationen in heißen Pfaden.

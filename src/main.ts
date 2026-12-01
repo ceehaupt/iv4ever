@@ -35,15 +35,29 @@ import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
 import { tileAt } from './sim/hex';
+import { initDiag, memoryMb, note, onWorkerCrumb, track, workerAnswered, workerRequested } from './diag/diag';
 
 /**
  * Steuerung auf dem Hauptthread: Auswahl, Eingaben, Wegvorschau. Der Spielzustand selbst
  * liegt im Worker; hier gibt es nur die Sicht des menschlichen Spielers (GameView).
  */
 const worker = new Worker(new URL('./worker/sim.worker.ts', import.meta.url), { type: 'module' });
+// Absturzprotokoll (src/diag): Spur und Lebenszeichen an den Wachhund im Worker → logs/ABSTURZ.md
+initDiag(worker, () => ({
+  graphics: settings?.graphics ?? '?',
+  zoom: renderer?.camera.zoom ?? 1,
+  memoryMb: memoryMb(),
+  openPanels: [
+    cityPanel?.openCityId >= 0 ? 'Stadt' : '', techPanel?.open ? 'Technologien' : '', diploPanel?.open ? 'Diplomatie' : '',
+    settingsPanel?.open ? 'Einstellungen' : '',
+  ].filter(Boolean).join(', '),
+  selectedUnit: selected,
+}));
 /** Online-Spiel aktiv? Dann gehen Spielaktionen über den Server, nicht direkt an die Simulation. */
 let onlineGame = false;
 const send = (msg: ToWorker) => {
+  note(`Auftrag ${msg.type}${msg.type === 'command' ? ` ${msg.command.type}` : ''}`);
+  if (!onlineGame && (msg.type === 'command' || msg.type === 'endTurn')) workerRequested();
   if (onlineGame && msg.type === 'command') online.act({ kind: 'command', command: msg.command });
   else if (onlineGame && msg.type === 'endTurn') online.act({ kind: 'endTurn' });
   else worker.postMessage(msg);
@@ -307,17 +321,20 @@ const renderer = new GameRenderer(document.getElementById('game')!, {
     if (i !== hoverTile) {
       hoverTile = i;
       // Während der Stadtansicht belegt das Stadtpanel die linke Seite.
-      if (cityPanel.openCityId < 0) hud.hoverTile(map, fogForUi(), i);
-      updatePathPreview();
+      track('Maus über Feld (Wegvorschau)', () => {
+        if (cityPanel.openCityId < 0) hud.hoverTile(map, fogForUi(), i);
+        updatePathPreview();
+      });
     }
     updateCombatTooltip(x, y);
   },
-  onClick: handleClick,
-  onRightClick: (tile) => {
+  onClick: (tile) => track('Klick auf Feld', () => handleClick(tile)),
+  onRightClick: (tile) => track('Rechtsklick auf Feld', () => {
     const u = selectedUnit();
     if (u && isOwn(u)) moveOrAttack(u, tile);
-  },
+  }),
   onFrame: () => {
+    if (renderer.lastRenderMs > 200) note(`⚠ langsames Bild ${Math.round(renderer.lastRenderMs)} ms`);
     minimap.draw(renderer.viewRect());
     hud.setStats(`${mapStats} · Frame ${renderer.lastRenderMs.toFixed(1)} ms`);
   },
@@ -956,6 +973,15 @@ function save(): void {
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
+  // Absturzprotokoll: Spur des Workers mitschreiben; jede andere Nachricht ist eine Antwort.
+  if (msg.type === 'diagCrumb') return onWorkerCrumb(msg.crumb);
+  workerAnswered();
+  const reason = msg.type === 'view' ? ` (${msg.reason})` : '';
+  track(`Nachricht ${msg.type}${reason}`, () => onWorkerMessage(msg));
+};
+
+function onWorkerMessage(msg: FromWorker): void {
+
   switch (msg.type) {
     case 'mapReady': {
       map = msg.map;
@@ -1089,7 +1115,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       }
       break;
   }
-};
+}
 
 hud.confirmDiscard = confirmDiscard;
 
@@ -1169,7 +1195,9 @@ function cursorEnter(): void {
   if (sel) announce(`${UNIT_TYPES[sel.type].name} ausgewählt. Cursor bewegen und Enter drücken, um sie dorthin zu schicken.`);
 }
 
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', (e) => track(`Taste ${e.key}`, () => onKeyDown(e)));
+
+function onKeyDown(e: KeyboardEvent): void {
   if (keyCapture) return;
   if (title.visible || !view) return; // Startbildschirm: keine Spieltasten
   if (isTyping(e)) return;
@@ -1294,7 +1322,7 @@ window.addEventListener('keydown', (e) => {
       toggleCursor();
       break;
   }
-});
+}
 
 /** Tastenbelegung: Kamera folgt der Belegung (außer im Cursor-Modus), Hilfezeile und Tooltips zeigen die aktuellen Tasten. */
 renderer.panKey = (e) => {

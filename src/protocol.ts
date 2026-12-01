@@ -252,7 +252,28 @@ export type ToWorker =
   /** Spielstand als Text anfordern – aktueller Stand oder ein gespeicherter Platz (`slot`). */
   | { type: 'snapshot'; purpose: SnapshotPurpose; slot?: string }
   /** Nur Entwicklung: Plünderer neben ein Feld setzen. */
-  | { type: 'debugRaider'; tile: number };
+  | { type: 'debugRaider'; tile: number }
+  // Absturzprotokoll (src/diag): Spur des Hauptthreads und sein Lebenszeichen für den Wachhund im Worker
+  | { type: 'diagCrumb'; crumb: Crumb }
+  | { type: 'diagBeat'; at: number; info: DiagInfo }
+  | { type: 'diagReport'; kind: string; title: string; details: string };
+
+/** Ein Schritt der Spur (src/diag/trail.ts): begin/end umklammern eine Arbeit, note ist ein Einzelereignis. */
+export interface Crumb {
+  at: number;
+  name: string;
+  phase: 'begin' | 'end' | 'note';
+  ms?: number;
+}
+
+/** Zustand des Hauptthreads, den der Wachhund in einen Bericht schreibt. */
+export interface DiagInfo {
+  graphics: string;
+  zoom: number;
+  memoryMb: number | null;
+  openPanels: string;
+  selectedUnit: number;
+}
 
 /** Nachrichten Simulations-Worker → Hauptthread. */
 export type FromWorker =
@@ -269,4 +290,6 @@ export type FromWorker =
   | { type: 'saves'; saves: SaveMeta[] }
   | { type: 'hash'; turn: number; hash: string }
   | { type: 'snapshot'; purpose: SnapshotPurpose; data: string; turn: number }
-  | { type: 'notice'; text: string; level: 'info' | 'error' };
+  | { type: 'notice'; text: string; level: 'info' | 'error' }
+  // Spur des Workers für Berichte, die der Hauptthread schreibt (z. B. wenn der Worker nicht mehr antwortet)
+  | { type: 'diagCrumb'; crumb: Crumb };
