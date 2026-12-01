@@ -1,4 +1,4 @@
-import type { CityView, ResearchView } from '../protocol';
+import type { CityView, ResearchView, UnitView } from '../protocol';
 import type { BuildItem, CityReport } from '../sim/city';
 import { tilesAround } from '../sim/hex';
 import type { GameMap } from '../sim/map';
@@ -6,7 +6,7 @@ import { generateWorld } from '../sim/mapgen';
 import type { SaveMeta } from '../sim/save';
 import { BuildingId } from '../sim/rules/buildings';
 import { TECHS } from '../sim/rules/techs';
-import { UnitTypeId } from '../sim/rules/units';
+import { UNIT_TYPES, UnitTypeId } from '../sim/rules/units';
 
 // Beispieldaten für Stories – Namen und IDs aus den echten Regeltabellen, Zahlen frei gewählt.
 
@@ -123,4 +123,16 @@ export function saveList(count: number): SaveMeta[] {
     slot: `slot-${i}`,
     savedAt: base - i * 26 * 3600_000,
   }));
+}
+
+/** Einheit für Karten-Stories; Typ per Schlüssel aus den Regeltabellen. */
+export function unitView(key: string, over: Partial<UnitView> = {}): UnitView {
+  const type = UNIT_TYPES.findIndex((t) => t.key === key);
+  if (type < 0) throw new Error(`Einheitentyp ${key} unbekannt`);
+  return {
+    id: 1, type, owner: 0, tile: 0, moves: UNIT_TYPES[type].moves, maxMoves: UNIT_TYPES[type].moves, orders: 0,
+    path: null, job: null, hp: 100, xp: 0, rank: 0, awards: [], xpNext: 10, awardChoices: [], picks: 0, progress: [],
+    carriedBy: null, auto: false,
+    ...over,
+  };
 }

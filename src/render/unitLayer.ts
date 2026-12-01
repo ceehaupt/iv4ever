@@ -5,12 +5,18 @@ import type { GameMap } from '../sim/map';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { ICON_CELL, type UnitAtlas } from './icons';
 import { playerColor } from './palette';
+import { PIXEL_SIZE } from './pixelSprites';
 import { centerX, centerY, liftOf } from './projection';
 
 /** Durchmesser einer Einheiten-Plakette in Weltpixeln. */
 export const TOKEN_SIZE = 30;
 /** Plakette schwebt etwas über der Feldmitte (Billboard). */
 export const TOKEN_RAISE = 13;
+/** Einheitendarstellung: Plakette mit Symbol oder Pixelfigur. */
+export type UnitStyle = 'badge' | 'pixel';
+/** Pixelfigur: 24er-Raster 1,5-fach (Weltpixel); Füße in Rasterzeile 21. */
+const PIXEL_SCALE = 1.5;
+const PIXEL_FEET = 21.5 / PIXEL_SIZE;
 /** Dauer eines Animationsschritts (Einstellung „Animationen“: schnell/normal/aus). */
 let STEP_MS = 140;
 export function setAnimationSpeed(speed: 'fast' | 'normal' | 'off'): void {
@@ -42,6 +48,7 @@ export class UnitLayer {
   private units: UnitView[] = [];
   private human = 0;
   private selected = -1;
+  private style: UnitStyle = 'badge';
 
   constructor(private readonly atlas: UnitAtlas) {
     this.root.eventMode = 'none';
@@ -90,6 +97,13 @@ export class UnitLayer {
     this.rebuild();
     this.tick(now);
     return longest;
+  }
+
+  /** Darstellung umschalten (Einstellung „Einheiten“); laufende Animationen behalten ihr altes Aussehen. */
+  setStyle(style: UnitStyle): void {
+    if (style === this.style) return;
+    this.style = style;
+    this.rebuild();
   }
 
   setSelected(unitId: number): void {
@@ -167,18 +181,39 @@ export class UnitLayer {
     return stack.reduce((a, b) => (UNIT_TYPES[b.type].strength > UNIT_TYPES[a.type].strength ? b : a));
   }
 
+  /** Plakette mit Symbol oder Pixelfigur; die Zusatzanzeigen sind bei beiden gleich. */
   private makeToken(u: UnitView, count: number): Container {
     const at = this.atlas;
     const c = new Container();
     const scale = TOKEN_SIZE / ICON_CELL;
-    const disc = new Sprite(at.disc);
-    disc.anchor.set(0.5);
-    disc.scale.set(scale);
-    disc.tint = playerColor(u.owner);
-    const icon = new Sprite(at.types[u.type]);
-    icon.anchor.set(0.5);
-    icon.scale.set(scale * 0.95);
-    c.addChild(disc, icon);
+    if (this.style === 'pixel') {
+      // Figur steht mit den Füßen knapp über der Feldmitte; darunter ein weicher Fleck in Spielerfarbe.
+      const feet = TOKEN_RAISE - 3;
+      const ground = new Sprite(at.ground);
+      ground.anchor.set(0.5);
+      ground.scale.set(TOKEN_SIZE / ICON_CELL, (TOKEN_SIZE * 0.36) / ICON_CELL);
+      ground.position.set(0, feet);
+      ground.tint = playerColor(u.owner);
+      ground.alpha = 0.55;
+      const base = new Sprite(at.pixel.base[u.type]);
+      const team = new Sprite(at.pixel.team[u.type]);
+      for (const s of [base, team]) {
+        s.anchor.set(0.5, PIXEL_FEET);
+        s.scale.set(PIXEL_SCALE);
+        s.position.set(0, feet);
+      }
+      team.tint = playerColor(u.owner);
+      c.addChild(ground, base, team);
+    } else {
+      const disc = new Sprite(at.disc);
+      disc.anchor.set(0.5);
+      disc.scale.set(scale);
+      disc.tint = playerColor(u.owner);
+      const icon = new Sprite(at.types[u.type]);
+      icon.anchor.set(0.5);
+      icon.scale.set(scale * 0.95);
+      c.addChild(disc, icon);
+    }
 
     if (u.orders === Orders.Fortify || u.orders === Orders.Sentry) {
       const sh = new Sprite(at.shield);

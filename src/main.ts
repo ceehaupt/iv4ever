@@ -362,6 +362,7 @@ function applySettings(s: Settings): void {
   setAnimationSpeed(s.animations);
   renderer.effects.enabled = s.animations !== 'off';
   renderer.setDetailed(s.graphics === 'detailed');
+  renderer.setUnitStyle(s.unitStyle);
   globe?.setAnimate(s.animations !== 'off');
   if (s.titleGlobeOff) hideTitleBackdrop();
   updateTitleBackground();

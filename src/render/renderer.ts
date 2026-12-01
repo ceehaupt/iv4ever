@@ -9,7 +9,7 @@ import { note, reportIssue, track } from '../diag/diag';
 import { BACKGROUND } from './palette';
 import { HeightField } from './heightfield';
 import { centerX, centerY, HEX, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
-import { TOKEN_SIZE, tokenPos, UnitLayer } from './unitLayer';
+import { TOKEN_SIZE, tokenPos, UnitLayer, type UnitStyle } from './unitLayer';
 import { EffectsLayer } from './effects';
 
 export interface RendererEvents {
@@ -87,6 +87,8 @@ export class GameRenderer {
   private gridVisible = true;
   private iconsVisible = true;
   private icons: Texture[] = [];
+  /** Einheitendarstellung (kann vor init() gesetzt werden). */
+  private unitStyle: UnitStyle = 'badge';
   private hover = -1;
   private selectedTile = -1;
   private selectedUnitTile = -1;
@@ -127,6 +129,7 @@ export class GameRenderer {
     this.pathLabels.eventMode = 'none';
     this.icons = createResourceAtlas();
     this.units = new UnitLayer(createUnitAtlas());
+    this.units.setStyle(this.unitStyle);
     this.app.stage.addChild(this.world);
     // Reihenfolge: (Karte) · Grenzen/Häuser · Einheiten · Stadtnamen · Stadtfelder · Markierungen
     this.world.addChild(
@@ -231,6 +234,14 @@ export class GameRenderer {
     const fog = this.revealAll ? null : this.fog;
     for (const r of rows) rebuildRow(view, map, r, fog, this.icons);
     if (rows.size) this.dirty = true;
+  }
+
+  /** Einheiten als Plaketten oder als Pixelfiguren zeigen. */
+  setUnitStyle(style: UnitStyle): void {
+    this.unitStyle = style;
+    if (!this.units) return;
+    this.units.setStyle(style);
+    this.dirty = true;
   }
 
   /** Zwischen einfacher Darstellung und Detailansicht umschalten (baut die Kartenebene neu auf). */
