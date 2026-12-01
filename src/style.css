@@ -1055,6 +1055,87 @@ body.large-text .panel input {
   justify-content: flex-start;
 }
 
+/*
+ * Einstellungen: Reiter links, Inhalt rechts. Feste Höhe, damit der Dialog beim Wechseln nicht springt;
+ * nur der Inhalt scrollt, Kopf und Navigation bleiben stehen.
+ */
+.settings-tabs {
+  width: min(720px, 100%);
+  height: min(560px, calc(100vh - 32px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.settings-pages {
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.settings-body nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px solid var(--border);
+}
+
+.settings-body nav button {
+  text-align: left;
+  border-color: transparent;
+  background: none;
+  padding: 6px 10px;
+  color: var(--muted);
+}
+
+.settings-body nav button:hover {
+  color: var(--text);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.settings-body nav button[aria-selected='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: rgb(255 213 74 / 0.15);
+}
+
+.settings-tabs .settings-pages section {
+  border-top: none;
+  padding-top: 0;
+}
+
+.settings-tabs .settings-pages h3 {
+  font-size: 15px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+/* Schmal: Reiter oben als Leiste */
+@media (max-width: 560px) {
+  .settings-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 10px;
+  }
+
+  .settings-body nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0 0 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
 .handbook-box nav {
   display: flex;
   flex-wrap: wrap;

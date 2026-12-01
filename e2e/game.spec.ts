@@ -182,6 +182,7 @@ test('Kartencursor beschreibt Felder für Screenreader', async ({ page }) => {
 test('Automatisches Rundenende, wenn keine Einheit mehr wartet', async ({ page }) => {
   await newGame(page);
   await page.click('#settingsbtn');
+  await page.click('#settingspanel [data-tab="game"]');
   await page.check('#settingspanel input[name="autoEndTurn"]');
   await page.click('#settingspanel [data-close]');
   await page.keyboard.press('Escape');
@@ -200,6 +201,7 @@ test('Automatisches Rundenende, wenn keine Einheit mehr wartet', async ({ page }
 test('Automatisches Rundenende auch zu Rundenbeginn, wenn nichts zu tun ist', async ({ page }) => {
   await newGame(page);
   await page.click('#settingsbtn');
+  await page.click('#settingspanel [data-tab="game"]');
   await page.check('#settingspanel input[name="autoEndTurn"]');
   await page.click('#settingspanel [data-close]');
   await page.keyboard.press('Escape');
@@ -219,6 +221,7 @@ test('Automatisches Rundenende auch zu Rundenbeginn, wenn nichts zu tun ist', as
 test('Tasten lassen sich umbelegen', async ({ page }) => {
   await newGame(page);
   await page.click('#settingsbtn');
+  await page.click('#settingspanel [data-tab="keys"]');
   await page.click('[data-bind="endTurn"]');
   await page.keyboard.press('e');
   await expect(page.locator('#keynote')).toContainText('Runde beenden: E');

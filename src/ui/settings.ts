@@ -54,9 +54,17 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-/** Einstellungsdialog (⚙). */
+export type SettingsTab = 'sound' | 'game' | 'display' | 'keys';
+
+const TABS: readonly [SettingsTab, string][] = [
+  ['sound', 'Klang'], ['game', 'Spiel'], ['display', 'Darstellung'], ['keys', 'Tastenbelegung'],
+];
+
+/** Einstellungsdialog (⚙): Bereiche als Reiter, links die Navigation. */
 export class SettingsPanel {
   private readonly el = document.getElementById('settingspanel')!;
+  /** Zuletzt gewählter Reiter – bleibt beim erneuten Öffnen erhalten. */
+  private tab: SettingsTab = 'sound';
 
   /** Aktion, für die gerade eine neue Taste erwartet wird. */
   private capturing: KeyAction | null = null;
@@ -71,6 +79,8 @@ export class SettingsPanel {
     this.el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t === this.el || t.closest('[data-close]')) this.hide();
+      const tab = t.closest<HTMLElement>('[data-tab]')?.dataset.tab as SettingsTab | undefined;
+      if (tab) this.selectTab(tab);
       if (t.closest('[data-act="tutorial"]')) {
         this.update({ ...this.settings, tutorial: true });
         this.hide();
@@ -102,6 +112,21 @@ export class SettingsPanel {
       this.show();
       (this.el.querySelector(`[data-bind="${action}"]`) as HTMLElement | null)?.focus();
     }, true);
+    // Pfeiltasten in der Reiterleiste (wie bei Tabs üblich); Pos1/Ende springen an den Rand.
+    this.el.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement).getAttribute('role') !== 'tab') return;
+      const at = TABS.findIndex(([t]) => t === this.tab);
+      const next =
+        e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (at + 1) % TABS.length
+        : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? (at - 1 + TABS.length) % TABS.length
+        : e.key === 'Home' ? 0
+        : e.key === 'End' ? TABS.length - 1
+        : -1;
+      if (next < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.selectTab(TABS[next][0], true);
+    });
     this.el.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement | HTMLSelectElement;
       const k = t.name as keyof Settings;
@@ -149,16 +174,22 @@ export class SettingsPanel {
       `<label>${label} <input type="range" name="${name}" min="0" max="100" value="${Math.round((s[name] as number) * 100)}" /></label>`;
     const check = (name: keyof Settings, label: string) =>
       `<label class="check"><input type="checkbox" name="${name}" ${s[name] ? 'checked' : ''} /> ${label}</label>`;
-    this.el.innerHTML = `<div class="panel settings-box" role="dialog" aria-label="Einstellungen">
+    const tab = (t: SettingsTab, body: string) =>
+      `<section id="settings-${t}" role="tabpanel" aria-labelledby="settings-tab-${t}" ${t === this.tab ? '' : 'hidden'}>${body}</section>`;
+    this.el.innerHTML = `<div class="panel settings-box settings-tabs" role="dialog" aria-label="Einstellungen">
       <header><h2>Einstellungen</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></header>
-      <section><h3>Klang</h3>
-        ${range('master', 'Gesamt')} ${range('sfx', 'Effekte')} ${range('music', 'Musik')} ${check('musicOn', 'Musik an')}
-      </section>
-      <section><h3>Spiel</h3>
+      <div class="settings-body">
+      <nav role="tablist" aria-label="Bereiche" aria-orientation="vertical">${TABS.map(([t, label]) => `<button type="button" role="tab"
+        id="settings-tab-${t}" data-tab="${t}" aria-controls="settings-${t}" aria-selected="${t === this.tab}"
+        tabindex="${t === this.tab ? 0 : -1}">${label}</button>`).join('')}</nav>
+      <div class="settings-pages">
+      ${tab('sound', `<h3>Klang</h3>
+        ${range('master', 'Gesamt')} ${range('sfx', 'Effekte')} ${range('music', 'Musik')} ${check('musicOn', 'Musik an')}`)}
+      ${tab('game', `<h3>Spiel</h3>
         ${check('autoEndTurn', 'Runde automatisch beenden')}
         <p class="hint">Ist nichts mehr zu tun, endet die Runde von selbst – nach dem letzten Befehl und auch zu Rundenbeginn, sobald die Züge der automatischen Einheiten (nacheinander) zu sehen waren. Angehalten wird bei wartender Einheit, Stadt ohne Bauauftrag, fehlendem Forschungsziel oder offenem Angebot; offene Fenster schieben das Rundenende auf.</p>
-      </section>
-      <section><h3>Darstellung</h3>
+        <div><button type="button" data-act="tutorial">Tutorial erneut zeigen</button></div>`)}
+      ${tab('display', `<h3>Darstellung</h3>
         <label>Karte <select name="graphics">
           <option value="simple" ${s.graphics === 'simple' ? 'selected' : ''}>einfach (schnell)</option>
           <option value="detailed" ${s.graphics === 'detailed' ? 'selected' : ''}>detailliert (Satellit)</option>
@@ -169,17 +200,27 @@ export class SettingsPanel {
           <option value="off" ${s.animations === 'off' ? 'selected' : ''}>aus (reduzierte Bewegung)</option>
         </select></label>
         ${check('titleGlobeOff', '3D-Erde im Hauptmenü ausschalten')}
-        ${check('highContrast', 'Hoher Kontrast')} ${check('largeText', 'Große Schrift')} ${check('colorblind', 'Farben für Farbsehschwäche')}
-      </section>
-      <section><h3>Tastenbelegung</h3>
+        ${check('highContrast', 'Hoher Kontrast')} ${check('largeText', 'Große Schrift')} ${check('colorblind', 'Farben für Farbsehschwäche')}`)}
+      ${tab('keys', `<h3>Tastenbelegung</h3>
         <p class="hint">Aktion anklicken, dann die neue Taste drücken. Eine schon belegte Taste wird der anderen Aktion entzogen.</p>
         <table class="keys">${KEY_ACTIONS.map((a) => `<tr><th scope="row">${a.label}</th><td><button type="button" data-bind="${a.id}"
           aria-label="${a.label}: ${this.keymap.keysOf(a.id).map(keyLabel).join(' oder ') || 'keine Taste'} – ändern">${this.keymap.keysOf(a.id).map(keyLabel).join(' / ') || '–'}</button></td></tr>`).join('')}</table>
         <p id="keynote" class="hint" role="status">${this.keyNote}</p>
-        <button type="button" data-act="keys-reset">Standardbelegung</button>
-      </section>
-      <section><button type="button" data-act="tutorial">Tutorial erneut zeigen</button></section>
+        <div><button type="button" data-act="keys-reset">Standardbelegung</button></div>`)}
+      </div></div>
     </div>`;
     this.el.hidden = false;
+  }
+
+  /** Reiter wechseln, ohne neu aufzubauen (Fokus und Eingaben bleiben erhalten). */
+  selectTab(t: SettingsTab, focus = false): void {
+    this.tab = t;
+    for (const b of this.el.querySelectorAll<HTMLElement>('[role="tab"]')) {
+      const on = b.dataset.tab === t;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    }
+    for (const p of this.el.querySelectorAll<HTMLElement>('[role="tabpanel"]')) p.hidden = p.id !== `settings-${t}`;
   }
 }
