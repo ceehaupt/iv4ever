@@ -69,58 +69,58 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 
 ## Einheiten
 
-| Einheit | Klasse | Kosten | Stärke | Fernkampf | Bewegung | Technologie | Ressourcen |
-|---|---|---|---|---|---|---|---|
-| ⛺ Siedler | Zivil | 35 | – | – | 1 | – | – |
-| ⛏️ Arbeiter | Zivil | 25 | – | – | 1 | – | – |
-| 🧭 Späher | Aufklärung | 15 | 1 | – | 2 | – | – |
-| 🪓 Krieger | Nahkampf | 12 | 2 | – | 1 | – | – |
-| 🔱 Speerkämpfer | Nahkampf | 25 | 4 | – | 1 | Bronzeverarbeitung | Kupfer |
-| 🏹 Bogenschütze | Fernkampf | 22 | 2 | 3 (2) | 1 | Jagd | – |
-| 🐎 Reiter | Beritten | 30 | 4 | – | 2 | Tierzucht | Pferde |
-| ⚔️ Schwertkämpfer | Nahkampf | 40 | 6 | – | 1 | Eisenverarbeitung | Eisen |
-| 🪨 Katapult | Belagerung | 45 | 2 | 6 (2) | 1 | Mathematik | – |
-| 🎯 Langbogenschütze | Fernkampf | 45 | 4 | 5 (2) | 1 | Baukunst | – |
-| 🗡️ Pikenier | Nahkampf | 50 | 7 | – | 1 | Lehnswesen | Eisen |
-| 🏇 Ritter | Beritten | 70 | 10 | – | 2 | Lehnswesen | Pferde, Eisen |
-| 🏗️ Tribok | Belagerung | 70 | 3 | 9 (2) | 1 | Burgenbau | – |
-| 🛶 Galeere | Schiff | 35 | 1 | – | 3 | Segeln | – |
-| ⛵ Kriegsgaleere | Schiff | 40 | 3 | – | 3 | Seefahrt | – |
-| 🚢 Karavelle | Schiff | 55 | 2 | – | 4 | Astronomie | – |
-| 🐪 Händler | Zivil | 40 | – | – | 2 | Währung | – |
-| 💂 Musketier | Nahkampf | 60 | 9 | – | 1 | Schießpulver | – |
-| 💣 Kanone | Belagerung | 80 | 4 | 12 (2) | 1 | Metallurgie | – |
-| 🐴 Kavallerie | Beritten | 85 | 13 | – | 3 | Militärtradition | Pferde |
-| ⛴️ Fregatte | Schiff | 75 | 7 | – | 5 | Navigation | – |
-| 🎖️ Schützen | Nahkampf | 100 | 16 | – | 1 | Präzisionswaffen | – |
-| 🎇 Artillerie | Belagerung | 120 | 6 | 22 (2) | 1 | Elektrizität | – |
-| 🛳️ Panzerschiff | Schiff | 110 | 14 | – | 4 | Dampfkraft | Eisen |
-| 🪖 Infanterie | Nahkampf | 140 | 24 | – | 1 | Motorisierung | – |
-| 🛡 Panzer | Beritten | 180 | 32 | – | 3 | Motorisierung | Eisen |
-| 🚤 Zerstörer | Schiff | 140 | 24 | – | 7 | Verbrennungsmotor | – |
-| 🚛 Transporter | Schiff | 110 | 6 | – | 6 | Verbrennungsmotor | – |
-| ✈️ Jagdflugzeug | Flugzeug | 150 | 20 | 12 (6) | 1 | Luftfahrt | – |
-| 🛩️ Bomber | Flugzeug | 200 | 10 | 34 (8) | 1 | Luftfahrt | – |
-| 🎯 Flugabwehr | Nahkampf | 110 | 20 | – | 1 | Luftfahrt | – |
-| 🚢 Flugzeugträger | Schiff | 180 | 14 | – | 5 | Luftfahrt | – |
-| 📿 Missionar | Zivil | 50 | – | – | 2 | Theologie | – |
-| 🛡️ Legionär<br>nur Römer, statt Schwertkämpfer | Nahkampf | 40 | 7 | – | 1 | Eisenverarbeitung | Eisen |
-| 🏺 Hoplit<br>nur Griechen, statt Speerkämpfer | Nahkampf | 25 | 5 | – | 1 | Bronzeverarbeitung | Kupfer |
-| 🛞 Streitwagen<br>nur Ägypter, statt Reiter | Beritten | 30 | 5 | – | 2 | Tierzucht | Pferde |
-| 🌙 Unsterbliche<br>nur Perser, statt Speerkämpfer | Nahkampf | 25 | 4 | – | 1 | Bronzeverarbeitung | Kupfer |
-| 🏹 Armbrustschütze<br>nur Chinesen, statt Langbogenschütze | Fernkampf | 45 | 5 | 6 (2) | 1 | Baukunst | – |
-| 🎎 Samurai<br>nur Japaner, statt Pikenier | Nahkampf | 50 | 7 | – | 1 | Lehnswesen | Eisen |
-| 🐘 Kriegselefant<br>nur Inder, statt Ritter | Beritten | 70 | 13 | – | 1 | Lehnswesen | Pferde, Eisen |
-| 🐆 Jaguarkrieger<br>nur Azteken, statt Krieger | Nahkampf | 12 | 3 | – | 1 | – | – |
-| ⛰️ Terrassenbauer<br>nur Inka, statt Arbeiter | Zivil | 25 | – | – | 1 | – | – |
-| 🐉 Langschiff<br>nur Nordmänner, statt Kriegsgaleere | Schiff | 40 | 3 | – | 4 | Seefahrt | – |
-| 🏇 Pferdebogner<br>nur Mongolen, statt Bogenschütze | Fernkampf | 22 | 2 | 3 (2) | 2 | Jagd | – |
-| 🪖 Janitschar<br>nur Osmanen, statt Musketier | Nahkampf | 60 | 10 | – | 1 | Schießpulver | – |
-| 🐎 Gendarm<br>nur Franzosen, statt Ritter | Beritten | 70 | 12 | – | 2 | Lehnswesen | Pferde, Eisen |
-| 🎯 Arkebusier<br>nur Deutsche, statt Musketier | Nahkampf | 60 | 9 | – | 1 | Schießpulver | – |
-| 🚢 Ostindienfahrer<br>nur Engländer, statt Fregatte | Schiff | 75 | 7 | – | 5 | Navigation | – |
-| 🗡️ Almogávar<br>nur Spanier, statt Schwertkämpfer | Nahkampf | 40 | 6 | – | 2 | Eisenverarbeitung | Eisen |
-| 🧗 Bandeirante<br>nur Portugiesen, statt Späher | Aufklärung | 15 | 3 | – | 2 | – | – |
+| Einheit | Klasse | Kosten | Stärke | Fernkampf | Bewegung | Technologie | Ressourcen | Besonderheit |
+|---|---|---|---|---|---|---|---|---|
+| ⛺ Siedler | Zivil | 35 | – | – | 1 | – | – | Gründet Städte |
+| ⛏️ Arbeiter | Zivil | 25 | – | – | 1 | – | – | Verbessert Felder |
+| 🧭 Späher | Aufklärung | 15 | 1 | – | 2 | – | – | Sichtweite 2 |
+| 🪓 Krieger | Nahkampf | 12 | 2 | – | 1 | – | – | – |
+| 🔱 Speerkämpfer | Nahkampf | 25 | 4 | – | 1 | Bronzeverarbeitung | Kupfer | +100 % gegen Beritten |
+| 🏹 Bogenschütze | Fernkampf | 22 | 2 | 3 (2) | 1 | Jagd | – | +25 % Verteidigung in Städten |
+| 🐎 Reiter | Beritten | 30 | 4 | – | 2 | Tierzucht | Pferde | – |
+| ⚔️ Schwertkämpfer | Nahkampf | 40 | 6 | – | 1 | Eisenverarbeitung | Eisen | +25 % beim Angriff auf Städte |
+| 🪨 Katapult | Belagerung | 45 | 2 | 6 (2) | 1 | Mathematik | – | +100 % beim Angriff auf Städte |
+| 🎯 Langbogenschütze | Fernkampf | 45 | 4 | 5 (2) | 1 | Baukunst | – | +50 % Verteidigung in Städten |
+| 🗡️ Pikenier | Nahkampf | 50 | 7 | – | 1 | Lehnswesen | Eisen | +100 % gegen Beritten |
+| 🏇 Ritter | Beritten | 70 | 10 | – | 2 | Lehnswesen | Pferde, Eisen | – |
+| 🏗️ Tribok | Belagerung | 70 | 3 | 9 (2) | 1 | Burgenbau | – | +100 % beim Angriff auf Städte |
+| 🛶 Galeere | Schiff | 35 | 1 | – | 3 | Segeln | – | Nur Küstengewässer<br>Transportiert 2 Landeinheiten |
+| ⛵ Kriegsgaleere | Schiff | 40 | 3 | – | 3 | Seefahrt | – | Nur Küstengewässer |
+| 🚢 Karavelle | Schiff | 55 | 2 | – | 4 | Astronomie | – | Hochseetauglich<br>Transportiert 3 Landeinheiten |
+| 🐪 Händler | Zivil | 40 | – | – | 2 | Währung | – | Errichtet Handelsrouten |
+| 💂 Musketier | Nahkampf | 60 | 9 | – | 1 | Schießpulver | – | – |
+| 💣 Kanone | Belagerung | 80 | 4 | 12 (2) | 1 | Metallurgie | – | +75 % beim Angriff auf Städte |
+| 🐴 Kavallerie | Beritten | 85 | 13 | – | 3 | Militärtradition | Pferde | – |
+| ⛴️ Fregatte | Schiff | 75 | 7 | – | 5 | Navigation | – | Hochseetauglich<br>Transportiert 2 Landeinheiten |
+| 🎖️ Schützen | Nahkampf | 100 | 16 | – | 1 | Präzisionswaffen | – | – |
+| 🎇 Artillerie | Belagerung | 120 | 6 | 22 (2) | 1 | Elektrizität | – | +50 % beim Angriff auf Städte |
+| 🛳️ Panzerschiff | Schiff | 110 | 14 | – | 4 | Dampfkraft | Eisen | Hochseetauglich |
+| 🪖 Infanterie | Nahkampf | 140 | 24 | – | 1 | Motorisierung | – | – |
+| 🛡 Panzer | Beritten | 180 | 32 | – | 3 | Motorisierung | Eisen | – |
+| 🚤 Zerstörer | Schiff | 140 | 24 | – | 7 | Verbrennungsmotor | – | Hochseetauglich |
+| 🚛 Transporter | Schiff | 110 | 6 | – | 6 | Verbrennungsmotor | – | Hochseetauglich<br>Transportiert 4 Landeinheiten |
+| ✈️ Jagdflugzeug | Flugzeug | 150 | 20 | 12 (6) | 1 | Luftfahrt | – | Startet von Stadt oder Träger<br>Fängt Luftangriffe ab |
+| 🛩️ Bomber | Flugzeug | 200 | 10 | 34 (8) | 1 | Luftfahrt | – | +50 % gegen Schiff<br>+25 % beim Angriff auf Städte<br>Startet von Stadt oder Träger |
+| 🎯 Flugabwehr | Nahkampf | 110 | 20 | – | 1 | Luftfahrt | – | Beschießt Flugzeuge im Umkreis 2<br>Sichtweite 2 |
+| 🚢 Flugzeugträger | Schiff | 180 | 14 | – | 5 | Luftfahrt | – | Hochseetauglich<br>Trägt 3 Flugzeuge |
+| 📿 Missionar | Zivil | 50 | – | – | 2 | Theologie | – | Verbreitet die Staatsreligion |
+| 🛡️ Legionär<br>nur Römer, statt Schwertkämpfer | Nahkampf | 40 | 7 | – | 1 | Eisenverarbeitung | Eisen | +25 % beim Angriff auf Städte |
+| 🏺 Hoplit<br>nur Griechen, statt Speerkämpfer | Nahkampf | 25 | 5 | – | 1 | Bronzeverarbeitung | Kupfer | +100 % gegen Beritten |
+| 🛞 Streitwagen<br>nur Ägypter, statt Reiter | Beritten | 30 | 5 | – | 2 | Tierzucht | Pferde | – |
+| 🌙 Unsterbliche<br>nur Perser, statt Speerkämpfer | Nahkampf | 25 | 4 | – | 1 | Bronzeverarbeitung | Kupfer | +100 % gegen Beritten<br>Startet mit „Unverwüstlich“ |
+| 🏹 Armbrustschütze<br>nur Chinesen, statt Langbogenschütze | Fernkampf | 45 | 5 | 6 (2) | 1 | Baukunst | – | +50 % Verteidigung in Städten |
+| 🎎 Samurai<br>nur Japaner, statt Pikenier | Nahkampf | 50 | 7 | – | 1 | Lehnswesen | Eisen | +100 % gegen Beritten<br>Startet als Veteran |
+| 🐘 Kriegselefant<br>nur Inder, statt Ritter | Beritten | 70 | 13 | – | 1 | Lehnswesen | Pferde, Eisen | – |
+| 🐆 Jaguarkrieger<br>nur Azteken, statt Krieger | Nahkampf | 12 | 3 | – | 1 | – | – | Startet mit „Waldkämpfer“ |
+| ⛰️ Terrassenbauer<br>nur Inka, statt Arbeiter | Zivil | 25 | – | – | 1 | – | – | Verbessert Felder (25 % schneller) |
+| 🐉 Langschiff<br>nur Nordmänner, statt Kriegsgaleere | Schiff | 40 | 3 | – | 4 | Seefahrt | – | Nur Küstengewässer |
+| 🏇 Pferdebogner<br>nur Mongolen, statt Bogenschütze | Fernkampf | 22 | 2 | 3 (2) | 2 | Jagd | – | +25 % Verteidigung in Städten |
+| 🪖 Janitschar<br>nur Osmanen, statt Musketier | Nahkampf | 60 | 10 | – | 1 | Schießpulver | – | – |
+| 🐎 Gendarm<br>nur Franzosen, statt Ritter | Beritten | 70 | 12 | – | 2 | Lehnswesen | Pferde, Eisen | – |
+| 🎯 Arkebusier<br>nur Deutsche, statt Musketier | Nahkampf | 60 | 9 | – | 1 | Schießpulver | – | +25 % Verteidigung in Städten |
+| 🚢 Ostindienfahrer<br>nur Engländer, statt Fregatte | Schiff | 75 | 7 | – | 5 | Navigation | – | Errichtet Handelsrouten<br>Hochseetauglich<br>Transportiert 3 Landeinheiten |
+| 🗡️ Almogávar<br>nur Spanier, statt Schwertkämpfer | Nahkampf | 40 | 6 | – | 2 | Eisenverarbeitung | Eisen | +25 % beim Angriff auf Städte |
+| 🧗 Bandeirante<br>nur Portugiesen, statt Späher | Aufklärung | 15 | 3 | – | 2 | – | – | Sichtweite 3 |
 
 ## Ränge und Auszeichnungen
 

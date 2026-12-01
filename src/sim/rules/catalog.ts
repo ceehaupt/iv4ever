@@ -44,6 +44,28 @@ export function techUnlocks(id: number): string[] {
 }
 
 /** Volk, dem eine Spezialeinheit gehört. */
+/** Besonderheiten einer Einheit (Fähigkeiten, Boni, Startvorteile) – je Eintrag eine Zeile. */
+export function unitTraits(u: (typeof UNIT_TYPES)[number]): string {
+  const out: string[] = [];
+  if (u.canFound) out.push('Gründet Städte');
+  if (u.canWork) out.push(`Verbessert Felder${u.workRate && u.workRate !== 1 ? ` (${Math.round((u.workRate - 1) * 100)} % schneller)` : ''}`);
+  if (u.trade) out.push('Errichtet Handelsrouten');
+  if (u.missionary) out.push('Verbreitet die Staatsreligion');
+  for (const [cls, pct] of Object.entries(u.vs ?? {})) out.push(`+${pct} % gegen ${CLASS_NAMES[cls as keyof typeof CLASS_NAMES]}`);
+  if (u.vsCity) out.push(`+${u.vsCity} % beim Angriff auf Städte`);
+  if (u.cityDefense) out.push(`+${u.cityDefense} % Verteidigung in Städten`);
+  if (u.naval) out.push(u.ocean ? 'Hochseetauglich' : 'Nur Küstengewässer');
+  if (u.cargo) out.push(`Transportiert ${u.cargo} Landeinheiten`);
+  if (u.airCargo) out.push(`Trägt ${u.airCargo} Flugzeuge`);
+  if (u.air) out.push('Startet von Stadt oder Träger');
+  if (u.interceptor) out.push('Fängt Luftangriffe ab');
+  if (u.antiAir) out.push(`Beschießt Flugzeuge im Umkreis ${u.antiAir}`);
+  if (u.sight > 1 && !u.naval && !u.air) out.push(`Sichtweite ${u.sight}`);
+  for (const a of u.startAwards ?? []) out.push(`Startet mit „${AWARDS[a].name}“`);
+  if (u.startRank) out.push(`Startet als ${RANKS[u.startRank].name}`);
+  return out.join('\n') || '–';
+}
+
 /** Volk, dem eine Spezialeinheit gehört (für Handbuch und Regeltabellen). */
 export const peopleWith = (u: (typeof UNIT_TYPES)[number]) => PERSONAS.find((p) => UNIT_TYPES[p.unique] === u)?.people ?? '?';
 
@@ -84,10 +106,10 @@ export function catalog(tab: CatalogTab): CatalogTable {
     case 'units':
       return {
         title: 'Einheiten',
-        head: ['Einheit', 'Klasse', 'Kosten', 'Stärke', 'Fernkampf', 'Bewegung', 'Technologie', 'Ressourcen'],
+        head: ['Einheit', 'Klasse', 'Kosten', 'Stärke', 'Fernkampf', 'Bewegung', 'Technologie', 'Ressourcen', 'Besonderheit'],
         rows: UNIT_TYPES.map((u) => [`${u.icon} ${u.name}${u.replaces !== undefined ? `\nnur ${peopleWith(u)}, statt ${UNIT_TYPES[u.replaces].name}` : ''}`, CLASS_NAMES[u.cls], String(u.cost), String(u.strength || '–'),
           u.ranged ? `${u.ranged} (${u.range})` : '–', String(u.moves), techName(u.tech),
-          u.resources.map((k) => RESOURCES.find((r) => r?.key === k)?.name ?? k).join(', ') || '–']),
+          u.resources.map((k) => RESOURCES.find((r) => r?.key === k)?.name ?? k).join(', ') || '–', unitTraits(u)]),
       };
     case 'veterancy':
       return {

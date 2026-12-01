@@ -42,7 +42,14 @@ function unitTable(): string {
     const name = `<span class="unit-name">${img}<span>${u.name}${tag}</span></span>`;
     const stats = t.rows[i].slice(1);
     const baseStats = u.replaces !== undefined ? t.rows[u.replaces].slice(1) : null;
-    return [name, ...stats.map((c, k) => (baseStats && baseStats[k] !== c ? `<b class="unit-diff" title="${UNIT_TYPES[u.replaces!].name}: ${baseStats[k]}">${c}</b>` : c))];
+    // Abweichungen hervorheben – in mehrzeiligen Zellen (Besonderheit) nur die neuen Zeilen.
+    const diff = (c: string, k: number): string => {
+      if (!baseStats || baseStats[k] === c) return c;
+      const was = baseStats[k].split('\n');
+      const title = `${UNIT_TYPES[u.replaces!].name}: ${baseStats[k].replace(/\n/g, ', ')}`;
+      return c.split('\n').map((line) => (was.includes(line) ? line : `<b class="unit-diff" title="${title}">${line}</b>`)).join('\n');
+    };
+    return [name, ...stats.map(diff)];
   });
   return table(t.head, rows, (k) => (UNIT_TYPES[order[k]].replaces !== undefined ? 'unique' : ''));
 }
