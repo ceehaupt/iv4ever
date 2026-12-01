@@ -5,6 +5,8 @@
   --text: #e8edf5;
   --muted: #9aa7bb;
   --accent: #ffd54a;
+  /* Native Popups (Dropdown-Listen), Scrollbalken und Formularfelder dunkel zeichnen */
+  color-scheme: dark;
   font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
 }
@@ -76,6 +78,12 @@ button {
   border: 1px solid var(--border);
   border-radius: 5px;
   padding: 3px 8px;
+}
+
+/* Aufgeklappte Liste ist ein natives Popup: deckender Grund, sonst helle Schrift auf hellem Grund */
+option {
+  color: var(--text);
+  background: var(--bg);
 }
 
 button {
