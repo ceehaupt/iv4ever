@@ -57,6 +57,14 @@ body {
   padding: 8px 12px;
 }
 
+/* Wappen des eigenen Volks ganz links in der Kopfleiste (laufende Partie) */
+.civ-emblem {
+  width: 34px;
+  height: 34px;
+  margin: -6px -6px -6px -4px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+}
+
 .brand {
   letter-spacing: 0.08em;
   color: var(--accent);
@@ -1189,6 +1197,12 @@ body.large-text .panel input {
   color: var(--accent);
 }
 
+.handbook-content .emblem {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
 .handbook-content .unit-portrait {
   width: 32px;
   height: 32px;
@@ -1481,10 +1495,18 @@ button:disabled {
 
 .people-card .swatch {
   grid-row: span 3;
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
+  margin: 0 3px;
   border-radius: 50%;
   border: 1px solid rgb(255 255 255 / 0.4);
+}
+
+/* Wappen des Volks (src/render/emblems.ts) */
+.people-card .emblem {
+  grid-row: span 3;
+  width: 32px;
+  height: 32px;
 }
 
 .people-card small {

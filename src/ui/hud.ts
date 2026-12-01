@@ -5,6 +5,7 @@ import { TECHS, TechId } from '../sim/rules/techs';
 import { isWater } from '../sim/rules/terrain';
 import type { Climate, Elimination, MapScript, SeaLevel } from '../sim/mapgen';
 import { cleanName, type Difficulty, DIFFICULTY_NAMES, PERSONAS, PLAYER_COLOR_COUNT } from '../sim/rules/leaders';
+import { emblemUrl } from '../render/emblems';
 import { PLAYER_COLOR_NAMES, slotColor } from '../render/palette';
 import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
@@ -198,15 +199,18 @@ export class Hud {
 
   /** Volkskarten und Farbfelder neu zeichnen (Auswahl, Platzhalter der Namensfelder). */
   private renderPickers(): void {
-    const card = (i: number, swatch: string, title: string, sub: string, extra: string) => {
+    const card = (i: number, badge: string, title: string, sub: string, extra: string) => {
       const on = this.people === i;
       return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-people="${i}" class="people-card">
-        <span class="swatch" style="${swatch}" aria-hidden="true"></span><strong>${esc(title)}</strong><small>${esc(sub)}</small>
+        ${badge}<strong>${esc(title)}</strong><small>${esc(sub)}</small>
         <span class="traits">${extra}</span></button>`;
     };
+    // Wappen des Volks in seiner Farbe; „Zufällig“ zeigt einen Farbkreis.
     this.peopleGrid.innerHTML = [
-      card(-1, 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)', 'Zufällig', 'Überrasch mich', '🎲'),
-      ...PERSONAS.map((p, i) => card(i, `background: ${hex(slotColor(i))}`, p.people, p.leader,
+      card(-1, '<span class="swatch" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)" aria-hidden="true"></span>',
+        'Zufällig', 'Überrasch mich', '🎲'),
+      // Das gewählte Volk zeigt sein Wappen in der gewählten Spielerfarbe.
+      ...PERSONAS.map((p, i) => card(i, `<img class="emblem" alt="" src="${emblemUrl(i, slotColor(this.people === i && this.color >= 0 ? this.color : i))}">`, p.people, p.leader,
         `${p.traits.map((t) => TRAITS[t].icon).join('')} ${UNIT_TYPES[p.unique].icon}`)),
     ].join('');
     const sel = PERSONAS[this.people];

@@ -33,6 +33,7 @@ import { Hud } from './ui/hud';
 import { TitleScreen } from './ui/titleScreen';
 import type { TitleGlobe } from './render/globe';
 import { hexTopoUrl } from './render/titleBackground';
+import { emblemUrl } from './render/emblems';
 import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
@@ -372,6 +373,7 @@ function applySettings(s: Settings): void {
   if (view) {
     renderer.redrawColors(view.units, view.human, view.cities, view.tileOwner, view.camps);
     minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
+    showCivName(view); // Wappen und Farbpunkt folgen dem Farbschema (Farbsehschwäche)
   }
   if (s.tutorial && view && tutorialIdle) {
     tutorialIdle = false;
@@ -628,6 +630,14 @@ function showCivName(v: GameView): void {
   (el.firstElementChild as HTMLElement).style.background = `#${playerColor(me.id).toString(16).padStart(6, '0')}`;
   el.lastElementChild!.textContent = me.leader ? `${me.leader} · ${me.name}` : me.name;
   const people = me.slot !== undefined ? PERSONAS[me.slot] : undefined;
+  // Wappen oben links in der Kopfleiste – in der eigenen Spielerfarbe
+  const emblem = document.getElementById('civemblem') as HTMLImageElement;
+  emblem.hidden = !people;
+  if (people && me.slot !== undefined) {
+    emblem.src = emblemUrl(me.slot, playerColor(me.id), 80);
+    emblem.alt = `Wappen: ${me.name}`;
+    emblem.title = me.leader ? `${me.leader} · ${me.name}` : me.name;
+  }
   el.title = people
     ? `${people.traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].description}`).join('\n')}\nSpezialeinheit: ${UNIT_TYPES[people.unique].name}`
     : '';

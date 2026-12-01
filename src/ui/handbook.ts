@@ -1,4 +1,5 @@
-import { PLAYER_COLORS } from '../render/palette';
+import { emblemUrl } from '../render/emblems';
+import { PLAYER_COLORS, slotColor } from '../render/palette';
 import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
 import { catalog, type CatalogTab, peopleWith } from '../sim/rules/catalog';
@@ -69,6 +70,14 @@ function content(tab: Tab): string {
         <p>Alle Zahlen findest du in den anderen Reitern sowie in <code>docs/REGELN.md</code> und <code>docs/REGELN-DATEN.md</code>.</p>`;
     case 'units':
       return unitTable();
+    case 'peoples': {
+      // Wappen vor dem Volksnamen (in der Farbe des Volks)
+      const t = catalog(tab);
+      const rows = t.rows.map((r, i) => [
+        `<span class="unit-name"><img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}"><span>${r[0]}</span></span>`, ...r.slice(1),
+      ]);
+      return table(t.head, rows);
+    }
     default: {
       const t = catalog(tab);
       return table(t.head, t.rows);
