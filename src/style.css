@@ -1197,6 +1197,97 @@ body.large-text .panel input {
   background: rgb(255 213 74 / 0.04);
 }
 
+/* Verschachtelte Tooltips (src/ui/tooltip.ts): Begriffe mit eigenem Tooltip */
+.tt-term {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+  border-radius: 3px;
+}
+
+.tt-term:hover,
+.tt-term:focus-visible {
+  background: rgb(255 213 74 / 0.14);
+  outline: none;
+}
+
+.trait-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 8px 10px 10px;
+  background: #101a2c;
+  border: 1px solid rgb(255 213 74 / 0.45);
+  border-radius: 6px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.55);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Erst fixiert lässt sich hineinfahren und weiter verschachteln */
+.tooltip.locked {
+  pointer-events: auto;
+  border-color: var(--accent);
+}
+
+.tooltip header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.tooltip header small {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.tooltip p {
+  margin: 2px 0;
+}
+
+/* Balken unten: füllt sich bis zum Fixieren */
+.tooltip .tt-lock {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.tooltip.locking .tt-lock {
+  animation: tt-lock var(--tt-lock-ms, 700ms) linear forwards;
+}
+
+.tooltip.locked .tt-lock {
+  transform: scaleX(1);
+  opacity: 0.6;
+}
+
+@keyframes tt-lock {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+body.high-contrast .tooltip {
+  background: #000;
+}
+
 /* Spezialeinheit unter „Völker“: Bild + Name als Sprung zur Einheitenliste */
 .handbook-content .unit-link {
   display: inline-flex;

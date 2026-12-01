@@ -1,0 +1,157 @@
+/**
+ * Verschachtelte Tooltips: Elemente mit `data-tip="…"` zeigen nach kurzer Verzögerung einen Tooltip (Inhalt aus
+ * glossary.ts). Ein Balken füllt sich; danach ist der Tooltip fixiert – man kann mit der Maus hineinfahren und dort
+ * weitere Begriffe überfahren (beliebig tief). Verlässt der Zeiger einen Tooltip samt seinem Begriff, schließen er und
+ * alle tieferen. Tastatur: Fokus öffnet (sofort fixiert), Esc schließt. Touch: Antippen öffnet fixiert.
+ */
+import { tipHtml } from './glossary';
+
+const SHOW_MS = 250;
+const LOCK_MS = 700;
+const CLOSE_MS = 180;
+
+interface Tip {
+  anchor: HTMLElement;
+  el: HTMLElement;
+  locked: boolean;
+  lockTimer: number;
+}
+
+const stack: Tip[] = [];
+let showTimer = 0;
+let closeTimer = 0;
+let pending: HTMLElement | null = null;
+let installed = false;
+
+/** Stapeltiefe, zu der ein Element gehört (−1 = außerhalb aller Tooltips). */
+function depthOf(node: Node | null): number {
+  for (let d = stack.length - 1; d >= 0; d--) if (stack[d].el.contains(node)) return d;
+  return -1;
+}
+
+function closeFrom(depth: number): void {
+  while (stack.length > depth) {
+    const t = stack.pop()!;
+    clearTimeout(t.lockTimer);
+    t.anchor.removeAttribute('aria-describedby');
+    t.el.remove();
+  }
+}
+
+/** Alle Tooltips schließen (z. B. wenn ein Fenster neu gezeichnet wird). */
+export function closeTooltips(): void {
+  clearTimeout(showTimer);
+  clearTimeout(closeTimer);
+  pending = null;
+  closeFrom(0);
+}
+
+function place(el: HTMLElement, anchor: HTMLElement): void {
+  const r = anchor.getBoundingClientRect();
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const gap = 6;
+  let x = r.left;
+  let y = r.bottom + gap;
+  if (x + w > innerWidth - 8) x = Math.max(8, innerWidth - 8 - w);
+  if (y + h > innerHeight - 8) y = Math.max(8, r.top - gap - h);
+  el.style.left = `${Math.round(x)}px`;
+  el.style.top = `${Math.round(y)}px`;
+}
+
+function open(anchor: HTMLElement, lockNow: boolean): void {
+  const id = anchor.dataset.tip;
+  if (!id) return;
+  const html = tipHtml(id);
+  if (!html) return;
+  // Tiefe: eins unter dem Tooltip, in dem der Begriff steht; tiefere/gleichrangige vorher schließen.
+  const depth = depthOf(anchor) + 1;
+  if (stack[depth]?.anchor === anchor) return;
+  closeFrom(depth);
+  const el = document.createElement('div');
+  el.className = 'tooltip';
+  el.setAttribute('role', 'tooltip');
+  el.id = `tooltip-${depth}`;
+  el.innerHTML = `${html}<div class="tt-lock" aria-hidden="true"></div>`;
+  document.body.append(el);
+  place(el, anchor);
+  anchor.setAttribute('aria-describedby', el.id);
+  const tip: Tip = { anchor, el, locked: false, lockTimer: 0 };
+  const lock = () => {
+    tip.locked = true;
+    el.classList.add('locked');
+  };
+  if (lockNow) lock();
+  else {
+    el.style.setProperty('--tt-lock-ms', `${LOCK_MS}ms`);
+    el.classList.add('locking');
+    tip.lockTimer = window.setTimeout(lock, LOCK_MS);
+  }
+  stack.push(tip);
+}
+
+/** Wo steht der Zeiger? Alles oberhalb der tiefsten „getroffenen“ Ebene bleibt, der Rest schließt (mit kurzer Gnadenfrist). */
+function track(target: Node | null): void {
+  let keep = -1;
+  for (let d = stack.length - 1; d >= 0; d--) {
+    const t = stack[d];
+    if (t.anchor.contains(target) || (t.locked && t.el.contains(target))) {
+      keep = d;
+      break;
+    }
+  }
+  clearTimeout(closeTimer);
+  if (keep < stack.length - 1) closeTimer = window.setTimeout(() => closeFrom(keep + 1), CLOSE_MS);
+}
+
+/** Einmal aufrufen (Hauptseite, Storybook): Ereignisse am Dokument, gilt für alle `data-tip`-Elemente. */
+export function installTooltips(): void {
+  if (installed) return;
+  installed = true;
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
+    const target = e.target as HTMLElement;
+    track(target);
+    const anchor = target.closest<HTMLElement>('[data-tip]');
+    if (anchor === pending) return;
+    clearTimeout(showTimer);
+    pending = anchor;
+    if (!anchor) return;
+    // In einem noch nicht fixierten Tooltip öffnen sich keine weiteren.
+    const d = depthOf(anchor);
+    if (d >= 0 && !stack[d].locked) return;
+    showTimer = window.setTimeout(() => {
+      pending = null;
+      if (anchor.isConnected) open(anchor, false);
+    }, SHOW_MS);
+  });
+  document.addEventListener('pointerout', (e) => {
+    if (!e.relatedTarget) track(null);
+  });
+  document.addEventListener('focusin', (e) => {
+    const anchor = (e.target as HTMLElement).closest<HTMLElement>('[data-tip]');
+    if (anchor) open(anchor, true);
+  });
+  document.addEventListener('focusout', (e) => {
+    const next = e.relatedTarget as Node | null;
+    if (depthOf(next) < 0 && !stack.some((t) => t.anchor === next)) closeTooltips();
+  });
+  // Touch: Antippen eines Begriffs öffnet fixiert, Antippen daneben schließt.
+  document.addEventListener('pointerdown', (e) => {
+    const target = e.target as HTMLElement;
+    const anchor = target.closest<HTMLElement>('[data-tip]');
+    if (e.pointerType === 'touch' && anchor) {
+      e.preventDefault();
+      open(anchor, true);
+      return;
+    }
+    if (depthOf(target) < 0 && !anchor) closeTooltips();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && stack.length) {
+      e.stopPropagation();
+      closeFrom(stack.length - 1);
+    }
+  }, true);
+  addEventListener('scroll', closeTooltips, true);
+}

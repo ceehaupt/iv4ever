@@ -4,7 +4,10 @@ import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
 import { catalog, type CatalogTab, peopleWith } from '../sim/rules/catalog';
 import { PERSONAS } from '../sim/rules/leaders';
+import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
+import { linkify, tipTerm } from './glossary';
+import { closeTooltips, installTooltips } from './tooltip';
 
 /**
  * Handbuch (F1): alle Spielinhalte direkt aus den Regeltabellen, mit eigenen Kurztexten.
@@ -50,13 +53,17 @@ function unitTable(): string {
     const crest = owner >= 0 ? `<img class="emblem tiny" alt="" src="${emblemUrl(owner, slotColor(owner))}">` : '';
     const tag = base ? `<span class="unit-tag" title="Nur für dieses Volk baubar">${crest}${peopleWith(u)} · ersetzt ${base.name}</span>` : '';
     const name = `<span class="unit-name">${img}<span>${u.name}${tag}</span></span>`;
-    const stats = t.rows[i].slice(1);
-    const baseStats = u.replaces !== undefined ? t.rows[u.replaces].slice(1) : null;
+    // Besonderheit: bekannte Begriffe (Ränge, Auszeichnungen …) als verschachtelte Tooltips
+    const traitCol = t.head.indexOf('Besonderheit') - 1;
+    const fmt = (cells: string[]) => cells.map((c, k) => (k === traitCol ? c.split('\n').map((l) => linkify(l)).join('\n') : c));
+    const rawBase = u.replaces !== undefined ? t.rows[u.replaces].slice(1) : null;
+    const stats = fmt(t.rows[i].slice(1));
+    const baseStats = rawBase && fmt(rawBase);
     // Abweichungen hervorheben – in mehrzeiligen Zellen (Besonderheit) nur die neuen Zeilen.
     const diff = (c: string, k: number): string => {
-      if (!baseStats || baseStats[k] === c) return c;
+      if (!baseStats || !rawBase || baseStats[k] === c) return c;
       const was = baseStats[k].split('\n');
-      const title = `${UNIT_TYPES[u.replaces!].name}: ${baseStats[k].replace(/\n/g, ', ')}`;
+      const title = `${UNIT_TYPES[u.replaces!].name}: ${rawBase[k].replace(/\n/g, ', ').replace(/"/g, '&quot;')}`;
       return c.split('\n').map((line) => (was.includes(line) ? line : `<b class="unit-diff" title="${title}">${line}</b>`)).join('\n');
     };
     return [name, ...stats.map(diff)];
@@ -83,8 +90,11 @@ function content(tab: Tab): string {
       // Wappen vor dem Volksnamen; Spezialeinheit mit Bild und Sprung zur Einheitenliste
       const t = catalog(tab);
       const col = t.head.indexOf('Spezialeinheit');
+      const traitCol = t.head.indexOf('Eigenschaften');
       const rows = t.rows.map((r, i) => {
         const out = [`<span class="unit-name"><img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}"><span>${r[0]}</span></span>`, ...r.slice(1)];
+        // Eigenschaften nur mit Titel – die volle Wirkung zeigt der (verschachtelte) Tooltip
+        out[traitCol] = `<span class="trait-list">${PERSONAS[i].traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${TRAITS[k].name}`)).join('')}</span>`;
         const u = PERSONAS[i].unique;
         const base = UNIT_TYPES[UNIT_TYPES[u].replaces ?? u];
         out[col] = `<button type="button" class="unit-link" data-goto-unit="${u}" title="In der Einheitenliste zeigen">
@@ -111,6 +121,7 @@ let current: Tab = 'basics';
 let options: HandbookOptions = { unitStyle: 'badge', color: PLAYER_COLORS[0] };
 
 function render(el: HTMLElement): void {
+  closeTooltips(); // Begriffe des alten Reiters verschwinden
   el.innerHTML = `<div class="panel handbook-box" role="dialog" aria-label="Handbuch">
     <header><h2>Handbuch</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></header>
     <nav>${TABS.map(([k, n]) => `<button type="button" data-tab="${k}" class="${k === current ? 'active' : ''}">${n}</button>`).join('')}</nav>
@@ -119,12 +130,14 @@ function render(el: HTMLElement): void {
 
 export function openHandbook(el: HTMLElement, opts: Partial<HandbookOptions> = {}): void {
   options = { ...options, ...opts };
+  installTooltips();
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t === el || t.closest('[data-close]')) {
         el.hidden = true;
+        closeTooltips();
         return;
       }
       const tab = t.closest<HTMLElement>('[data-tab]')?.dataset.tab as Tab | undefined;
