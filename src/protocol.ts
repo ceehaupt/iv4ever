@@ -159,6 +159,8 @@ export interface CityView {
     turnsToGrow: number | null;
     /** Runden bis zur Fertigstellung des aktuellen Auftrags (null = kein Auftrag / keine Produktion). */
     turnsToBuild: number | null;
+    /** Aktueller Auftrag (Name mit Spezialeinheit des Volks, Kosten mit dessen Eigenschaften), null = keiner. */
+    producing: { name: string; cost: number } | null;
     /** Handelsrouten dieser Stadt (Beschreibung). */
     routes: string[];
   };

@@ -41,6 +41,9 @@ export class CityLayer {
   private readonly workCtx = new GraphicsContext();
   private map: GameMap | null = null;
   private labelCopies: Container[] = [];
+  /** Produktionsschilder je Stadt (alle Umrundungskopien), um sie bei geöffneter Stadt auszublenden. */
+  private prodLabels: { id: number; box: Container }[] = [];
+  private focusId = -1;
   /** Detailansicht: Städte zeigt das Luftbild als Siedlungsfläche – keine Häuser-Symbole. */
   detailed = false;
 
@@ -53,6 +56,7 @@ export class CityLayer {
 
   setMap(map: GameMap, offsets: number[]): void {
     this.map = map;
+    this.prodLabels = [];
     for (const c of [this.ground, this.labels, this.work]) c.removeChildren().forEach((ch) => ch.destroy({ children: true }));
     this.borderCtx.clear();
     this.houseCtx.clear();
@@ -78,14 +82,26 @@ export class CityLayer {
     this.houseCtx.clear();
     if (!this.detailed) for (const c of cities) this.drawHouses(map, c);
     for (const t of camps) this.drawCamp(map, t);
+    this.prodLabels = [];
     for (const copy of this.labelCopies) {
       copy.removeChildren().forEach((ch) => ch.destroy({ children: true }));
-      for (const c of cities) copy.addChild(this.banner(map, c));
+      for (const c of cities) {
+        copy.addChild(this.banner(map, c));
+        const prod = this.production(map, c);
+        if (prod) {
+          prod.visible = c.id !== this.focusId;
+          copy.addChild(prod);
+          this.prodLabels.push({ id: c.id, box: prod });
+        }
+      }
     }
   }
 
   /** Erträge und Bewirtschaftung einer eigenen Stadt einblenden (null = ausblenden). */
   setFocus(city: CityView | null): void {
+    // Bei geöffneter Stadt zeigt das Stadtfenster die Produktion – Kartenschild dieser Stadt ausblenden.
+    this.focusId = city?.id ?? -1;
+    for (const p of this.prodLabels) p.box.visible = p.id !== this.focusId;
     const g = this.workCtx;
     g.clear();
     const map = this.map;
@@ -206,6 +222,35 @@ export class CityLayer {
     box.addChild(bg, size, name);
     // Über der Einheitenplakette, damit beide lesbar bleiben.
     box.position.set(p.x, p.y - 42);
+    return box;
+  }
+
+  /** Eigene Städte: aktueller Auftrag mit Fortschrittsbalken unter der Stadt (nicht bei geöffneter Stadt). */
+  private production(map: GameMap, c: CityView): Container | null {
+    const o = c.own;
+    if (!o) return null;
+    const p = tileCenter(map, c.tile);
+    const box = new Container();
+    const item = o.producing;
+    const turns = o.turnsToBuild !== null ? ` · ${o.turnsToBuild}` : ' · –';
+    const label = new BitmapText({
+      text: item ? `${item.name}${turns}` : 'Kein Auftrag',
+      style: { fontFamily: 'Arial', fontSize: 10, fill: item ? 0xffffff : 0xffb74a, fontWeight: 'bold' },
+    });
+    const w = Math.max(60, label.width + 12);
+    const bg = new Graphics();
+    if (item) {
+      const frac = Math.max(0, Math.min(1, o.prodStored / Math.max(1, item.cost)));
+      bg.roundRect(-w / 2, -8, w, 20, 4).fill({ color: 0x10151f, alpha: 0.82 });
+      bg.rect(-w / 2 + 4, 6, w - 8, 3).fill(0x3a3f4a);
+      if (frac > 0) bg.rect(-w / 2 + 4, 6, (w - 8) * frac, 3).fill(0xe0913f);
+    } else {
+      bg.roundRect(-w / 2, -8, w, 15, 4).fill({ color: 0x10151f, alpha: 0.82 }).stroke({ width: 1, color: 0xffb74a });
+    }
+    label.anchor.set(0.5);
+    label.position.set(0, -1);
+    box.addChild(bg, label);
+    box.position.set(p.x, p.y + 20);
     return box;
   }
 

@@ -1,6 +1,6 @@
-import { PERSONAS, playerTraits } from '../sim/rules/leaders';
+import { PERSONAS, peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
 import type { CityView, FromWorker, GameView, NewGameOptions, RemoteAction, ToWorker, ViewReason } from '../protocol';
-import { availableItems, lockedUnits, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
+import { availableItems, lockedUnits, buildCost, buildName, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
 import {
   addUnit, applyCommand, CommandError, createGame, currentResearch, economy, endTurn, type GameState, handBackToHuman, handOverToAi,
   type MoveEvent, refreshVision,
@@ -111,6 +111,12 @@ function cityView(s: GameState, c: City, explored: Uint8Array): CityView | null 
         report.surplus > 0 ? Math.max(1, Math.ceil((foodToGrow(c.size) - c.foodStored) / report.surplus)) : null,
       turnsToBuild:
         item && report.yields.prod > 0 ? Math.max(1, Math.ceil((buildCost(item, playerTraits(s.players[c.owner])) - c.prodStored) / report.yields.prod)) : null,
+      producing: item
+        ? {
+          name: buildName(item.kind === 'unit' ? { kind: 'unit', id: unitForPeople(peopleOf(s.players[c.owner]), item.id) } : item),
+          cost: buildCost(item, playerTraits(s.players[c.owner])),
+        }
+        : null,
       routes: s.routes
         .filter((r) => r.from === c.id || r.to === c.id)
         .map((r) => {
