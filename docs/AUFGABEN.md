@@ -33,3 +33,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Detailansicht: Städte als Luftbild-Siedlung, Ausdehnung nach Größe, Aussehen je Zeitalter (Antike bis Robotikzeitalter) ✅ 2026-11-30
 - [ ] Entscheiden: eigene Technologie für das Robotikzeitalter? (beginnt bisher mit „Computer“)
 - [x] Gelände: Säulen und Seitenwände abgeschafft – Detailansicht als durchgehende Landschaft mit echten Bergen und Hügeln, einfache Ansicht flach mit größeren Berg- und Hügelsymbolen ✅ 2026-11-30
+- [x] Detailansicht: weiche Küstenlinie aus dem Höhenfeld (Strand an flachen Ufern, Felsküste an Hügeln, Klippen an Bergen), Wassertiefe; Land gibt höchstens ein Viertel ans Meer ab ✅ 2026-12-01
+- [ ] Entscheiden: Linksklick auf ein Feld mit eigenen Einheiten/eigener Stadt bei ausgewählter Einheit – ziehen oder auswählen? (Vorschlag: ziehen, wenn in dieser Runde erreichbar, mit Hinweis am Mauszeiger)

@@ -19,14 +19,17 @@ const ROW_H = 1.5 * HEX;
 /** Kernradius = Abstand benachbarter Feldmittelpunkte. */
 const KERNEL_R2 = COL_W * COL_W;
 
-/** Grundhöhe je Feld (Weltpixel). */
+/**
+ * Grundhöhe je Feld (Weltpixel). Das Verhältnis Flachland : Flachwasser legt fest, wie viel ein Landfeld ans Meer
+ * abgibt: höchstens ein Viertel (Insel aus einem Feld), an einer geraden Küste nur einen schmalen Saum (siehe Test).
+ */
 function elevation(map: GameMap, i: number): number {
   const t = map.terrain[i];
-  if (isWater(t)) return t === Terrain.Ocean ? -12 : -7;
+  if (isWater(t)) return t === Terrain.Ocean ? -8 : -3.75;
   const rl = map.relief[i];
   if (rl === Relief.Mountain) return 30;
   if (rl === Relief.Hill) return 12;
-  return map.feature[i] === Feature.Ice ? 1 : 3;
+  return map.feature[i] === Feature.Ice ? 1 : 4;
 }
 
 // --- periodisches Wertrauschen (nur Darstellung, Math.* erlaubt) -----------------
@@ -97,8 +100,17 @@ export class HeightField {
     return h;
   }
 
-  /** Höhe an einer Bodenstelle (Weltpixel, ≥ 0). */
+  /** Höhe der Oberfläche an einer Bodenstelle (Weltpixel, ≥ 0; Wasser liegt auf 0). */
   at(gx: number, gy: number): number {
+    const h = this.raw(gx, gy);
+    return h > 0 ? h : 0;
+  }
+
+  /**
+   * Geländehöhe ohne Wasserspiegel: unter 0 liegt Meeresgrund. Die Nulllinie ist die Küste – sie verläuft
+   * weich durch die Felder statt an den Sechseckkanten (flaches Land gibt einen Streifen ans Meer ab).
+   */
+  raw(gx: number, gy: number): number {
     const key = Math.round(gx * 8) * 200003 + Math.round(gy * 8);
     const hit = this.memo.get(key);
     if (hit !== undefined) return hit;
@@ -149,7 +161,7 @@ export class HeightField {
     if (mount > 0.01) h += mount * this.ridged(gx, gy) * 18;
     if (hill > 0.01) h += hill * (this.fbm(gx * this.fHill, gy * this.fHill, this.pHill, 3) - 0.35) * 9;
     if (land > 0.01) h += land * (noise(gx * this.fFine, gy * this.fFine, this.pFine) - 0.5) * 1.6;
-    return h > 0 ? h : 0;
+    return h;
   }
 
   /** Lichtwert (0–1, Licht von links oben) und Steilheit (0 flach – 1 senkrecht) an einer Bodenstelle. */

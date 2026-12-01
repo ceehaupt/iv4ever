@@ -406,7 +406,8 @@ vec3 surface(vec2 p) {
   float large = fbm(p * 0.012);
   float mid = fbm(p * 0.05);
   float fine = noise(p * 0.7);
-  vec3 col = vColor * (0.82 + 0.28 * large + 0.12 * (mid - 0.5)) * (0.94 + 0.12 * fine);
+  vec3 base = vInfo.x > 0.5 ? vec3(0.52, 0.48, 0.41) : vColor;
+  vec3 col = base * (0.82 + 0.28 * large + 0.12 * (mid - 0.5)) * (0.94 + 0.12 * fine);
   col = mix(col, col * vec3(0.86, 0.92, 0.78), smoothstep(0.55, 0.75, mid) * 0.5);
 
   float sand = vMatB.z;
@@ -478,6 +479,14 @@ vec3 surface(vec2 p) {
     if (vExtra.y * buildable > 0.01) col = urbanArea(col, p, vExtra.y * buildable, mid, floor(vExtra.w + 0.5));
   }
 
+  // Küste: Wasser, wo die Rohhöhe (mit etwas Rauschen) unter 0 liegt – die Linie verläuft weich durch die Felder.
+  float wl = alt + (mid - 0.5) * 1.2 + (fine - 0.5) * 0.3;
+  float sea = 1.0 - smoothstep(-0.2, 0.2, wl);
+  // Strand an flachen Ufern; steile Ufer (Hügel, Berge) bleiben Fels bzw. Klippe
+  float beach = (1.0 - smoothstep(0.6, 1.8, wl)) * (1.0 - smoothstep(0.25, 0.45, slope)) * (1.0 - cold) * step(-0.5, wl);
+  vec3 beachSand = mix(vec3(0.58, 0.53, 0.40), vec3(0.78, 0.72, 0.56), smoothstep(0.0, 0.8, wl)) * (0.92 + 0.12 * fine);
+  col = mix(col, beachSand, beach);
+
   // Schattierung: Licht aus der Geländeform plus feines Relief, Licht von links oben
   float e = 1.5;
   float h0 = height(p);
@@ -486,22 +495,17 @@ vec3 surface(vec2 p) {
   float light = clamp(vShape.x + detail, 0.0, 1.0);
   col *= 0.45 + 0.75 * light;
 
-  float water = vMatB.x;
-  if (vInfo.x > 0.5) {
-    float shore = 1.0 - water;
-    vec3 deep = vColor * (0.85 + 0.25 * large);
-    vec3 shallow = vec3(0.16, 0.42, 0.45);
-    float sh = smoothstep(0.05, 0.4, shore + (mid - 0.5) * 0.35);
-    vec3 w = mix(deep, shallow, sh);
-    float ripple = noise(p * vec2(0.25, 0.9) + vec2(mid * 4.0));
-    w *= 0.95 + 0.1 * ripple;
-    float foam = smoothstep(0.30, 0.36, shore + (fine - 0.5) * 0.08) * (1.0 - smoothstep(0.36, 0.44, shore));
-    w = mix(w, vec3(0.75, 0.82, 0.84), foam * 0.45);
+  // Wasser: türkises Flachwasser am Ufer, nach außen dunkler und tiefer, Gischt an der Linie, Eis in kalten Gegenden
+  if (sea > 0.0) {
+    float depth = max(0.0, -wl);
+    vec3 shallow = vec3(0.16, 0.44, 0.47);
+    vec3 deep = vec3(0.07, 0.18, 0.29) * (0.85 + 0.25 * large);
+    vec3 w = mix(shallow, deep, smoothstep(0.4, 7.0, depth + (mid - 0.5) * 1.5));
+    w *= 0.95 + 0.1 * noise(p * vec2(0.25, 0.9) + vec2(mid * 4.0));
+    float foam = (1.0 - smoothstep(0.0, 0.6, depth)) * (0.4 + 0.6 * noise(p * 0.8));
+    w = mix(w, vec3(0.78, 0.84, 0.86), foam * 0.5);
     if (cold > 0.6) w = mix(w, vec3(0.86, 0.91, 0.95) * (0.9 + 0.1 * fine), smoothstep(0.6, 0.8, cold + (mid - 0.5) * 0.4));
-    col = w;
-  } else if (water > 0.01) {
-    float beach = smoothstep(0.22, 0.4, water + (mid - 0.5) * 0.25);
-    col = mix(col, vec3(0.74, 0.68, 0.52) * (0.9 + 0.15 * fine), beach * (1.0 - trees * 0.7) * (1.0 - cold) * (1.0 - vExtra.y));
+    col = mix(col, w, sea);
   }
   return col;
 }
@@ -628,8 +632,9 @@ function tileSamples(field: HeightField, i: number, cx: number, cy0: number): Fl
       const pt = TEMPLATE.points[q];
       const gx = cx + pt.x;
       const gy = (cy0 + pt.y) / TILT;
-      const h = field.at(gx, gy);
-      const { light, slope } = field.shape(gx, gy, h);
+      // Gespeichert wird die Rohhöhe (unter 0 = Meeresgrund); die Oberfläche liegt bei max(Rohhöhe, 0).
+      const h = field.raw(gx, gy);
+      const { light, slope } = field.shape(gx, gy, Math.max(0, h));
       s[q * 3] = h;
       s[q * 3 + 1] = light;
       s[q * 3 + 2] = slope;
@@ -684,14 +689,21 @@ export function buildSurfaceRow(
       const corner = corners[k];
       corner.set(own);
       let count = 1;
+      let colorCount = 1;
       for (const d of [5 - k, (6 - k) % 6]) {
         const nb = neighborOf(map, i, d);
         if (nb < 0 || fogState(nb) === 0) continue;
         tileProps(map, nb, tmp, 0, urban);
-        for (let q = 0; q < PROPS; q++) corner[q] += tmp[q];
+        // Farbe nur von Feldern derselben Art (Land/Wasser) – die Küste selbst zeichnet der Shader aus der Höhe.
+        const sameKind = isWater(map.terrain[nb]) === (water === 1);
+        for (let q = 0; q < PROPS; q++) {
+          if (q < 3 && !sameKind) continue;
+          corner[q] += tmp[q];
+        }
+        if (sameKind) colorCount++;
         count++;
       }
-      for (let q = 0; q < PROPS; q++) corner[q] /= count;
+      for (let q = 0; q < PROPS; q++) corner[q] /= q < 3 ? colorCount : count;
       // Leichte Zufallsabweichung der Farbe je Ecke – bricht die Wiederholung auf.
       const jitter = 0.96 + hash2(c * 6 + k, r, map.seed ^ 0x5a7) * 0.08;
       for (let q = 0; q < 3; q++) corner[q] *= jitter;
@@ -705,7 +717,7 @@ export function buildSurfaceRow(
       for (let m = 0; m < PROPS; m++) mix[m] = wc * own[m] + pt.a * corners[pt.k][m] + pt.b * corners[k1][m];
       const h = samples[q * 3];
       pos[v * 2] = cx + pt.x;
-      pos[v * 2 + 1] = cy0 + pt.y - h;
+      pos[v * 2 + 1] = cy0 + pt.y - Math.max(0, h);
       ground[v * 2] = cx + pt.x;
       ground[v * 2 + 1] = (cy0 + pt.y) / TILT;
       color.set(mix.subarray(0, 3), v * 3);

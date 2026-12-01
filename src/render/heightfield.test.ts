@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createMap } from '../sim/map';
 import { generateWorld } from '../sim/mapgen';
-import { isWater, Relief } from '../sim/rules/terrain';
+import { isWater, Relief, Terrain } from '../sim/rules/terrain';
 import { HeightField } from './heightfield';
 import { CORNER_X, CORNER_Y, centerX, centerY, COL_W, liftOf, pickTile, setHeightField, TILT } from './projection';
 
@@ -64,5 +65,35 @@ describe('Höhenfeld der Detailansicht', () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(100);
+  });
+
+  it('Küste: ein Landfeld gibt höchstens ein Viertel seiner Fläche ans Meer ab', () => {
+    const share = (m: ReturnType<typeof createMap>, i: number) => {
+      const f = new HeightField(m);
+      const c = i % m.width;
+      const r = (i / m.width) | 0;
+      let inside = 0;
+      let land = 0;
+      for (let y = -32; y <= 32; y += 0.5) {
+        for (let x = -32; x <= 32; x += 0.5) {
+          const ax = Math.abs(x);
+          if (ax > 27.71 || Math.abs(y) > 32 - ax * 0.57735) continue;
+          inside++;
+          if (f.raw(centerX(c, r) + x, centerY(r) / TILT + y) > 0) land++;
+        }
+      }
+      return land / inside;
+    };
+    const island = createMap(9, 9, 1, false);
+    island.terrain.fill(Terrain.Coast);
+    island.terrain[40] = Terrain.Grassland;
+    const coast = createMap(9, 9, 1, false);
+    coast.terrain.fill(Terrain.Grassland);
+    for (let i = 0; i < 36; i++) coast.terrain[i] = Terrain.Coast;
+    // Insel aus einem Feld: verliert am meisten, aber nicht mehr als ein Viertel – und doch etwas (weiche Küste)
+    expect(share(island, 40)).toBeGreaterThanOrEqual(0.75);
+    expect(share(island, 40)).toBeLessThan(0.95);
+    // Gerade Küste: nur ein schmaler Saum
+    expect(share(coast, 40)).toBeGreaterThanOrEqual(0.9);
   });
 });
