@@ -1417,8 +1417,11 @@ button:disabled {
 /* Startbildschirm */
 #title {
   z-index: 5; /* unter Einrichtung, Einstellungen und Handbuch (spätere Overlays) */
-  /* Tiefes All, bis der Planet (src/render/globe.ts) gezeichnet ist – dann liegt er darüber. */
-  background: #02040a;
+  /* Ursprünglicher Hintergrund; die 3D-Erde (src/render/globe.ts) liegt darüber, wenn sie nicht abgeschaltet ist. */
+  background:
+    radial-gradient(ellipse at 50% 35%, rgb(60 123 232 / 0.25), transparent 60%),
+    radial-gradient(ellipse at 20% 90%, rgb(47 191 113 / 0.18), transparent 55%),
+    var(--bg);
 }
 
 #globe {

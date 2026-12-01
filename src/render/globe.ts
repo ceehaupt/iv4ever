@@ -202,12 +202,15 @@ export class TitleGlobe {
     cancelAnimationFrame(this.raf);
   }
 
-  /** GPU-Speicher sofort freigeben (Spiel beginnt). */
+  /**
+   * GPU-Speicher sofort freigeben (Spiel beginnt oder Erde abgeschaltet). Die Zeichenfläche wird durch
+   * eine frische ersetzt – ein verlorener Kontext ließe sich nicht neu anlegen, falls die Erde wiederkommt.
+   */
   destroy(): void {
     this.stop();
     this.prog = null;
     this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    this.canvas.remove();
+    this.canvas.replaceWith(this.canvas.cloneNode(false));
   }
 
   private frame = (now: number): void => {

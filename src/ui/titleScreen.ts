@@ -75,9 +75,10 @@ export class TitleScreen {
   }
 
   /** Kulisse hinter dem Menü (Planet); läuft nur, solange der Startbildschirm sichtbar ist. */
-  setBackdrop(b: TitleBackdrop): void {
+  setBackdrop(b: TitleBackdrop | null): void {
+    if (this.backdrop !== b) this.backdrop?.stop();
     this.backdrop = b;
-    if (this.visible) b.start();
+    if (b && this.visible) b.start();
   }
 
   /** Spielstände aus dem Worker: neuester zuerst; „Weiterspielen“ lädt ihn. */
