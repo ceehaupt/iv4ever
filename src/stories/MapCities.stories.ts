@@ -1,0 +1,66 @@
+import type { Meta, StoryObj } from '@storybook/html-vite';
+import type { CityView } from '../protocol';
+import { ownCity, ownership, world } from './fixtures';
+import { pixiStage } from './helpers';
+
+interface Args {
+  detailed: boolean;
+  size: number;
+  item: string;
+  cost: number;
+  prodStored: number;
+  turnsToBuild: number | null;
+  noQueue: boolean;
+  showForeign: boolean;
+  focused: boolean;
+  seed: number;
+}
+
+/** Stadtschilder und Produktionsanzeige auf der Karte – gezeichnet vom echten Spielrenderer (Pixi). */
+const meta: Meta<Args> = {
+  title: 'Karte/Städte',
+  args: {
+    detailed: false,
+    size: 4,
+    item: 'Siedler',
+    cost: 35,
+    prodStored: 12,
+    turnsToBuild: 6,
+    noQueue: false,
+    showForeign: true,
+    focused: false,
+    seed: 7,
+  },
+  argTypes: {
+    prodStored: { control: { type: 'range', min: 0, max: 60 } },
+    size: { control: { type: 'range', min: 1, max: 20 } },
+    seed: { control: { type: 'number' } },
+  },
+  render: (a, ctx) => {
+    const { map, starts } = world(a.seed);
+    const mine = ownCity(
+      { tile: starts[0], size: a.size },
+      a.noQueue
+        ? { queue: [], producing: null, turnsToBuild: null }
+        : { prodStored: a.prodStored, producing: { name: a.item, cost: a.cost }, turnsToBuild: a.turnsToBuild },
+    );
+    const cities: CityView[] = [mine];
+    // Fremde Stadt: ohne own – der Nebel verrät ihren Auftrag nicht.
+    if (a.showForeign && starts[1] !== undefined) {
+      cities.push({ ...ownCity({ id: 2, owner: 1, name: 'Theben', tile: starts[1], capital: true, size: 2 }), own: undefined });
+    }
+    return pixiStage(ctx, map, (r) => {
+      r.setCities(cities, ownership(map, cities));
+      if (a.focused) r.setCityFocus(mine);
+      r.centerOnTile(mine.tile);
+    }, { detailed: a.detailed });
+  },
+};
+export default meta;
+
+type Story = StoryObj<Args>;
+
+export const EinfacheAnsicht: Story = { name: 'Einfache Ansicht' };
+export const Detailansicht: Story = { args: { detailed: true } };
+export const KeinAuftrag: Story = { name: 'Kein Auftrag', args: { noQueue: true } };
+export const StadtGeoeffnet: Story = { name: 'Stadt geöffnet (Schild aus)', args: { focused: true } };

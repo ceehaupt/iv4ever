@@ -36,6 +36,9 @@ Enzyklopädie-Texte, Grafiken, UI-Layout/-Look, Musik, Sounds, Szenarien. Histor
   In der Detailansicht wachsen Städte mit ihrer Größe und ändern ihr Aussehen mit dem Zeitalter des Besitzers (`rules/eras.ts`).
 - `src/ui/` – DOM-UI (HUD, Minimap).
 - `editor.html` + `src/editor/` – Karteneditor (eigene Seite, nutzt den Renderer); Szenario-Format in `src/sim/scenario.ts`.
+- `.storybook/` + `src/stories/` – Storybook (`@storybook/html-vite`) zum Ausprobieren von UI-Bausteinen. DOM-Panels: Markup
+  per `fromIndex('citypanel', …)` aus `index.html`, dann `stage()` (Panels holen ihr Element im Konstruktor per ID).
+  Pixi: `pixiStage()` bettet den echten `GameRenderer` mit erzeugter Karte ein. Beispieldaten in `src/stories/fixtures.ts`.
 
 ## Absturzprotokoll
 
@@ -61,4 +64,5 @@ npm run dev        # Dev-Server
 npm run build      # Typecheck + Produktionsbuild
 npm test           # Vitest (Simulation)
 npm run docs       # docs/REGELN-DATEN.md neu erzeugen
+npm run storybook  # Storybook auf http://localhost:6006 (UI-Bausteine einzeln ausprobieren)
 ```

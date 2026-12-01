@@ -59,6 +59,9 @@ export class GameRenderer {
   private revealAll = false;
   /** Detailansicht (Satellit) statt der einfachen Darstellung. */
   private detailed = false;
+  /** Beendet die Fenster-Listener in destroy(). */
+  private readonly abort = new AbortController();
+  private destroyed = false;
   /** Gezeichnete Bilder seit dem Start (für Bilder je Sekunde im Absturzprotokoll). */
   frames = 0;
 
@@ -134,8 +137,20 @@ export class GameRenderer {
     window.addEventListener('resize', () => {
       this.app.renderer.resize(this.host.clientWidth, this.host.clientHeight);
       this.dirty = true;
-    });
+    }, { signal: this.abort.signal });
     requestAnimationFrame(this.frame);
+  }
+
+  /** Renderer abbauen (Storybook wechselt Stories; im Spiel lebt er bis zum Schließen der Seite). */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.abort.abort();
+    if (this.view) destroyMapView(this.view);
+    // Das Höhenfeld der Detailansicht ist global (projection.ts) – sonst erbt der nächste Renderer es.
+    if (this.detailed) setHeightField(null);
+    this.cities.destroy();
+    this.app.destroy({ removeView: true }, { children: true });
   }
 
   // --- Daten ---------------------------------------------------------------
@@ -373,6 +388,7 @@ export class GameRenderer {
   // --- Frame-Schleife ------------------------------------------------------
 
   private frame = (time: number): void => {
+    if (this.destroyed) return;
     const dt = Math.min(0.05, (time - this.lastTime) / 1000 || 0);
     this.lastTime = time;
     this.applyKeyboard(dt);
@@ -629,9 +645,9 @@ export class GameRenderer {
       } else if (k === '-') {
         this.zoomAt(this.app.screen.width / 2, this.app.screen.height / 2, 1 / 1.2);
       }
-    });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => this.keys.clear());
+    }, { signal: this.abort.signal });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()), { signal: this.abort.signal });
+    window.addEventListener('blur', () => this.keys.clear(), { signal: this.abort.signal });
   }
 
   private applyKeyboard(dt: number): void {

@@ -12,15 +12,19 @@
     "server": "node server/relay.mjs",
     "docs": "UPDATE_DOCS=1 vitest run src/sim/rules/catalog.test.ts",
     "test:e2e": "playwright test",
-    "autoplay": "AUTOPLAY=1 vitest run src/tools/autoplay.test.ts"
+    "autoplay": "AUTOPLAY=1 vitest run src/tools/autoplay.test.ts",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@storybook/html-vite": "^11.0.0",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
+    "storybook": "^11.0.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.8",
     "vitest": "^5.1.2",

@@ -6,4 +6,5 @@ test-results/
 playwright-report/
 reports/
 logs/
+storybook-static/
 /.idea/

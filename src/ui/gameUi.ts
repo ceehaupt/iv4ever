@@ -31,7 +31,8 @@ export interface GameUiHandlers {
   onImport(text: string): void;
   onRate(rate: number): void;
   onEventClick(tile: number): void;
-  onOpenTech(): void;  onOpenDiplomacy(): void;
+  onOpenTech(): void;
+  onOpenDiplomacy(): void;
 }
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
