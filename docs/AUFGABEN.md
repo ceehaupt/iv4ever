@@ -39,3 +39,4 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Hänger nach etwa 58 Runden: beim nächsten Auftreten `logs/ABSTURZ.md` auswerten und beheben
   (01.12.: erster Bericht – Runde 61, große Karte 140×88, Detailansicht, Zoom 3; kein offener Schritt. Spur jetzt lückenlos, Grafikkarte und Bilder/s im Bericht, Dialoge zählen nicht mehr als Hänger)
 - [x] Völker: Franzosen, Deutsche, Engländer, Spanier, Portugiesen mit Eigenschaften, Spezialeinheit und Städten; 18 Spielerfarben; Balancing ✅ 2026-12-01
+- [x] Erkunden: Ziel nach Zugkosten (nicht Feldzahl) und nach jedem Schritt neu prüfen ✅ 2026-12-01

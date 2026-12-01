@@ -1,6 +1,6 @@
 import { foundBlocker, foundReligion, missionize, type Religion, religionTurn, stateReligion, TENETS, type TenetKey } from './religion';
 import { environmentTurn } from './environment';
-import { frontierTiles } from './explore';
+import { frontierTiles, hasUnexplored } from './explore';
 import { airStrike, rebase } from './air';
 import {
   assignTiles, availableItems, type BuildItem, type City, cityAt, cityReport, foundCity, foundingBlocker, knowsFn,
@@ -491,7 +491,10 @@ function exploreTargetPath(state: GameState, u: Unit, occ: Int16Array): number[]
   const passable = naval
     ? (t: number) => isWater(m.terrain[t])
     : (t: number) => !isWater(m.terrain[t]) && Number.isFinite(tileMoveCost(m.terrain[t], m.relief[t], m.feature[t]));
-  const candidates = frontierTiles(m, state.players[u.owner].explored, u.tile, passable, EXPLORE_CANDIDATES);
+  // Nähe nach Zugkosten (Wald, Hügel, Straßen), nicht nach Feldzahl.
+  const roadCost = roadCostFor(state, u.owner);
+  const cost = naval ? () => MOVE_SCALE : (a: number, b: number) => stepCost(m, a, b, roadCost);
+  const candidates = frontierTiles(m, state.players[u.owner].explored, u.tile, passable, EXPLORE_CANDIDATES, cost);
   // Ziele der anderen eigenen Erkunder (gleiche Art: Land/See) meiden; nur wenn es keine Alternative gibt, doch hin.
   const taken: number[] = [];
   for (const o of state.units) {
@@ -551,7 +554,8 @@ function continueExplore(state: GameState, u: Unit, events: TurnEvent[], initial
   const mode = initial ? 'sight' : 'sightAndDanger';
   let alert = exploreAlert(state, u, initial ? 'record' : mode);
   let done: string | null = null;
-  for (let leg = 0; leg < 6 && !alert && u.moves > 0 && u.orders === Orders.Explore; leg++) {
+  // Mehrere Teilstrecken je Runde: Nach jedem aufgedeckten Ziel wird neu geplant.
+  for (let leg = 0; leg < 12 && !alert && u.moves > 0 && u.orders === Orders.Explore; leg++) {
     if (u.carriedBy) {
       done = 'Erkundung beendet – an Bord gegangen';
       break;
@@ -563,7 +567,16 @@ function continueExplore(state: GameState, u: Unit, events: TurnEvent[], initial
         break;
       }
     }
-    const ev = continueMove(state, u, events, () => (alert = exploreAlert(state, u, mode)) !== null);
+    // Nach jedem Schritt prüfen: Ist das Unbekannte am Ziel inzwischen aufgedeckt, gleich das nächstgelegene suchen.
+    let stale = false;
+    const ev = continueMove(state, u, events, () => {
+      alert = exploreAlert(state, u, mode);
+      if (alert !== null) return true;
+      const target = u.path?.length ? u.path[u.path.length - 1] : -1;
+      stale = target >= 0 && !hasUnexplored(state.map, state.players[u.owner].explored, target);
+      return stale;
+    });
+    if (stale) u.path = null;
     if (!ev) break;
     steps.push(...ev.steps.slice(1));
   }

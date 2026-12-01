@@ -53,7 +53,7 @@ export function landCost(
 }
 
 /** Kleiner Binär-Heap auf (Schlüssel, Wert). */
-class MinHeap {
+export class MinHeap {
   private keys: number[] = [];
   private vals: number[] = [];
 

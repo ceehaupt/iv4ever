@@ -5,6 +5,10 @@ import { generateWorld } from './mapgen';
 import { isWater } from './rules/terrain';
 import { UnitTypeId } from './rules/units';
 import { islands, T } from './testWorld';
+import { frontierTiles } from './explore';
+import { createMap } from './map';
+import { stepCost } from './path';
+import { Feature, Terrain } from './rules/terrain';
 
 /** Testwelt, in der der Mensch nur die Umgebung seines Spähers kennt. */
 function fogged(): GameState {
@@ -135,5 +139,40 @@ describe('Erkunden', () => {
       return trail;
     };
     expect(run()).toEqual(run());
+  });
+
+  it('wählt das Unbekannte, das nach Zugkosten am nächsten ist (Wald zählt doppelt)', () => {
+    // Streifen 12×3: Spalte 0 und 11 unbekannt, Start in Spalte 5 (Mittelzeile).
+    const m = createMap(12, 3, 1, false);
+    m.terrain.fill(Terrain.Grassland);
+    const explored = new Uint8Array(36).fill(1);
+    for (let r = 0; r < 3; r++) {
+      explored[r * 12] = 0;
+      explored[r * 12 + 11] = 0;
+    }
+    const start = 12 + 5;
+    const col = (t: number) => t % 12;
+    // Nach Feldzahl liegt der Westen näher (4 Schritte gegenüber 5) …
+    expect(col(frontierTiles(m, explored, start, () => true, 4)[0])).toBe(1);
+    // … mit Wald im Westen ist der Osten schneller erreicht.
+    for (let r = 0; r < 3; r++) for (let c = 1; c <= 4; c++) m.feature[r * 12 + c] = Feature.Forest;
+    const cost = (a: number, b: number) => stepCost(m, a, b, 4);
+    expect(col(frontierTiles(m, explored, start, () => true, 4, cost)[0])).toBe(10);
+  });
+
+  it('plant neu, sobald das Unbekannte am Ziel schon aufgedeckt ist', () => {
+    const s = fogged();
+    const scout = scoutOf(s);
+    const land = landTiles(s);
+    // Ziel zwei Felder entfernt, Weg über ein Nachbarfeld – die Gegend ums Ziel ist schon bekannt (veraltetes Ziel).
+    const mid = land.find((t) => tileDistance(s.map, t, scout.tile) === 1)!;
+    const target = land.find((t) => tileDistance(s.map, t, mid) === 1 && tileDistance(s.map, t, scout.tile) === 2)!;
+    for (let t = 0; t < s.map.terrain.length; t++) if (tileDistance(s.map, t, target) <= 2) s.players[HUMAN].explored[t] = 1;
+    scout.orders = Orders.Explore;
+    scout.path = [mid, target];
+    endTurn(s);
+    // Nach dem ersten Schritt ist das Ziel als veraltet erkannt: Der Späher läuft woanders hin.
+    expect(scout.path?.[scout.path.length - 1]).not.toBe(target);
+    expect(scout.tile).not.toBe(target);
   });
 });
