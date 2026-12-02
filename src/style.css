@@ -759,8 +759,14 @@ button.tech .reqs .req.met {
 
 /* Verweise in Karten und Knöpfen: Farbe des Knopfs behalten (erforscht = grün), nur gepunktet unterstrichen */
 button.tech .tt-term,
-#citypanel button .tt-term {
+#citypanel button .tt-term,
+#unitpanel button .tt-term {
   color: inherit;
+}
+
+/* Symbole der Einheiten auf dem Feld: ohne Unterstreichung */
+#unitpanel .chip .tt-term {
+  text-decoration: none;
 }
 
 button.tech .reqs.none {

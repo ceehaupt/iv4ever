@@ -8,6 +8,8 @@ import type { SaveMeta } from '../sim/save';
 import { saveButton } from './saveEntry';
 import { CLASS_NAMES, MOVE_SCALE, UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS } from '../sim/rules/veterancy';
+import { tipTerm } from './glossary';
+import { closeTooltips } from './tooltip';
 
 export type UnitAction =
   | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `award:${number}`;
@@ -192,11 +194,14 @@ export class GameUi {
   showUnits(
     stack: UnitView[], selected: UnitView | null, human: number, foundBlocker: string | null = 'unbekannt', jobs: JobOption[] = [],
   ): void {
+    closeTooltips(); // Inhalt wird neu gezeichnet
     if (!selected) {
       this.unitPanel.hidden = true;
       return;
     }
     const t = UNIT_TYPES[selected.type];
+    // Verschachtelte Tooltips: Einheit, Rang, Auszeichnungen (in Knöpfen nicht fokussierbar, der Knopf ist es).
+    const award = (a: number, label: string, focusable = true) => tipTerm(`award:${AWARDS[a].key}`, label, focusable);
     const own = selected.owner === human;
     const cargo = stack.filter((x) => x.carriedBy === selected.id);
     const activity = selected.orders === Orders.Work && selected.job
@@ -264,7 +269,7 @@ export class GameUi {
       .map((u) => {
         const ut = UNIT_TYPES[u.type];
         const ready = u.owner === human && u.moves > 0 && u.orders === Orders.None;
-        return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" title="${ut.name}">${ut.icon}</button>`;
+        return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" aria-label="${ut.name}">${tipTerm(`unit:${u.type}`, ut.icon, false)}</button>`;
       })
       .join('');
     const color = toCss(playerColor(selected.owner));
@@ -273,7 +278,7 @@ export class GameUi {
       <div class="unit-head">
         <span class="unit-icon" style="background:${color}">${t.icon}</span>
         <div>
-          <strong>${t.name}</strong> <small>${own ? status : 'fremd'}</small>
+          <strong>${tipTerm(`unit:${selected.type}`, t.name)}</strong> <small>${own ? status : 'fremd'}</small>
           <div class="unit-stats">
             <span title="Bewegung">👣 ${formatMoves(selected.moves)}/${formatMoves(selected.maxMoves)}</span>
             <span title="Stärke">⚔️ ${t.strength}</span>
@@ -283,17 +288,17 @@ export class GameUi {
           </div>
           ${t.strength > 0 ? `<div class="unit-stats">
             <span title="Lebenspunkte">❤️ ${selected.hp}/100</span>
-            <span class="tag" title="Rang: ${RANKS[selected.rank].strength ? `+${RANKS[selected.rank].strength} % Stärke` : 'noch ohne Bonus'}">${RANKS[selected.rank].icon} ${RANKS[selected.rank].name}</span>
+            <span class="tag"${selected.rank ? '' : ' title="Rang: noch ohne Bonus"'}>${RANKS[selected.rank].icon} ${selected.rank ? tipTerm(`rank:${selected.rank}`, RANKS[selected.rank].name) : RANKS[selected.rank].name}</span>
             <span title="Erfahrung bis zur nächsten Stufe">⭐ ${selected.xp}/${selected.xpNext}</span>
-            ${selected.awards.map((a) => `<span class="tag" title="${AWARDS[a].description}">${AWARDS[a].icon} ${AWARDS[a].name}</span>`).join('')}
+            ${selected.awards.map((a) => `<span class="tag">${AWARDS[a].icon} ${award(a, AWARDS[a].name)}</span>`).join('')}
           </div>` : ''}
           ${own && selected.progress.length ? `<div class="unit-stats award-progress">${selected.progress
-            .map((p) => `<span title="${AWARDS[p.award].name}: ${AWARDS[p.award].description} – verdient durch ${AWARDS[p.award].deed}">${AWARDS[p.award].icon} ${p.have}/${p.need}</span>`)
+            .map((p) => `<span>${award(p.award, AWARDS[p.award].icon)} ${p.have}/${p.need}</span>`)
             .join('')}</div>` : ''}
         </div>
       </div>
       ${own && selected.awardChoices.length ? `<div class="unit-actions award"><small>Auszeichnung wählen:</small>${selected.awardChoices
-        .map((a) => `<button type="button" data-action="award:${a}" data-unit-id="${id}" title="${AWARDS[a].description} (verdient durch ${AWARDS[a].deed})">${AWARDS[a].icon} ${AWARDS[a].name}</button>`)
+        .map((a) => `<button type="button" data-action="award:${a}" data-unit-id="${id}">${AWARDS[a].icon} ${award(a, AWARDS[a].name, false)}</button>`)
         .join('')}</div>` : ''}
       ${own && t.strength > 0 && selected.picks > 0 && !selected.awardChoices.length ? '<p class="hint">Eine Auszeichnung ist frei – sie wird angeboten, sobald die Einheit sie sich im Kampf oder auf dem Marsch verdient hat.</p>' : ''}
       ${actions ? `<div class="unit-actions">${actions}</div>` : ''}
