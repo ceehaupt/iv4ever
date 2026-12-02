@@ -13,8 +13,10 @@ import nightUrl from '../assets/title/earth-night.jpg';
 const FPS = 30;
 /** Zeichenauflösung relativ zu CSS-Pixeln (Shader ist pro Pixel aufwendig; das Bild ist weich). */
 const MAX_SCALE = 1;
-/** Drehung der Erde in Bogenmaß je Sekunde (eine Umdrehung ≈ 3,5 Minuten). */
-const SPIN = 0.03;
+/** Drehung der Erde in Bogenmaß je Sekunde (eine Umdrehung ≈ 21 Minuten). */
+const SPIN = 0.005;
+/** Drehung der Wolkendecke – eigenständig, damit die Wolken über die langsamere Erde ziehen. */
+const CLOUD_SPIN = 0.015;
 
 const VERT = `#version 300 es
 void main() {
@@ -94,8 +96,11 @@ void main() {
   const float roll = 0.18, pitch = 0.62;
   p.xy = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * p.xy;
   p = vec3(p.x, p.y * cos(pitch) - p.z * sin(pitch), p.y * sin(pitch) + p.z * cos(pitch));
+  vec3 q = p;
   float a = uTime * ${SPIN.toFixed(4)};
   p.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.xz;
+  float ca = uTime * ${CLOUD_SPIN.toFixed(4)};
+  q.xz = mat2(cos(ca), sin(ca), -sin(ca), cos(ca)) * q.xz;
 
   float lat = asin(clamp(p.y, -1.0, 1.0));
   float lon = atan(p.x, p.z);
@@ -114,10 +119,10 @@ void main() {
   lit += vec3(1.0, 0.92, 0.8) * pow(max(dot(n, h), 0.0), 60.0) * 0.55 * water * day;
 
   // Wolken, langsam treibend und verwirbelt
-  vec3 cp = p * 3.2 + vec3(uTime * 0.006, 0.0, uTime * 0.003);
+  vec3 cp = q * 3.2 + vec3(uTime * 0.002, 0.0, uTime * 0.001);
   float cw = fbm3(cp * 1.7);
   float cloud = smoothstep(0.48, 0.78, fbm5(cp + cw * 1.6) + (noise(cp * 9.0) - 0.5) * 0.12);
-  cloud *= 0.75 + 0.25 * smoothstep(0.1, 0.5, abs(p.y));
+  cloud *= 0.75 + 0.25 * smoothstep(0.1, 0.5, abs(q.y));
   lit = mix(lit, vec3(0.95, 0.97, 1.0) * (0.03 + 1.05 * max(ndl, 0.0)), cloud * 0.8);
 
   // Nachtseite: Lichter der Städte, unter Wolken gedämpft
