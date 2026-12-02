@@ -1,11 +1,11 @@
 /**
- * 3D-Figuren-Baukasten – eigener Entwurf, rein und ohne DOM. Die Einheitenmodelle stehen in `unitFigures.ts`.
- * Jede Figur ist eine Liste von Grundkörpern (Quader, Kegelstumpf, Ellipsoid) in „Figureneinheiten“
- * (≈ 1 Weltpixel). Daraus entsteht ein Low-Poly-Netz, das `figureBake.ts` einmal vorab in Bilder rendert.
+ * 3D figure toolkit – our own design, pure and without DOM. The unit models are in `unitFigures.ts`.
+ * Every figure is a list of primitives (box, truncated cone, ellipsoid) in "figure units"
+ * (≈ 1 world pixel). From it a low-poly mesh is built, which `figureBake.ts` pre-renders into images once.
  *
- * Koordinaten: x = Blickrichtung der Figur, y = oben, z = rechte Seite der Figur. Füße/Wasserlinie bei y = 0;
- * alles unter y = 0 wird beim Rendern abgeschnitten (Schiffsrumpf unter Wasser).
- * Farben sind Buchstaben aus `FIGURE_PALETTE`; `t`/`T` = Spielerfarbe hell/dunkel.
+ * Coordinates: x = the figure's facing, y = up, z = the figure's right side. Feet/waterline at y = 0;
+ * everything below y = 0 is clipped when rendering (ship hull under water).
+ * Colors are letters from `FIGURE_PALETTE`; `t`/`T` = player color light/dark.
  */
 import { FIGURE_PALETTE, TEAM_SHADE } from './figurePalette';
 
@@ -13,7 +13,7 @@ export type Vec3 = readonly [number, number, number];
 
 export type Shape =
   | { readonly kind: 'box'; readonly size: Vec3 }
-  /** Kegelstumpf entlang der lokalen y-Achse, Mitte im Ursprung; r2 = 0 ergibt einen Kegel. */
+  /** Truncated cone along the local y axis, centered at the origin; r2 = 0 gives a cone. */
   | { readonly kind: 'frustum'; readonly r1: number; readonly r2: number; readonly h: number; readonly seg: number }
   | { readonly kind: 'ellipsoid'; readonly r: Vec3; readonly seg: number };
 
@@ -21,18 +21,18 @@ export interface Part {
   readonly shape: Shape;
   readonly color: string;
   readonly pos: Vec3;
-  /** Drehung als Spalten = lokale x-, y-, z-Achse in Figurenkoordinaten (orthonormal). */
+  /** Rotation as columns = local x, y, z axis in figure coordinates (orthonormal). */
   readonly axes: readonly [Vec3, Vec3, Vec3];
 }
 
 export interface Figure {
   readonly key: string;
   readonly parts: readonly Part[];
-  /** Radius des Bodenschattens (0 = keiner, z. B. Schiffe). */
+  /** Radius of the ground shadow (0 = none, e.g. ships). */
   readonly shadow: number;
 }
 
-/** Netz: je Ecke x, y, z, r, g, b, Spielerfarben-Helligkeit (0 = keine Spielerfarbe). Nicht indiziert. */
+/** Mesh: per vertex x, y, z, r, g, b, player color brightness (0 = no player color). Not indexed. */
 export interface FigureMesh {
   readonly data: Float32Array;
   readonly vertices: number;
@@ -40,7 +40,7 @@ export interface FigureMesh {
 
 export const VERTEX_FLOATS = 7;
 
-// ---------------------------------------------------------------- Vektoren / Drehungen
+// ---------------------------------------------------------------- Vectors / rotations
 
 const ID_AXES: readonly [Vec3, Vec3, Vec3] = [
   [1, 0, 0],
@@ -62,11 +62,11 @@ function norm(a: Vec3): Vec3 {
   return [a[0] / l, a[1] / l, a[2] / l];
 }
 
-/** Drehung aus Winkeln in Grad: erst um x, dann y, dann z. */
+/** Rotation from angles in degrees: first around x, then y, then z. */
 function eulerAxes(rx: number, ry: number, rz: number): readonly [Vec3, Vec3, Vec3] {
   const d = Math.PI / 180;
   const [cx, sx, cy, sy, cz, sz] = [Math.cos(rx * d), Math.sin(rx * d), Math.cos(ry * d), Math.sin(ry * d), Math.cos(rz * d), Math.sin(rz * d)];
-  // R = Rz · Ry · Rx, Spalten
+  // R = Rz · Ry · Rx, columns
   const m = [
     [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
     [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
@@ -79,7 +79,7 @@ function eulerAxes(rx: number, ry: number, rz: number): readonly [Vec3, Vec3, Ve
   ];
 }
 
-/** Achsen, deren y-Achse in Richtung `dir` zeigt. */
+/** Axes whose y axis points in direction `dir`. */
 function alongAxes(dir: Vec3): readonly [Vec3, Vec3, Vec3] {
   const y = norm(dir);
   const ref: Vec3 = Math.abs(y[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
@@ -97,7 +97,7 @@ function toWorld(p: Part, l: Vec3): Vec3 {
   ];
 }
 
-// ---------------------------------------------------------------- Baukasten
+// ---------------------------------------------------------------- Toolkit
 
 export type Rot = readonly [number, number, number];
 
@@ -110,7 +110,7 @@ export const ball = (color: string, pos: Vec3, r: Vec3, seg = 8, rot?: Rot): Par
 export const disc = (color: string, pos: Vec3, r: number, h: number, rot: Rot, seg = 10): Part =>
   part(color, pos, { kind: 'frustum', r1: r, r2: r, h, seg }, rot);
 
-/** Stab (oder Kegel) von a nach b, Radius r1 bei a, r2 bei b. */
+/** Rod (or cone) from a to b, radius r1 at a, r2 at b. */
 export function rod(color: string, a: Vec3, b: Vec3, r1: number, r2 = r1, seg = 6): Part {
   const d = sub(b, a);
   return {
@@ -121,12 +121,12 @@ export function rod(color: string, a: Vec3, b: Vec3, r1: number, r2 = r1, seg = 
   };
 }
 
-/** Teile verschieben. */
+/** Move parts. */
 export function moved(parts: readonly Part[], d: Vec3): Part[] {
   return parts.map((p) => ({ ...p, pos: [p.pos[0] + d[0], p.pos[1] + d[1], p.pos[2] + d[2]] }));
 }
 
-/** Teile um den Ursprung skalieren und danach verschieben (z. B. kleineres Zugpferd). */
+/** Scale parts around the origin and then move them (e.g. a smaller draft horse). */
 export function scaled(parts: readonly Part[], k: number, d: Vec3 = [0, 0, 0]): Part[] {
   return parts.map((p) => {
     const s = p.shape;
@@ -140,11 +140,11 @@ export function scaled(parts: readonly Part[], k: number, d: Vec3 = [0, 0, 0]): 
   });
 }
 
-// ---------------------------------------------------------------- Farben
+// ---------------------------------------------------------------- Colors
 
 const rgbCache = new Map<string, [number, number, number, number]>();
 
-/** Farbe eines Palettenbuchstabens: r, g, b (0–1) und Spielerfarben-Helligkeit (0 = keine). */
+/** Color of a palette letter: r, g, b (0–1) and player color brightness (0 = none). */
 function partColor(ch: string): [number, number, number, number] {
   let c = rgbCache.get(ch);
   if (!c) {
@@ -176,7 +176,7 @@ class MeshBuilder {
 
 // ---------------------------------------------------------------- Low-Poly
 
-/** Flächige Facetten: die Normalen entstehen erst im Shader (aus der Fläche), daher keine Normalen im Netz. */
+/** Flat facets: the normals are only computed in the shader (from the face), hence no normals in the mesh. */
 export function lowPolyMesh(fig: Figure): FigureMesh {
   const mb = new MeshBuilder();
   for (const p of fig.parts) {

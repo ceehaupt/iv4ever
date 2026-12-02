@@ -10,22 +10,22 @@ import { AI_TACTICS } from './rules/leaders';
 import { nearVictory } from './victory';
 
 /**
- * Diplomatie (eigener Entwurf, siehe docs/REGELN.md):
- * - Zivilisationen lernen sich kennen, sobald sie Einheiten, Städte oder Gebiet der anderen sehen.
- * - Grundzustand ist Frieden; Angriffe erfordern eine Kriegserklärung. Plünderer sind immer feindlich.
- * - Im Frieden ohne offene Grenzen darf man fremdes Gebiet nicht betreten.
- * - Die Haltung (−10 … +10) speist sich aus Frieden, offenen Grenzen, Handel und erlittenen Kriegserklärungen.
+ * Diplomacy (our own design, see docs/RULES.md):
+ * - Civilizations meet as soon as they see the other's units, cities or territory.
+ * - The default state is peace; attacks require a declaration of war. Raiders are always hostile.
+ * - In peace without open borders, foreign territory may not be entered.
+ * - Attitude (−10 … +10) is fed by peace, open borders, trade and declarations of war suffered.
  */
 
 export interface Relation {
   met: boolean;
   war: boolean;
   openBorders: boolean;
-  /** Runde des letzten Wechsels zwischen Krieg und Frieden. */
+  /** Turn of the last switch between war and peace. */
   since: number;
-  /** Wer zuletzt den Krieg erklärt hat (-1 = niemand). */
+  /** Who last declared war (-1 = nobody). */
   aggressor: number;
-  /** Verteidigungsbündnis (fehlt in alten Spielständen = kein Bündnis). */
+  /** Defensive alliance (missing in old save games = no alliance). */
   alliance?: boolean;
 }
 
@@ -35,9 +35,9 @@ export type Proposal =
   | { kind: 'peace' }
   | { kind: 'openBorders' }
   | { kind: 'trade'; give: TradeItem[]; get: TradeItem[] }
-  /** Verteidigungsbündnis: gemeinsame Sicht, Beistand bei Angriffen Dritter. */
+  /** Defensive alliance: shared vision, assistance against attacks by third parties. */
   | { kind: 'alliance' }
-  /** Forderung (Tribut): Der Empfänger soll ohne Gegenleistung liefern. */
+  /** Demand (tribute): the recipient is to deliver without anything in return. */
   | { kind: 'demand'; get: TradeItem[] };
 
 export interface PendingProposal {
@@ -49,9 +49,9 @@ export interface PendingProposal {
 }
 
 export interface Diplomacy {
-  /** Schlüssel "a:b" mit a < b. */
+  /** Key "a:b" with a < b. */
   relations: Record<string, Relation>;
-  /** Gerichtete Haltungs-Modifikatoren aus Ereignissen: "von:zu" → Wert. */
+  /** Directed attitude modifiers from events: "from:to" → value. */
   memory: Record<string, number>;
   pending: PendingProposal[];
   nextProposalId: number;
@@ -73,19 +73,19 @@ export function relation(state: GameState, a: number, b: number): Relation {
   return r;
 }
 
-/** Verbündete eines Spielers (Verteidigungsbündnis). */
+/** A player's allies (defensive alliance). */
 export function alliesOf(state: GameState, pid: number): number[] {
   return state.players.filter((p) => p.id !== pid && !p.barbarian && p.alive && relation(state, pid, p.id).alliance).map((p) => p.id);
 }
 
-/** Feindlich: Krieg oder Plünderer. Eigene Einheiten sind nie feindlich. */
+/** Hostile: war or raiders. Own units are never hostile. */
 export function isHostile(state: GameState, a: number, b: number): boolean {
   if (a === b) return false;
   if (state.players[a]?.barbarian || state.players[b]?.barbarian) return true;
   return relation(state, a, b).war;
 }
 
-/** Darf `mover` Gebiet von `owner` betreten? (Krieg oder offene Grenzen oder eigenes/freies Gebiet) */
+/** May `mover` enter the territory of `owner`? (war or open borders or own/unclaimed territory) */
 export function mayEnterTerritory(state: GameState, mover: number, owner: number): boolean {
   if (owner < 0 || owner === mover) return true;
   if (state.players[mover]?.barbarian || state.players[owner]?.barbarian) return true;
@@ -98,7 +98,7 @@ function remember(state: GameState, from: number, to: number, delta: number): vo
   state.diplomacy.memory[k] = Math.max(-8, Math.min(8, (state.diplomacy.memory[k] ?? 0) + delta));
 }
 
-/** Haltung von `from` gegenüber `to` (−10 … +10). */
+/** Attitude of `from` towards `to` (−10 … +10). */
 export function attitude(state: GameState, from: number, to: number): number {
   const r = relation(state, from, to);
   let v = state.diplomacy.memory[`${from}:${to}`] ?? 0;
@@ -113,18 +113,21 @@ export function attitude(state: GameState, from: number, to: number): number {
 }
 
 export function attitudeLabel(v: number): string {
-  return v >= 5 ? 'freundlich' : v >= 2 ? 'wohlwollend' : v > -2 ? 'neutral' : v > -5 ? 'misstrauisch' : 'feindselig';
+  return v >= 5 ? 'friendly' : v >= 2 ? 'favorable' : v > -2 ? 'neutral' : v > -5 ? 'suspicious' : 'hostile';
 }
 
-function name(p: Player): string {
-  return p.human ? 'Du' : p.name;
+function name(p: Player, object = false): string {
+  return p.human ? (object ? 'you' : 'You') : p.name;
 }
+
+/** Verb ending for subject `p`: "You declare" vs. "Rome declares". */
+const s = (p: Player) => (p.human ? '' : 's');
 
 function civs(state: GameState): Player[] {
   return state.players.filter((p) => !p.barbarian && p.alive);
 }
 
-/** Kontakt prüfen (nach der Sichtberechnung). */
+/** Check contact (after the vision computation). */
 export function updateContacts(state: GameState, events: TurnEvent[]): void {
   const list = civs(state);
   for (const a of list) {
@@ -139,8 +142,8 @@ export function updateContacts(state: GameState, events: TurnEvent[]): void {
       if (sees(a, b) || sees(b, a)) {
         r.met = true;
         r.since = state.turn;
-        events.push({ player: a.id, text: `Erstkontakt: ${name(b)}${b.persona ? ` (${b.persona.leader})` : ''}`, tile: -1 });
-        events.push({ player: b.id, text: `Erstkontakt: ${name(a)}${a.persona ? ` (${a.persona.leader})` : ''}`, tile: -1 });
+        events.push({ player: a.id, text: `First contact: ${name(b)}${b.persona ? ` (${b.persona.leader})` : ''}`, tile: -1 });
+        events.push({ player: b.id, text: `First contact: ${name(a)}${a.persona ? ` (${a.persona.leader})` : ''}`, tile: -1 });
       }
     }
   }
@@ -151,20 +154,20 @@ export function declareWar(state: GameState, a: number, b: number, events: TurnE
   if (r.war || !r.met) return;
   r.war = true;
   r.openBorders = false;
-  r.alliance = false; // Krieg beendet ein Bündnis (z. B. nach abgelehnter Forderung)
+  r.alliance = false; // war ends an alliance (e.g. after a rejected demand)
   r.since = state.turn;
   r.aggressor = a;
   remember(state, b, a, -4);
   for (const p of civs(state)) {
     if (p.id === a || p.id === b) continue;
-    // Dritte sehen den Angreifer kritisch, wenn sie den Angegriffenen kennen und mögen.
+    // Third parties view the aggressor critically if they know and like the attacked party.
     if (relation(state, p.id, b).met && attitude(state, p.id, b) > 1) remember(state, p.id, a, -1);
   }
   const an = state.players[a];
   const bn = state.players[b];
-  const text = an.human ? `Du erklärst ${bn.name} den Krieg!` : bn.human ? `${an.name} erklärt dir den Krieg!` : `${an.name} erklärt ${bn.name} den Krieg!`;
+  const text = an.human ? `You declare war on ${bn.name}!` : bn.human ? `${an.name} declares war on you!` : `${an.name} declares war on ${bn.name}!`;
   for (const p of [a, b]) events.push({ player: p, text, tile: -1 });
-  // Bündnisfall: Verbündete des Angegriffenen treten an seine Seite (nicht umgekehrt – reines Verteidigungsbündnis).
+  // Alliance case: allies of the attacked party join on its side (not vice versa – purely defensive alliance).
   for (const ally of alliesOf(state, b)) {
     if (ally === a) continue;
     const ra = relation(state, ally, a);
@@ -175,37 +178,37 @@ export function declareWar(state: GameState, a: number, b: number, events: TurnE
     ra.alliance = false;
     ra.since = state.turn;
     ra.aggressor = a;
-    const t = `${name(state.players[ally])} ${state.players[ally].human ? 'trittst' : 'tritt'} als Verbündete${state.players[ally].human ? 'r' : ''} von ${name(bn)} gegen ${name(an)} in den Krieg ein`;
+    const t = `${name(state.players[ally])} join${s(state.players[ally])} the war as an ally of ${name(bn, true)} against ${name(an, true)}`;
     for (const p of [ally, a, b]) events.push({ player: p, text: t, tile: -1 });
   }
   cutWarRoutes(state, events);
 }
 
 /**
- * Handelsrouten zwischen Städten verfeindeter Besitzer (Krieg, Plünderer) werden zerstört – auch nach einer Eroberung.
- * Ein späterer Frieden stellt sie nicht wieder her.
+ * Trade routes between cities of hostile owners (war, raiders) are destroyed – also after a conquest.
+ * A later peace does not restore them.
  */
 export function cutWarRoutes(state: GameState, events: TurnEvent[]): void {
   state.routes = state.routes.filter((r) => {
     const from = state.cities.find((c) => c.id === r.from);
     const to = state.cities.find((c) => c.id === r.to);
     if (!from || !to || !isHostile(state, from.owner, to.owner)) return true;
-    const text = `Handelsroute ${from.name} → ${to.name} durch den Krieg zerstört`;
+    const text = `Trade route ${from.name} → ${to.name} destroyed by the war`;
     for (const p of new Set([from.owner, to.owner])) if (!state.players[p].barbarian) events.push({ player: p, text, tile: from.tile });
     return false;
   });
 }
 
-/** Bündnis kündigen: Der Partner nimmt es übel. */
+/** Cancel an alliance: the partner resents it. */
 export function cancelAlliance(state: GameState, a: number, b: number, events: TurnEvent[]): void {
   const r = relation(state, a, b);
   if (!r.alliance) return;
   r.alliance = false;
   remember(state, b, a, -3);
-  for (const p of [a, b]) events.push({ player: p, text: `${name(state.players[a])} kündigt das Bündnis mit ${name(state.players[b])}`, tile: -1 });
+  for (const p of [a, b]) events.push({ player: p, text: `${name(state.players[a])} cancel${s(state.players[a])} the alliance with ${name(state.players[b], true)}`, tile: -1 });
 }
 
-/** Frieden schließen: fremde Truppen verlassen das jeweilige Gebiet (zur nächsten eigenen Stadt). */
+/** Make peace: foreign troops leave the respective territory (to their nearest own city). */
 export function makePeace(state: GameState, a: number, b: number, events: TurnEvent[]): void {
   const r = relation(state, a, b);
   if (!r.war) return;
@@ -214,9 +217,9 @@ export function makePeace(state: GameState, a: number, b: number, events: TurnEv
   for (const [x, y] of [[a, b], [b, a]]) {
     const home = state.cities.filter((c) => c.owner === x);
     for (const u of state.units) {
-      // Verladene Einheiten reisen mit ihrem Schiff.
+      // Loaded units travel with their ship.
       if (u.owner !== x || state.tileOwner[u.tile] !== y || u.carriedBy) continue;
-      // Schiffe nur in Küstenstädte; nächste Stadt nach echtem Hex-Abstand (Weltumrundung).
+      // Ships only to coastal cities; nearest city by true hex distance (world wrap).
       const naval = !!UNIT_TYPES[u.type].naval;
       const target = home
         .filter((c) => !naval || isCoastal(state.map, c.tile))
@@ -229,30 +232,30 @@ export function makePeace(state: GameState, a: number, b: number, events: TurnEv
     }
   }
   for (const p of [a, b]) refreshVision(state, p);
-  for (const p of [a, b]) events.push({ player: p, text: `Frieden zwischen ${name(state.players[a])} und ${name(state.players[b])}`, tile: -1 });
+  for (const p of [a, b]) events.push({ player: p, text: `Peace between ${name(state.players[a])} and ${name(state.players[b], true)}`, tile: -1 });
 }
 
-/** KI macht ein Angebot: an Menschen als offenes Angebot, an KIs direkt (mit Reaktion auf Ablehnung). */
+/** AI makes an offer: to humans as a pending offer, to AIs directly (with a reaction to rejection). */
 function offer(state: GameState, a: Player, b: Player, p: Proposal, events: TurnEvent[]): void {
   if (b.human) {
     if (state.diplomacy.pending.some((x) => x.from === a.id && x.to === b.id)) return;
     state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: a.id, to: b.id, proposal: p, turn: state.turn });
-    const what = p.kind === 'alliance' ? 'bietet dir ein Bündnis an' : p.kind === 'demand' ? 'stellt eine Forderung' : 'macht dir ein Angebot';
-    events.push({ player: b.id, text: `${a.name} ${what} (🤝 Diplomatie)`, tile: -1 });
+    const what = p.kind === 'alliance' ? 'offers you an alliance' : p.kind === 'demand' ? 'makes a demand' : 'makes you an offer';
+    events.push({ player: b.id, text: `${a.name} ${what} (🤝 Diplomacy)`, tile: -1 });
     return;
   }
   if (evaluate(state, b.id, a.id, p).accept) execute(state, a.id, b.id, p, events);
   else if (p.kind === 'demand') refusedDemand(state, a.id, b.id, events);
 }
 
-/** Abgelehnte Forderung: Kriegerische Herrscher greifen dann eher zu den Waffen. */
+/** Rejected demand: warlike leaders are then more likely to take up arms. */
 export function refusedDemand(state: GameState, demander: number, target: number, events: TurnEvent[]): void {
   remember(state, demander, target, -2);
   const persona = state.players[demander].persona;
   if (persona && state.rng.next() < persona.aggression * 0.6) declareWar(state, demander, target, events);
 }
 
-/** Was eine KI von einem Schwächeren fordert: eine Technologie, sonst Gold. */
+/** What an AI demands from a weaker party: a technology, otherwise gold. */
 function demandFor(state: GameState, from: number, to: number): Proposal | null {
   const tech = TECHS.map((_, id) => id).find((id) => canGive(state, to, from, { kind: 'tech', tech: id }));
   if (tech !== undefined) return { kind: 'demand', get: [{ kind: 'tech', tech }] };
@@ -260,7 +263,7 @@ function demandFor(state: GameState, from: number, to: number): Proposal | null 
   return gold >= 30 ? { kind: 'demand', get: [{ kind: 'gold', amount: gold - (gold % 5) }] } : null;
 }
 
-// --- Bewertung von Angeboten durch die KI ---------------------------------------------
+// --- AI evaluation of offers ---------------------------------------------
 
 function itemValue(state: GameState, receiver: number, item: TradeItem): number {
   if (item.kind === 'gold') return item.amount;
@@ -274,7 +277,7 @@ export function canGive(state: GameState, giver: number, receiver: number, item:
   return g.techs[item.tech] === 1 && !r.techs[item.tech] && TECHS[item.tech].prereqs.every((p) => r.techs[p]);
 }
 
-/** Militärische Stärke (Summe der Kampfkraft). */
+/** Military strength (sum of combat power). */
 export function militaryPower(state: GameState, pid: number): number {
   let sum = 0;
   for (const u of state.units) {
@@ -285,53 +288,53 @@ export function militaryPower(state: GameState, pid: number): number {
   return sum + state.cities.filter((c) => c.owner === pid).length * 0.5;
 }
 
-/** Nimmt die KI (`ai`) das Angebot von `from` an? Gibt Begründung zurück. */
+/** Does the AI (`ai`) accept the offer from `from`? Returns a reason. */
 export function evaluate(state: GameState, ai: number, from: number, p: Proposal): { accept: boolean; reason: string } {
   const r = relation(state, ai, from);
   const att = attitude(state, ai, from);
   const persona = state.players[ai].persona;
   if (p.kind === 'peace') {
-    if (!r.war) return { accept: false, reason: 'Wir sind nicht im Krieg.' };
-    if (state.turn - r.since < 6) return { accept: false, reason: 'Der Krieg hat gerade erst begonnen.' };
+    if (!r.war) return { accept: false, reason: 'We are not at war.' };
+    if (state.turn - r.since < 6) return { accept: false, reason: 'The war has only just begun.' };
     const ratio = militaryPower(state, ai) / Math.max(1, militaryPower(state, from));
     const want = ratio < 1.2 || state.turn - r.since > 25 || att > -3;
-    return want ? { accept: true, reason: 'Frieden liegt in unser beider Interesse.' } : { accept: false, reason: 'Wir sind im Vorteil.' };
+    return want ? { accept: true, reason: 'Peace is in both our interests.' } : { accept: false, reason: 'We have the upper hand.' };
   }
   if (p.kind === 'openBorders') {
-    if (r.war) return { accept: false, reason: 'Nicht während eines Krieges.' };
+    if (r.war) return { accept: false, reason: 'Not during a war.' };
     return att >= 1 || (persona && persona.aggression < 0.4)
-      ? { accept: true, reason: 'Unsere Händler werden sich freuen.' }
-      : { accept: false, reason: 'Wir trauen euch noch nicht.' };
+      ? { accept: true, reason: 'Our merchants will be pleased.' }
+      : { accept: false, reason: 'We do not trust you yet.' };
   }
   if (p.kind === 'alliance') {
-    if (r.war) return { accept: false, reason: 'Wir sind im Krieg miteinander.' };
-    if (!r.openBorders) return { accept: false, reason: 'Erst offene Grenzen, dann sprechen wir über ein Bündnis.' };
-    if (r.alliance) return { accept: false, reason: 'Wir sind bereits verbündet.' };
+    if (r.war) return { accept: false, reason: 'We are at war with each other.' };
+    if (!r.openBorders) return { accept: false, reason: 'Open borders first, then we can talk about an alliance.' };
+    if (r.alliance) return { accept: false, reason: 'We are already allies.' };
     const shared = commonEnemy(state, ai, from);
     return att >= 4 || (att >= 2 && shared)
-      ? { accept: true, reason: shared ? 'Gemeinsam gegen unsere Feinde!' : 'Auf eine lange Freundschaft.' }
-      : { accept: false, reason: 'So gut kennen wir uns noch nicht.' };
+      ? { accept: true, reason: shared ? 'Together against our enemies!' : 'To a long friendship.' }
+      : { accept: false, reason: 'We don\'t know each other that well yet.' };
   }
   if (p.kind === 'demand') {
-    if (r.war) return { accept: false, reason: 'Wir verhandeln nicht mit Feinden.' };
-    for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: 'Das haben wir nicht.' };
+    if (r.war) return { accept: false, reason: 'We do not negotiate with enemies.' };
+    for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: 'We don\'t have that.' };
     const ratio = militaryPower(state, from) / Math.max(1, militaryPower(state, ai));
     const pride = persona ? persona.aggression : 0.5;
     const value = p.get.reduce((s, i) => s + itemValue(state, from, i), 0);
     const affordable = value <= Math.max(60, state.players[ai].gold * 0.6 + 80);
     return ratio >= 1.5 + pride && affordable && att > -6
-      ? { accept: true, reason: 'Wir beugen uns – diesmal.' }
-      : { accept: false, reason: ratio >= 1.5 ? 'Erpressen lassen wir uns nicht!' : 'Wofür hältst du dich?' };
+      ? { accept: true, reason: 'We yield – this time.' }
+      : { accept: false, reason: ratio >= 1.5 ? 'We will not be blackmailed!' : 'Who do you think you are?' };
   }
-  if (r.war) return { accept: false, reason: 'Mit Feinden handeln wir nicht.' };
-  for (const i of p.give) if (!canGive(state, from, ai, i)) return { accept: false, reason: 'Das könnt ihr nicht liefern.' };
-  for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: 'Das können wir nicht liefern.' };
+  if (r.war) return { accept: false, reason: 'We do not trade with enemies.' };
+  for (const i of p.give) if (!canGive(state, from, ai, i)) return { accept: false, reason: 'You cannot deliver that.' };
+  for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: 'We cannot deliver that.' };
   const gain = p.give.reduce((s, i) => s + itemValue(state, ai, i), 0);
-  if (att <= -6) return { accept: false, reason: 'Mit euch machen wir keine Geschäfte.' };
-  // Aufschlag je nach Haltung: Freunde sind großzügig, Misstrauische verlangen mehr.
+  if (att <= -6) return { accept: false, reason: 'We do no business with you.' };
+  // Markup depending on attitude: friends are generous, the distrustful demand more.
   const margin = att >= 3 ? 0.9 : att >= -2 ? 1 : 1.3;
   const loss = p.get.reduce((s, i) => s + itemValue(state, from, i), 0) * margin;
-  return gain >= loss ? { accept: true, reason: 'Ein fairer Handel.' } : { accept: false, reason: 'Das ist uns zu wenig.' };
+  return gain >= loss ? { accept: true, reason: 'A fair deal.' } : { accept: false, reason: 'That is not enough for us.' };
 }
 
 function transferItem(state: GameState, giver: number, receiver: number, item: TradeItem): void {
@@ -343,12 +346,12 @@ function transferItem(state: GameState, giver: number, receiver: number, item: T
   }
 }
 
-/** Haben zwei Völker einen gemeinsamen Kriegsgegner? */
+/** Do two civilizations share an enemy at war? */
 function commonEnemy(state: GameState, a: number, b: number): boolean {
   return civs(state).some((c) => c.id !== a && c.id !== b && relation(state, a, c.id).war && relation(state, b, c.id).war);
 }
 
-/** Angebot ausführen (beide Seiten haben zugestimmt). */
+/** Execute an offer (both sides have agreed). */
 export function execute(state: GameState, from: number, to: number, p: Proposal, events: TurnEvent[]): void {
   if (p.kind === 'peace') {
     makePeace(state, from, to, events);
@@ -358,28 +361,28 @@ export function execute(state: GameState, from: number, to: number, p: Proposal,
   if (p.kind === 'alliance') {
     r.alliance = true;
     r.openBorders = true;
-    for (const x of [from, to]) events.push({ player: x, text: `Bündnis zwischen ${name(state.players[from])} und ${name(state.players[to])} – gemeinsame Sicht, Beistand bei Angriffen`, tile: -1 });
+    for (const x of [from, to]) events.push({ player: x, text: `Alliance between ${name(state.players[from])} and ${name(state.players[to], true)} – shared vision, assistance against attacks`, tile: -1 });
     return;
   }
   if (p.kind === 'demand') {
     for (const i of p.get) transferItem(state, to, from, i);
     remember(state, to, from, -2);
-    for (const x of [from, to]) events.push({ player: x, text: `${name(state.players[to])} ${state.players[to].human ? 'erfüllst' : 'erfüllt'} die Forderung von ${name(state.players[from])}`, tile: -1 });
+    for (const x of [from, to]) events.push({ player: x, text: `${name(state.players[to])} meet${s(state.players[to])} the demand of ${name(state.players[from], true)}`, tile: -1 });
     return;
   }
   if (p.kind === 'openBorders') {
     r.openBorders = true;
-    for (const x of [from, to]) events.push({ player: x, text: `Offene Grenzen zwischen ${name(state.players[from])} und ${name(state.players[to])}`, tile: -1 });
+    for (const x of [from, to]) events.push({ player: x, text: `Open borders between ${name(state.players[from])} and ${name(state.players[to], true)}`, tile: -1 });
     return;
   }
   for (const i of p.give) transferItem(state, from, to, i);
   for (const i of p.get) transferItem(state, to, from, i);
   remember(state, to, from, 1);
   remember(state, from, to, 1);
-  for (const x of [from, to]) events.push({ player: x, text: `Handel zwischen ${name(state.players[from])} und ${name(state.players[to])} abgeschlossen`, tile: -1 });
+  for (const x of [from, to]) events.push({ player: x, text: `Trade between ${name(state.players[from])} and ${name(state.players[to], true)} concluded`, tile: -1 });
 }
 
-/** Alle MEMORY_FADE Runden rückt jedes Gedächtnis um 1 Richtung 0 (Groll und Dank verblassen). */
+/** Every MEMORY_FADE turns each memory moves 1 towards 0 (grudges and gratitude fade). */
 export const MEMORY_FADE = 10;
 
 function fadeMemory(state: GameState): void {
@@ -393,7 +396,7 @@ function fadeMemory(state: GameState): void {
   }
 }
 
-/** Diplomatische Züge der KI am Rundenende. */
+/** AI's diplomatic moves at the end of the turn. */
 export function aiDiplomacy(state: GameState, events: TurnEvent[]): void {
   fadeMemory(state);
   const list = civs(state);
@@ -407,37 +410,37 @@ export function aiDiplomacy(state: GameState, events: TurnEvent[]): void {
       const theirPower = militaryPower(state, b.id);
       const att = attitude(state, a.id, b.id);
       if (!r.war) {
-        // Krieg erklären?
+        // Declare war?
         const tactics = AI_TACTICS[state.options.difficulty ?? 'normal'];
         const ready = state.turn > tactics.warTurn && state.turn - r.since > 15 && myPower > theirPower * (1.6 - a.persona.aggression * 0.6);
-        // Wer kurz vor dem Sieg steht, wird gemeinsam bekämpft – auch von friedlichen Herrschern.
+        // Whoever is close to victory is fought jointly – even by peaceful leaders.
         const threat = state.turn > tactics.warTurn && nearVictory(state, b.id) && myPower > theirPower * 0.6;
         if (r.alliance) {
-          // Bündnis halten, solange die Haltung stimmt; sonst kündigen.
+          // Keep the alliance as long as the attitude is right; otherwise cancel it.
           if ((att < 1 || (threat && state.rng.next() < 0.3)) && state.rng.next() < 0.3) cancelAlliance(state, a.id, b.id, events);
           continue;
         }
         if (threat && state.rng.next() < 0.3) declareWar(state, a.id, b.id, events);
         else if (ready && att < 2 && state.rng.next() < a.persona.aggression * 0.06) declareWar(state, a.id, b.id, events);
-        // Bündnis anbieten (Freunde oder gemeinsamer Feind)
+        // Offer an alliance (friends or a common enemy)
         else if (r.openBorders && (att >= 4 || (att >= 2 && commonEnemy(state, a.id, b.id))) && state.rng.next() < 0.05) {
           offer(state, a, b, { kind: 'alliance' }, events);
         }
-        // Forderung an deutlich Schwächere (kriegerische Herrscher)
+        // Demand from clearly weaker parties (warlike leaders)
         else if (state.turn > tactics.warTurn && a.persona.aggression > 0.6 && myPower > theirPower * 2 && state.rng.next() < 0.02) {
           const demand = demandFor(state, a.id, b.id);
           if (demand) offer(state, a, b, demand, events);
         }
-        // Offene Grenzen mit Freunden
+        // Open borders with friends
         else if (!r.openBorders && att >= 2 && !b.human && state.rng.next() < 0.05 && evaluate(state, b.id, a.id, { kind: 'openBorders' }).accept) {
           execute(state, a.id, b.id, { kind: 'openBorders' }, events);
         }
       } else if (state.turn - r.since >= 10 && !nearVictory(state, b.id) && (myPower < theirPower * 0.9 || state.turn - r.since > 30) && state.rng.next() < 0.25) {
-        // Frieden anbieten
+        // Offer peace
         if (b.human) {
           if (!state.diplomacy.pending.some((p) => p.from === a.id && p.to === b.id)) {
             state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: a.id, to: b.id, proposal: { kind: 'peace' }, turn: state.turn });
-            events.push({ player: b.id, text: `${a.name} bietet Frieden an (🤝 Diplomatie)`, tile: -1 });
+            events.push({ player: b.id, text: `${a.name} offers peace (🤝 Diplomacy)`, tile: -1 });
           }
         } else if (evaluate(state, b.id, a.id, { kind: 'peace' }).accept) {
           makePeace(state, a.id, b.id, events);
@@ -445,7 +448,7 @@ export function aiDiplomacy(state: GameState, events: TurnEvent[]): void {
       }
     }
   }
-  // Unbeantwortete Angebote verfallen nach 5 Runden; Friedensangebote auch, wenn kein Krieg mehr herrscht.
+  // Unanswered offers expire after 5 turns; peace offers also when there is no longer a war.
   state.diplomacy.pending = state.diplomacy.pending.filter(
     (p) => state.turn - p.turn <= 5 && (p.proposal.kind !== 'peace' || relation(state, p.from, p.to).war),
   );

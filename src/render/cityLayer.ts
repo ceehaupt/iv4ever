@@ -7,7 +7,7 @@ import { shade } from './color';
 import { playerColor } from './palette';
 import { CORNER_X, CORNER_Y, centerX, centerY, groundLine, liftOf, tileOutline } from './projection';
 
-/** Ecken je Kantenrichtung (O, NO, NW, W, SW, SO). */
+/** Corners per edge direction (E, NE, NW, W, SW, SE). */
 const EDGE_CORNERS: readonly (readonly [number, number])[] = [[5, 0], [4, 5], [3, 4], [2, 3], [1, 2], [0, 1]];
 const BORDER_INSET = 0.9;
 
@@ -17,7 +17,7 @@ function tileCenter(map: GameMap, i: number): { x: number; y: number } {
   return { x: centerX(c, r), y: centerY(r) - liftOf(map, i) };
 }
 
-/** Mittelpunkt in der Grundebene (ohne Höhe) – Ausgangspunkt für Linien, die dem Gelände folgen. */
+/** Center in the ground plane (without height) – starting point for lines that follow the terrain. */
 function tileGround(map: GameMap, i: number): { x: number; y: number } {
   const c = i % map.width;
   const r = (i / map.width) | 0;
@@ -25,15 +25,15 @@ function tileGround(map: GameMap, i: number): { x: number; y: number } {
 }
 
 /**
- * Grenzen, Stadtgebäude, Namensschilder und die Feldanzeige der Stadtansicht.
- * Grenzen und Gebäude liegen in geteilten GraphicsContexts (eine Geometrie, drei Instanzen bei Umrundung).
+ * Borders, city buildings, name plates and the tile display of the city view.
+ * Borders and buildings live in shared GraphicsContexts (one geometry, three instances when wrapping).
  */
 export class CityLayer {
-  /** Unter den Einheiten: Grenzen und Häuser. */
+  /** Below the units: borders and houses. */
   readonly ground = new Container();
-  /** Über den Einheiten: Namensschilder. */
+  /** Above the units: name plates. */
   readonly labels = new Container();
-  /** Ganz oben: Erträge und Bewirtschaftung der geöffneten Stadt. */
+  /** On top: yields and worked tiles of the opened city. */
   readonly work = new Container();
 
   private readonly borderCtx = new GraphicsContext();
@@ -41,10 +41,10 @@ export class CityLayer {
   private readonly workCtx = new GraphicsContext();
   private map: GameMap | null = null;
   private labelCopies: Container[] = [];
-  /** Produktionsschilder je Stadt (alle Umrundungskopien), um sie bei geöffneter Stadt auszublenden. */
+  /** Production plates per city (all wrap copies), to hide them while the city is open. */
   private prodLabels: { id: number; box: Container }[] = [];
   private focusId = -1;
-  /** Detailansicht: Städte zeigt das Luftbild als Siedlungsfläche – keine Häuser-Symbole. */
+  /** Detailed view: cities are shown by the aerial image as a settlement area – no house symbols. */
   detailed = false;
 
   constructor() {
@@ -97,9 +97,9 @@ export class CityLayer {
     }
   }
 
-  /** Erträge und Bewirtschaftung einer eigenen Stadt einblenden (null = ausblenden). */
+  /** Show yields and worked tiles of an own city (null = hide). */
   setFocus(city: CityView | null): void {
-    // Bei geöffneter Stadt zeigt das Stadtfenster die Produktion – Kartenschild dieser Stadt ausblenden.
+    // While the city is open the city window shows the production – hide this city's map plate.
     this.focusId = city?.id ?? -1;
     for (const p of this.prodLabels) p.box.visible = p.id !== this.focusId;
     const g = this.workCtx;
@@ -112,7 +112,7 @@ export class CityLayer {
       const p = tileCenter(map, t);
       const g0 = tileGround(map, t);
       const poly = tileOutline(g0.x, g0.y);
-      // Das Stadtfeld wird immer bewirtschaftet und bekommt keinen Rahmen.
+      // The city tile is always worked and gets no frame.
       if (locked.has(t)) g.poly(poly).stroke({ width: 3, color: 0xffd54a });
       else if (worked.has(t)) g.poly(poly).stroke({ width: 2.5, color: 0xffffff, alpha: 0.95 });
       else if (t !== city.tile) g.poly(poly).fill({ color: 0x000000, alpha: 0.28 });
@@ -149,7 +149,7 @@ export class CityLayer {
       if (o < 0) continue;
       const color = playerColor(o);
       const p = tileGround(map, i);
-      // Detailansicht: nur ein Hauch Gebietsfarbe, damit das Luftbild nicht eingefärbt wirkt.
+      // Detailed view: only a hint of territory color so the aerial image doesn't look tinted.
       g.poly(tileOutline(p.x, p.y)).fill({ color, alpha: this.detailed ? 0.06 : 0.13 });
       for (let d = 0; d < 6; d++) {
         const n = neighborOf(map, i, d);
@@ -164,7 +164,7 @@ export class CityLayer {
     }
   }
 
-  /** Ein paar Häuser – mit der Größe werden es mehr. */
+  /** A few houses – more as the city grows. */
   private drawHouses(map: GameMap, c: CityView): void {
     const g = this.houseCtx;
     const p = tileCenter(map, c.tile);
@@ -184,7 +184,7 @@ export class CityLayer {
     });
   }
 
-  /** Plündererlager: Zelte um ein Feuer mit schwarzer Fahne. */
+  /** Raider camp: tents around a fire with a black flag. */
   private drawCamp(map: GameMap, tile: number): void {
     const g = this.houseCtx;
     const p = tileCenter(map, tile);
@@ -220,12 +220,12 @@ export class CityLayer {
     name.anchor.set(0, 0.5);
     name.position.set(-w / 2 + 18, 0);
     box.addChild(bg, size, name);
-    // Über der Einheitenplakette, damit beide lesbar bleiben.
+    // Above the unit badge so both stay readable.
     box.position.set(p.x, p.y - 42);
     return box;
   }
 
-  /** Eigene Städte: aktueller Auftrag mit Fortschrittsbalken unter der Stadt (nicht bei geöffneter Stadt). */
+  /** Own cities: current item with a progress bar below the city (not while the city is open). */
   private production(map: GameMap, c: CityView): Container | null {
     const o = c.own;
     if (!o) return null;
@@ -234,7 +234,7 @@ export class CityLayer {
     const item = o.producing;
     const turns = o.turnsToBuild !== null ? ` · ${o.turnsToBuild}` : ' · –';
     const label = new BitmapText({
-      text: item ? `${item.name}${turns}` : 'Kein Auftrag',
+      text: item ? `${item.name}${turns}` : 'Nothing to build',
       style: { fontFamily: 'Arial', fontSize: 10, fill: item ? 0xffffff : 0xffb74a, fontWeight: 'bold' },
     });
     const w = Math.max(60, label.width + 12);

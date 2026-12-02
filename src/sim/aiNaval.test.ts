@@ -6,8 +6,8 @@ import { relation } from './diplomacy';
 import { TechId } from './rules/techs';
 import { UNIT_TYPES, UnitTypeId } from './rules/units';
 
-describe('KI-Seefahrt', () => {
-  it('bringt einen Siedler ohne Platz an Land per Schiff auf eine andere Insel', () => {
+describe('AI seafaring', () => {
+  it('ships a settler without room on land to another island', () => {
     const s = islands();
     s.players[1].techs[TechId.Sailing] = 1;
     aiCity(s, T(2, 4));
@@ -21,7 +21,7 @@ describe('KI-Seefahrt', () => {
     expect(overseas.length).toBe(1);
   });
 
-  it('Bauplätze zwischen bestehenden Städten zählen weniger (freeSiteScore)', () => {
+  it('building sites between existing cities count less (freeSiteScore)', () => {
     const s = islands();
     const site = T(2, 4);
     const before = freeSiteScore(s, site);
@@ -31,7 +31,7 @@ describe('KI-Seefahrt', () => {
     expect(after).toBeGreaterThan(0);
   });
 
-  it('gibt ein Transportschiff in Auftrag, wenn ein Siedler festsitzt und kein Schiff da ist', () => {
+  it('orders a transport when a settler is stuck and no ship is available', () => {
     const s = islands();
     s.players[1].techs[TechId.Sailing] = 1;
     aiCity(s, T(2, 4));
@@ -43,7 +43,7 @@ describe('KI-Seefahrt', () => {
     expect(city.queue.some((q) => q.kind === 'unit' && (UNIT_TYPES[q.id].cargo ?? 0) > 0)).toBe(true);
   });
 
-  it('Kriegsschiff versenkt ein angeschlagenes feindliches Schiff in Reichweite', () => {
+  it('warship sinks a damaged enemy ship in range', () => {
     const s = islands();
     aiCity(s, T(2, 4));
     addUnit(s, 1, UnitTypeId.Warrior, T(2, 4));
@@ -60,8 +60,8 @@ describe('KI-Seefahrt', () => {
   });
 });
 
-describe('KI-Invasion', () => {
-  it('kriegerische KI bringt Truppen auf die Insel eines Gegners', () => {
+describe('AI invasion', () => {
+  it('warlike AI brings troops onto an enemy\'s island', () => {
     const s = islands();
     s.turn = 50;
     const ai = s.players[1];
@@ -70,7 +70,7 @@ describe('KI-Invasion', () => {
     aiCity(s, T(2, 4));
     for (let i = 0; i < 6; i++) addUnit(s, 1, UnitTypeId.Warrior, T(2, 4));
     addUnit(s, 1, UnitTypeId.Galley, T(2, 3));
-    // Feindliche Stadt des Menschen auf der großen Insel.
+    // The human's enemy city on the large island.
     const hs = addUnit(s, HUMAN, UnitTypeId.Settler, T(12, 4));
     refreshVision(s, HUMAN);
     applyCommand(s, HUMAN, { type: 'found', unit: hs.id });
@@ -85,8 +85,8 @@ describe('KI-Invasion', () => {
   });
 });
 
-describe('KI-Händler', () => {
-  it('errichtet mit einem Händler eine Handelsroute', () => {
+describe('AI merchants', () => {
+  it('establishes a trade route with a merchant', () => {
     const s = islands();
     s.players[1].techs[TechId.Currency] = 1;
     aiCity(s, T(10, 1));
@@ -99,12 +99,12 @@ describe('KI-Händler', () => {
     expect(s.routes.length).toBeGreaterThan(0);
   });
 
-  it('schickt ein Schiff auf Erkundung, wenn bekannte Küsten an Unerforschtes grenzen', () => {
+  it('sends a ship to explore when known coasts border unexplored areas', () => {
     const s = islands();
     s.players[1].techs[TechId.Sailing] = 1;
     aiCity(s, T(9, 2));
     aiCity(s, T(14, 6));
-    // Die KI kennt nur ihre Insel und das Wasser direkt daneben.
+    // The AI only knows its island and the water right next to it.
     for (let t = 0; t < s.map.terrain.length; t++) s.players[1].explored[t] = t % 16 >= 8 ? 1 : 0;
     const galley = addUnit(s, 1, UnitTypeId.Galley, T(8, 2));
     s.turn = 30;
@@ -113,7 +113,7 @@ describe('KI-Händler', () => {
     expect(s.players[1].explored[T(5, 2)]).toBe(1);
   });
 
-  it('baut ein Erkundungsschiff, wenn sie noch keines hat', () => {
+  it('builds an exploration ship if it has none yet', () => {
     const s = islands();
     s.players[1].techs[TechId.Sailing] = 1;
     aiCity(s, T(9, 2));

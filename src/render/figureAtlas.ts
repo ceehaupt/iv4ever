@@ -5,24 +5,24 @@ import { BAKE_ANCHOR_X, BAKE_ANCHOR_Y, BAKE_BOX, bakeSheet, cellSize } from './f
 import { lowPolyMesh } from './figures3d';
 import { unitFigure } from './unitFigures';
 
-/** Weltpixel je Figureneinheit auf der Karte. */
+/** World pixels per figure unit on the map. */
 export const FIGURE_WORLD_SCALE = 1.3;
-/** Bildpixel je Figureneinheit beim Vorab-Rendern (≈ 1,5-fach, damit es beim Hineinzoomen scharf bleibt). */
+/** Image pixels per figure unit when pre-rendering (≈ 1.5×, so it stays sharp when zooming in). */
 const BAKE_SCALE = 2;
-/** Sprite-Maßstab und Anker (Füße) für die gebackenen Zellen. */
+/** Sprite scale and anchor (feet) for the baked cells. */
 export const FIGURE_SPRITE_SCALE = FIGURE_WORLD_SCALE / BAKE_SCALE;
 export const FIGURE_ANCHOR_X = BAKE_ANCHOR_X / BAKE_BOX;
 export const FIGURE_ANCHOR_Y = BAKE_ANCHOR_Y / BAKE_BOX;
 
 export interface FigureTextures {
-  /** Je Blickrichtung (Index wie FACING_DEGREES): Grundbild bzw. Spielerfarben-Maske. */
+  /** Per facing (index as in FACING_DEGREES): base image or player color mask. */
   base: Texture[];
   team: Texture[];
 }
 
 /**
- * Low-Poly-Figuren je Einheitentyp, erst bei Bedarf gerendert (ein Blatt mit 6 Richtungen × 2 Ebenen je Typ).
- * `prefetch` rendert die übrigen Typen nach und nach im Leerlauf, damit beim ersten Auftauchen nichts hakt.
+ * Low-poly figures per unit type, rendered only when needed (one sheet with 6 directions × 2 layers per type).
+ * `prefetch` renders the remaining types bit by bit while idle, so nothing stutters when they first appear.
  */
 export class FigureAtlas {
   private readonly sheets = new Map<number, FigureTextures>();
@@ -31,13 +31,13 @@ export class FigureAtlas {
   get(type: number): FigureTextures {
     let t = this.sheets.get(type);
     if (!t) {
-      t = track('Figur backen', () => this.bake(type));
+      t = track('bake figure', () => this.bake(type));
       this.sheets.set(type, t);
     }
     return t;
   }
 
-  /** Alle noch fehlenden Typen im Leerlauf rendern (einer pro Leerlauf-Häppchen). */
+  /** Render all still missing types while idle (one per idle slice). */
   prefetch(): void {
     if (this.idle) return;
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 50));

@@ -22,7 +22,7 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-  title: 'UI/Rundenpanel',
+  title: 'UI/Turn panel',
   args: {
     turn: 12,
     readyUnits: 2,
@@ -37,7 +37,7 @@ const meta: Meta<Args> = {
   },
   argTypes: { readyUnits: { control: { type: 'range', min: 0, max: 9 } }, idleCities: { control: { type: 'range', min: 0, max: 9 } } },
   render: (a, ctx) => {
-    // GameUi bindet auch Einheiten-, Speicher- und Meldungsfelder – alle aus index.html.
+    // GameUi also binds the unit, save and message elements – all from index.html.
     const root = stage(ctx, fromIndex('topbar', 'saves', 'unitpanel', 'turnpanel', 'log', 'toast'));
     const ui = new GameUi({
       onEndTurn: a.onEndTurn,
@@ -64,7 +64,7 @@ const meta: Meta<Args> = {
     });
     ui.setResearch(TechPanel.summary(r), !a.researchChosen);
     ui.setDiplomacy(a.offers);
-    // Kopfleiste und Rundenfeld wie im laufenden Spiel (Reichsplakette, Herrscherzeile).
+    // Top bar and turn panel as in a running game (empire badge, leader line).
     showCivBadge({ name: PERSONAS[0].people, slot: 0, ruler: 0, color: slotColor(0) });
     ui.setIdleCities(a.idleCities);
     return root;
@@ -75,7 +75,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Standard: Story = {};
-export const OhneForschungsziel: Story = { name: 'Ohne Forschungsziel', args: { researchChosen: false } };
-export const AlleBefehleErteilt: Story = { name: 'Alle Befehle erteilt', args: { readyUnits: 0 } };
-export const StaedteOhneAuftrag: Story = { name: 'Städte ohne Auftrag', args: { idleCities: 2 } };
-export const DiplomatieAngebot: Story = { name: 'Diplomatie-Angebot', args: { offers: 2 } };
+export const NoResearchGoal: Story = { name: 'No research goal', args: { researchChosen: false } };
+export const AllOrdersGiven: Story = { name: 'All orders given', args: { readyUnits: 0 } };
+export const IdleCities: Story = { name: 'Cities without orders', args: { idleCities: 2 } };
+export const DiplomacyOffer: Story = { name: 'Diplomacy offer', args: { offers: 2 } };

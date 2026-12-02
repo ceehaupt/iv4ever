@@ -8,8 +8,8 @@ import type { UnitStyle } from './unitLayer';
 const cache = new Map<string, string>();
 
 /**
- * Einheitenbild für DOM-Oberflächen (Handbuch …) als Daten-URL – im gewählten Stil und in einer Spielerfarbe.
- * Low-Poly: auf den Inhalt zugeschnitten (96 px); Plakette: 64 px.
+ * Unit image for DOM surfaces (handbook …) as a data URL – in the chosen style and in a player color.
+ * Low-poly: cropped to the content (96 px); badge: 64 px.
  */
 export function unitPortraitUrl(type: number, style: UnitStyle, color: number): string {
   const key = `${type}|${style}|${color}`;
@@ -26,7 +26,7 @@ export function unitPortraitUrl(type: number, style: UnitStyle, color: number): 
     cache.set(key, url);
     return url;
   }
-  // Wie die Plakette auf der Karte: Scheibe in Spielerfarbe, dunkler Rand, weißes Symbol.
+  // Like the badge on the map: disc in the player color, dark rim, white symbol.
   ctx.beginPath();
   ctx.arc(size / 2, size / 2, size * 0.42, 0, Math.PI * 2);
   ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
@@ -40,7 +40,7 @@ export function unitPortraitUrl(type: number, style: UnitStyle, color: number): 
   return url;
 }
 
-/** Low-Poly-Figur von schräg vorn, auf den Inhalt zugeschnitten (quadratisch, mit Rand). */
+/** Low-poly figure seen diagonally from the front, cropped to the content (square, with margin). */
 function lowPolyPortrait(key: string, color: number, size: number): string {
   const fig = bakeFigure(lowPolyMesh(unitFigure(key)), { facing: 60, scale: 2.4, team: color, supersample: 2, outline: true, shadow: 0 });
   const fctx = fig.getContext('2d')!;

@@ -1,28 +1,28 @@
 /**
- * Wappen der Völker – eigener Entwurf: Schild in der Volksfarbe mit Goldrand und einem Sinnbild,
- * mit Canvas-Pfaden gezeichnet (keine Bilddateien). Motive frei gewählt und geschichtlich angelehnt;
- * bewusst keine religiösen Zeichen und keine Embleme aus anderen Spielen.
+ * Emblems of the civilizations – our own design: a shield in the civilization's color with a gold rim and a symbol,
+ * drawn with canvas paths (no image files). Motifs freely chosen and historically inspired;
+ * deliberately no religious signs and no emblems from other games.
  */
 
-/** Sinnbild je Volk (gleiche Reihenfolge wie PERSONAS). */
+/** Symbol per civilization (same order as PERSONAS). */
 export const EMBLEM_MOTIFS = [
-  'eagle', // Römer
-  'owl', // Griechen
-  'pyramid', // Ägypter
-  'lion', // Perser
-  'sun', // Azteken
-  'elephant', // Inder
-  'tulip', // Osmanen
-  'mountain', // Inka
-  'blossom', // Japaner
-  'horse', // Mongolen
-  'pagoda', // Chinesen
-  'ship', // Nordmänner
-  'rooster', // Franzosen
-  'boar', // Deutsche
-  'rose', // Engländer
-  'castle', // Spanier
-  'armillary', // Portugiesen
+  'eagle', // Romans
+  'owl', // Greeks
+  'pyramid', // Egyptians
+  'lion', // Persians
+  'sun', // Aztecs
+  'elephant', // Indians
+  'tulip', // Ottomans
+  'mountain', // Inca
+  'blossom', // Japanese
+  'horse', // Mongols
+  'pagoda', // Chinese
+  'ship', // Norsemen
+  'rooster', // French
+  'boar', // Germans
+  'rose', // English
+  'castle', // Spanish
+  'armillary', // Portuguese
 ] as const;
 export type EmblemMotif = (typeof EMBLEM_MOTIFS)[number];
 
@@ -31,7 +31,7 @@ type Pt = readonly [number, number];
 
 const OUTLINE = '#141820';
 
-/** Motiv im Quadrat −50…50 zeichnen; `fg` Füllung, `line` Kontur. */
+/** Draw a motif in the square −50…50; `fg` fill, `line` outline. */
 function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
   g.fillStyle = fg;
   g.strokeStyle = line;
@@ -57,7 +57,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
     g.stroke();
     g.fill();
   };
-  /** Dicker Strich mit Kontur (Stiele, Rüssel). */
+  /** Thick stroke with outline (stems, trunks). */
   const stroke = (pts: readonly Pt[], w: number) => {
     poly(pts, false);
     g.lineWidth = w + 4;
@@ -76,7 +76,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
     g.fill();
     g.fillStyle = fg;
   };
-  /** Stern/Zackenkranz mit n Spitzen. */
+  /** Star/jagged ring with n points. */
   const star = (n: number, ro: number, ri: number, cx = 0, cy = 0, rot = -Math.PI / 2): Pt[] =>
     Array.from({ length: n * 2 }, (_, k) => {
       const r = k % 2 ? ri : ro;
@@ -86,7 +86,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
 
   switch (motif) {
     case 'eagle':
-      // Ausgebreitete Schwingen mit Federzacken, Kopf nach rechts
+      // Spread wings with feather points, head to the right
       fillPoly([[-6, -6], [-24, -30], [-30, -18], [-38, -22], [-40, -8], [-46, -8], [-40, 6], [-20, 6], [-8, 10]]);
       fillPoly([[6, -6], [24, -30], [30, -18], [38, -22], [40, -8], [46, -8], [40, 6], [20, 6], [8, 10]]);
       fillPoly([[-8, 18], [-14, 38], [-4, 32], [0, 40], [4, 32], [14, 38], [8, 18]]);
@@ -125,7 +125,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
       g.stroke();
       break;
     case 'lion':
-      // Löwenkopf von vorn: Mähne als Zackenkranz
+      // Lion's head from the front: mane as a jagged ring
       fillPoly(star(14, 40, 30));
       for (const x of [-16, 16]) circle(x, -18, 6);
       circle(0, 2, 22);
@@ -197,7 +197,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
       }
       break;
     case 'horse':
-      // Pferdekopf mit Mähne, Blick nach rechts
+      // Horse's head with mane, looking right
       fillPoly([[-22, 40], [-26, 10], [-18, -14], [-6, -30], [2, -42], [6, -30], [16, -26], [34, -6], [38, 4], [30, 10], [18, 4], [8, 6], [0, 22], [8, 40]]);
       g.beginPath();
       g.moveTo(-18, -12);
@@ -238,7 +238,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
       for (let x = -24; x <= 24; x += 12) circle(x, 22, 4);
       break;
     case 'rooster':
-      // Hahn als geschlossene Silhouette: Kamm und Kehllappen zuerst, dann Körper mit großem Sichelschweif
+      // Rooster as a closed silhouette: comb and wattles first, then the body with a large sickle tail
       for (const [x, y, r] of [[9, -37, 4], [14, -41, 4.5], [19, -38, 4]] as const) circle(x, y, r);
       ellipse(22, -19, 3, 5);
       shape(() => {
@@ -270,7 +270,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
       stroke([[9, 24], [11, 37], [17, 40]], 3);
       break;
     case 'boar':
-      // Keiler im Profil, Blick nach rechts: tief getragener Kopf, hoher Borstenkamm am Widerrist, Hauer
+      // Boar in profile, looking right: head carried low, high bristle crest at the withers, tusks
       stroke([[-38, 2], [-44, -2], [-43, -8]], 3);
       fillPoly([
         [44, 10], [30, 0], [22, -8], [18, -21], [12, -14], [8, -25], [3, -18], [-2, -25], [-7, -18], [-12, -23],
@@ -359,7 +359,7 @@ function drawMotif(g: Ctx, motif: EmblemMotif, fg: string, line: string): void {
   }
 }
 
-/** Heller Hintergrund? Dann wird das Motiv dunkel gezeichnet. */
+/** Light background? Then the motif is drawn dark. */
 function isLight(color: number): boolean {
   const r = (color >> 16) & 255;
   const gg = (color >> 8) & 255;
@@ -373,7 +373,7 @@ const mix = (c: number, t: number, k: number) => {
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 };
 
-/** Wappenschild mit Motiv auf eine Zeichenfläche (Mittelpunkt x, y; Höhe s). */
+/** Emblem shield with motif onto a canvas (center x, y; height s). */
 export function drawEmblem(g: Ctx, motif: EmblemMotif, color: number, x: number, y: number, s: number): void {
   g.save();
   g.translate(x, y);
@@ -387,7 +387,7 @@ export function drawEmblem(g: Ctx, motif: EmblemMotif, color: number, x: number,
     g.bezierCurveTo(-26, 46, -50, 28, -50, -6);
     g.closePath();
   };
-  // Grund mit Licht von oben links
+  // Base with light from the top left
   const grad = g.createLinearGradient(-50, -54, 40, 58);
   grad.addColorStop(0, mix(color, 255, 0.28));
   grad.addColorStop(0.55, css(color));
@@ -401,7 +401,7 @@ export function drawEmblem(g: Ctx, motif: EmblemMotif, color: number, x: number,
   g.lineWidth = 5;
   g.strokeStyle = '#e9c04c';
   g.stroke();
-  // Motiv etwas kleiner und leicht nach oben (der Schild läuft unten spitz zu)
+  // Motif slightly smaller and a bit higher (the shield tapers to a point at the bottom)
   g.save();
   g.translate(0, -2);
   g.scale(0.82, 0.82);
@@ -413,7 +413,7 @@ export function drawEmblem(g: Ctx, motif: EmblemMotif, color: number, x: number,
 
 const cache = new Map<string, string>();
 
-/** Wappen eines Volks (Index in PERSONAS) als Daten-URL, z. B. für Auswahlkarten und Handbuch. */
+/** A civilization's emblem (index in PERSONAS) as a data URL, e.g. for selection cards and the handbook. */
 export function emblemUrl(people: number, color: number, size = 96): string {
   const key = `${people}|${color}|${size}`;
   const hit = cache.get(key);

@@ -1,16 +1,16 @@
-// Automatisches Erkunden: Ziele am Rand des bekannten Gebiets (für den Befehl „Erkunden“).
+// Automatic exploration: targets at the edge of the known area (for the "Explore" order).
 import { forEachNeighbor } from './hex';
 import type { GameMap } from './map';
 import { MinHeap } from './path';
 
-/** Höchstzahl der durchsuchten Felder je Suche (begrenzt den Aufwand auf großen Karten). */
+/** Maximum number of tiles searched per search (limits the effort on large maps). */
 const SEARCH_LIMIT = 4000;
 
 /**
- * Bekannte, begehbare Felder mit unerforschtem Nachbarn, nach Zugkosten vom Start aufsteigend (Dijkstra) –
- * das erste Ergebnis ist das Unbekannte, das die Einheit am schnellsten erreicht (Wald und Hügel zählen doppelt).
- * Die Suche läuft nur über bekannte begehbare Felder; das Startfeld selbst zählt nicht.
- * cost(from, to): Kosten eines Schritts (ohne Angabe 1 je Feld).
+ * Known passable tiles with an unexplored neighbor, ordered by move cost from the start (Dijkstra) –
+ * the first result is the unknown the unit reaches fastest (forest and hills count double).
+ * The search only runs over known passable tiles; the start tile itself does not count.
+ * cost(from, to): cost of a step (defaults to 1 per tile).
  */
 export function frontierTiles(
   map: GameMap,
@@ -46,7 +46,7 @@ export function frontierTiles(
   return out;
 }
 
-/** Grenzt das Feld an Unerforschtes? (Dann lohnt es sich als Erkundungsziel.) */
+/** Does the tile border unexplored land? (Then it's worth exploring.) */
 export function hasUnexplored(map: GameMap, explored: Uint8Array, tile: number): boolean {
   let edge = false;
   forEachNeighbor(map, tile, (n) => {

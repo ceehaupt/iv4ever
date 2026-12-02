@@ -9,7 +9,7 @@ import { MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
 import { fromSaveData, SAVE_VERSION, toSaveData } from './save';
 import { markVisible } from './vision';
 
-/** Flache Graslandkarte als Testgelände. */
+/** Flat grassland map as test terrain. */
 function flatMap(w = 12, h = 10) {
   const m = createMap(w, h, 1, true);
   m.terrain.fill(Terrain.Grassland);
@@ -18,8 +18,8 @@ function flatMap(w = 12, h = 10) {
 
 const at = (m: { width: number }, c: number, r: number) => r * m.width + c;
 
-describe('Wegfindung', () => {
-  it('findet den kürzesten Weg auf freier Fläche', () => {
+describe('pathfinding', () => {
+  it('finds the shortest path on open ground', () => {
     const m = flatMap();
     const cost = landCost(m, () => true, () => false);
     const res = findPath({ map: m, from: at(m, 1, 4), to: at(m, 6, 4), maxMoves: MOVE_SCALE, movesLeft: MOVE_SCALE, cost })!;
@@ -27,14 +27,14 @@ describe('Wegfindung', () => {
     expect(res.turns).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it('nutzt die Weltumrundung', () => {
+  it('uses the world wrap', () => {
     const m = flatMap();
     const cost = landCost(m, () => true, () => false);
     const res = findPath({ map: m, from: at(m, 0, 4), to: at(m, 11, 4), maxMoves: MOVE_SCALE, movesLeft: MOVE_SCALE, cost })!;
     expect(res.tiles).toEqual([at(m, 11, 4)]);
   });
 
-  it('umgeht Gebirge und Wasser', () => {
+  it('goes around mountains and water', () => {
     const m = flatMap();
     for (let r = 0; r < 9; r++) m.relief[at(m, 5, r)] = Relief.Mountain;
     const cost = landCost(m, () => true, () => false);
@@ -43,15 +43,15 @@ describe('Wegfindung', () => {
     for (const t of res.tiles) expect(m.relief[t]).not.toBe(Relief.Mountain);
   });
 
-  it('teures Feld darf mit Restbewegung betreten werden, verbraucht dann die Runde', () => {
+  it('an expensive tile may be entered with remaining movement, then uses up the turn', () => {
     const m = flatMap();
-    m.feature[at(m, 3, 4)] = Feature.Forest; // kostet 2
+    m.feature[at(m, 3, 4)] = Feature.Forest; // costs 2
     const cost = landCost(m, () => true, () => false);
     const res = findPath({ map: m, from: at(m, 2, 4), to: at(m, 4, 4), maxMoves: MOVE_SCALE, movesLeft: MOVE_SCALE, cost })!;
     expect(res.turns).toEqual([0, 1]);
   });
 
-  it('liefert null für unerreichbare Ziele', () => {
+  it('returns null for unreachable targets', () => {
     const m = flatMap();
     m.terrain[at(m, 6, 6)] = Terrain.Coast;
     const cost = landCost(m, () => true, () => false);
@@ -59,8 +59,8 @@ describe('Wegfindung', () => {
   });
 });
 
-describe('Sicht', () => {
-  it('Wald verdeckt, Hügel erhöht die Sichtweite', () => {
+describe('vision', () => {
+  it('forest blocks, hills increase sight', () => {
     const m = flatMap(20, 12);
     const viewer = at(m, 5, 6);
     const out = new Uint8Array(m.width * m.height);
@@ -68,7 +68,7 @@ describe('Sicht', () => {
     const ring2 = tilesAround(m, viewer, 2).filter((t) => tileDistance(m, viewer, t) === 2);
     expect(ring2.every((t) => out[t] === 1)).toBe(true);
 
-    // Wald östlich davor → Feld dahinter unsichtbar
+    // Forest to the east in front → tile behind it invisible
     const east = neighborOf(m, viewer, 0);
     const behind = neighborOf(m, east, 0);
     m.feature[east] = Feature.Forest;
@@ -77,7 +77,7 @@ describe('Sicht', () => {
     expect(out[east]).toBe(1);
     expect(out[behind]).toBe(0);
 
-    // Vom Hügel aus sieht man über den Wald und weiter
+    // From the hill you can see over the forest and further
     m.relief[viewer] = Relief.Hill;
     out.fill(0);
     markVisible(m, viewer, 2, out);
@@ -87,28 +87,28 @@ describe('Sicht', () => {
   });
 });
 
-describe('Spielablauf', () => {
+describe('game flow', () => {
   const opts = { width: 64, height: 40, seed: 321, players: 4, script: 'continents' as const };
   const newGame = () => createGame(generateWorld(opts), opts);
 
-  it('jeder Spieler startet mit Siedler, Krieger, Späher auf seinem Startfeld', () => {
+  it('every player starts with settler, warrior, scout on their start tile', () => {
     const s = newGame();
     expect(s.units).toHaveLength(12);
     expect(s.players[s.barbarian].barbarian).toBe(true);
     for (const p of s.players.filter((pl) => !pl.barbarian)) {
       const own = s.units.filter((u) => u.owner === p.id);
-      // Spezialeinheiten (z. B. Bandeirante statt Späher) zählen als die Einheit, die sie ersetzen.
+      // Unique units (e.g. Bandeirante instead of Scout) count as the unit they replace.
       expect(own.map((u) => UNIT_TYPES[u.type].replaces ?? u.type).sort()).toEqual([UnitTypeId.Settler, UnitTypeId.Scout, UnitTypeId.Warrior].sort());
       expect(new Set(own.map((u) => u.tile))).toEqual(new Set([s.starts[p.id]]));
       expect(p.explored[s.starts[p.id]]).toBe(1);
     }
   });
 
-  it('Bewegung verbraucht Punkte, deckt Karte auf, Rest des Weges wird nächste Runde fortgesetzt', () => {
+  it('movement uses points, reveals the map, the rest of the path continues next turn', () => {
     const s = newGame();
     const scout = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Scout)!;
     const explored0 = s.players[HUMAN].explored.reduce((a, b) => a + b, 0);
-    // Ziel: ein erreichbares Landfeld in 6 Feldern Entfernung
+    // Target: a reachable land tile 6 tiles away
     const target = tilesAround(s.map, scout.tile, 6).find(
       (t) => tileDistance(s.map, scout.tile, t) === 6 && !isWater(s.map.terrain[t]) && s.map.relief[t] !== Relief.Mountain &&
         findPath({ map: s.map, from: scout.tile, to: t, maxMoves: 2 * MOVE_SCALE, movesLeft: 2 * MOVE_SCALE, cost: landCost(s.map, () => true, () => false) }),
@@ -121,23 +121,23 @@ describe('Spielablauf', () => {
 
     for (let k = 0; k < 10 && scout.tile !== target; k++) endTurn(s);
     expect(scout.tile).toBe(target);
-    // 6 Felder vom Start entfernt liegt außerhalb der bekannten Startumgebung → neu erkundet.
+    // 6 tiles from the start lies outside the known start area → newly explored.
     expect(s.players[HUMAN].explored.reduce((a, b) => a + b, 0)).toBeGreaterThan(explored0);
     expect(scout.orders).toBe(Orders.None);
   });
 
-  it('lehnt fremde Einheiten und unmögliche Ziele ab', () => {
+  it('rejects foreign units and impossible targets', () => {
     const s = newGame();
     const foreign = s.units.find((u) => u.owner !== HUMAN)!;
     expect(() => applyCommand(s, HUMAN, { type: 'skip', unit: foreign.id })).toThrow(CommandError);
     const own = s.units.find((u) => u.owner === HUMAN)!;
-    // Bekanntes Wasser ist kein Ziel; ins Unerforschte darf man dagegen losgeschickt werden.
+    // Known water is not a target; units may however be sent into the unexplored.
     const water = s.map.terrain.findIndex((t) => isWater(t));
     s.players[HUMAN].explored[water] = 1;
     expect(() => applyCommand(s, HUMAN, { type: 'move', unit: own.id, target: water })).toThrow(CommandError);
   });
 
-  it('Überspringen gilt eine Runde, Befestigen bleibt', () => {
+  it('skip lasts one turn, fortify stays', () => {
     const s = newGame();
     const [a, b] = s.units.filter((u) => u.owner === HUMAN);
     applyCommand(s, HUMAN, { type: 'skip', unit: a.id });
@@ -149,7 +149,7 @@ describe('Spielablauf', () => {
     expect(s.turn).toBe(2);
   });
 
-  it('Speichern und Laden ergibt denselben Zustand', () => {
+  it('saving and loading yields the same state', () => {
     const s = newGame();
     endTurn(s);
     const data = structuredClone(toSaveData(s));

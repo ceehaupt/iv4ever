@@ -11,17 +11,17 @@ import { closeTooltips, installTooltips } from './tooltip';
 
 export { techUnlocks };
 
-const plural = (n: number) => `${n} ${n === 1 ? 'Runde' : 'Runden'}`;
+const plural = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 
 /**
- * Was eine Technologie freischaltet, als HTML mit verschachtelten Tooltips (Gebäude, Einheiten, Begriffe in Effekten).
- * Die Verweise sind nicht fokussierbar, weil sie in der Karte (einem Knopf) stehen. Gleiche Reihenfolge wie techUnlocks.
+ * What a technology unlocks, as HTML with nested tooltips (buildings, units, terms in effects).
+ * The links are not focusable because they sit inside the card (a button). Same order as techUnlocks.
  */
 function unlockHtml(id: number): string[] {
   const term = (tip: string, label: string) => tipTerm(tip, label, false);
   const out: string[] = [];
   BUILDINGS.forEach((b) => {
-    if (b.tech === id) out.push(`${b.icon} ${term(`building:${b.key}`, b.name)}${b.wonder ? ' (Weltwunder)' : ''}`);
+    if (b.tech === id) out.push(`${b.icon} ${term(`building:${b.key}`, b.name)}${b.wonder ? ' (world wonder)' : ''}`);
   });
   IMPROVEMENTS.forEach((i) => {
     if (i && i.tech === id) out.push(`${i.icon} ${i.name}`);
@@ -32,18 +32,18 @@ function unlockHtml(id: number): string[] {
   DOCTRINES.forEach((d) => {
     if (d.tech === id) out.push(`📜 ${d.name}`);
   });
-  if (id === ROAD_TECH) out.push('🛤️ Straße');
-  if (id === CLEAR_TECH) out.push('🪓 Roden');
+  if (id === ROAD_TECH) out.push('🛤️ Road');
+  if (id === CLEAR_TECH) out.push('🪓 Clear forest');
   const effect = TECHS[id].effect;
   if (effect) out.push(`✨ ${linkify(effect, `tech:${id}`, false)}`);
   return out;
 }
 
-/** Umkehrung der Voraussetzungen: Folgetechnologien je Technologie. */
+/** Inverse of the prerequisites: follow-up technologies per technology. */
 const DEPENDENTS: number[][] = TECHS.map(() => []);
 TECHS.forEach((t, id) => t.prereqs.forEach((p) => DEPENDENTS[p].push(id)));
 
-/** Eine Verbindung: Voraussetzung `from` → Folgetechnologie `to`. */
+/** One link: prerequisite `from` → follow-up technology `to`. */
 interface Edge {
   from: number;
   to: number;
@@ -51,7 +51,7 @@ interface Edge {
 const EDGES: Edge[] = [];
 TECHS.forEach((t, to) => t.prereqs.forEach((from) => EDGES.push({ from, to })));
 
-/** Alle Voraussetzungen einer Technologie, auch indirekte (der gesamte Weg dorthin). */
+/** All prerequisites of a technology, including indirect ones (the whole way there). */
 function ancestorsOf(id: number): Set<number> {
   const out = new Set<number>();
   const visit = (k: number) => {
@@ -66,8 +66,8 @@ function ancestorsOf(id: number): Set<number> {
 }
 
 /**
- * Anordnung der Karten: je Stufe die Technologien von oben nach unten. Die Reihenfolge folgt den
- * Voraussetzungen (Mittelwert der Plätze), damit sich die Linien möglichst wenig kreuzen.
+ * Layout of the cards: per tier the technologies from top to bottom. The order follows the
+ * prerequisites (average of their positions) so the lines cross as little as possible.
  */
 function planRows(): number[][] {
   const maxTier = Math.max(...TECHS.map((t) => t.tier));
@@ -88,13 +88,13 @@ function planRows(): number[][] {
   return columns;
 }
 
-/** Technologiebaum als Überlagerung: Spalten = Stufen, Klick setzt das Forschungsziel. */
+/** Technology tree as an overlay: columns = tiers, a click sets the research goal. */
 export class TechPanel {
   private readonly el = document.getElementById('techpanel')!;
   private research: ResearchView | null = null;
-  /** Laufende Verschiebung per Maus: Startpunkt und Scroll-Stand des Kastens. */
+  /** Ongoing mouse panning: start point and scroll position of the box. */
   private drag: { x: number; y: number; left: number; top: number; moved: boolean } | null = null;
-  /** Nach einem Verschieben soll der anschließende Klick keinen Forschungsauftrag auslösen. */
+  /** After panning, the following click should not trigger a research order. */
   private suppressClick = false;
 
   constructor(onGoal: (tech: number) => void) {
@@ -136,7 +136,7 @@ export class TechPanel {
       const node = t.closest<HTMLElement>('[data-tech]');
       if (node && !node.classList.contains('known')) onGoal(Number(node.dataset.tech));
     });
-    // Überfahren einer Technologie markiert ihren Weg und die direkten Folgetechnologien.
+    // Hovering a technology highlights its path and the direct follow-up technologies.
     this.el.addEventListener('pointerover', (e) => {
       const node = (e.target as HTMLElement).closest<HTMLElement>('[data-tech]');
       this.highlight(node ? Number(node.dataset.tech) : -1);
@@ -161,7 +161,7 @@ export class TechPanel {
   }
 
   show(): void {
-    installTooltips(); // verschachtelte Tooltips (Einheiten, Gebäude, Voraussetzungen)
+    installTooltips(); // nested tooltips (units, buildings, prerequisites)
     this.el.hidden = false;
     this.render();
   }
@@ -171,9 +171,9 @@ export class TechPanel {
     if (this.open) this.render();
   }
 
-  /** Kurzbeschreibung für die Rundenanzeige. */
+  /** Short description for the turn display. */
   static summary(r: ResearchView): string {
-    if (r.current < 0) return 'Keine Forschung gewählt';
+    if (r.current < 0) return 'No research chosen';
     const left = Math.max(0, techCost(r.current) - r.progress);
     const turns = r.perTurn > 0 ? plural(Math.max(1, Math.ceil(left / r.perTurn))) : '–';
     return `${TECHS[r.current].name} (${Math.min(r.progress, techCost(r.current))}/${techCost(r.current)}, ${turns})`;
@@ -182,7 +182,7 @@ export class TechPanel {
   private highlight(id: number): void {
     const nodes = this.el.querySelectorAll<HTMLElement>('[data-tech]');
     nodes.forEach((n) => n.classList.remove('hl-self', 'hl-req', 'hl-dep'));
-    // Der gesamte Weg dorthin: alle Voraussetzungen bis zu den Wurzeln (blau), direkte Folgetechnologien lila.
+    // The whole way there: all prerequisites back to the roots (blue), direct follow-ups purple.
     const anc = id >= 0 ? ancestorsOf(id) : new Set<number>();
     if (id >= 0) {
       const dep = new Set(DEPENDENTS[id]);
@@ -198,16 +198,16 @@ export class TechPanel {
     this.el.querySelectorAll<SVGPathElement>('.tech-links path').forEach((p) => {
       const from = Number(p.dataset.from);
       const to = Number(p.dataset.to);
-      // Eine Verbindung liegt auf dem Weg, wenn ihr Ziel auf dem Weg liegt (dann liegt auch ihre Quelle darauf).
+    // A link lies on the path if its target lies on the path (then its source does too).
       p.classList.toggle('hl-req', id >= 0 && (to === id || anc.has(to)));
       p.classList.toggle('hl-dep', id >= 0 && from === id && to !== id);
     });
   }
 
   /**
-   * Zeichnet jede Verbindung rechtwinklig: waagerecht von Karte zu Karte in der Mittelhöhe der Kacheln,
-   * senkrecht in der Mitte des Zwischenraums zwischen zwei Stufen. Zwischen Stufen wählt jede
-   * Verbindung die Lücken mit dem kürzesten senkrechten Weg.
+   * Draws every link at right angles: horizontally from card to card at the middle height of the tiles,
+   * vertically in the middle of the gap between two tiers. Between tiers each link picks
+   * the gaps with the shortest vertical path.
    */
   private drawLinks(): void {
     const box = this.el.querySelector<HTMLElement>('.tiers');
@@ -223,7 +223,7 @@ export class TechPanel {
     });
     const yOf = (r: DOMRect) => r.top + r.height / 2 - origin.top;
 
-    // Mögliche Durchgangshöhen in einer Stufe: die Lücken über, zwischen und unter den Kacheln.
+    // Possible pass-through heights in a tier: the gaps above, between and below the tiles.
     const gapCache = new Map<number, number[]>();
     const gapsOf = (tier: number): number[] => {
       const hit = gapCache.get(tier);
@@ -242,7 +242,7 @@ export class TechPanel {
       return ys;
     };
 
-    // Kürzester Weg durch die Lücken: je Zwischenstufe eine Höhe, die Summe der senkrechten Strecken ist minimal.
+    // Shortest path through the gaps: one height per intermediate tier, the sum of the vertical segments is minimal.
     const shortestRoute = (y0: number, y1: number, tiers: number[]): number[] => {
       const layers = tiers.map(gapsOf);
       let prevCost = [0];
@@ -306,7 +306,7 @@ export class TechPanel {
       routes.push({ e, y0: yOf(from), x0: from.right - origin.left, x1: to.left - origin.left, stops });
     }
 
-    // Senkrechte Stücke laufen mittig im Zwischenraum vor der jeweiligen Stufe. Überlappen ist erlaubt.
+    // Vertical segments run centered in the gap in front of the respective tier. Overlaps are allowed.
     const gapCenter = (tier: number) => (cols[tier - 2].right + cols[tier - 1].left) / 2 - origin.left;
 
     const parts: string[] = [];
@@ -338,7 +338,7 @@ export class TechPanel {
     for (const t of r.known) known[t] = 1;
     const path = new Set<number>();
     if (r.goal >= 0) {
-      // Alle noch fehlenden Schritte bis zum Ziel markieren.
+      // Mark all remaining steps up to the goal.
       const sim = known.slice();
       for (let k = 0; k < TECHS.length; k++) {
         const step = nextStepTowards(sim, r.goal);
@@ -359,12 +359,12 @@ export class TechPanel {
               ? 'available'
               : 'locked';
       const reqs = t.prereqs.length
-        ? `<span class="reqs">Benötigt: ${t.prereqs
+        ? `<span class="reqs">Requires: ${t.prereqs
             .map((p) => `<span class="req${known[p] ? ' met' : ''}">${tipTerm(`tech:${p}`, TECHS[p].name, false)}</span>`)
             .join(', ')}</span>`
-        : '<span class="reqs none">Keine Voraussetzungen</span>';
+        : '<span class="reqs none">No prerequisites</span>';
       const unlocks = unlockHtml(id);
-      const cost = known[id] ? 'erforscht' : `${techCost(id)} 🔬`;
+      const cost = known[id] ? 'researched' : `${techCost(id)} 🔬`;
       const turns = !known[id] && r.perTurn > 0 ? ` · ~${plural(Math.ceil(costTowards(known, id) / r.perTurn))}` : '';
       return `<button type="button" class="tech ${state}" data-tech="${id}">
         <strong>${t.name}</strong><small>${cost}${turns}</small>
@@ -373,16 +373,16 @@ export class TechPanel {
       </button>`;
     };
     const columns = planRows().map(
-      (ids, i) => `<div class="tier"><h3>Stufe ${i + 1}</h3>${ids.map(card).join('')}</div>`,
+      (ids, i) => `<div class="tier"><h3>Tier ${i + 1}</h3>${ids.map(card).join('')}</div>`,
     );
     this.el.innerHTML = `
       <div class="tech-box panel">
         <header>
-          <h2>Technologien</h2>
-          <span>🔬 ${TechPanel.summary(r)} · +${r.perTurn}/Runde</span>
-          <button type="button" class="x" data-close title="Schließen (T / Esc)">✕</button>
+          <h2>Technologies</h2>
+          <span>🔬 ${TechPanel.summary(r)} · +${r.perTurn}/turn</span>
+          <button type="button" class="x" data-close title="Close (T / Esc)">✕</button>
         </header>
-        <p class="hint">Klick setzt das Forschungsziel – Voraussetzungen werden automatisch der Reihe nach erforscht. Beim Überfahren werden nur der Weg dorthin (blau) und die direkten Folgetechnologien (lila) angezeigt.</p>
+        <p class="hint">A click sets the research goal – prerequisites are researched automatically in order. Hovering shows only the way there (blue) and the direct follow-up technologies (purple).</p>
         <div class="tech-scroll"><div class="tiers"><svg class="tech-links" aria-hidden="true"></svg>${columns.join('')}</div></div>
       </div>`;
     this.drawLinks();

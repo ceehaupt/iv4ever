@@ -1,24 +1,24 @@
 /**
- * Rendert 3D-Figuren (figures3d.ts) einmal vorab in Bilder – auf der Karte bleiben es Sprites.
- * Ein gemeinsamer, versteckter WebGL2-Kontext für alle Figuren (Kontexte sind begrenzt).
- * Blick wie die Karte: orthografisch von Süden, Neigung passend zu `TILT`; Licht von oben links.
+ * Pre-renders 3D figures (figures3d.ts) into images once – on the map they remain sprites.
+ * One shared, hidden WebGL2 context for all figures (contexts are limited).
+ * View like the map: orthographic from the south, tilt matching `TILT`; light from the top left.
  */
 import { type FigureMesh, VERTEX_FLOATS } from './figures3d';
 import { TILT } from './projection';
 
-/** Bildausschnitt in Figureneinheiten (quadratisch) und Lage des Fußpunkts darin (von links oben). */
+/** Frame in figure units (square) and position of the foot point in it (from the top left). */
 export const BAKE_BOX = 56;
 export const BAKE_ANCHOR_X = 28;
 export const BAKE_ANCHOR_Y = 42;
 
-/** Die sechs Hex-Richtungen in Grad (im Uhrzeigersinn auf dem Bildschirm): O, SO, SW, W, NW, NO. */
+/** The six hex directions in degrees (clockwise on screen): E, SE, SW, W, NW, NE. */
 export const FACING_DEGREES: readonly number[] = [0, 60, 120, 180, 240, 300];
 
 const SIN_E = TILT;
 const COS_E = Math.sqrt(1 - TILT * TILT);
 const OUTLINE: readonly [number, number, number] = [0x14, 0x18, 0x20];
 
-/** Was ein Durchgang zeichnet: fertige Farben, Grundbild ohne Spielerfarbe, nur Spielerfarben-Maske. */
+/** What a pass draws: final colors, base image without player color, only the player color mask. */
 const enum Mode {
   Full = 0,
   Base = 1,
@@ -26,17 +26,17 @@ const enum Mode {
 }
 
 export interface BakeOptions {
-  /** Blickrichtung der Figur in Grad, im Uhrzeigersinn auf dem Bildschirm (0 = Osten, 60 = Südosten …). */
+  /** The figure's facing in degrees, clockwise on screen (0 = east, 60 = southeast …). */
   facing: number;
-  /** Bildpixel je Figureneinheit. */
+  /** Image pixels per figure unit. */
   scale: number;
-  /** Spielerfarbe 0xRRGGBB. */
+  /** Player color 0xRRGGBB. */
   team: number;
-  /** Überabtastung für weiche Kanten (1 = nur Kantenglättung der Grafikkarte). */
+  /** Supersampling for soft edges (1 = only the graphics card's anti-aliasing). */
   supersample: number;
-  /** Dunkle Kontur um die Figur. */
+  /** Dark outline around the figure. */
   outline: boolean;
-  /** Radius des Bodenschattens in Figureneinheiten (0 = keiner). */
+  /** Radius of the ground shadow in figure units (0 = none). */
   shadow: number;
 }
 
@@ -47,7 +47,7 @@ in float aTeam;
 uniform float uYaw;
 uniform vec2 uAnchor;
 uniform float uScale;
-uniform vec2 uView; // sin, cos der Neigung
+uniform vec2 uView; // sin, cos of the tilt
 out vec3 vWorld;
 out vec3 vCol;
 out float vTeam;
@@ -71,13 +71,13 @@ uniform vec2 uView;
 uniform int uMode;
 out vec4 outColor;
 void main() {
-  if (vWorld.y < -0.01) discard; // unter der Wasserlinie / dem Boden
+  if (vWorld.y < -0.01) discard; // below the waterline / the ground
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, vec3(0.0, uView.x, uView.y)) < 0.0) n = -n;
   float shade = 0.5 + 0.62 * max(dot(n, uLight), 0.0) + 0.08 * n.y;
   bool team = vTeam > 0.0;
-  // Maske: Helligkeit der Spielerfarbe; Grundbild: Spielerfarben-Flächen neutral grau (deckend, damit an
-  // den Kanten nichts durchscheint). Verdeckte Teile schreiben trotzdem Tiefe, daher kein discard.
+  // Mask: brightness of the player color; base image: player color faces neutral gray (opaque, so nothing
+  // shows through at the edges). Hidden parts still write depth, hence no discard.
   if (uMode == 2) {
     outColor = team ? vec4(vec3(min(shade * vTeam / 0.84, 1.0)), 1.0) : vec4(0.0);
     return;
@@ -109,7 +109,7 @@ function context(): Ctx {
   if (ctx && !ctx.gl.isContextLost()) return ctx;
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: false, alpha: true, depth: true });
-  if (!gl) throw new Error('WebGL2 nicht verfügbar');
+  if (!gl) throw new Error('WebGL2 not available');
   const prog = gl.createProgram()!;
   gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
   gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
@@ -153,13 +153,13 @@ function vao(c: Ctx, mesh: FigureMesh): WebGLVertexArrayObject {
   return v;
 }
 
-/** Zeichenfläche vorbereiten (w × h Pixel, alles leer). */
+/** Prepare the canvas (w × h pixels, all empty). */
 function begin(c: Ctx, w: number, h: number, team: number): void {
   const { gl } = c;
   c.canvas.width = w;
   c.canvas.height = h;
   gl.viewport(0, 0, w, h);
-  // Scissor der letzten Zelle würde sonst auch das Leeren beschränken.
+  // Otherwise the last cell's scissor would also limit the clear.
   gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -176,7 +176,7 @@ function begin(c: Ctx, w: number, h: number, team: number): void {
   gl.uniform3f(c.loc.uLight, l[0] / ll, l[1] / ll, l[2] / ll);
 }
 
-/** Eine Zelle zeichnen; x/y von links unten (WebGL). */
+/** Draw one cell; x/y from the bottom left (WebGL). */
 function cell(c: Ctx, mesh: FigureMesh, x: number, y: number, size: number, facing: number, mode: Mode): void {
   const { gl } = c;
   gl.viewport(x, y, size, size);
@@ -188,7 +188,7 @@ function cell(c: Ctx, mesh: FigureMesh, x: number, y: number, size: number, faci
   gl.bindVertexArray(null);
 }
 
-/** Zurücklesen in ein 2D-Canvas (WebGL liefert die unterste Zeile zuerst). */
+/** Read back into a 2D canvas (WebGL returns the bottom row first). */
 function readBack(c: Ctx): HTMLCanvasElement {
   const { gl } = c;
   const w = c.canvas.width;
@@ -207,8 +207,8 @@ function readBack(c: Ctx): HTMLCanvasElement {
 }
 
 /**
- * Dunkle Kontur um die Figur: durchsichtige Pixel im Abstand ≤ r (Raute) neben deckenden werden Kontur.
- * Arbeitet auf einem Ausschnitt; `solid` kommt aus `alphaOf` (ggf. Vereinigung mehrerer Ebenen).
+ * Dark outline around the figure: transparent pixels within distance ≤ r (diamond) of opaque ones become outline.
+ * Works on a region; `solid` comes from `alphaOf` (possibly the union of several layers).
  */
 function outline(img: ImageData, x0: number, y0: number, size: number, r: number, alphaOf: (x: number, y: number) => number): void {
   const w = img.width;
@@ -229,7 +229,7 @@ function outline(img: ImageData, x0: number, y0: number, size: number, r: number
         }
       }
       if (!hit) continue;
-      // Unter halbdurchsichtige Kantenpixel legen, nicht überschreiben.
+      // Put it under semi-transparent edge pixels, do not overwrite them.
       const a = d[i + 3] / 255;
       d[i] = Math.round(d[i] * a + OUTLINE[0] * (1 - a));
       d[i + 1] = Math.round(d[i + 1] * a + OUTLINE[1] * (1 - a));
@@ -239,7 +239,7 @@ function outline(img: ImageData, x0: number, y0: number, size: number, r: number
   }
 }
 
-/** Eine Figur in eine Richtung rendern (Galerie, Handbuch); Ergebnis: eigenes Canvas (BAKE_BOX · scale Pixel). */
+/** Render a figure in one direction (gallery, handbook); result: its own canvas (BAKE_BOX · scale pixels). */
 export function bakeFigure(mesh: FigureMesh, o: BakeOptions): HTMLCanvasElement {
   const c = context();
   const ss = Math.max(1, Math.round(o.supersample));
@@ -249,7 +249,7 @@ export function bakeFigure(mesh: FigureMesh, o: BakeOptions): HTMLCanvasElement 
   cell(c, mesh, 0, 0, big, o.facing, Mode.Full);
   let src = readBack(c);
 
-  // Verkleinern in Halbierungsschritten (weicher als ein einziger Schritt).
+  // Downscale in halving steps (smoother than a single step).
   let cur = big;
   while (cur > size) {
     const next = Math.max(size, Math.floor(cur / 2));
@@ -285,15 +285,15 @@ export function bakeFigure(mesh: FigureMesh, o: BakeOptions): HTMLCanvasElement 
 }
 
 /**
- * Blatt für die Karte: 6 Spalten (FACING_DEGREES) × 2 Zeilen – oben das Grundbild (mit Kontur), unten die
- * Spielerfarben-Maske (Grauwerte, wird per Tint eingefärbt). Zellen sind `cellSize(scale)` Pixel groß.
+ * Sheet for the map: 6 columns (FACING_DEGREES) × 2 rows – the base image (with outline) on top, below it the
+ * player color mask (gray values, colored via tint). Cells are `cellSize(scale)` pixels in size.
  */
 export function bakeSheet(mesh: FigureMesh, scale: number, outlinePx: number): HTMLCanvasElement {
   const c = context();
   const size = cellSize(scale);
   begin(c, size * 6, size * 2, 0xffffff);
   FACING_DEGREES.forEach((deg, i) => {
-    // WebGL zählt y von unten: Zeile 0 (oben) = Grundbild.
+    // WebGL counts y from the bottom: row 0 (top) = base image.
     cell(c, mesh, i * size, size, size, deg, Mode.Base);
     cell(c, mesh, i * size, 0, size, deg, Mode.Team);
   });

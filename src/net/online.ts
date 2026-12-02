@@ -1,6 +1,6 @@
 import type { NewGameOptions, RemoteAction } from '../protocol';
 
-/** Nachrichten des Relay-Servers (server/relay.mjs). */
+/** Messages of the relay server (server/relay.mjs). */
 type ServerMsg =
   | { t: 'joined'; room: string; seat: number; host: boolean; token: string }
   | { t: 'lobby'; players: { seat: number; name: string; connected: boolean }[] }
@@ -26,9 +26,9 @@ export interface OnlineEvents {
   onLobby(players: { seat: number; name: string; connected: boolean }[]): void;
   onStart(options: NewGameOptions, names: string[], save: string | undefined): void;
   onAction(seat: number, action: RemoteAction): void;
-  /** Mehrere Aktionen auf einmal (Wiedereinstieg, nach Reparatur). */
+  /** Several actions at once (rejoining, after repair). */
   onReplay(acts: LoggedAction[]): void;
-  /** Stand des Gastgebers übernehmen; danach `onReplay` mit allen späteren Aktionen. */
+  /** Adopt the host's state; afterwards `onReplay` with all later actions. */
   onResync(save: string): void;
   onDesync(turn: number): void;
   onLeft(name: string, final: boolean): void;
@@ -38,7 +38,7 @@ export interface OnlineEvents {
   onError(text: string): void;
 }
 
-/** Gemerkte Sitzung für den Wiedereinstieg nach Abbruch oder Neuladen. */
+/** Remembered session for rejoining after a disconnect or reload. */
 export interface OnlineSession {
   url: string;
   room: string;
@@ -63,8 +63,8 @@ export function clearSession(): void {
 }
 
 /**
- * Verbindung zum Relay. Aktionen werden nie lokal vorweg ausgeführt: Erst wenn der Server sie in der
- * festen Reihenfolge zurückschickt, gehen sie an die Simulation – auf allen Rechnern gleich.
+ * Connection to the relay. Actions are never executed locally ahead of time: only when the server sends them back
+ * in the fixed order do they go to the simulation – identically on all machines.
  */
 export class OnlineClient {
   private ws: WebSocket | null = null;
@@ -74,7 +74,7 @@ export class OnlineClient {
   private url = '';
   private name = '';
   private expectedSeq = 0;
-  /** Alle angewandten Aktionen seit dem Start bzw. der letzten Reparatur (zum Nachspielen nach einer Reparatur). */
+  /** All applied actions since the start or the last repair (for replaying after a repair). */
   private log: LoggedAction[] = [];
   readonly version = __APP_VERSION__;
 
@@ -84,7 +84,7 @@ export class OnlineClient {
     return !!this.ws && this.ws.readyState === WebSocket.OPEN;
   }
 
-  /** Nummer der zuletzt angewandten Aktion (für Reparaturen). */
+  /** Number of the last applied action (for repairs). */
   get lastSeq(): number {
     return this.expectedSeq - 1;
   }
@@ -97,9 +97,9 @@ export class OnlineClient {
       const ws = new WebSocket(url);
       this.ws = ws;
       ws.onopen = () => resolve();
-      ws.onerror = () => reject(new Error(`Keine Verbindung zu ${url}`));
+      ws.onerror = () => reject(new Error(`No connection to ${url}`));
       ws.onclose = () => {
-        if (this.ws === ws) this.ev.onError('Verbindung zum Server getrennt – über „Online …“ kannst du wieder beitreten');
+        if (this.ws === ws) this.ev.onError('Disconnected from the server – you can rejoin via "Online …"');
       };
       ws.onmessage = (e) => this.handle(JSON.parse(String(e.data)) as ServerMsg);
     });
@@ -130,7 +130,7 @@ export class OnlineClient {
         this.ev.onStart(m.options, m.names, m.save);
         break;
       case 'act':
-        if (m.seq !== this.expectedSeq) this.ev.onError(`Aktion ${m.seq} außer der Reihe (erwartet ${this.expectedSeq})`);
+        if (m.seq !== this.expectedSeq) this.ev.onError(`Action ${m.seq} out of order (expected ${this.expectedSeq})`);
         this.expectedSeq = m.seq + 1;
         this.log.push(m);
         this.ev.onAction(m.seat, m.action);
@@ -142,7 +142,7 @@ export class OnlineClient {
         this.ev.onReplay(m.acts);
         break;
       case 'resync': {
-        // Stand des Gastgebers laden, dann alle Aktionen danach erneut anwenden.
+        // Load the host's state, then re-apply all actions after it.
         this.ev.onResync(m.save);
         const later = this.log.filter((a) => a.seq > m.upto);
         this.log = later;
@@ -182,7 +182,7 @@ export class OnlineClient {
     this.send({ t: 'join', room, name: this.name, version: this.version });
   }
 
-  /** Nach Abbruch oder Neuladen auf den alten Platz zurück. */
+  /** Back to the old seat after a disconnect or reload. */
   async rejoin(session: OnlineSession): Promise<void> {
     await this.connect(session.url, session.name);
     this.send({ t: 'rejoin', room: session.room, seat: session.seat, token: session.token, version: this.version });
@@ -200,7 +200,7 @@ export class OnlineClient {
     this.send({ t: 'hash', turn, hash });
   }
 
-  /** Nur Gastgeber: eigener Stand gilt für alle (nach erkannter Abweichung). `upto` = letzte Aktion im Stand. */
+  /** Host only: own state applies to everyone (after a detected desync). `upto` = last action in the state. */
   resync(save: string, upto: number): void {
     this.send({ t: 'resync', upto, save });
   }

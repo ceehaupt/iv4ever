@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
-// Vitest nur für Unit-Tests in src/; e2e/ gehört Playwright.
-// Sonderläufe per Modus statt `VAR=1 …` im npm-Skript (das versteht cmd unter Windows nicht):
-// `--mode docs` → UPDATE_DOCS (docs/REGELN-DATEN.md neu schreiben), `--mode autoplay` → AUTOPLAY (Testpartien).
+// Vitest only for unit tests in src/; e2e/ belongs to Playwright.
+// Special runs via mode instead of `VAR=1 …` in the npm script (cmd on Windows doesn't understand that):
+// `--mode docs` → UPDATE_DOCS (rewrite docs/RULES-DATA.md), `--mode autoplay` → AUTOPLAY (test games).
 const MODE_ENV: Record<string, string> = { docs: 'UPDATE_DOCS', autoplay: 'AUTOPLAY' };
 
 export default defineConfig(({ mode }) => ({

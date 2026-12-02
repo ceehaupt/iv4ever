@@ -3,11 +3,11 @@ import type { GameMap } from './map';
 import { Feature, isWater, Relief } from './rules/terrain';
 
 /**
- * Sichtregeln:
- * - Sichtweite = Einheitentyp + 1 auf Hügeln.
- * - Direkte Nachbarn sind immer sichtbar.
- * - Weiter entfernte Felder sind verdeckt, wenn ein Feld auf der Linie höher ist als der Betrachter.
- *   Höhe: flach 0, Hügel 1, Gebirge 2; Wald/Dschungel +1.
+ * Vision rules:
+ * - Sight = unit type + 1 on hills.
+ * - Direct neighbors are always visible.
+ * - Tiles further away are hidden if a tile on the line is higher than the viewer.
+ *   Height: flat 0, hills 1, mountains 2; forest/jungle +1.
  */
 
 function groundLevel(map: GameMap, i: number): number {
@@ -25,7 +25,7 @@ export function sightRange(map: GameMap, tile: number, baseSight: number): numbe
   return baseSight + (map.relief[tile] === Relief.Hill ? 1 : 0);
 }
 
-/** Markiert alle von tile aus sichtbaren Felder in out (setzt 1). */
+/** Marks all tiles visible from tile in out (sets 1). */
 export function markVisible(map: GameMap, tile: number, baseSight: number, out: Uint8Array): void {
   const range = sightRange(map, tile, baseSight);
   const eye = groundLevel(map, tile);

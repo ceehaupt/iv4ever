@@ -3,15 +3,15 @@ import { defineConfig, devices } from '@playwright/test';
 const RELAY_PORT = Number(process.env.RELAY_PORT ?? 8790);
 process.env.RELAY_PORT = String(RELAY_PORT);
 
-// Oberflächentests (e2e/). Der Determinismus-Test läuft in allen drei Engines, die übrigen nur in Chromium.
+// UI tests (e2e/). The determinism test runs in all three engines, the others only in Chromium.
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
-  // In der CI zusätzlich „list“, damit die vollständige Fehlermeldung im Log steht.
+  // In CI additionally "list" so the full error message ends up in the log.
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  // Langsame CI-Rechner: einmal wiederholen, um echte Fehler von Zeitproblemen zu unterscheiden (Wiederholung steht im Log).
+  // Slow CI machines: retry once to tell real failures from timing problems (the retry shows in the log).
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: 'http://localhost:5199', trace: 'retain-on-failure' },
   webServer: [

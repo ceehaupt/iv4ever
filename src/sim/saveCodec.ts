@@ -1,11 +1,11 @@
-// Spielstand ⇄ Text (JSON mit Base64 für typisierte Arrays): für das Online-Spiel (Wiedereinstieg, Fortsetzen,
-// Reparatur abweichender Stände) und für den Export/Import als Datei. Läuft im Browser, im Worker und in Node.
+// Save game ⇄ text (JSON with Base64 for typed arrays): for online play (rejoining, resuming,
+// repairing desynced states) and for export/import as a file. Runs in the browser, in the worker and in Node.
 import type { SaveData } from './save';
 
 const TYPED = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array } as const;
 type TypedName = keyof typeof TYPED;
 
-/** Kennung des Dateiformats (erste Zeile des JSON). */
+/** File format identifier (first line of the JSON). */
 export const SAVE_FILE_KIND = 'iv4ever-save';
 
 export function toBase64(bytes: Uint8Array): string {
@@ -26,7 +26,7 @@ export function encodeSave(data: SaveData): string {
   return JSON.stringify({ kind: SAVE_FILE_KIND, data }, (_key, value: unknown) => {
     if (ArrayBuffer.isView(value) && !(value instanceof DataView)) {
       const name = value.constructor.name as TypedName;
-      if (!(name in TYPED)) throw new Error(`Unbekannter Array-Typ ${name}`);
+      if (!(name in TYPED)) throw new Error(`Unknown array type ${name}`);
       const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
       return { __typed: name, b64: toBase64(bytes) };
     }
@@ -39,12 +39,12 @@ export function decodeSave(text: string): SaveData {
     if (value && typeof value === 'object' && '__typed' in value && 'b64' in value) {
       const { __typed, b64 } = value as { __typed: TypedName; b64: string };
       const Ctor = TYPED[__typed];
-      if (!Ctor) throw new Error(`Unbekannter Array-Typ ${__typed}`);
+      if (!Ctor) throw new Error(`Unknown array type ${__typed}`);
       const bytes = fromBase64(b64);
       return new Ctor(bytes.buffer as ArrayBuffer, 0, bytes.byteLength / Ctor.BYTES_PER_ELEMENT);
     }
     return value;
   }) as { kind?: string; data?: SaveData };
-  if (parsed?.kind !== SAVE_FILE_KIND || !parsed.data) throw new Error('Keine iv4ever-Spielstanddatei');
+  if (parsed?.kind !== SAVE_FILE_KIND || !parsed.data) throw new Error('Not an iv4ever save file');
   return parsed.data;
 }

@@ -10,8 +10,8 @@ interface Effect {
 }
 
 /**
- * Kurze Kampfeffekte: Schadenszahlen steigen auf und verblassen, ein Ring blitzt auf.
- * Läuft nur, solange Effekte aktiv sind (danach rendert der Renderer wieder nur bei Bedarf).
+ * Short combat effects: damage numbers rise and fade, a ring flashes.
+ * Runs only while effects are active (afterwards the renderer renders on demand only again).
  */
 export class EffectsLayer {
   readonly root = new Container();
@@ -44,7 +44,7 @@ export class EffectsLayer {
     this.effects.push({ node: g, start: now, duration: 450, x, y, kind: 'flash' });
   }
 
-  /** Fortschreiben; true, solange etwas läuft. */
+  /** Advance; true while something is running. */
   tick(now: number): boolean {
     for (const e of this.effects) {
       const t = Math.min(1, (now - e.start) / e.duration);

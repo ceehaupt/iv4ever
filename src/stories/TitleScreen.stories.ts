@@ -17,13 +17,13 @@ interface Args {
   onSettings: () => void;
 }
 
-/** Erde der vorigen Story – beim Wechsel freigeben (WebGL-Kontexte sind begrenzt). */
+/** Earth of the previous story – release on switch (WebGL contexts are limited). */
 let globe: TitleGlobe | null = null;
-/** Zähler gegen veraltete Ladevorgänge, wenn die Story schneller gewechselt wird, als die Erde lädt. */
+/** Counter against stale loads when the story is switched faster than the earth loads. */
 let generation = 0;
 
 const meta: Meta<Args> = {
-  title: 'Menüs/Hauptmenü',
+  title: 'Menus/Main menu',
   args: {
     saves: 3,
     savesOpen: false,
@@ -72,6 +72,6 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Standard: Story = {};
-export const ErsterStart: Story = { name: 'Erster Start (keine Spielstände)', args: { saves: 0 } };
-export const SpielstaendeOffen: Story = { name: 'Spielstände aufgeklappt', args: { savesOpen: true, saves: 6 } };
-export const MitErde: Story = { name: 'Mit 3D-Erde', args: { background: 'globe' } };
+export const FirstStart: Story = { name: 'First start (no save games)', args: { saves: 0 } };
+export const SavesOpen: Story = { name: 'Save games expanded', args: { savesOpen: true, saves: 6 } };
+export const WithEarth: Story = { name: 'With 3D earth', args: { background: 'globe' } };

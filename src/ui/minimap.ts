@@ -9,8 +9,8 @@ const MAX_W = 240;
 const MAX_H = 160;
 
 /**
- * Übersichtskarte. Das Kartenbild (inkl. Nebel und Einheiten) wird bei Änderungen einmal
- * in ein Offscreen-Canvas gemalt; pro Frame wird nur dieses Bild kopiert und der Sichtbereich darübergezeichnet.
+ * Overview map. The map image (including fog and units) is painted once into an offscreen canvas
+ * on changes; per frame only this image is copied and the viewport drawn on top.
  */
 export class Minimap {
   private readonly ctx: CanvasRenderingContext2D;
@@ -29,7 +29,7 @@ export class Minimap {
     let dragging = false;
     const jump = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      // Über das tatsächliche Rechteck rechnen – auf Mobilgeräten wird das Canvas per CSS skaliert.
+      // Compute via the actual rectangle – on mobile devices the canvas is scaled via CSS.
       this.onJump(
         ((e.clientX - rect.left) / rect.width) * this.worldW,
         ((e.clientY - rect.top) / rect.height) * this.worldH,
@@ -63,7 +63,7 @@ export class Minimap {
     this.canvas.style.height = `${cssH}px`;
   }
 
-  /** Kartenbild neu malen: fog = null zeigt alles. */
+  /** Repaint the map image: fog = null shows everything. */
   update(fog: Uint8Array | null, units: readonly UnitView[], tileOwner: Int16Array | null, cities: readonly CityView[]): void {
     const map = this.map;
     if (!map) return;
@@ -116,7 +116,7 @@ export class Minimap {
     ctx.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, 0, 0);
     ctx.lineWidth = 1.5 / this.scale;
     ctx.strokeStyle = '#ffffff';
-    // Bei Weltumrundung den Sichtbereich zusätzlich um ± eine Weltbreite versetzt zeichnen.
+    // With world wrap, additionally draw the viewport offset by ± one world width.
     for (const off of [-this.worldW, 0, this.worldW]) {
       ctx.strokeRect(view.x + off, view.y, view.width, view.height);
     }

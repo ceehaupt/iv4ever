@@ -6,7 +6,7 @@ import { UnitTypeId } from './rules/units';
 import type { TurnEvent } from './city';
 
 const opts = { width: 64, height: 40, seed: 99, players: 4 };
-/** Drei KIs (1–3) und ein Mensch (0); alle kennen sich, offene Grenzen zwischen 0 und 1. */
+/** Three AIs (1–3) and one human (0); everyone has met, open borders between 0 and 1. */
 function world() {
   const s = createGame(generateWorld(opts), opts);
   for (const [a, b] of [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]) relation(s, a, b).met = true;
@@ -14,21 +14,21 @@ function world() {
   return s;
 }
 
-describe('Bündnisse', () => {
-  it('nur mit offenen Grenzen; teilen danach die Sicht', () => {
+describe('alliances', () => {
+  it('only with open borders; share vision afterwards', () => {
     const s = world();
-    s.diplomacy.memory['1:0'] = 6; // KI 1 mag den Menschen
-    expect(evaluate(s, 2, HUMAN, { kind: 'alliance' }).accept).toBe(false); // keine offenen Grenzen
+    s.diplomacy.memory['1:0'] = 6; // AI 1 likes the human
+    expect(evaluate(s, 2, HUMAN, { kind: 'alliance' }).accept).toBe(false); // no open borders
     const res = applyCommand(s, HUMAN, { type: 'propose', target: 1, proposal: { kind: 'alliance' } });
     expect(res.reply?.accepted).toBe(true);
     expect(relation(s, HUMAN, 1).alliance).toBe(true);
-    // Eine Einheit von KI 1 macht ihr Umfeld für den Menschen sichtbar.
+    // A unit of AI 1 makes its surroundings visible to the human.
     const far = s.units.find((u) => u.owner === 1)!;
     refreshVision(s, HUMAN);
     expect(s.players[HUMAN].visible[far.tile]).toBe(1);
   });
 
-  it('Bündnisfall: Wer einen Partner angreift, hat beide gegen sich; Verbündete kann man nicht angreifen', () => {
+  it('alliance case: whoever attacks a partner has both against them; allies cannot be attacked', () => {
     const s = world();
     s.diplomacy.memory['1:0'] = 6;
     applyCommand(s, HUMAN, { type: 'propose', target: 1, proposal: { kind: 'alliance' } });
@@ -36,11 +36,11 @@ describe('Bündnisse', () => {
     declareWar(s, 2, HUMAN, events);
     expect(relation(s, 2, HUMAN).war).toBe(true);
     expect(relation(s, 2, 1).war).toBe(true);
-    expect(events.some((e) => e.text.includes('in den Krieg ein'))).toBe(true);
+    expect(events.some((e) => e.text.includes('the war as an ally'))).toBe(true);
     expect(() => applyCommand(s, HUMAN, { type: 'declareWar', target: 1 })).toThrow(CommandError);
   });
 
-  it('Kündigen ist möglich, verärgert aber den Partner', () => {
+  it('cancelling is possible but angers the partner', () => {
     const s = world();
     s.diplomacy.memory['1:0'] = 6;
     applyCommand(s, HUMAN, { type: 'propose', target: 1, proposal: { kind: 'alliance' } });
@@ -51,8 +51,8 @@ describe('Bündnisse', () => {
   });
 });
 
-describe('Forderungen', () => {
-  it('die KI gibt nur einem deutlich Stärkeren nach und ist danach verärgert', () => {
+describe('demands', () => {
+  it('the AI only yields to a clearly stronger party and is angry afterwards', () => {
     const s = world();
     s.players[2].gold = 200;
     const demand = { kind: 'demand' as const, get: [{ kind: 'gold' as const, amount: 50 }] };
@@ -66,7 +66,7 @@ describe('Forderungen', () => {
     expect(attitude(s, 2, HUMAN)).toBeLessThan(before);
   });
 
-  it('abgelehnte Forderung an einen Menschen kann Krieg bedeuten', () => {
+  it('a rejected demand to a human can mean war', () => {
     let wars = 0;
     for (let seed = 0; seed < 20; seed++) {
       const s = world();
@@ -78,7 +78,7 @@ describe('Forderungen', () => {
       applyCommand(s, HUMAN, { type: 'respond', proposal: 1, accept: false });
       if (relation(s, 1, HUMAN).war) wars++;
     }
-    // Wahrscheinlichkeit 60 % bei voller Aggression: in 20 Fällen deutlich mehr als 0 und weniger als 20.
+    // Probability 60% at full aggression: in 20 cases clearly more than 0 and fewer than 20.
     expect(wars).toBeGreaterThan(5);
     expect(wars).toBeLessThan(20);
   });

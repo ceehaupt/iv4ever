@@ -1,21 +1,21 @@
 /**
- * Verschachtelte Tooltips: Elemente mit `data-tip="…"` zeigen nach kurzer Verzögerung einen Tooltip (Inhalt aus
- * glossary.ts). Ein Balken füllt sich; danach ist der Tooltip fixiert – man kann mit der Maus hineinfahren und dort
- * weitere Begriffe überfahren (beliebig tief). Verlässt der Zeiger einen Tooltip samt seinem Begriff, schließen er und
- * alle tieferen. Tastatur: Fokus öffnet (sofort fixiert), Esc schließt. Touch: Antippen öffnet fixiert.
+ * Nested tooltips: elements with `data-tip="…"` show a tooltip after a short delay (content from
+ * glossary.ts). A bar fills up; after that the tooltip is pinned – you can move the mouse into it and hover
+ * further terms there (arbitrarily deep). When the pointer leaves a tooltip together with its term, it and all
+ * deeper ones close. Keyboard: focus opens (pinned immediately), Esc closes. Touch: tapping opens pinned.
  */
 import { PLAYER_COLORS } from '../render/palette';
 import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
 import { tipHtml } from './glossary';
 
-/** Aussehen der Einheitenbilder in Tooltips: eingestellter Stil, im Spiel in der eigenen Farbe. */
+/** Look of the unit images in tooltips: configured style, in-game in the own color. */
 let unitLook: { style: UnitStyle; color: number } = { style: 'lowpoly', color: PLAYER_COLORS[0] };
 export function setTooltipUnitLook(style: UnitStyle, color: number): void {
   unitLook = { style, color };
 }
 
-/** Bild zum Begriff (bisher: Einheiten), sonst leer. */
+/** Image for the term (so far: units), otherwise empty. */
 function tipImage(id: string): string {
   const [kind, key] = id.split(':');
   if (kind !== 'unit') return '';
@@ -40,7 +40,7 @@ let closeTimer = 0;
 let pending: HTMLElement | null = null;
 let installed = false;
 
-/** Stapeltiefe, zu der ein Element gehört (−1 = außerhalb aller Tooltips). */
+/** Stack depth an element belongs to (−1 = outside all tooltips). */
 function depthOf(node: Node | null): number {
   for (let d = stack.length - 1; d >= 0; d--) if (stack[d].el.contains(node)) return d;
   return -1;
@@ -55,7 +55,7 @@ function closeFrom(depth: number): void {
   }
 }
 
-/** Alle Tooltips schließen (z. B. wenn ein Fenster neu gezeichnet wird). */
+/** Close all tooltips (e.g. when a window is redrawn). */
 export function closeTooltips(): void {
   clearTimeout(showTimer);
   clearTimeout(closeTimer);
@@ -81,7 +81,7 @@ function open(anchor: HTMLElement, lockNow: boolean): void {
   if (!id) return;
   const html = tipHtml(id);
   if (!html) return;
-  // Tiefe: eins unter dem Tooltip, in dem der Begriff steht; tiefere/gleichrangige vorher schließen.
+  // Depth: one below the tooltip containing the term; close deeper/equal ones first.
   const depth = depthOf(anchor) + 1;
   if (stack[depth]?.anchor === anchor) return;
   closeFrom(depth);
@@ -107,7 +107,7 @@ function open(anchor: HTMLElement, lockNow: boolean): void {
   stack.push(tip);
 }
 
-/** Wo steht der Zeiger? Alles oberhalb der tiefsten „getroffenen“ Ebene bleibt, der Rest schließt (mit kurzer Gnadenfrist). */
+/** Where is the pointer? Everything above the deepest "hit" level stays, the rest closes (with a short grace period). */
 function track(target: Node | null): void {
   let keep = -1;
   for (let d = stack.length - 1; d >= 0; d--) {
@@ -121,7 +121,7 @@ function track(target: Node | null): void {
   if (keep < stack.length - 1) closeTimer = window.setTimeout(() => closeFrom(keep + 1), CLOSE_MS);
 }
 
-/** Einmal aufrufen (Hauptseite, Storybook): Ereignisse am Dokument, gilt für alle `data-tip`-Elemente. */
+/** Call once (main page, Storybook): events on the document, applies to all `data-tip` elements. */
 export function installTooltips(): void {
   if (installed) return;
   installed = true;
@@ -134,7 +134,7 @@ export function installTooltips(): void {
     clearTimeout(showTimer);
     pending = anchor;
     if (!anchor) return;
-    // In einem noch nicht fixierten Tooltip öffnen sich keine weiteren.
+    // No further tooltips open inside a tooltip that is not pinned yet.
     const d = depthOf(anchor);
     if (d >= 0 && !stack[d].locked) return;
     showTimer = window.setTimeout(() => {
@@ -153,7 +153,7 @@ export function installTooltips(): void {
     const next = e.relatedTarget as Node | null;
     if (depthOf(next) < 0 && !stack.some((t) => t.anchor === next)) closeTooltips();
   });
-  // Touch: Antippen eines Begriffs öffnet fixiert, Antippen daneben schließt.
+  // Touch: tapping a term opens it pinned, tapping elsewhere closes.
   document.addEventListener('pointerdown', (e) => {
     const target = e.target as HTMLElement;
     const anchor = target.closest<HTMLElement>('[data-tip]');

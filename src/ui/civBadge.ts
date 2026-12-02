@@ -4,15 +4,15 @@ import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { leaderBio, leaderImageUrl } from './leaderBios';
 
-/** Was die Kopfleiste und das Rundenfeld über das eigene Volk zeigen (aus PlayerView). */
+/** What the top bar and the turn panel show about the own civilization (from PlayerView). */
 export interface CivInfo {
-  /** Name des Spielers: Volksname, eigener Name oder im Hotseat „Spieler n (Volk)“. */
+  /** Player name: civilization name, own name or in hotseat "Player n (civilization)". */
   name: string;
-  /** Selbst gewählter Herrschername (sonst der des Herrschers). */
+  /** Self-chosen leader name (otherwise the leader's). */
   leader?: string;
   slot?: number;
   ruler?: number;
-  /** Spielerfarbe 0xRRGGBB. */
+  /** Player color 0xRRGGBB. */
   color: number;
 }
 
@@ -20,11 +20,11 @@ const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const $ = (id: string) => document.getElementById(id)!;
 
 /**
- * Reichsplakette oben links (Herrscherbild im Rahmen der Spielerfarbe, Wappen als Siegel, Reichstitel, Herrscher)
- * und die Herrscherzeile im Rundenfeld befüllen. `undefined` = kein laufendes Spiel (Plakette aus, Schriftzug an).
+ * Fill the empire badge top left (leader portrait framed in the player color, emblem as a seal, empire title, leader)
+ * and the leader line in the turn panel. `undefined` = no running game (badge off, logo on).
  */
 export function showCivBadge(me: CivInfo | undefined): void {
-  // Herrscherzeile im Rundenfeld fehlt in Stories, die nur die Kopfleiste zeigen.
+  // The leader line in the turn panel is missing in stories that only show the top bar.
   const line = document.getElementById('civname');
   const badge = $('civbadge');
   if (line) line.hidden = !me;
@@ -45,21 +45,21 @@ export function showCivBadge(me: CivInfo | undefined): void {
   badge.style.setProperty('--civ-color', css(me.color));
   const emblem = $('civemblem') as HTMLImageElement;
   emblem.src = emblemUrl(me.slot, me.color, 80);
-  emblem.alt = `Wappen: ${me.name}`;
+  emblem.alt = `Emblem: ${me.name}`;
   emblem.title = me.leader ? `${me.leader} · ${me.name}` : me.name;
-  // Titel: Name des Volks (eigener Name, falls gewählt); im Hotseat „Spieler n (Volk)“ → Volk oben, Spieler darunter.
-  // Untertitel: Herrscher (ggf. eigener Name) und im Hotseat der Spieler.
-  const hotseat = /^(Spieler \d+) \((.*)\)$/.exec(me.name);
+  // Title: name of the civilization (own name if chosen); in hotseat "Player n (civilization)" → civilization on top, player below.
+  // Subtitle: leader (own name if set) and in hotseat the player.
+  const hotseat = /^(Player \d+) \((.*)\)$/.exec(me.name);
   $('civtitle').textContent = hotseat ? hotseat[2] : me.name;
   $('civsub').textContent = [me.leader ?? ruler?.name, hotseat?.[1]].filter(Boolean).join(' · ');
-  // Herrscherbild; Urheber und Lizenz im Titel (Nachweis wie im Handbuch).
+  // Leader portrait; author and license in the title (attribution as in the handbook).
   const face = $('civleader') as HTMLImageElement;
   const url = ruler ? leaderImageUrl(ruler.name) : undefined;
   const img = ruler ? leaderBio(ruler.name)?.image : undefined;
   face.hidden = !url;
   if (url && img) {
     face.src = url;
-    face.alt = `Herrscher: ${me.leader ?? ruler!.name}`;
+    face.alt = `Leader: ${me.leader ?? ruler!.name}`;
     face.title = `${me.leader ?? ruler!.name} · ${me.name}\nBild: ${img.artist}, ${img.license}`;
   }
 }

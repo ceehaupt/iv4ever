@@ -14,25 +14,25 @@ export interface DiploHandlers {
   onCancelAlliance(civ: number): void;
 }
 
-const pct = (v: number) => `${Math.round(v * 100)} %`;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 function powerLabel(r: number): string {
-  return r > 1.5 ? 'deutlich stärker' : r > 1.1 ? 'stärker' : r > 0.9 ? 'ebenbürtig' : r > 0.6 ? 'schwächer' : 'deutlich schwächer';
+  return r > 1.5 ? 'much stronger' : r > 1.1 ? 'stronger' : r > 0.9 ? 'equal' : r > 0.6 ? 'weaker' : 'much weaker';
 }
 
-/** Diplomatie-Übersicht (K): Beziehungen, Angebote, Handel, Siegfortschritt. */
+/** Diplomacy overview (K): relations, offers, trade, victory progress. */
 export class DiploPanel {
   private readonly el = document.getElementById('diplopanel')!;
   private diplo: DiplomacyView | null = null;
   private victory: VictoryView | null = null;
 
-  /** Volksplatz eines Spielers (aus der Spielansicht) – für das Wappen; undefined = Farbfeld statt Wappen. */
+  /** A player's civilization slot (from the game view) – for the emblem; undefined = color swatch instead of emblem. */
   slotOf: (player: number) => number | undefined = () => undefined;
 
-  /** Herrscherbild eines Spielers (URL und Bildnachweis) – undefined = keins (Plünderer, kein freies Bild). */
+  /** A player's leader portrait (URL and image credit) – undefined = none (raiders, no free image). */
   faceOf: (player: number) => { url: string; credit: string } | undefined = () => undefined;
 
-  /** Wappen des Spielers in seiner Farbe, ersatzweise ein Farbfeld (ältere Spielstände, Plünderer). */
+  /** The player's emblem in their color, otherwise a color swatch (older save games, raiders). */
   private badge(player: number, cls: string): string {
     const slot = this.slotOf(player);
     return slot === undefined
@@ -57,7 +57,7 @@ export class DiploPanel {
       const civ = Number(b.dataset.civ);
       switch (b.dataset.act) {
         case 'war':
-          if (confirmDialog('Wirklich den Krieg erklären?')) h.onDeclareWar(civ);
+          if (confirmDialog('Really declare war?')) h.onDeclareWar(civ);
           break;
         case 'peace':
           h.onPropose(civ, { kind: 'peace' });
@@ -75,7 +75,7 @@ export class DiploPanel {
           h.onPropose(civ, { kind: 'alliance' });
           break;
         case 'cancel-alliance':
-          if (confirmDialog('Bündnis wirklich kündigen? Der Partner wird das nicht vergessen.')) h.onCancelAlliance(civ);
+          if (confirmDialog('Really cancel the alliance? The partner will not forget this.')) h.onCancelAlliance(civ);
           break;
         case 'accept':
         case 'decline':
@@ -107,7 +107,7 @@ export class DiploPanel {
     if (this.open) this.render();
   }
 
-  /** Handel vorschlagen bzw. (demand) nur fordern – dann zählt nur „Ich bekomme“. */
+  /** Propose a trade or (demand) only demand – then only "I get" counts. */
   private proposeTrade(civ: number, demand: boolean): void {
     const form = this.el.querySelector<HTMLElement>(`[data-trade="${civ}"]`);
     if (!form) return;
@@ -137,13 +137,13 @@ export class DiploPanel {
     const pending = d.pending
       .map((p) => {
         const civ = d.civs.find((c) => c.id === p.from);
-        return `<div class="pending">${civ ? this.badge(civ.id, 'small') : ''}<span>${civ?.name ?? 'Jemand'} ${p.text}</span>
-          <button type="button" data-act="accept" data-id="${p.id}">Annehmen</button>
-          <button type="button" data-act="decline" data-id="${p.id}">Ablehnen</button></div>`;
+        return `<div class="pending">${civ ? this.badge(civ.id, 'small') : ''}<span>${civ?.name ?? 'Someone'} ${p.text}</span>
+          <button type="button" data-act="accept" data-id="${p.id}">Accept</button>
+          <button type="button" data-act="decline" data-id="${p.id}">Decline</button></div>`;
       })
       .join('');
     const techOptions = (ids: number[]) =>
-      `<option value="">– keine –</option>${ids.map((t) => `<option value="${t}">${TECHS[t].name}</option>`).join('')}`;
+      `<option value="">– none –</option>${ids.map((t) => `<option value="${t}">${TECHS[t].name}</option>`).join('')}`;
     const civs = d.civs.length
       ? d.civs
           .map((c) => `
@@ -151,42 +151,42 @@ export class DiploPanel {
           <header>
             ${this.badge(c.id, '')}${this.face(c.id)}
             <strong>${c.name}</strong> <small>${c.leader}</small>
-            <span class="status ${c.war ? 'war' : 'peace'}">${c.war ? 'Krieg' : c.alliance ? 'Bündnis' : c.openBorders ? 'Frieden · offene Grenzen' : 'Frieden'}</span>
+            <span class="status ${c.war ? 'war' : 'peace'}">${c.war ? 'War' : c.alliance ? 'Alliance' : c.openBorders ? 'Peace · open borders' : 'Peace'}</span>
           </header>
-          <div class="facts">Haltung: <b>${c.attitudeLabel}</b> (${c.attitude >= 0 ? '+' : ''}${c.attitude}) · Militär: ${powerLabel(c.powerRatio)} · Gold: ${c.gold}</div>
+          <div class="facts">Attitude: <b>${c.attitudeLabel}</b> (${c.attitude >= 0 ? '+' : ''}${c.attitude}) · military: ${powerLabel(c.powerRatio)} · gold: ${c.gold}</div>
           <div class="actions">
             ${c.war
-              ? `<button type="button" data-act="peace" data-civ="${c.id}">Frieden anbieten</button>`
+              ? `<button type="button" data-act="peace" data-civ="${c.id}">Offer peace</button>`
               : c.alliance
-                ? `<button type="button" data-act="cancel-alliance" data-civ="${c.id}" class="danger">Bündnis kündigen</button>`
-                : `<button type="button" data-act="war" data-civ="${c.id}" class="danger">Krieg erklären</button>
+                ? `<button type="button" data-act="cancel-alliance" data-civ="${c.id}" class="danger">Cancel alliance</button>`
+                : `<button type="button" data-act="war" data-civ="${c.id}" class="danger">Declare war</button>
                  ${c.openBorders
-                    ? `<button type="button" data-act="alliance" data-civ="${c.id}">Bündnis anbieten</button>`
-                    : `<button type="button" data-act="borders" data-civ="${c.id}">Offene Grenzen anbieten</button>`}`}
+                    ? `<button type="button" data-act="alliance" data-civ="${c.id}">Offer alliance</button>`
+                    : `<button type="button" data-act="borders" data-civ="${c.id}">Offer open borders</button>`}`}
           </div>
           ${c.war ? '' : `<div class="trade" data-trade="${c.id}">
-            <label>Ich gebe <input class="give-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="give-tech">${techOptions(c.techsToGive)}</select></label>
-            <label>Ich bekomme <input class="get-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="get-tech">${techOptions(c.techsToGet)}</select></label>
-            <button type="button" data-act="trade" data-civ="${c.id}">Handel vorschlagen</button>
-            <button type="button" data-act="demand" data-civ="${c.id}" title="Nur „Ich bekomme“ zählt – ohne Gegenleistung. Wer sich weigert, ist verärgert; Kriegerische greifen dann eher zu den Waffen.">Fordern</button>
+            <label>I give <input class="give-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="give-tech">${techOptions(c.techsToGive)}</select></label>
+            <label>I get <input class="get-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="get-tech">${techOptions(c.techsToGet)}</select></label>
+            <button type="button" data-act="trade" data-civ="${c.id}">Propose trade</button>
+            <button type="button" data-act="demand" data-civ="${c.id}" title="Only &quot;I get&quot; counts – with nothing in return. Whoever refuses is angered; warlike leaders are then more likely to take up arms.">Demand</button>
           </div>`}
         </article>`)
           .join('')
-      : '<p class="hint">Noch keine anderen Völker getroffen.</p>';
+      : '<p class="hint">No other civilizations met yet.</p>';
     const pr = v.progress;
-    const ranking = v.ranking.map((r) => `<li${r.name === 'Du' ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${r.name} – ${r.score}</li>`).join('');
+    const ranking = v.ranking.map((r) => `<li${r.name === 'You' ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${r.name} – ${r.score}</li>`).join('');
     this.el.innerHTML = `
       <div class="diplo-box panel">
-        <header><h2>Diplomatie</h2><button type="button" class="x" data-close title="Schließen (Esc)">✕</button></header>
+        <header><h2>Diplomacy</h2><button type="button" class="x" data-close title="Close (Esc)">✕</button></header>
         ${pending ? `<section class="pendings">${pending}</section>` : ''}
         <section class="civs">${civs}</section>
         <section class="victory">
-          <h3>Siegbedingungen</h3>
+          <h3>Victory conditions</h3>
           <ul>
-            <li>${VICTORY_NAMES.domination}: Land ${pct(pr.landShare)} / ${pct(DOMINATION_LAND)}, Bevölkerung ${pct(pr.popShare)} / ${pct(DOMINATION_POP)}</li>
-            <li>${VICTORY_NAMES.culture}: ${pr.cultureCities} / ${CULTURE_CITIES} Städte mit ${CULTURE_PER_CITY} Kultur</li>
-            <li>${VICTORY_NAMES.conquest}: alle anderen Völker vernichten</li>
-            <li>${VICTORY_NAMES.score}: Platz ${pr.rank} mit ${pr.score} Punkten – noch ${pr.turnsLeft} Runden (Limit ${v.turnLimit})</li>
+            <li>${VICTORY_NAMES.domination}: Land ${pct(pr.landShare)} / ${pct(DOMINATION_LAND)}, population ${pct(pr.popShare)} / ${pct(DOMINATION_POP)}</li>
+            <li>${VICTORY_NAMES.culture}: ${pr.cultureCities} / ${CULTURE_CITIES} cities with ${CULTURE_PER_CITY} culture</li>
+            <li>${VICTORY_NAMES.conquest}: destroy all other civilizations</li>
+            <li>${VICTORY_NAMES.score}: rank ${pr.rank} with ${pr.score} points – ${pr.turnsLeft} turns left (limit ${v.turnLimit})</li>
           </ul>
           <ol class="ranking">${ranking}</ol>
         </section>

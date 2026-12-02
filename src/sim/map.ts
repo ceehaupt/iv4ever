@@ -5,11 +5,11 @@ import { TechId } from './rules/techs';
 import { baseYields, isWater, Terrain, type Yields } from './rules/terrain';
 
 /**
- * Spielkarte als Struct-of-Arrays: ein Byte pro Feld und Eigenschaft.
- * Kompakt, cachefreundlich und per Transfer (ohne Kopie) zwischen Worker und Hauptthread übertragbar.
+ * Game map as struct-of-arrays: one byte per tile and property.
+ * Compact, cache-friendly and transferable (without copying) between worker and main thread.
  *
- * Flüsse liegen auf Kanten. Jede Kante gehört genau einem Feld: Bits für O (1), SW (16) und SO (32)
- * werden am Feld selbst gespeichert; NO/NW/W ergeben sich aus dem Nachbarn (siehe hasRiver).
+ * Rivers lie on edges. Each edge belongs to exactly one tile: bits for E (1), SW (16) and SE (32)
+ * are stored on the tile itself; NE/NW/W follow from the neighbor (see hasRiver).
  */
 export interface GameMap extends Grid {
   readonly seed: number;
@@ -18,11 +18,11 @@ export interface GameMap extends Grid {
   readonly feature: Uint8Array;
   readonly resource: Uint8Array;
   readonly river: Uint8Array;
-  /** Geländeverbesserung je Feld (Improvement-ID). Veränderlich während des Spiels. */
+  /** Terrain improvement per tile (improvement ID). Mutable during the game. */
   readonly improvement: Uint8Array;
-  /** 1 = Straße. Veränderlich während des Spiels. */
+  /** 1 = road. Mutable during the game. */
   readonly road: Uint8Array;
-  /** 1 = verschmutzt (−1 auf jeden Ertrag). Veränderlich während des Spiels. */
+  /** 1 = polluted (−1 on every yield). Mutable during the game. */
   readonly pollution: Uint8Array;
 }
 
@@ -70,7 +70,7 @@ export function mapTransferables(m: GameMap): ArrayBuffer[] {
 
 const OWNED = (1 << Dir.E) | (1 << Dir.SW) | (1 << Dir.SE);
 
-/** Liegt auf der Kante von Feld i in Richtung dir ein Fluss? */
+/** Is there a river on the edge of tile i in direction dir? */
 export function hasRiver(m: GameMap, i: number, dir: number): boolean {
   if ((1 << dir) & OWNED) return (m.river[i] & (1 << dir)) !== 0;
   const n = neighborOf(m, i, dir);
@@ -91,7 +91,7 @@ export function touchesRiver(m: GameMap, i: number): boolean {
   return false;
 }
 
-/** Süßwasser: Fluss an einer Kante oder ein See daneben. */
+/** Fresh water: river on an edge or a lake next to it. */
 export function hasFreshWater(m: GameMap, tile: number): boolean {
   if (touchesRiver(m, tile)) return true;
   let lake = false;
@@ -101,11 +101,11 @@ export function hasFreshWater(m: GameMap, tile: number): boolean {
   return lake;
 }
 
-/** Welche Technologien der betrachtende Spieler kennt (Standard: keine). */
+/** Which technologies the viewing player knows (default: none). */
 export type Knows = (tech: number) => boolean;
 const KNOWS_NOTHING: Knows = () => false;
 
-/** Bringt die Ressource ihren Bonus? Landressourcen brauchen die passende Verbesserung, Wasserressourcen Fischerei. */
+/** Does the resource yield its bonus? Land resources need the matching improvement, water resources need Fishing. */
 export function resourceActive(m: GameMap, i: number, knows: Knows = KNOWS_NOTHING): boolean {
   const res = RESOURCES[m.resource[i]];
   if (!res) return false;
@@ -129,7 +129,7 @@ export function tileYields(m: GameMap, i: number, knows: Knows = KNOWS_NOTHING):
     y.trade += res.delta.trade;
   }
   if (m.pollution?.[i]) {
-    // Verschmutzung kostet je einen Punkt (nicht unter 0).
+    // Pollution costs one point each (not below 0).
     y.food = Math.max(0, y.food - 1);
     y.prod = Math.max(0, y.prod - 1);
     y.trade = Math.max(0, y.trade - 1);

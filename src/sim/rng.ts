@@ -1,6 +1,6 @@
 /**
- * Deterministischer Zufall. Die Simulation darf NIE Math.random() verwenden,
- * sonst sind Spielstände, Wiederholungen und späterer Multiplayer nicht reproduzierbar.
+ * Deterministic randomness. The simulation must NEVER use Math.random(),
+ * otherwise save games, replays and multiplayer are not reproducible.
  */
 export class Rng {
   private state: number;
@@ -9,7 +9,7 @@ export class Rng {
     this.state = seed >>> 0 || 0x9e3779b9;
   }
 
-  /** Interner Zustand – für Speicherstände. */
+  /** Internal state – for save games. */
   getState(): number {
     return this.state;
   }
@@ -20,7 +20,7 @@ export class Rng {
     return r;
   }
 
-  /** mulberry32 – Zahl in [0, 1). */
+  /** mulberry32 – number in [0, 1). */
   next(): number {
     let t = (this.state = (this.state + 0x6d2b79f5) >>> 0);
     t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -28,7 +28,7 @@ export class Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  /** Ganzzahl in [0, n). */
+  /** Integer in [0, n). */
   int(n: number): number {
     return Math.floor(this.next() * n);
   }
@@ -38,7 +38,7 @@ export class Rng {
   }
 }
 
-/** Zustandsloser Hash zweier Ganzzahlen + Seed → [0, 1). */
+/** Stateless hash of two integers + seed → [0, 1). */
 export function hash2(x: number, y: number, seed: number): number {
   let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, -1640531535)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);

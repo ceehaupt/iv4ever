@@ -20,8 +20,8 @@ function withCity(): { s: GameState; cityId: number } {
   return { s, cityId: applyCommand(s, HUMAN, { type: 'found', unit: settler.id }).foundedCity! };
 }
 
-describe('Leitbilder', () => {
-  it('brauchen ihre Technologie, wirken auf die Stadt und lösen eine Runde Umbruch aus', () => {
+describe('doctrines', () => {
+  it('require their technology, affect the city and trigger one turn of upheaval', () => {
     const { s, cityId } = withCity();
     const c = s.cities.find((x) => x.id === cityId)!;
     const guilds = DOCTRINES.findIndex((d) => d.key === 'guilds');
@@ -40,11 +40,11 @@ describe('Leitbilder', () => {
   });
 });
 
-describe('Handelsrouten', () => {
-  it('Händler in ferner Stadt errichtet eine Route, die Handel bringt', () => {
+describe('trade routes', () => {
+  it('merchant in a distant city establishes a route that brings trade', () => {
     const { s, cityId } = withCity();
     const home = s.cities.find((x) => x.id === cityId)!;
-    // Ferne zweite Stadt (eigene) auf einem Landfeld anlegen
+    // Create a distant second (own) city on a land tile
     let far = -1;
     for (let i = 0; i < s.map.terrain.length && far < 0; i++) {
       const dx = Math.abs((i % s.map.width) - (home.tile % s.map.width));
@@ -63,19 +63,19 @@ describe('Handelsrouten', () => {
   });
 });
 
-describe('Spätere Zeitalter', () => {
-  it('Eisenbahn verbilligt Straßen auf ⅙', () => {
+describe('later eras', () => {
+  it('Railroad reduces road cost to ⅙', () => {
     expect(roadStepCost(true, true)).toBe(MOVE_SCALE / 6);
   });
 
-  it('alle drei Teile des Großprojekts ergeben den Projektsieg', () => {
+  it('all three parts of the grand project make a project victory', () => {
     const { s, cityId } = withCity();
     const c = s.cities.find((x) => x.id === cityId)!;
     for (const [id, b] of BUILDINGS.entries()) if (b.project) c.buildings.push(id);
     expect(checkVictory(s)?.type).toBe('project');
   });
 
-  it('Speicherformat v6 erhält Leitbilder und Routen', () => {
+  it('save format v6 keeps doctrines and routes', () => {
     const { s } = withCity();
     s.players[HUMAN].doctrines[0] = 1;
     s.routes.push({ from: 1, to: 2 });
@@ -85,15 +85,15 @@ describe('Spätere Zeitalter', () => {
   });
 });
 
-describe('Zeitalter', () => {
-  it('folgen der höchsten erforschten Technologiestufe', () => {
+describe('eras', () => {
+  it('follow the highest researched technology tier', () => {
     const techs = new Uint8Array(TECHS.length);
-    expect(ERAS[eraOfTechs(techs)].name).toBe('Antike');
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Antiquity');
     techs[TechId.Feudalism] = 1;
-    expect(ERAS[eraOfTechs(techs)].name).toBe('Mittelalter');
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Middle Ages');
     techs[TechId.Industrialization] = 1;
-    expect(ERAS[eraOfTechs(techs)].name).toBe('Industrialisierung');
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Industrial Age');
     techs[TechId.Computers] = 1;
-    expect(ERAS[eraOfTechs(techs)].name).toBe('Robotikzeitalter');
+    expect(ERAS[eraOfTechs(techs)].name).toBe('Robotics Age');
   });
 });

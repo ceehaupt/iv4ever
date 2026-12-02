@@ -1,9 +1,9 @@
 import type { Crumb } from '../protocol';
 
 /**
- * Spur der letzten Schritte für das Absturzprotokoll. Gleiche Schritte hintereinander werden
- * zusammengefasst (Anzahl, längste Dauer); ein begonnener, nicht beendeter Schritt bleibt „offen“ –
- * bei einem Hänger ist das in aller Regel die Stelle, an der es hängt.
+ * Trail of the last steps for the crash log. Identical consecutive steps are
+ * merged (count, longest duration); a step that was begun but not finished stays "open" –
+ * in a hang that is almost always where it hangs.
  */
 interface Entry {
   name: string;
@@ -47,21 +47,21 @@ export class Trail {
     if (this.entries.length > this.size) this.entries.shift();
   }
 
-  /** Zuletzt begonnener, nicht beendeter Schritt (null = keiner offen). */
+  /** Last step begun but not finished (null = none open). */
   openStep(): string | null {
     for (let k = this.entries.length - 1; k >= 0; k--) if (this.entries[k].open) return this.entries[k].name;
     return null;
   }
 
-  /** Markdown-Liste, neueste unten; Zeiten relativ zu now. */
+  /** Markdown list, newest at the bottom; times relative to now. */
   markdown(now: number, max = 40): string {
     const rows = this.entries.slice(-max).map((e) => {
       const ago = ((now - e.at) / 1000).toFixed(1);
       const count = e.count > 1 ? ` ×${e.count}` : '';
-      const ms = e.maxMs ? ` (längstens ${Math.round(e.maxMs)} ms)` : '';
-      const flag = e.open ? ' **◀ begonnen, nicht beendet**' : '';
-      return `- vor ${ago} s: ${e.note ? '' : '▶ '}${e.name}${count}${ms}${flag}`;
+      const ms = e.maxMs ? ` (longest ${Math.round(e.maxMs)} ms)` : '';
+      const flag = e.open ? ' **◀ begun, not finished**' : '';
+      return `- ${ago} s ago: ${e.note ? '' : '▶ '}${e.name}${count}${ms}${flag}`;
     });
-    return rows.length ? rows.join('\n') : '- (keine Einträge)';
+    return rows.length ? rows.join('\n') : '- (no entries)';
   }
 }

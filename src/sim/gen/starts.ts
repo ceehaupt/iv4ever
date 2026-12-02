@@ -4,12 +4,12 @@ import type { Rng } from '../rng';
 import { Feature, isWater, Relief, Terrain } from '../rules/terrain';
 import { addBonusNear } from './resources';
 
-/** Startfelder müssen auf einer Landmasse mit mindestens so vielen Feldern liegen. */
+/** Start tiles must lie on a landmass with at least this many tiles. */
 const MIN_LANDMASS = 24;
-/** Startpositionen unter diesem Anteil der besten werden mit Bonus-Ressourcen aufgewertet. */
+/** Start positions below this share of the best one are upgraded with bonus resources. */
 const FAIRNESS = 0.9;
 
-/** Bewertung eines möglichen Stadtfeldes (Umkreis 2 = späterer Stadtradius). */
+/** Rating of a potential city tile (radius 2 = later city radius). */
 export function siteScore(m: GameMap, i: number): number {
   const t = m.terrain[i];
   if (isWater(t) || t === Terrain.Snow || m.relief[i] === Relief.Mountain) return -Infinity;
@@ -64,8 +64,8 @@ function landmassSizes(m: GameMap): Int32Array {
 }
 
 /**
- * Wählt faire Startpositionen: beste Plätze mit Mindestabstand (wird bei Bedarf gelockert),
- * schwache Starts bekommen Bonus-Ressourcen in Reichweite.
+ * Picks fair start positions: best spots with a minimum distance (relaxed if needed),
+ * weak starts get bonus resources within reach.
  */
 export function chooseStarts(m: GameMap, players: number, rng: Rng): number[] {
   const n = m.width * m.height;

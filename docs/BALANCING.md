@@ -1,192 +1,192 @@
 # Balancing
 
-Werkzeug: automatische Testpartien ohne Menschen.
+Tool: automated test games without humans.
 
 ```bash
 GAMES=12 TURNS=300 SIZE=standard SCRIPT=continents DIFFICULTY=normal SEED=1000 npm run autoplay
 ```
 
-Ergebnis in `reports/` (nicht im Repository): eine CSV-Zeile je Partie und eine Zusammenfassung als Markdown
-(Siegarten, Siegrunde, Städte, Forschungstempo, Kriege, eroberte Städte, Handelsrouten, Übersee-Städte, Rechenzeit).
-Der Leistungstest `src/sim/perf.test.ts` läuft im normalen `npm test` mit.
+Results in `reports/` (not in the repository): one CSV row per game and a summary as Markdown
+(victory types, victory turn, cities, research pace, wars, captured cities, trade routes, overseas cities, compute time).
+The performance test `src/sim/perf.test.ts` runs as part of the normal `npm test`.
 
-## Runde 1 – 26.11.2026
+## Round 1 – 2026-11-26
 
-Ausgangslage: Standardkarte, 6 Völker, Normal, 300 Runden; Kontinente (12 Partien) und Archipel (8 Partien).
+Starting point: standard map, 6 civilizations, Normal, 300 turns; continents (12 games) and archipelago (8 games).
 
-| Befund | Wert vorher | Ursache |
+| Finding | Value before | Cause |
 |---|---|---|
-| Kultursieg dominiert | 18 von 20 Partien, Ø Runde 205 | Schwelle 3 × 1500 Kultur wird zu früh erreicht |
-| Kaum Handelsrouten | Ø 1,3 bzw. 0,9 je Partie (alle Völker) | Händler durften fremdes Gebiet im Frieden nicht betreten, fremde Städte blockierten jede Einheit – Routen ins Ausland waren praktisch unmöglich |
-| Kein Eroberungs- oder Vorherrschaftssieg | 0 | siehe unten |
+| Culture victory dominates | 18 of 20 games, Ø turn 205 | the threshold of 3 × 1500 culture is reached too early |
+| Hardly any trade routes | Ø 1.3 and 0.9 per game (all civilizations) | merchants could not enter foreign territory in peace, foreign cities blocked every unit – routes abroad were practically impossible |
+| No conquest or domination victory | 0 | see below |
 
-Änderungen:
+Changes:
 
-1. **Händler** dürfen im Frieden fremdes Gebiet betreten und errichten Routen zu fremden Städten vom Nachbarfeld aus
-   (Regeländerung, Fehlerbehebung). → Ø 8 Routen je Partie auf Kontinenten.
-2. **Kultursieg** braucht drei Städte mit je **2400** statt 1500 Kultur (getestet: 2000 → Kultur weiter dominant, 2500 → Kultur fast nie).
-3. **Großprojekt** teurer: Startrampe 700 (vorher 450), Sternenantrieb 900 (600), Habitatmodul 1100 (700) –
-   sonst kippte das Spiel nach Schritt 2 in Richtung Projektsieg (11 von 12).
+1. **Merchants** may enter foreign territory in peace and establish routes to foreign cities from the neighboring tile
+   (rule change, bug fix). → Ø 8 routes per game on continents.
+2. **Culture victory** needs three cities with **2400** instead of 1500 culture each (tested: 2000 → culture still dominant, 2500 → culture almost never).
+3. **Grand project** more expensive: Launch Pad 700 (before 450), Star Drive 900 (600), Habitat Module 1100 (700) –
+   otherwise the game tipped towards project victory after step 2 (11 of 12).
 
-Ergebnis nach den Änderungen:
+Result after the changes:
 
-| Karte | Siegarten | Ø Siegrunde |
+| Map | Victory types | Ø victory turn |
 |---|---|---|
-| Kontinente, Standard (12) | Kultur 4 · Projekt 8 | 244 |
-| Archipel, Standard (8) | Kultur 6 · Projekt 2 | 248 |
-| Pangäa, Klein (6) | Kultur 3 · Projekt 3 | 242 |
+| Continents, standard (12) | culture 4 · project 8 | 244 |
+| Archipelago, standard (8) | culture 6 · project 2 | 248 |
+| Pangaea, small (6) | culture 3 · project 3 | 242 |
 
-Kriege haben Folgen (Ø 13 eroberte Städte je Partie auf Kontinenten), Völker werden aber selten ganz vernichtet.
-Eroberung und Vorherrschaft kommen in reinen KI-Partien nicht vor; das ist vertretbar, weil die KI keinen gezielten
-Vernichtungskrieg führt. Gegen Menschen bleibt der Druck durch Feldzüge und die Reaktion auf drohende Siege.
+Wars have consequences (Ø 13 captured cities per game on continents), but civilizations are rarely destroyed completely.
+Conquest and domination do not occur in AI-only games; that is acceptable because the AI does not wage targeted
+wars of annihilation. Against humans the pressure from campaigns and the reaction to imminent victories remains.
 
-Leistung (Riesig, 8 Völker, 220 Runden): Kartenerzeugung 38 ms, KI-Runde Ø 20 ms, schlechteste 83 ms
-(Budget laut Roadmap: 200 ms bzw. 1 s).
+Performance (Huge, 8 civilizations, 220 turns): map generation 38 ms, AI turn Ø 20 ms, worst 83 ms
+(budget according to the roadmap: 200 ms and 1 s).
 
-## Runde 2 – 27.11.2026: Bündnisse
+## Round 2 – 2026-11-27: alliances
 
-Befund: KIs schlossen untereinander kaum Bündnisse (Ø 0,5 je Partie), weil das Gedächtnis zwischen KIs nur negativ wurde und nie verblasste.
+Finding: AIs hardly formed alliances among each other (Ø 0.5 per game) because the memory between AIs only ever became negative and never faded.
 
-Änderungen: Gedächtnis verblasst um 1 je 10 Runden Richtung 0; KIs bieten einander offene Grenzen ab Haltung +2 an.
+Changes: memory fades by 1 every 10 turns towards 0; AIs offer each other open borders from attitude +2 on.
 
-Ergebnis (8 Partien, Standard): Ø 1,8 Bündnisse und 2,0 offene Grenzen am Ende.
+Result (8 games, standard): Ø 1.8 alliances and 2.0 open borders at the end.
 
-## Runde 3 – 28.11.2026: nach der Arbeiter-Automatik
+## Round 3 – 2026-11-28: after worker automation
 
-6 Partien, Kontinente, Standard, 250 Runden. Die KI nutzt seitdem die Automatik der Arbeiter und wird dadurch produktiver.
+6 games, continents, standard, 250 turns. Since then the AI uses worker automation and becomes more productive as a result.
 
-| Kennzahl | Wert |
+| Metric | Value |
 |---|---|
-| Siegarten | Projekt 4 · Kultur 1 · offen 1 (vorher Projekt 2) |
-| Ø Siegrunde | 239 |
-| Erste Stufe 5 / 10 / 15 | Runde 77 / 165 / 215 |
-| Ø Kriegserklärungen / eroberte Städte | 11,3 / 14,7 |
+| Victory types | project 4 · culture 1 · open 1 (before: project 2) |
+| Ø victory turn | 239 |
+| First tier 5 / 10 / 15 | turn 77 / 165 / 215 |
+| Ø declarations of war / captured cities | 11.3 / 14.7 |
 
-Noch nicht nachjustiert – Stichprobe zu klein (Aufgabe: 12 Partien, auch Archipel).
+Not readjusted yet – sample too small (task: 12 games, archipelago too).
 
-## Runde 4 – 28.11.2026: Völker
+## Round 4 – 2026-11-28: civilizations
 
-12 Partien, Kontinente, Standard, 250 Runden, erstmals mit den 12 historischen Völkern (je Volk 6 Partien).
+12 games, continents, standard, 250 turns, for the first time with the 12 historical civilizations (6 games per civilization).
 
-| Kennzahl | Wert |
+| Metric | Value |
 |---|---|
-| Siegarten | Projekt 7 · Kultur 5 |
-| Ø Siegrunde | 221 |
-| Ø eroberte Städte / vernichtete Völker | 16,7 / 0,2 |
-| Abstand Erster/Zweiter | 1,3 × |
+| Victory types | project 7 · culture 5 |
+| Ø victory turn | 221 |
+| Ø captured cities / destroyed civilizations | 16.7 / 0.2 |
+| Gap first/second | 1.3 × |
 
-Punkte je Volk (× Durchschnitt): Ägypter 1,37 · Mongolen 1,32 · Osmanen 1,14 · Inka 1,12 · Azteken 1,11 · Inder 1,00 ·
-Chinesen 0,97 · Römer 0,95 · Nordmänner 0,87 · Griechen 0,77 · Japaner 0,69 · Perser 0,66.
+Score per civilization (× average): Egyptians 1.37 · Mongols 1.32 · Ottomans 1.14 · Inca 1.12 · Aztecs 1.11 · Indians 1.00 ·
+Chinese 0.97 · Romans 0.95 · Norsemen 0.87 · Greeks 0.77 · Japanese 0.69 · Persians 0.66.
 
-Noch nicht nachjustiert: 6 Partien je Volk streuen stark, ein klares Muster nach Eigenschaften fehlt (Siedlervolk steht bei
-Mongolen vorn, bei Persern hinten; Wehrhaft bei Osmanen/Inka vorn, bei Japanern hinten). Einzig beide Seefahrer-Völker
-(Griechen, Nordmänner) liegen unter dem Schnitt – passt dazu, dass Seefahrt auf Kontinenten kaum zählt.
-Nächster Schritt: `GAMES=40`, auch Archipel, dann gezielt nachbessern.
+Not readjusted yet: 6 games per civilization scatter widely, a clear pattern by trait is missing (Expansive is ahead for the
+Mongols, behind for the Persians; Defensive ahead for Ottomans/Inca, behind for the Japanese). Only both Seafaring civilizations
+(Greeks, Norsemen) are below average – which fits with seafaring hardly mattering on continents.
+Next step: `GAMES=40`, archipelago too, then targeted improvements.
 
-## Runde 5 – 29.11.2026: Völker und Übersee
+## Round 5 – 2026-11-29: civilizations and overseas
 
-**Übersee-Siedlung:** Siedler fuhren nur übers Meer, wenn daheim gar kein gültiges Feld mehr frei war – das kam praktisch nie vor,
-weil zwischen den eigenen Städten immer eine Lücke bleibt. Jetzt zählen bei der Standortwahl Felder, die schon einer Stadt
-gehören, kaum noch (`freeSiteScore`); ist der beste Platz daheim unter 60 % des besten in Übersee, geht es aufs Schiff, und die KI
-baut dafür bis zu zwei Siedler über ihr Expansionsziel hinaus. Archipel (12 Partien): Ø 1,8 Städte in Übersee (vorher 0,3).
+**Overseas settling:** settlers only sailed across the sea when there was no valid tile left at home at all – which practically never happened,
+because a gap always remains between the own cities. Now tiles already belonging to a city barely count when choosing a site
+(`freeSiteScore`); if the best site at home is below 60% of the best overseas, the settler boards a ship, and the AI
+builds up to two settlers beyond its expansion goal for this. Archipelago (12 games): Ø 1.8 overseas cities (before 0.3).
 
-**Völker:** 3 × 40 Partien Kontinente (Seeds 1000–1039 vor/nach den Änderungen, zur Kontrolle 2000–2039).
+**Civilizations:** 3 × 40 games on continents (seeds 1000–1039 before/after the changes, as a control 2000–2039).
 
-| Volk | vorher (1000) | nachher (1000) | nachher (2000) |
+| Civilization | before (1000) | after (1000) | after (2000) |
 |---|---|---|---|
-| Inka | 1,41 | 1,46 | 1,18 |
-| Perser | 1,28 | 1,18 | 0,99 |
-| Mongolen | 1,07 | 1,08 | 1,34 |
-| Osmanen | 1,07 | 1,11 | 1,11 |
-| Ägypter | 1,01 | 1,10 | 1,05 |
-| Nordmänner | 1,03 | 1,01 | 1,03 |
-| Inder | 0,96 | 0,86 | 1,12 |
-| Römer | 0,83 | 0,98 | 0,92 |
-| Japaner | 0,89 | 0,81 | 0,90 |
-| Azteken | 0,85 | 0,97 | 0,83 |
-| Griechen | 0,90 | 0,78 | 0,83 |
-| Chinesen | 0,68 | 0,64 | 0,77 |
+| Inca | 1.41 | 1.46 | 1.18 |
+| Persians | 1.28 | 1.18 | 0.99 |
+| Mongols | 1.07 | 1.08 | 1.34 |
+| Ottomans | 1.07 | 1.11 | 1.11 |
+| Egyptians | 1.01 | 1.10 | 1.05 |
+| Norsemen | 1.03 | 1.01 | 1.03 |
+| Indians | 0.96 | 0.86 | 1.12 |
+| Romans | 0.83 | 0.98 | 0.92 |
+| Japanese | 0.89 | 0.81 | 0.90 |
+| Aztecs | 0.85 | 0.97 | 0.83 |
+| Greeks | 0.90 | 0.78 | 0.83 |
+| Chinese | 0.68 | 0.64 | 0.77 |
 
-Änderungen: Gelehrt +15 % (vorher +10 %) Forschung · Siedlervolk −20 % (vorher −25 %) auf Siedler ·
-Terrassenbauer (Inka) +25 % (vorher +50 %) Arbeitstempo, weil er sich mit Ackerbauern stapelt · Armbrustschütze (Chinesen) Stärke 5 (vorher 4).
+Changes: Scholarly +15% (before +10%) research · Expansive −20% (before −25%) on settlers ·
+Terrace Builder (Inca) +25% (before +50%) work speed because it stacks with Agrarian · Crossbowman (Chinese) strength 5 (before 4).
 
-Befund: Mit gleichen Seeds bekommen die Völker dieselben Startplätze, deshalb schwanken die Werte zwischen den Seed-Reihen um
-±0,2. Die Punkte hängen vor allem an der Städtezahl. Dauerhaft hinten liegen Chinesen und Griechen (≈ 6 Städte) – Ursache ist
-eher ihre KI-Persönlichkeit (viel Forschung, wenig Expansion) als ihre Eigenschaften; die Chinesen gewinnen trotzdem
-regelmäßig (5 von 21 Partien in der Kontrollreihe). Siegarten: Kontinente ≈ 60 % Projekt, 35 % Kultur; Archipel 7 Projekt / 5 Kultur.
+Finding: with the same seeds the civilizations get the same start positions, so the values between the seed series vary by
+±0.2. The score depends above all on the number of cities. Permanently behind are the Chinese and Greeks (≈ 6 cities) – the cause is
+more their AI personality (lots of research, little expansion) than their traits; the Chinese still win
+regularly (5 of 21 games in the control series). Victory types: continents ≈ 60% project, 35% culture; archipelago 7 project / 5 culture.
 
-**Nachtrag Persönlichkeiten:** Probeweise Expansion Griechen 0,5 → 0,75 und Chinesen 0,6 → 0,8 (40 Partien, Seeds 2000–2039).
-Griechen: Siege 1 → 3 von 22 (Schnitt ≈ 1 von 6), Punkte unverändert ≈ 0,8 – übernommen. Chinesen: Punkte 0,77 → 0,84,
-aber Siege 5 → 9 von 21 – zu stark, zurück auf 0,6. Bei forschungsorientierten Völkern zählen die Siege mehr als die Punkte:
-Sie gewinnen über das Großprojekt, nicht über die Fläche.
+**Addendum personalities:** as a trial, expansion Greeks 0.5 → 0.75 and Chinese 0.6 → 0.8 (40 games, seeds 2000–2039).
+Greeks: wins 1 → 3 of 22 (average ≈ 1 in 6), score unchanged ≈ 0.8 – adopted. Chinese: score 0.77 → 0.84,
+but wins 5 → 9 of 21 – too strong, back to 0.6. For research-oriented civilizations wins count more than score:
+they win via the grand project, not via territory.
 
-## Runde 6 – 30.11.2026: Ränge und Auszeichnungen
+## Round 6 – 2026-11-30: ranks and awards
 
-Neues Erfahrungssystem (statt Beförderungsbaum), 40 Partien · 250 Runden · Kontinente · Seeds 2000–2039, Vergleich mit Runde 5:
+New experience system (instead of the promotion tree), 40 games · 250 turns · continents · seeds 2000–2039, compared with round 5:
 
-| Kennzahl | vorher | nachher |
+| Metric | before | after |
 |---|---|---|
-| Siege Projekt / Kultur / offen | 27 / 13 / 0 | 29 / 10 / 1 |
-| Ø Kriegserklärungen / eroberte Städte | 13,3 / 20,1 | 12,8 / 21,4 |
-| Abstand Erster/Zweiter | 1,3 × | 1,3 × |
+| Wins project / culture / open | 27 / 13 / 0 | 29 / 10 / 1 |
+| Ø declarations of war / captured cities | 13.3 / 20.1 | 12.8 / 21.4 |
+| Gap first/second | 1.3 × | 1.3 × |
 
-Kampfeinheiten am Ende: 52 % ab Veteran, 0,1 Auszeichnungen je Einheit; 42 % haben eine freie Wahl, aber noch nichts verdient.
-Verteilung (alle Partien): Gewaltmarsch 1071 · Scharfschütze 632 · Waldkämpfer 308 · Mauerbrecher 104 · Unverwüstlich 103 ·
-Stadthüter 84 · Reiterschreck 32 · Bollwerk 0. Gewaltmarsch zählte zuerst alle Felder außerhalb des eigenen Gebiets (8 Partien:
-414 von 666) – jetzt nur noch fremdes Staatsgebiet, 10 Felder. Bollwerk bekommt die KI nie, weil sie außerhalb von Städten
-kaum verschanzt verteidigt.
+Combat units at the end: 52% Veteran or higher, 0.1 awards per unit; 42% have a free pick but have earned nothing yet.
+Distribution (all games): Forced March 1071 · Marksman 632 · Woodsman 308 · Breacher 104 · Tenacious 103 ·
+Warden 84 · Horse Bane 32 · Bulwark 0. Forced March at first counted all tiles outside the own territory (8 games:
+414 of 666) – now only foreign territory, 10 tiles. The AI never gets Bulwark because it hardly ever defends fortified
+outside cities.
 
-Befund: Die Partien laufen wie vorher, das System verschiebt das Gesamtgleichgewicht nicht. Auszeichnungen sind selten
-und Gewaltmarsch ist noch am häufigsten – siehe offene Beobachtungen.
+Finding: the games run as before, the system does not shift the overall balance. Awards are rare
+and Forced March is still the most common – see open observations.
 
-## Runde 7 – 01.12.2026: europäische Völker
+## Round 7 – 2026-12-01: European civilizations
 
-Neu: Franzosen, Deutsche, Engländer, Spanier, Portugiesen (17 Völker). Je 40 Partien · 250 Runden · Kontinente,
-Seeds 2000–2039 und 3000–3039 (jedes Volk in 12–18 Partien).
+New: French, Germans, English, Spanish, Portuguese (17 civilizations). 40 games each · 250 turns · continents,
+seeds 2000–2039 and 3000–3039 (each civilization in 12–18 games).
 
-Erster Lauf: Deutsche hinten (0,66 × Ø, 5,5 Städte) – wie die anderen forschungsorientierten Völker zu wenig Expansion;
-Engländer gewannen 7 von 16 bzw. 7 von 17 Partien, Franzosen 6 von 14 bzw. 6 von 17 (fast nur Projektsiege).
+First run: Germans behind (0.66 × Ø, 5.5 cities) – like the other research-oriented civilizations too little expansion;
+the English won 7 of 16 and 7 of 17 games, the French 6 of 14 and 6 of 17 (almost only project victories).
 
-Änderungen (nur KI-Persönlichkeit): Deutsche Expansion 0,6 → 0,75 · Engländer Forschung 0,6 → 0,45, Expansion 0,75 → 0,65 ·
-Franzosen Forschung 0,6 → 0,5, Expansion 0,7 → 0,6, Baulust 0,85 → 0,75.
+Changes (AI personality only): Germans expansion 0.6 → 0.75 · English research 0.6 → 0.45, expansion 0.75 → 0.65 ·
+French research 0.6 → 0.5, expansion 0.7 → 0.6, building 0.85 → 0.75.
 
-| Volk | Punkte (× Ø) 2000 / 3000 | Siege 2000 / 3000 |
+| Civilization | Score (× Ø) 2000 / 3000 | Wins 2000 / 3000 |
 |---|---|---|
-| Franzosen | 1,13 / 1,26 | 4 von 14 / 6 von 17 |
-| Spanier | 1,13 / 1,07 | 4 von 17 / 0 von 16 |
-| Portugiesen | 1,10 / 1,09 | 4 von 18 / 6 von 15 |
-| Engländer | 0,98 / 1,07 | 3 von 16 / 3 von 17 |
-| Deutsche | 0,81 / 1,07 | 2 von 15 / 5 von 18 |
+| French | 1.13 / 1.26 | 4 of 14 / 6 of 17 |
+| Spanish | 1.13 / 1.07 | 4 of 17 / 0 of 16 |
+| Portuguese | 1.10 / 1.09 | 4 of 18 / 6 of 15 |
+| English | 0.98 / 1.07 | 3 of 16 / 3 of 17 |
+| Germans | 0.81 / 1.07 | 2 of 15 / 5 of 18 |
 
-Befund: Die neuen Völker liegen im Feld der alten. Händler-Völker (Osmanen, Perser) und die Franzosen bleiben im oberen
-Drittel; Chinesen in der Seed-Reihe 2000 weiter weit hinten (Startplätze), in 3000 im Mittelfeld.
+Finding: the new civilizations fit into the field of the old ones. Trader civilizations (Ottomans, Persians) and the French stay in the upper
+third; the Chinese remain far behind in seed series 2000 (start positions), mid-field in 3000.
 
-## Runde 8 – 01.12.2026: Plattentektonik und Flüsse bergab
+## Round 8 – 2026-12-01: plate tectonics and downhill rivers
 
-Neue Kartenerzeugung: Gebirgsketten an Plattengrenzen (91 % der Gebirgsfelder in Ketten ab 6 Feldern, vorher 40 %;
-Ø Gebirgsgruppe 12,3 statt 2,5 Felder), Flüsse nur bergab (vorher 18 % der Flussschritte bergauf). Gesamtlänge der Flüsse
-85 % des alten Werts, dafür mehr (kürzere) Flüsse. Anteile Gebirge/Hügel unverändert.
+New map generation: mountain ranges at plate boundaries (91% of mountain tiles in ranges of 6+ tiles, before 40%;
+Ø mountain group 12.3 instead of 2.5 tiles), rivers downhill only (before 18% of river steps went uphill). Total river length
+85% of the old value, but more (shorter) rivers. Shares of mountains/hills unchanged.
 
-40 Partien · 250 Runden · Kontinente · Seeds 2000–2039, Vergleich mit Runde 7:
+40 games · 250 turns · continents · seeds 2000–2039, compared with round 7:
 
-| Kennzahl | vorher | nachher |
+| Metric | before | after |
 |---|---|---|
-| Siege Projekt / Kultur / offen | 26 / 12 / 2 | 28 / 10 / 2 |
-| Ø Städte je Volk | 9,2 | 8,4 |
-| Ø Kriegserklärungen / eroberte Städte | 11,7 / 21,5 | 9,2 / 16,9 |
-| Abstand Erster/Zweiter | 1,2 × | 1,3 × |
+| Wins project / culture / open | 26 / 12 / 2 | 28 / 10 / 2 |
+| Ø cities per civilization | 9.2 | 8.4 |
+| Ø declarations of war / captured cities | 11.7 / 21.5 | 9.2 / 16.9 |
+| Gap first/second | 1.2 × | 1.3 × |
 
-Befund: Zusammenhängende Gebirgsketten wirken als natürliche Grenzen – weniger Kriege und Eroberungen, etwas weniger
-Städte. Siegarten unverändert; vorerst keine Anpassung.
+Finding: connected mountain ranges act as natural borders – fewer wars and conquests, somewhat fewer
+cities. Victory types unchanged; no adjustment for now.
 
-Leistung (Riesig, 8 Völker, 220 Runden): Mit der neuen Karte schließen die KIs in der Testpartie Bündnisse. Jede Neuberechnung
-der Sicht (nach jedem Schritt einer Einheit) rechnet dann auch die der Verbündeten neu, und die KI-Runde stieg auf Ø 81 ms
-(schlechteste 319 ms, auf CI Ø 173 ms über dem Testlimit von 150 ms). Nach der Optimierung der Sichtberechnung
-(`computeVision` ohne Set, eine statt zwei Feldschleifen) sind es Ø 40 ms, schlechteste 144 ms, bei unverändertem Spielverlauf.
+Performance (Huge, 8 civilizations, 220 turns): with the new map the AIs form alliances in the test game. Every recomputation
+of vision (after every step of a unit) then also recomputes that of the allies, and the AI turn rose to Ø 81 ms
+(worst 319 ms, on CI Ø 173 ms above the test limit of 150 ms). After optimizing the vision computation
+(`computeVision` without a Set, one tile loop instead of two) it is Ø 40 ms, worst 144 ms, with an unchanged game course.
 
-## Offene Beobachtungen
+## Open observations
 
-- Städte in Übersee: auf Archipel seit Runde 5 Ø 1,8, auf Kontinenten Ø 0,4 – dort ist meist noch Land daheim frei.
-- Der Punkteabstand zwischen Erstem und Zweitem liegt bei etwa 1,2–1,3 × – Partien bleiben lange offen.
-- Auszeichnungen (Runde 6): Gewaltmarsch weiterhin am häufigsten, Bollwerk nie (KI), viele freie Wahlen bleiben offen.
-  Mögliche Stellschrauben: Gewaltmarsch 15–20 Felder, Stadthüter/Bollwerk ab 1 Tat, KI verschanzt an Engstellen.
+- Overseas cities: on archipelago Ø 1.8 since round 5, on continents Ø 0.4 – there land at home is usually still free.
+- The score gap between first and second is about 1.2–1.3 × – games stay open for a long time.
+- Awards (round 6): Forced March still the most common, Bulwark never (AI), many free picks stay open.
+  Possible levers: Forced March 15–20 tiles, Warden/Bulwark from 1 deed, AI fortifies at chokepoints.

@@ -1,6 +1,6 @@
 import type { SaveData, SaveMeta } from '../sim/save';
 
-/** Speicherstände in IndexedDB (direkt im Worker – blockiert die Darstellung nie). */
+/** Save games in IndexedDB (directly in the worker – never blocks rendering). */
 const DB_NAME = 'iv4ever';
 const STORE = 'saves';
 
@@ -33,7 +33,7 @@ function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequ
         const req = fn(tx.objectStore(STORE));
         tx.oncomplete = () => resolve(req.result);
         tx.onerror = () => reject(tx.error ?? req.error);
-        tx.onabort = () => reject(tx.error ?? new Error('Transaktion abgebrochen'));
+        tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'));
       }),
   );
 }

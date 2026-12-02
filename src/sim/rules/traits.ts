@@ -1,6 +1,6 @@
 /**
- * Volkseigenschaften – eigene Werte. Jedes Volk hat zwei davon (rules/leaders.ts).
- * Wirkungen werden über traitFx() gebündelt und an wenigen Stellen der Simulation abgefragt.
+ * Civilization traits – our own values. Every civilization has two of them (rules/leaders.ts).
+ * Effects are bundled by traitFx() and queried at a few places in the simulation.
  */
 export type TraitKey = 'scholarly' | 'builder' | 'trader' | 'seafaring' | 'expansive' | 'martial' | 'defensive' | 'agrarian' | 'devout';
 
@@ -12,28 +12,28 @@ export interface Trait {
 }
 
 export const TRAITS: Record<TraitKey, Trait> = {
-  scholarly: { key: 'scholarly', name: 'Gelehrt', icon: '📜', description: '+15 % Forschung.' },
-  builder: { key: 'builder', name: 'Baumeister', icon: '🏛️', description: 'Weltwunder kosten 20 % weniger.' },
-  trader: { key: 'trader', name: 'Händler', icon: '💰', description: '+1 Handel in jeder Stadt, Handelsrouten +50 %.' },
-  seafaring: { key: 'seafaring', name: 'Seefahrer', icon: '⚓', description: 'Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.' },
-  expansive: { key: 'expansive', name: 'Siedlervolk', icon: '⛺', description: 'Siedler kosten 20 % weniger.' },
-  martial: { key: 'martial', name: 'Kriegerisch', icon: '⚔️', description: 'Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).' },
-  defensive: { key: 'defensive', name: 'Wehrhaft', icon: '🛡️', description: 'Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte.' },
-  agrarian: { key: 'agrarian', name: 'Ackerbauern', icon: '🌾', description: 'Arbeiter arbeiten 25 % schneller.' },
-  devout: { key: 'devout', name: 'Fromm', icon: '🙏', description: '+50 % Glaube, Leitbildwechsel ohne Umbruch.' },
+  scholarly: { key: 'scholarly', name: 'Scholarly', icon: '📜', description: '+15% research.' },
+  builder: { key: 'builder', name: 'Builder', icon: '🏛️', description: 'World wonders cost 20% less.' },
+  trader: { key: 'trader', name: 'Trader', icon: '💰', description: '+1 trade in every city, trade routes +50%.' },
+  seafaring: { key: 'seafaring', name: 'Seafaring', icon: '⚓', description: 'Ships and harbors cost 30% less, new ships are battle-hardened.' },
+  expansive: { key: 'expansive', name: 'Expansive', icon: '⛺', description: 'Settlers cost 20% less.' },
+  martial: { key: 'martial', name: 'Martial', icon: '⚔️', description: 'New land units are battle-hardened (start one rank higher, e.g. as Veteran).' },
+  defensive: { key: 'defensive', name: 'Defensive', icon: '🛡️', description: 'Cities +25% defense, palisades and castles cost half.' },
+  agrarian: { key: 'agrarian', name: 'Agrarian', icon: '🌾', description: 'Workers work 25% faster.' },
+  devout: { key: 'devout', name: 'Devout', icon: '🙏', description: '+50% faith, doctrine changes without upheaval.' },
 };
 
-/** Gebündelte Wirkungen der Eigenschaften eines Volks. */
+/** Bundled effects of a civilization's traits. */
 export interface TraitFx {
   researchPct: number;
-  /** Kostenabschlag in % (Weltwunder, Schiffe/Hafen, Siedler, Palisade/Burg). */
+  /** Cost discount in % (world wonders, ships/harbor, settlers, palisade/castle). */
   wonderDiscount: number;
   navalDiscount: number;
   settlerDiscount: number;
   wallsDiscount: number;
   cityTrade: number;
   routePct: number;
-  /** Neue Schiffe bzw. Landeinheiten starten eine Stufe höher (Rang, siehe rules/veterancy.ts). */
+  /** New ships or land units start one rank higher (see rules/veterancy.ts). */
   veteranNaval: boolean;
   veteranLand: boolean;
   cityDefensePct: number;

@@ -3,17 +3,17 @@ import { isWater } from './rules/terrain';
 import { BUILDINGS } from './rules/buildings';
 
 /**
- * Siegbedingungen (eigener Entwurf):
- * - Eroberung: alle anderen Zivilisationen vernichtet.
- * - Vorherrschaft: ≥ 45 % des Landes und ≥ 50 % der Weltbevölkerung.
- * - Kultur: drei Städte mit je ≥ CULTURE_PER_CITY Kultur.
- * - Punkte: bei Erreichen des Rundenlimits gewinnt die höchste Punktzahl.
- * - Projekt (ab M8): Abschluss des Großprojekts.
+ * Victory conditions (our own design):
+ * - Conquest: all other civilizations destroyed.
+ * - Domination: ≥ 45% of the land and ≥ 50% of the world population.
+ * - Culture: three cities with ≥ CULTURE_PER_CITY culture each.
+ * - Score: when the turn limit is reached, the highest score wins.
+ * - Project (from M8): completion of the grand project.
  */
 export type VictoryType = 'conquest' | 'domination' | 'culture' | 'score' | 'project';
 
 export const VICTORY_NAMES: Record<VictoryType, string> = {
-  conquest: 'Eroberungssieg', domination: 'Vorherrschaft', culture: 'Kultursieg', score: 'Punktsieg', project: 'Projektsieg',
+  conquest: 'Conquest Victory', domination: 'Domination', culture: 'Culture Victory', score: 'Score Victory', project: 'Project Victory',
 };
 
 export interface Victory {
@@ -72,21 +72,21 @@ export function progress(state: GameState, pid: number): Progress {
   };
 }
 
-/** Anzahl fertiger Teile des Großprojekts eines Spielers. */
+/** Number of completed grand-project parts of a player. */
 export function projectParts(state: GameState, pid: number): number {
   const parts = BUILDINGS.map((b, id) => (b.project ? id : -1)).filter((id) => id >= 0);
   const own = state.cities.filter((c) => c.owner === pid);
   return parts.filter((id) => own.some((c) => c.buildings.includes(id))).length;
 }
 
-/** Steht ein Spieler kurz vor einem Sieg? (Für die KI: gemeinsame Bedrohung.) */
+/** Is a player close to victory? (For the AI: common threat.) */
 export function nearVictory(state: GameState, pid: number): boolean {
   const pr = progress(state, pid);
   return projectParts(state, pid) >= 2 || pr.cultureCities >= CULTURE_CITIES - 1 ||
     (pr.landShare >= DOMINATION_LAND * 0.8 && pr.popShare >= DOMINATION_POP * 0.8);
 }
 
-/** Prüft am Rundenende, ob jemand gewonnen hat (nur einmal). */
+/** Checks at the end of a turn whether someone has won (only once). */
 export function checkVictory(state: GameState): Victory | null {
   if (state.winner) return null;
   const civs = state.players.filter((p) => !p.barbarian && p.alive);

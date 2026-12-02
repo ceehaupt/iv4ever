@@ -13,13 +13,13 @@ import { TOKEN_SIZE, tokenPos, UnitLayer, type UnitStyle } from './unitLayer';
 import { EffectsLayer } from './effects';
 
 export interface RendererEvents {
-  /** Feld unter dem Mauszeiger (-1 = keins) und Bildschirmposition für Hinweise. */
+  /** Tile under the mouse pointer (-1 = none) and screen position for hints. */
   onHover(tile: number, x: number, y: number): void;
-  /** Linksklick (ohne Ziehen) auf ein Feld. */
+  /** Left click (without dragging) on a tile. */
   onClick(tile: number): void;
-  /** Rechtsklick auf ein Feld (Bewegungsbefehl). */
+  /** Right click on a tile (move order). */
   onRightClick(tile: number): void;
-  /** Kamera oder Bild hat sich geändert (für Minimap/Statistik). */
+  /** Camera or image has changed (for minimap/statistics). */
   onFrame(): void;
 }
 
@@ -36,11 +36,11 @@ const GRID_MIN_ZOOM = 0.45;
 const ICON_MIN_ZOOM = 0.38;
 const START_ZOOM = 1;
 const DRAG_THRESHOLD = 5;
-const KEY_PAN_SPEED = 900; // Bildschirmpixel pro Sekunde
+const KEY_PAN_SPEED = 900; // screen pixels per second
 
 /**
- * Rendert nur bei Bedarf ("dirty"): Ohne Eingabe und Animation steht die GPU still.
- * Ebenen (unten → oben): Karte, Einheiten, Markierungen/Wegvorschau.
+ * Renders only when needed ("dirty"): without input and animation the GPU stays idle.
+ * Layers (bottom → top): map, units, markers/path preview.
  */
 export class GameRenderer {
   readonly app = new Application();
@@ -57,28 +57,28 @@ export class GameRenderer {
   private map: GameMap | null = null;
   private fog: Fog = null;
   private revealAll = false;
-  /** Detailansicht (Satellit) statt der einfachen Darstellung. */
+  /** Detailed view (satellite) instead of the simple rendering. */
   private detailed = false;
-  /** Beendet die Fenster-Listener in destroy(). */
+  /** Removes the window listeners in destroy(). */
   private readonly abort = new AbortController();
   private destroyed = false;
-  /** Gezeichnete Bilder seit dem Start (für Bilder je Sekunde im Absturzprotokoll). */
+  /** Frames drawn since the start (for frames per second in the crash log). */
   frames = 0;
 
-  /** Grafikkarte, Pixeldichte und Größe der Zeichenfläche (Absturzprotokoll). */
+  /** Graphics card, pixel density and canvas size (crash log). */
   gpuInfo(): string {
     const canvas = this.app.canvas;
-    let gpu = 'unbekannt';
+    let gpu = 'unknown';
     try {
       const gl = (this.app.renderer as unknown as { gl?: WebGL2RenderingContext }).gl;
       const ext = gl?.getExtension('WEBGL_debug_renderer_info');
       if (gl && ext) gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
     } catch {
-      // nicht verfügbar
+      // not available
     }
-    return `${gpu} · Zeichenfläche ${canvas.width}×${canvas.height} px (Pixeldichte ${this.app.renderer.resolution})`;
+    return `${gpu} · canvas ${canvas.width}×${canvas.height} px (pixel density ${this.app.renderer.resolution})`;
   }
-  /** Zuletzt gezeigte Städte (für die Siedlungsflächen der Detailansicht). */
+  /** Cities shown last (for the settlement areas of the detailed view). */
   private lastCities: readonly CityView[] = [];
   private lastTileOwner: Int16Array | null = null;
   private lastCamps: readonly number[] = [];
@@ -87,15 +87,15 @@ export class GameRenderer {
   private gridVisible = true;
   private iconsVisible = true;
   private icons: Texture[] = [];
-  /** Einheitendarstellung (kann vor init() gesetzt werden). */
+  /** Unit display (can be set before init()). */
   private unitStyle: UnitStyle = 'lowpoly';
   private hover = -1;
   private selectedTile = -1;
   private selectedUnitTile = -1;
   private path: { from: number; tiles: number[]; turns: number[] } | null = null;
-  /** Gedrückte Kameratasten → Richtung. */
+  /** Pressed camera keys → direction. */
   private readonly keys = new Map<string, PanDirection>();
-  /** Welche Kamerarichtung gehört zu einem Tastendruck? (Tastenbelegung kommt aus main.ts.) */
+  /** Which camera direction belongs to a key press? (The key bindings come from main.ts.) */
   panKey: (e: KeyboardEvent) => PanDirection | null = (e) =>
     ({ w: 'up', a: 'left', s: 'down', d: 'right', arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' } as const)[
       e.key.toLowerCase() as 'w'
@@ -119,7 +119,7 @@ export class GameRenderer {
       autoStart: false,
       sharedTicker: false,
       preference: 'webgl',
-      // Pixi-eigenes Event-System wird nicht gebraucht – Eingaben laufen direkt über das Canvas.
+      // Pixi's own event system isn't needed – input goes directly through the canvas.
       eventFeatures: { move: false, globalMove: false, click: false, wheel: false },
     });
     this.app.ticker.stop();
@@ -131,7 +131,7 @@ export class GameRenderer {
     this.units = new UnitLayer(createUnitAtlas());
     this.units.setStyle(this.unitStyle);
     this.app.stage.addChild(this.world);
-    // Reihenfolge: (Karte) · Grenzen/Häuser · Einheiten · Stadtnamen · Stadtfelder · Markierungen
+    // Order: (map) · borders/houses · units · city names · city tiles · markers
     this.world.addChild(
       this.cities.ground, this.units.root, this.cities.labels, this.cities.work, this.overlay, this.pathLabels, this.effects.root,
     );
@@ -144,23 +144,23 @@ export class GameRenderer {
     requestAnimationFrame(this.frame);
   }
 
-  /** Renderer abbauen (Storybook wechselt Stories; im Spiel lebt er bis zum Schließen der Seite). */
+  /** Tear down the renderer (Storybook switches stories; in the game it lives until the page closes). */
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
     this.abort.abort();
     if (this.view) destroyMapView(this.view);
-    // Das Höhenfeld der Detailansicht ist global (projection.ts) – sonst erbt der nächste Renderer es.
+    // The detailed view's heightfield is global (projection.ts) – otherwise the next renderer inherits it.
     if (this.detailed) setHeightField(null);
     this.cities.destroy();
     this.app.destroy({ removeView: true }, { children: true });
   }
 
-  // --- Daten ---------------------------------------------------------------
+  // --- Data ---------------------------------------------------------------
 
-  /** Neue Karte. Gezeichnet wird erst, wenn mit setFog der Nebel bekannt ist. */
+  /** New map. Drawing starts only once the fog is known via setFog. */
   setMap(map: GameMap): void {
-    track('Karte aufbauen', () => this.setMapImpl(map));
+    track('Build map', () => this.setMapImpl(map));
   }
 
   private setMapImpl(map: GameMap): void {
@@ -183,7 +183,7 @@ export class GameRenderer {
   }
 
   setFog(fog: Uint8Array): void {
-    track('Karte: Nebel aktualisieren', () => this.setFogImpl(fog));
+    track('Map: update fog', () => this.setFogImpl(fog));
   }
 
   private setFogImpl(fog: Uint8Array): void {
@@ -196,9 +196,9 @@ export class GameRenderer {
     this.dirty = true;
   }
 
-  /** Felder haben sich verändert (Verbesserung, Straße, Rodung) → betroffene Zeilen neu zeichnen. */
+  /** Tiles have changed (improvement, road, clearing) → redraw affected rows. */
   refreshTiles(tiles: number[]): void {
-    track('Karte: Felder neu zeichnen', () => this.refreshTilesImpl(tiles));
+    track('Map: redraw tiles', () => this.refreshTilesImpl(tiles));
   }
 
   private refreshTilesImpl(tiles: number[]): void {
@@ -207,14 +207,14 @@ export class GameRenderer {
     const rows = new Set<number>();
     for (const t of tiles) {
       const r = (t / this.map.width) | 0;
-      // Straßen der Nachbarn zeigen zu diesem Feld → Nachbarzeilen mit neu zeichnen.
+      // The neighbors' roads point to this tile → redraw the neighbor rows too.
       for (const rr of [r - 1, r, r + 1]) if (rr >= 0 && rr < this.map.height) rows.add(rr);
     }
     for (const r of rows) rebuildRow(this.view, this.map, r, fog, this.icons);
     this.dirty = true;
   }
 
-  /** Detailansicht: Siedlungsflächen aus den Städten – betroffene Zeilen neu aufbauen. */
+  /** Detailed view: settlement areas from the cities – rebuild affected rows. */
   private updateUrban(): void {
     const view = this.view;
     const map = this.map;
@@ -229,14 +229,14 @@ export class GameRenderer {
       const r = (i / map.width) | 0;
       for (const rr of [r - 1, r, r + 1]) if (rr >= 0 && rr < map.height) rows.add(rr);
     }
-    // Ohne Nebel ist noch nichts gezeichnet – dann baut setFog die Zeilen auf.
+    // Without fog nothing has been drawn yet – then setFog builds the rows.
     if (!this.fog && !this.revealAll) return;
     const fog = this.revealAll ? null : this.fog;
     for (const r of rows) rebuildRow(view, map, r, fog, this.icons);
     if (rows.size) this.dirty = true;
   }
 
-  /** Einheiten als Low-Poly-Figuren oder Plaketten zeigen. */
+  /** Show units as low-poly figures or badges. */
   setUnitStyle(style: UnitStyle): void {
     this.unitStyle = style;
     if (!this.units) return;
@@ -244,9 +244,9 @@ export class GameRenderer {
     this.dirty = true;
   }
 
-  /** Zwischen einfacher Darstellung und Detailansicht umschalten (baut die Kartenebene neu auf). */
+  /** Switch between the simple rendering and the detailed view (rebuilds the map layer). */
   setDetailed(on: boolean): void {
-    track('Kartenansicht umschalten', () => this.setDetailedImpl(on));
+    track('Switch map view', () => this.setDetailedImpl(on));
   }
 
   private setDetailedImpl(on: boolean): void {
@@ -256,7 +256,7 @@ export class GameRenderer {
     if (!this.map || !this.view) return;
     destroyMapView(this.view);
     setHeightField(on ? new HeightField(this.map) : null);
-    // Grenzen und Schilder liegen auf dem Gelände – nach dem Wechsel des Höhenfelds neu zeichnen.
+    // Borders and plates lie on the terrain – redraw after the heightfield changes.
     if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
     this.view = buildMapView(this.map, on);
     if (on) this.view.urban = urbanWeights(this.map, this.lastCities);
@@ -267,7 +267,7 @@ export class GameRenderer {
     this.dirty = true;
   }
 
-  /** Debug: ganze Karte ohne Nebel zeigen. */
+  /** Debug: show the whole map without fog. */
   toggleRevealAll(): boolean {
     this.revealAll = !this.revealAll;
     if (this.map && this.view) {
@@ -278,9 +278,9 @@ export class GameRenderer {
     return this.revealAll;
   }
 
-  /** Gibt die Dauer der Bewegungsanimationen in ms zurück. sequential = eigene Züge nacheinander zeigen (Rundenwechsel). */
+  /** Returns the duration of the move animations in ms. sequential = show own moves one after another (turn change). */
   setUnits(units: UnitView[], human: number, moves: { unit: number; steps: number[] }[], sequential = false): number {
-    return track('Einheiten zeichnen', () => this.setUnitsImpl(units, human, moves, sequential));
+    return track('Draw units', () => this.setUnitsImpl(units, human, moves, sequential));
   }
 
   private setUnitsImpl(units: UnitView[], human: number, moves: { unit: number; steps: number[] }[], sequential: boolean): number {
@@ -289,13 +289,13 @@ export class GameRenderer {
     return ms;
   }
 
-  /** Laufen gerade Bewegungsanimationen? */
+  /** Are move animations currently running? */
   get animating(): boolean {
     return this.units.animating;
   }
 
   setCities(cities: CityView[], tileOwner: Int16Array, camps: readonly number[] = []): void {
-    track('Städte und Grenzen zeichnen', () => this.setCitiesImpl(cities, tileOwner, camps));
+    track('Draw cities and borders', () => this.setCitiesImpl(cities, tileOwner, camps));
   }
 
   private setCitiesImpl(cities: CityView[], tileOwner: Int16Array, camps: readonly number[]): void {
@@ -307,13 +307,13 @@ export class GameRenderer {
     this.dirty = true;
   }
 
-  /** Stadtansicht: Erträge und bewirtschaftete Felder auf der Karte zeigen (null = aus). */
+  /** City view: show yields and worked tiles on the map (null = off). */
   setCityFocus(city: CityView | null): void {
     this.cities.setFocus(city);
     this.dirty = true;
   }
 
-  /** Kampf anzeigen: Schaden schwebt über beiden Feldern auf. */
+  /** Show combat: damage floats up above both tiles. */
   showCombat(from: number, tile: number, dmgAtt: number, dmgDef: number): void {
     if (!this.map) return;
     const now = performance.now();
@@ -325,7 +325,7 @@ export class GameRenderer {
     this.dirty = true;
   }
 
-  /** Alles neu zeichnen, was Spielerfarben nutzt (z. B. nach Farbschema-Wechsel). */
+  /** Redraw everything that uses player colors (e.g. after a color scheme change). */
   redrawColors(units: UnitView[], human: number, cities: CityView[], tileOwner: Int16Array, camps: readonly number[]): void {
     this.units.setUnits(units, human, [], performance.now());
     this.cities.update(cities, tileOwner, camps);
@@ -349,7 +349,7 @@ export class GameRenderer {
     this.overlayDirty = true;
   }
 
-  // --- Kamera ----------------------------------------------------------------
+  // --- Camera ----------------------------------------------------------------
 
   centerOnTile(i: number): void {
     if (!this.map) return;
@@ -364,7 +364,7 @@ export class GameRenderer {
     this.dirty = true;
   }
 
-  /** Liegt das Feld (mit Rand) im sichtbaren Bereich? */
+  /** Is the tile (with margin) within the visible area? */
   isTileOnScreen(i: number, margin = 80): boolean {
     if (!this.map || !this.view) return false;
     const p = tokenPos(this.map, i);
@@ -396,7 +396,7 @@ export class GameRenderer {
     };
   }
 
-  // --- Frame-Schleife ------------------------------------------------------
+  // --- Frame loop ------------------------------------------------------
 
   private frame = (time: number): void => {
     if (this.destroyed) return;
@@ -404,16 +404,16 @@ export class GameRenderer {
     this.lastTime = time;
     this.applyKeyboard(dt);
     if (this.units.animating) {
-      track('Einheiten-Animation', () => this.units.tick(performance.now()));
+      track('Unit animation', () => this.units.tick(performance.now()));
       this.dirty = true;
     }
     if (this.effects.active) {
-      track('Effekte', () => this.effects.tick(performance.now()));
+      track('Effects', () => this.effects.tick(performance.now()));
       this.dirty = true;
     }
     if (this.dirty || this.overlayDirty) {
       this.dirty = false;
-      track('Bild zeichnen', () => {
+      track('Draw frame', () => {
         this.applyCamera();
         if (this.overlayDirty) this.drawOverlay();
         const t0 = performance.now();
@@ -421,7 +421,7 @@ export class GameRenderer {
         this.lastRenderMs = performance.now() - t0;
         this.frames++;
       });
-      track('Nach dem Bild (Minikarte, Anzeige)', () => this.events.onFrame());
+      track('After frame (minimap, display)', () => this.events.onFrame());
     }
     requestAnimationFrame(this.frame);
   };
@@ -431,7 +431,7 @@ export class GameRenderer {
     if (this.map) {
       const size = worldSize(this.map);
       if (this.map.wrapX) {
-        // Mit drei Instanzen darf der Sichtbereich höchstens zwei Weltbreiten umfassen.
+        // With three instances the visible area may span at most two world widths.
         this.camera.zoom = Math.max(this.camera.zoom, width / (2 * size.width));
         this.camera.x = ((this.camera.x % size.width) + size.width) % size.width;
       } else {
@@ -463,7 +463,7 @@ export class GameRenderer {
         row.icons[k].visible = v && showIcons;
       }
     }
-    // Linienbreiten der Markierungen bleiben auf dem Bildschirm konstant.
+    // Line widths of the markers stay constant on screen.
     this.overlayDirty = true;
   }
 
@@ -493,7 +493,7 @@ export class GameRenderer {
   private drawPath(g: Graphics, off: number, w: number): void {
     const map = this.map!;
     const { from, tiles, turns } = this.path!;
-    // Weltkoordinaten entlang der Naht stetig halten (kein Sprung über die ganze Karte).
+    // Keep world coordinates continuous along the seam (no jump across the whole map).
     const ww = this.view!.worldWidth;
     const pts: { x: number; y: number }[] = [];
     let last = tokenPos(map, from);
@@ -537,7 +537,7 @@ export class GameRenderer {
     return tileOutline(centerX(c, r) + offset, centerY(r));
   }
 
-  // --- Eingabe -------------------------------------------------------------
+  // --- Input -------------------------------------------------------------
 
   private screenToWorld(sx: number, sy: number): { x: number; y: number } {
     const { width, height } = this.app.screen;
@@ -574,10 +574,10 @@ export class GameRenderer {
     const canvas = this.app.canvas;
     canvas.style.touchAction = 'none';
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    // Grafikkarte hat den Kontext verloren (Treiber-Neustart, Überlastung): ins Absturzprotokoll.
-    canvas.addEventListener('webglcontextlost', () => reportIssue('Grafik', 'WebGL-Kontext verloren',
-      '**Was passiert ist:** Der Browser hat den WebGL-Kontext verloren (Grafiktreiber neu gestartet oder überlastet). Die Karte bleibt dann leer oder das Spiel hängt.'));
-    canvas.addEventListener('webglcontextrestored', () => note('WebGL-Kontext wiederhergestellt'));
+    // The graphics card lost the context (driver restart, overload): into the crash log.
+    canvas.addEventListener('webglcontextlost', () => reportIssue('Graphics', 'WebGL context lost',
+      '**What happened:** The browser lost the WebGL context (graphics driver restarted or overloaded). The map then stays empty or the game hangs.'));
+    canvas.addEventListener('webglcontextrestored', () => note('WebGL context restored'));
 
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button === 2) {
@@ -589,7 +589,7 @@ export class GameRenderer {
       canvas.setPointerCapture(e.pointerId);
       const drag = { id: e.pointerId, x: e.offsetX, y: e.offsetY, moved: false, long: false };
       this.drag = drag;
-      // Touch/Stift: langes Drücken wirkt wie ein Rechtsklick (Einheit bewegen bzw. angreifen).
+      // Touch/pen: a long press acts like a right click (move or attack a unit).
       if (e.pointerType !== 'mouse') {
         const x = e.offsetX;
         const y = e.offsetY;
@@ -603,7 +603,7 @@ export class GameRenderer {
       }
     });
 
-    canvas.addEventListener('pointermove', (e) => track('Maus bewegen', () => {
+    canvas.addEventListener('pointermove', (e) => track('Mouse move', () => {
       const d = this.drag;
       if (d && d.id === e.pointerId) {
         const dx = e.offsetX - d.x;
@@ -636,10 +636,10 @@ export class GameRenderer {
       'wheel',
       (e) => {
         e.preventDefault();
-        // Trackpad-Pinch kommt als wheel-Event mit ctrlKey.
+        // Trackpad pinch arrives as a wheel event with ctrlKey.
         const speed = e.ctrlKey ? 0.01 : 0.0015;
         const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-        track('Zoomen', () => this.zoomAt(e.offsetX, e.offsetY, Math.exp(-delta * speed)));
+        track('Zoom', () => this.zoomAt(e.offsetX, e.offsetY, Math.exp(-delta * speed)));
       },
       { passive: false },
     );
@@ -678,11 +678,11 @@ export class GameRenderer {
   }
 }
 
-/** Wegpunkte liegen etwas unter der Plakette, auf Höhe der Feldoberfläche. */
+/** Waypoints lie slightly below the badge, at the height of the tile surface. */
 const TOKEN_RAISE_PATH = 10;
 
 
-/** Ab dieser Dauer gilt ein Touch als „lang gedrückt“ (= Rechtsklick). */
+/** From this duration on a touch counts as a "long press" (= right click). */
 const LONG_PRESS_MS = 500;
 
 export type PanDirection = 'up' | 'down' | 'left' | 'right';

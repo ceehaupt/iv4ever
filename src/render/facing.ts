@@ -1,11 +1,11 @@
 import { COL_W, centerX, centerY, TILT } from './projection';
 
-/** Blickrichtung ohne bisherige Bewegung: Südosten (Index in FACING_DEGREES). */
+/** Facing without previous movement: southeast (index in FACING_DEGREES). */
 export const DEFAULT_FACING = 1;
 
 /**
- * Blickrichtung (Index in FACING_DEGREES: O, SO, SW, W, NW, NO) für einen Schritt von Feld a nach b.
- * Über die Kartenebene gerechnet (ohne Höhe), mit Umrundung ost-west.
+ * Facing (index in FACING_DEGREES: E, SE, SW, W, NW, NE) for a step from tile a to b.
+ * Computed on the map plane (without height), with east-west wrap-around.
  */
 export function facingBetween(grid: { readonly width: number }, a: number, b: number): number {
   const ca = a % grid.width;

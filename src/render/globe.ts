@@ -2,20 +2,20 @@ import dayUrl from '../assets/title/earth-day.jpg';
 import nightUrl from '../assets/title/earth-night.jpg';
 
 /**
- * Startbildschirm-Kulisse: die Erde im All, aus dem Orbit gesehen.
- * Eigener kleiner WebGL2-Shader (unabhängig vom Pixi-Renderer): Kugel per Strahl-Schnitt im
- * Fragment-Shader, Oberfläche aus NASA-Aufnahmen (gemeinfrei, Quellen in src/assets/title/QUELLEN.md),
- * Wolken, Sterne und Atmosphäre prozedural, Nachtseite mit den Lichtern der Städte.
- * Rein dekorativ – nicht Teil der Simulation, daher sind Math.random und Winkelfunktionen hier erlaubt.
+ * Title screen backdrop: the earth in space, seen from orbit.
+ * Own small WebGL2 shader (independent of the Pixi renderer): sphere via ray intersection in the
+ * fragment shader, surface from NASA imagery (public domain, sources in src/assets/title/SOURCES.md),
+ * clouds, stars and atmosphere procedural, night side with the city lights.
+ * Purely decorative – not part of the simulation, so Math.random and trig functions are allowed here.
  */
 
-/** Höchstens so viele Bilder je Sekunde – die Drehung ist langsam, mehr braucht es nicht. */
+/** At most this many frames per second – the rotation is slow, it needs no more. */
 const FPS = 30;
-/** Zeichenauflösung relativ zu CSS-Pixeln (Shader ist pro Pixel aufwendig; das Bild ist weich). */
+/** Render resolution relative to CSS pixels (the shader is expensive per pixel; the image is soft). */
 const MAX_SCALE = 1;
-/** Drehung der Erde in Bogenmaß je Sekunde (eine Umdrehung ≈ 21 Minuten). */
+/** Rotation of the earth in radians per second (one revolution ≈ 21 minutes). */
 const SPIN = 0.005;
-/** Drehung der Wolkendecke – eigenständig, damit die Wolken über die langsamere Erde ziehen. */
+/** Rotation of the cloud layer – independent, so the clouds drift over the slower earth. */
 const CLOUD_SPIN = 0.015;
 
 const VERT = `#version 300 es
@@ -28,10 +28,10 @@ const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
-uniform vec3 uPlanet;   // Mittelpunkt (Pixel, y nach unten) und Radius in Pixeln
-uniform vec3 uSun;      // Richtung zur Sonne (Ansichtsraum: x rechts, y oben, z zum Betrachter)
-uniform sampler2D uDay;   // Tagseite (Farbe)
-uniform sampler2D uNight; // Lichter der Städte (Graustufen)
+uniform vec3 uPlanet;   // center (pixels, y down) and radius in pixels
+uniform vec3 uSun;      // direction to the sun (view space: x right, y up, z towards the viewer)
+uniform sampler2D uDay;   // day side (color)
+uniform sampler2D uNight; // city lights (grayscale)
 out vec4 outColor;
 
 const float PI = 3.14159265;
@@ -79,10 +79,10 @@ void main() {
   d.y = -d.y;
   float r = length(d);
 
-  // Hintergrund: tiefes All, ein Hauch Nebel, Sterne
+  // Background: deep space, a hint of nebula, stars
   vec3 bg = vec3(0.006, 0.008, 0.02) + vec3(0.02, 0.012, 0.04) * fbm3(vec3(frag / uRes.y * 2.5, 0.5));
   bg += stars(frag);
-  // Atmosphäre außerhalb der Kugel: Leuchtsaum, auf der Tagseite heller
+  // Atmosphere outside the sphere: glowing rim, brighter on the day side
   vec2 dn = d / max(r, 1e-4);
   float litRim = clamp(dot(dn, normalize(uSun.xy)) * 0.6 + 0.5, 0.08, 1.0);
   float glow = exp(-max(r - 1.0, 0.0) * 22.0) * litRim;
@@ -91,7 +91,7 @@ void main() {
   if (r >= 1.0 + 2.0 / uPlanet.z) { outColor = vec4(bg, 1.0); return; }
 
   vec3 n = vec3(d, sqrt(max(0.0, 1.0 - r * r)));
-  // Ansicht → Erde: leicht gekippte Achse, Blick von oberhalb des Äquators, Drehung um die Achse
+  // View → earth: slightly tilted axis, looking from above the equator, rotation around the axis
   vec3 p = n;
   const float roll = 0.18, pitch = 0.62;
   p.xy = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * p.xy;
@@ -107,29 +107,29 @@ void main() {
   vec2 uv = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
   vec3 surf = texture(uDay, uv).rgb;
   float nightLights = texture(uNight, uv).r;
-  // Wasser erkennt man an der Farbe (blau überwiegt) – für Spiegelung und Lichter
+  // Water is recognized by its color (blue dominates) – for reflection and lights
   float water = smoothstep(0.03, 0.12, surf.b - max(surf.r, surf.g));
   vec3 col = pow(surf, vec3(0.85)) * 1.05;
 
-  // Licht: Tag, Dämmerung, Nacht
+  // Light: day, dusk, night
   float ndl = dot(n, uSun);
   float day = smoothstep(-0.1, 0.3, ndl);
   vec3 lit = col * (0.04 + 1.15 * max(ndl, 0.0) * day);
   vec3 h = normalize(uSun + vec3(0.0, 0.0, 1.0));
   lit += vec3(1.0, 0.92, 0.8) * pow(max(dot(n, h), 0.0), 60.0) * 0.55 * water * day;
 
-  // Wolken, langsam treibend und verwirbelt
+  // Clouds, slowly drifting and swirled
   vec3 cp = q * 3.2 + vec3(uTime * 0.002, 0.0, uTime * 0.001);
   float cw = fbm3(cp * 1.7);
   float cloud = smoothstep(0.48, 0.78, fbm5(cp + cw * 1.6) + (noise(cp * 9.0) - 0.5) * 0.12);
   cloud *= 0.75 + 0.25 * smoothstep(0.1, 0.5, abs(q.y));
   lit = mix(lit, vec3(0.95, 0.97, 1.0) * (0.03 + 1.05 * max(ndl, 0.0)), cloud * 0.8);
 
-  // Nachtseite: Lichter der Städte, unter Wolken gedämpft
+  // Night side: city lights, dimmed under clouds
   float lights = pow(nightLights, 1.4) * (1.0 - day) * (1.0 - cloud * 0.75) * (1.0 - water);
   lit += vec3(1.0, 0.76, 0.45) * lights * 1.5;
 
-  // Atmosphäre auf der Scheibe: blauer Dunst zum Rand hin
+  // Atmosphere on the disc: blue haze towards the edge
   float fres = pow(1.0 - n.z, 2.5);
   lit = mix(lit, vec3(0.3, 0.55, 1.0) * (0.15 + 0.85 * day), fres * 0.65 * (0.3 + 0.7 * day));
   lit += vec3(0.02, 0.04, 0.09) * day;
@@ -142,7 +142,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Bild nicht geladen: ${url}`));
+    img.onerror = () => reject(new Error(`Image not loaded: ${url}`));
     img.src = url;
   });
 }
@@ -156,12 +156,12 @@ export class TitleGlobe {
   private animate = true;
   private lastDraw = -1e9;
   private drawnSize = '';
-  /** Zufällige Anfangsdrehung, damit nicht immer derselbe Erdteil vorne liegt. */
+  /** Random initial rotation so the same part of the world isn't always in front. */
   private readonly timeOffset = Math.random() * (2 * Math.PI / SPIN);
   private time = 0;
   private lastFrame = 0;
 
-  /** Lädt die Erdbilder; ohne WebGL2 bleibt der Hintergrund einfach dunkel. */
+  /** Loads the earth images; without WebGL2 the background simply stays dark. */
   static async create(canvas: HTMLCanvasElement): Promise<TitleGlobe> {
     const [day, night] = await Promise.all([loadImage(dayUrl), loadImage(nightUrl)]);
     return new TitleGlobe(canvas, day, night);
@@ -188,7 +188,7 @@ export class TitleGlobe {
     gl.bindVertexArray(gl.createVertexArray());
   }
 
-  /** Ohne Animation steht die Erde (ein Bild, nur bei Größenänderung neu). */
+  /** Without animation the earth stands still (one frame, redrawn only on resize). */
   setAnimate(on: boolean): void {
     this.animate = on;
     this.drawnSize = '';
@@ -208,8 +208,8 @@ export class TitleGlobe {
   }
 
   /**
-   * GPU-Speicher sofort freigeben (Spiel beginnt oder Erde abgeschaltet). Die Zeichenfläche wird durch
-   * eine frische ersetzt – ein verlorener Kontext ließe sich nicht neu anlegen, falls die Erde wiederkommt.
+   * Free GPU memory immediately (game starts or earth switched off). The canvas is replaced by
+   * a fresh one – a lost context could not be recreated if the earth comes back.
    */
   destroy(): void {
     this.stop();
@@ -244,7 +244,7 @@ export class TitleGlobe {
     gl.viewport(0, 0, w, h);
     gl.uniform2f(this.loc.uRes, w, h);
     gl.uniform1f(this.loc.uTime, this.time + this.timeOffset);
-    // Große Erde unten links angeschnitten: Horizont als Bogen, oben Platz für das All.
+    // Large earth cut off at the bottom left: horizon as an arc, room for space at the top.
     const radius = Math.max(w * 0.62, h * 0.85);
     const top = h * 0.38;
     gl.uniform3f(this.loc.uPlanet, w * 0.32, top + radius, radius);
@@ -255,7 +255,7 @@ export class TitleGlobe {
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    // Keine Mipmaps: an der Datumsgrenze (Sprung der Längenkoordinate) gäbe es sonst eine Naht.
+    // No mipmaps: at the date line (jump of the longitude coordinate) there would otherwise be a seam.
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);

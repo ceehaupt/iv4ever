@@ -6,29 +6,29 @@ import { economyHtml } from '../ui/gameUi';
 import { fromIndex, stage } from './helpers';
 
 interface Args {
-  /** Laufendes Spiel (Reichsplakette) oder Startzustand (Schriftzug). */
+  /** Running game (empire badge) or start state (logo). */
   inGame: boolean;
   people: string;
-  /** Herrscher im Volk (0 = erster). */
+  /** Leader within the civilization (0 = first). */
   ruler: number;
-  /** Spielerfarbe; „Farbe des Volks“ = Grundfarbe seines Platzes. */
+  /** Player color; "Civilization color" = base color of its slot. */
   color: string;
-  /** Eigener Volksname. */
+  /** Own civilization name. */
   peopleName: string;
-  /** Eigener Herrschername. */
+  /** Own leader name. */
   leaderName: string;
-  /** Hotseat: Spielernummer (0 = kein Hotseat). */
+  /** Hotseat: player number (0 = no hotseat). */
   hotseat: number;
-  /** Ressourcenleiste: Goldbestand und Überschuss je Runde. */
+  /** Resource bar: gold stock and surplus per turn. */
   gold: number;
   net: number;
 }
 
-const OWN_COLOR = 'Farbe des Volks';
+const OWN_COLOR = 'Civilization color';
 
-/** Kopfleiste: links die Reichsplakette (im Spiel), rechts das Menü (Speichern, Laden, Handbuch, Einstellungen, Hauptmenü). */
+/** Top bar: on the left the empire badge (in game), on the right the menu (save, load, handbook, settings, main menu). */
 const meta: Meta<Args> = {
-  title: 'UI/Kopfleiste',
+  title: 'UI/Top bar',
   args: { inGame: true, people: PERSONAS[0].people, ruler: 0, color: OWN_COLOR, peopleName: '', leaderName: '', hotseat: 0, gold: 134, net: 6 },
   argTypes: {
     people: { control: 'select', options: PERSONAS.map((p) => p.people) },
@@ -42,7 +42,7 @@ const meta: Meta<Args> = {
     const c = PLAYER_COLOR_NAMES.indexOf(a.color);
     const people = a.peopleName.trim() || PERSONAS[slot].people;
     showCivBadge(a.inGame ? {
-      name: a.hotseat ? `Spieler ${a.hotseat} (${people})` : people,
+      name: a.hotseat ? `Player ${a.hotseat} (${people})` : people,
       ...(a.leaderName.trim() ? { leader: a.leaderName.trim() } : {}),
       slot,
       ruler: a.ruler,
@@ -54,7 +54,7 @@ const meta: Meta<Args> = {
       gold: a.gold, net: a.net, trade: 14, research: 8, researchTotal: 31, rate: 60,
       goldIncome: a.net + 3, cityUpkeep: 1, unitUpkeep: 2, freeUnits: 9,
     });
-    document.getElementById('stats')!.textContent = '84×52 · Generierung 30 ms · Aufbau 2 ms';
+    document.getElementById('stats')!.textContent = '84×52 · generation 30 ms · build 2 ms';
     return root;
   },
 };
@@ -62,9 +62,9 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const ImSpiel: Story = { name: 'Im Spiel' };
-export const ZweiterHerrscher: Story = { name: 'Zweiter Herrscher', args: { people: 'Engländer', ruler: 1 } };
-export const EigeneNamen: Story = { name: 'Eigene Namen', args: { people: 'Griechen', peopleName: 'Adarier', leaderName: 'Königin Ada', color: PLAYER_COLOR_NAMES[4] } };
-export const Hotseat: Story = { args: { people: 'Japaner', hotseat: 2 } };
-export const Schulden: Story = { name: 'Defizit', args: { gold: 3, net: -4 } };
-export const OhneSpiel: Story = { name: 'Ohne Spiel', args: { inGame: false } };
+export const InGame: Story = { name: 'In game' };
+export const SecondLeader: Story = { name: 'Second leader', args: { people: 'English', ruler: 1 } };
+export const OwnNames: Story = { name: 'Own names', args: { people: 'Greeks', peopleName: 'Adarians', leaderName: 'Queen Ada', color: PLAYER_COLOR_NAMES[4] } };
+export const Hotseat: Story = { args: { people: 'Japanese', hotseat: 2 } };
+export const Deficit: Story = { name: 'Deficit', args: { gold: 3, net: -4 } };
+export const NoGame: Story = { name: 'No game', args: { inGame: false } };

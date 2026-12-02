@@ -4,8 +4,8 @@ import type { StorybookConfig } from '@storybook/html-vite';
 import type { Plugin } from 'vite';
 
 /**
- * Markup des Spiels für die Stories (`virtual:index-html`). Ein `index.html?raw`-Import geht nicht:
- * Der Storybook-Dev-Server beantwortet /index.html mit seiner eigenen Seite.
+ * The game's markup for the stories (`virtual:index-html`). An `index.html?raw` import doesn't work:
+ * the Storybook dev server answers /index.html with its own page.
  */
 function indexHtmlModule(): Plugin {
   const id = 'virtual:index-html';
@@ -21,15 +21,15 @@ function indexHtmlModule(): Plugin {
   };
 }
 
-// Storybook zum Ausprobieren von UI-Bausteinen: DOM-Panels aus src/ui und Pixi-Ebenen aus src/render.
+// Storybook for trying out UI building blocks: DOM panels from src/ui and Pixi layers from src/render.
 const config: StorybookConfig = {
   stories: ['../src/stories/**/*.stories.ts'],
   framework: { name: '@storybook/html-vite', options: {} },
   core: { disableTelemetry: true },
-  // Herrscherbilder (public/leaders) wie im Spiel unter /leaders/… erreichbar
+  // Leader portraits (public/leaders) reachable under /leaders/… as in the game
   staticDirs: ['../public'],
   viteFinal(config) {
-    // vite.config.ts baut zwei Seiten (Spiel, Editor) – Storybook bringt eigene Einstiege mit.
+    // vite.config.ts builds two pages (game, editor) – Storybook brings its own entry points.
     if (config.build?.rollupOptions) delete config.build.rollupOptions.input;
     config.plugins = [...(config.plugins ?? []), indexHtmlModule()];
     return config;

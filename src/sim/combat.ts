@@ -7,17 +7,17 @@ import { UNIT_TYPES } from './rules/units';
 import { AWARDS, type AwardType, RANKS } from './rules/veterancy';
 
 /**
- * Kampfregeln (eigener Entwurf, siehe docs/REGELN.md):
- * - Jede Einheit hat 100 Lebenspunkte; Verletzte kämpfen schwächer (50 % + 50 % × LP-Anteil).
- * - Schaden je Seite = 28 × (eigene Stärke / gegnerische Stärke)^1,3 × Zufall (0,8–1,2).
- * - Nahkampf: beide Seiten nehmen Schaden. Fernkampf: nur der Verteidiger.
- * - Fallen beide auf 0, überlebt die Seite mit dem kleineren Defizit mit 1 LP (Gleichstand: Verteidiger).
+ * Combat rules (our own design, see docs/RULES.md):
+ * - Every unit has 100 hit points; wounded units fight weaker (50% + 50% × HP share).
+ * - Damage per side = 28 × (own strength / enemy strength)^1.3 × random (0.8–1.2).
+ * - Melee: both sides take damage. Ranged: only the defender.
+ * - If both drop to 0, the side with the smaller deficit survives with 1 HP (tie: defender).
  */
 
 export interface Fighter {
   type: number;
   hp: number;
-  /** Rang 0–3 (rules/veterancy.ts). */
+  /** Rank 0–3 (rules/veterancy.ts). */
   rank: number;
   awards: readonly number[];
   fortified: boolean;
@@ -27,7 +27,7 @@ export interface Battlefield {
   map: GameMap;
   attackerTile: number;
   defenderTile: number;
-  /** Zusätzlicher Verteidigungsbonus der Stadt auf dem Zielfeld in % (null = keine Stadt). */
+  /** Additional defense bonus of the city on the target tile in % (null = no city). */
   cityDefense: number | null;
 }
 
@@ -58,7 +58,7 @@ export function isRough(map: GameMap, tile: number): boolean {
   return map.relief[tile] === Relief.Hill || f === Feature.Forest || f === Feature.Jungle;
 }
 
-/** Liegt zwischen zwei Nachbarfeldern ein Fluss? */
+/** Is there a river between two neighboring tiles? */
 export function riverBetween(map: GameMap, a: number, b: number): boolean {
   for (let d = 0; d < 6; d++) if (neighborOf(map, a, d) === b) return hasRiver(map, a, d);
   return false;
@@ -92,7 +92,7 @@ export function defensePower(def: Fighter, att: Fighter, bf: Battlefield, ranged
   return t.strength * (1 + pct / 100) * hpFactor(def.hp);
 }
 
-/** Grenzen des Stärkeverhältnisses – echte Kämpfe liegen weit darin; schützt vor 0 und ∞ (z. B. Angreifer ohne Stärke). */
+/** Bounds of the strength ratio – real fights lie well within; protects against 0 and ∞ (e.g. attacker without strength). */
 const RATIO_MIN = 1e-3;
 const RATIO_MAX = 1e3;
 
@@ -119,7 +119,7 @@ function outcome(att: Fighter, def: Fighter, A: number, D: number, ranged: boole
   let finalDef = Math.min(dmgDef, def.hp);
   let finalAtt = Math.min(dmgAtt, att.hp);
   if (attackerDies && defenderDies) {
-    // Beide wären tot: das kleinere Defizit überlebt mit 1 LP, bei Gleichstand der Verteidiger.
+    // Both would be dead: the smaller deficit survives with 1 HP, on a tie the defender.
     if (attLeft > defLeft) {
       attackerDies = false;
       finalAtt = att.hp - 1;
@@ -131,7 +131,7 @@ function outcome(att: Fighter, def: Fighter, A: number, D: number, ranged: boole
   return { dmgDef: finalDef, dmgAtt: finalAtt, attackerDies, defenderDies };
 }
 
-/** Kampf mit Zufall auswerten (deterministisch über den Spiel-RNG). */
+/** Resolve combat with randomness (deterministic via the game RNG). */
 export function resolveCombat(att: Fighter, def: Fighter, bf: Battlefield, ranged: boolean, rng: Rng): CombatOutcome {
   const A = attackPower(att, def, bf, ranged);
   const D = defensePower(def, att, bf, ranged);
@@ -141,17 +141,17 @@ export function resolveCombat(att: Fighter, def: Fighter, bf: Battlefield, range
 export interface Prediction {
   attack: number;
   defense: number;
-  /** Wahrscheinlichkeit, dass der Verteidiger stirbt und der Angreifer überlebt. */
+  /** Probability that the defender dies and the attacker survives. */
   win: number;
-  /** Wahrscheinlichkeit, dass der Angreifer stirbt. */
+  /** Probability that the attacker dies. */
   loss: number;
   dmgDef: [number, number];
   dmgAtt: [number, number];
 }
 
 /**
- * Luftkampf ohne Gelände: Abfangjäger gegen Flugzeug (beide nehmen Schaden) bzw. Flugabwehr gegen Flugzeug
- * (`ranged`: nur das Flugzeug). Stärken sind die reinen Kampfwerte, Lebenspunkte und Rang zählen.
+ * Air combat without terrain: interceptor vs. aircraft (both take damage) or anti-air vs. aircraft
+ * (`ranged`: only the aircraft). Strengths are the pure combat values; hit points and rank count.
  */
 export function resolveAirDuel(att: Fighter, def: Fighter, ranged: boolean, rng: Rng): CombatOutcome {
   const A = UNIT_TYPES[att.type].strength * (1 + rankBonus(att) / 100) * hpFactor(att.hp);
@@ -159,7 +159,7 @@ export function resolveAirDuel(att: Fighter, def: Fighter, ranged: boolean, rng:
   return outcome(att, def, A, D, ranged, rng.range(ROLL_MIN, ROLL_MAX), rng.range(ROLL_MIN, ROLL_MAX));
 }
 
-/** Vorhersage über ein Raster der Zufallswerte (gleiche Regeln wie resolveCombat). */
+/** Prediction over a grid of random values (same rules as resolveCombat). */
 export function predictCombat(att: Fighter, def: Fighter, bf: Battlefield, ranged: boolean): Prediction {
   const A = attackPower(att, def, bf, ranged);
   const D = defensePower(def, att, bf, ranged);
@@ -191,7 +191,7 @@ export function predictCombat(att: Fighter, def: Fighter, bf: Battlefield, range
   };
 }
 
-/** Bester Verteidiger eines Stapels gegen diesen Angreifer (Index), -1 = keiner kann kämpfen. */
+/** Best defender of a stack against this attacker (index), -1 = none can fight. */
 export function bestDefender(defenders: readonly Fighter[], att: Fighter, bf: Battlefield, ranged: boolean): number {
   let best = -1;
   let bestPower = -1;

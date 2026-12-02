@@ -1,22 +1,22 @@
 /**
- * Low-Poly-Modelle aller Einheiten – eigener Entwurf. Jede Einheit soll an Kopfbedeckung, Rüstung und Waffe
- * erkennbar sein (Spielerfarbe auf Kleidung, Schilden, Segeln, Fahrzeugen).
- * Koordinaten wie in figures3d.ts: x = Blickrichtung, y = oben, z = rechte Seite; Füße/Wasserlinie bei y = 0.
- * Waffenhand rechts (+z), Schild links (−z).
+ * Low-poly models of all units – our own design. Every unit should be recognizable by headgear, armor and weapon
+ * (player color on clothing, shields, sails, vehicles).
+ * Coordinates as in figures3d.ts: x = facing, y = up, z = right side; feet/waterline at y = 0.
+ * Weapon hand right (+z), shield left (−z).
  */
 import { ball, box, disc, type Figure, moved, type Part, rod, scaled, type Vec3 } from './figures3d';
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const UP: [number, number, number] = [0, 0, 0];
 
-// ---------------------------------------------------------------- Kopfbedeckungen
+// ---------------------------------------------------------------- Headgear
 
 type HeadKind =
   | 'bare' | 'band' | 'scout' | 'hood' | 'monk' | 'leather' | 'fur' | 'round' | 'nasal' | 'crest' | 'galea' | 'tiara'
   | 'morion' | 'kettle' | 'feather' | 'bork' | 'shako' | 'steel' | 'kabuto' | 'jaguar' | 'straw' | 'brim' | 'cap'
   | 'greathelm' | 'plume' | 'kepi';
 
-/** Kopf (Haut, Augen) samt Kopfbedeckung; hc = Kopfmitte. */
+/** Head (skin, eyes) including headgear; hc = head center. */
 function headParts(kind: HeadKind, hc: Vec3): Part[] {
   const at = (x: number, y: number, z: number): Vec3 => add(hc, [x, y, z]);
   const face = [ball('s', hc, [2.3, 2.6, 2.2]), box('k', at(2.1, 0.3, 0.9), [0.4, 0.6, 0.5]), box('k', at(2.1, 0.3, -0.9), [0.4, 0.6, 0.5])];
@@ -89,7 +89,7 @@ function headParts(kind: HeadKind, hc: Vec3): Part[] {
   return [...face, ...g[kind]];
 }
 
-// ---------------------------------------------------------------- Fußvolk
+// ---------------------------------------------------------------- Foot soldiers
 
 type Body = 'tunic' | 'chain' | 'plate' | 'lamellar' | 'coat' | 'robe' | 'gambeson' | 'bare';
 
@@ -97,7 +97,7 @@ interface Foot {
   head: HeadKind;
   body: Body;
   legs?: string;
-  /** Langer Rock/Mantel bis über die Knie. */
+  /** Long skirt/coat reaching below the knees. */
   long?: boolean;
 }
 
@@ -113,7 +113,7 @@ function mainColor(b: Body): string {
   return b === 'robe' ? 'w' : b === 'bare' ? 's' : b === 'lamellar' ? 'T' : 't';
 }
 
-/** Arm von der Schulter zur Hand, Ellbogen leicht nach außen und unten. */
+/** Arm from shoulder to hand, elbow slightly outwards and down. */
 function arm(sleeve: string, shoulder: Vec3, hand: Vec3): Part[] {
   const side = Math.sign(shoulder[2]) || 1;
   const elbow: Vec3 = [
@@ -125,8 +125,8 @@ function arm(sleeve: string, shoulder: Vec3, hand: Vec3): Part[] {
 }
 
 /**
- * Rumpf, Arme und Kopf; in Stehkoordinaten gebaut und um d verschoben (Reiter: höher und etwas zurück).
- * Hände sind in Figurenkoordinaten angegeben.
+ * Torso, arms and head; built in standing coordinates and moved by d (rider: higher and a bit back).
+ * Hands are given in figure coordinates.
  */
 function upper(o: Foot, d: Vec3, h: Hands): Part[] {
   const main = mainColor(o.body);
@@ -161,7 +161,7 @@ function upper(o: Foot, d: Vec3, h: Hands): Part[] {
   return moved(p, d);
 }
 
-/** Stehende Figur, ≈ 23 Einheiten hoch (ohne Kopfbedeckung). */
+/** Standing figure, ≈ 23 units tall (without headgear). */
 function foot(o: Foot, h: Hands = {}): Part[] {
   const legs = o.legs ?? 'h';
   const boot = legs === 's' ? 'l' : 'B';
@@ -180,7 +180,7 @@ function foot(o: Foot, h: Hands = {}): Part[] {
   return [...p, ...upper(o, [0, 0, 0], h)];
 }
 
-/** Reiter im Sattel (Sattelhöhe ≈ 15). */
+/** Rider in the saddle (saddle height ≈ 15). */
 function rider(o: Foot, h: Hands = {}, seat: Vec3 = [0, 0, 0]): Part[] {
   const legs = o.legs ?? 'h';
   const main = mainColor(o.body);
@@ -197,13 +197,13 @@ function rider(o: Foot, h: Hands = {}, seat: Vec3 = [0, 0, 0]): Part[] {
   return moved([...p, ...upper(o, [-0.6, 3.6, 0], { right, left })], seat);
 }
 
-// ---------------------------------------------------------------- Waffen
+// ---------------------------------------------------------------- Weapons
 
 interface Gear extends Hands {
   parts: Part[];
 }
 
-const R = 3.85; // z der Waffenhand
+const R = 3.85; // z of the weapon hand
 
 const WEAPONS = {
   spear: (top = 29): Gear => ({
@@ -331,9 +331,9 @@ const WEAPONS = {
   }),
 };
 
-// ---------------------------------------------------------------- Schilde und Rücken
+// ---------------------------------------------------------------- Shields and backs
 
-const SL = -4.8; // z des Schilds (links)
+const SL = -4.8; // z of the shield (left)
 
 const SHIELDS = {
   round: (): Part[] => [disc('M', [1.8, 12.4, SL], 4.2, 0.5, [90, 0, 0], 12), disc('t', [1.8, 12.4, SL - 0.25], 3.7, 0.5, [90, 0, 0], 12), ball('m', [1.8, 12.4, SL - 0.6], [0.9, 0.9, 0.5], 6)],
@@ -368,19 +368,19 @@ const armed = (body: Part[], ...gear: (Gear | Part[])[]): Part[] => [
   ...gear.flatMap((g) => (Array.isArray(g) ? g : g.parts)),
 ];
 
-/** Fußsoldat mit Waffe (Hände folgen der Waffe) und optional Schild/Rücken. */
+/** Foot soldier with a weapon (hands follow the weapon) and optionally shield/back. */
 function soldier(o: Foot, w: Gear, ...extra: Part[][]): Part[] {
   return armed(foot(o, w), w, ...extra);
 }
 
-// ---------------------------------------------------------------- Tiere
+// ---------------------------------------------------------------- Animals
 
 interface HorseOpts {
   body?: string;
   shade?: string;
   caparison?: boolean;
   armored?: boolean;
-  /** Pferdepanzer (Metall) über dem Rumpf. */
+  /** Horse armor (metal) over the body. */
   barding?: boolean;
 }
 
@@ -453,7 +453,7 @@ function wheel(rim: string, hub: string, pos: Vec3, r: number, w = 0.7): Part[] 
   return [disc(rim, pos, r, w, [90, 0, 0], 12), disc(hub, pos, r * 0.3, w + 0.4, [90, 0, 0], 6)];
 }
 
-/** Wimpel an einer Stange (Spielerfarbe) – für Geschütze ohne Mannschaft. */
+/** Pennant on a pole (player color) – for guns without a crew. */
 function banner(pos: Vec3, len = 14): Part[] {
   const top = add(pos, [0, len, 0]);
   return [
@@ -464,14 +464,14 @@ function banner(pos: Vec3, len = 14): Part[] {
   ];
 }
 
-// ---------------------------------------------------------------- Schiffe
+// ---------------------------------------------------------------- Ships
 
-/** Holzrumpf: Ellipsoid, oben abgeflacht durch das Deck. */
+/** Wooden hull: ellipsoid, flattened on top by the deck. */
 function hull(len: number, width: number, height: number, wood = 'w', deck = 'W', y0 = 1.6): Part[] {
   return [ball(wood, [0, y0, 0], [len, height, width], 12), box(deck, [0, y0 + height * 0.79, 0], [len * 1.45, 0.6, width * 1.15])];
 }
 
-/** Rahsegel quer zum Schiff (Mast bei x). */
+/** Square sail across the ship (mast at x). */
 function squareSail(x: number, y: number, h: number, w: number, c = 't'): Part[] {
   return [box(c, [x + 0.6, y, 0], [0.5, h, w]), rod('W', [x + 0.5, y + h / 2 + 0.2, -w / 2 - 0.4], [x + 0.5, y + h / 2 + 0.2, w / 2 + 0.4], 0.3)];
 }
@@ -489,13 +489,13 @@ function shieldRow(xs: number[], y: number, z: number, boss: string): Part[] {
   ]);
 }
 
-// ---------------------------------------------------------------- Die Figuren
+// ---------------------------------------------------------------- The figures
 
-/** Mannschaft fehlt, Flugzeuge schweben: Höhe über dem Boden. */
+/** Crew missing, aircraft hover: height above the ground. */
 const AIR_LIFT = 11;
 
 const FIGURE_PARTS: Record<string, () => Part[]> = {
-  // Zivil
+  // Civilian
   settler: () => [
     ...foot({ head: 'straw', body: 'tunic', legs: 'C' }, { right: [1.8, 12.5, R] }),
     rod('W', [1.6, 0, R], [2, 24, R], 0.45),
@@ -525,7 +525,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
   ],
   merchant: () => camel(),
 
-  // Nahkampf
+  // Melee
   warrior: () => soldier({ head: 'band', body: 'bare', legs: 's' }, WEAPONS.club()),
   jaguar: () => [
     ...soldier({ head: 'jaguar', body: 'bare', legs: 's' }, WEAPONS.macuahuitl()),
@@ -572,12 +572,12 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     box('g', [-1.6, 8.6, 0], [2, 1.2, 3]),
   ],
 
-  // Fernkampf
+  // Ranged
   archer: () => soldier({ head: 'hood', body: 'tunic', legs: 'h' }, WEAPONS.bow(), SHIELDS.quiver()),
   longbow: () => [...soldier({ head: 'feather', body: 'tunic', legs: 'T' }, WEAPONS.bow(true), SHIELDS.quiver()), disc('g', [0, 22.4, 0], 2.25, 2, UP)],
   crossbowman: () => soldier({ head: 'kettle', body: 'gambeson', legs: 'h' }, WEAPONS.crossbow()),
 
-  // Beritten
+  // Mounted
   horseman: () => [
     ...horse(),
     ...rider({ head: 'bare', body: 'tunic', legs: 's' }, { right: [1.6, 18.6, 3.8] }),
@@ -627,7 +627,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     rod('m', [1, 37, 3.7], [1.1, 39.4, 3.7], 0.75, 0.05, 4),
   ],
 
-  // Belagerung und Geschütze
+  // Siege and guns
   catapult: () => [
     box('w', [0, 3.6, 3], [14, 1.4, 1.2]),
     box('w', [0, 3.6, -3], [14, 1.4, 1.2]),
@@ -697,7 +697,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     disc('n', [13.4, 8.8, 0], 0.8, 1.2, [0, 0, -88]),
   ],
 
-  // Schiffe
+  // Ships
   galley: () => [
     ...hull(15, 4.8, 3.8),
     rod('W', [13.5, 1.6, 0], [17.5, 4.5, 0], 1.1, 0.4),
@@ -827,7 +827,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     box('t', [-11, 6.2, -1.6], [0.8, 1, 0.3]),
   ],
 
-  // Flugzeuge (schweben über dem Feld)
+  // Aircraft (hover above the tile)
   fighter: () =>
     moved(
       [
@@ -862,7 +862,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     ),
 };
 
-/** Bodenschatten je Figur (Figureneinheiten; 0 = keiner). */
+/** Ground shadow per figure (figure units; 0 = none). */
 function shadowOf(key: string): number {
   if (/galley|longship|caravel|frigate|indiaman|ironclad|destroyer|transport|carrier/.test(key)) return 0;
   if (/horse|knight|gendarme|cavalry|chariot|elephant|merchant|tank|flak|catapult|trebuchet|cannon|artillery|fighter|bomber/.test(key)) return 9;
@@ -871,7 +871,7 @@ function shadowOf(key: string): number {
 
 const cache = new Map<string, Figure>();
 
-/** Modell für einen Einheitenschlüssel; unbekannte fallen auf den Krieger zurück. */
+/** Model for a unit key; unknown ones fall back to the warrior. */
 export function unitFigure(key: string): Figure {
   const k = FIGURE_PARTS[key] ? key : 'warrior';
   let f = cache.get(k);
@@ -882,5 +882,5 @@ export function unitFigure(key: string): Figure {
   return f;
 }
 
-/** Schlüssel, für die es ein eigenes Modell gibt. */
+/** Keys that have their own model. */
 export const FIGURE_KEYS: readonly string[] = Object.keys(FIGURE_PARTS);

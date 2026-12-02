@@ -13,19 +13,19 @@ import { Rng } from './rng';
 import { migrateLegacyUnit } from './veterancy';
 
 /**
- * Speicherformat. Bei inkompatiblen Änderungen SAVE_VERSION erhöhen und in migrate() nachrüsten.
- * Abgeleitete Daten (Sicht, Feldbesitz) werden nicht gespeichert, sondern beim Laden neu berechnet.
+ * Save format. On incompatible changes, increase SAVE_VERSION and add an upgrade in migrate().
+ * Derived data (vision, tile ownership) is not saved but recomputed on load.
  *
- * Versionen:
- * 1 – M2: Karte, Spieler (Erkundung), Einheiten
- * 2 – M3: Städte, Gold/Forschung/Steuersatz je Spieler
- * 3 – M4: Technologien, Forschungsziel, Verbesserungen/Straßen, Arbeiteraufträge; Bewegung ×2 (MOVE_SCALE 12)
- * 4 – M5: Lebenspunkte/Erfahrung/Beförderungen, Plünderer (eigener Spieler) und Lager
- * 5 – M7: Diplomatie (Beziehungen, Gedächtnis, Angebote), Gewinner
- * 6 – M8: Leitbilder und Umbruch je Spieler, Handelsrouten
- * 7 – Umwelt: Verschmutzung je Feld
- * 8 – Religion: Religionen, Glaube je Spieler (Stadtreligion steckt in den Städten)
- * 9 – Ränge und Auszeichnungen statt Beförderungen (Stufe, offene Wahlen, Auszeichnungen, Taten je Einheit)
+ * Versions:
+ * 1 – M2: map, players (exploration), units
+ * 2 – M3: cities, gold/research/tax rate per player
+ * 3 – M4: technologies, research goal, improvements/roads, worker jobs; movement ×2 (MOVE_SCALE 12)
+ * 4 – M5: hit points/experience/promotions, raiders (own player) and camps
+ * 5 – M7: diplomacy (relations, memory, offers), winner
+ * 6 – M8: doctrines and upheaval per player, trade routes
+ * 7 – Environment: pollution per tile
+ * 8 – Religion: religions, faith per player (city religion is stored in the cities)
+ * 9 – Ranks and awards instead of promotions (level, open picks, awards, deeds per unit)
  */
 export const SAVE_VERSION = 10;
 
@@ -79,11 +79,11 @@ export interface SaveMeta {
   turn: number;
   savedAt: number;
   mapLabel: string;
-  /** Volk des (ersten) menschlichen Spielers als Platz in PERSONAS – für das Wappen; fehlt in älteren Speicherständen. */
+  /** Civilization of the (first) human player as slot in PERSONAS – for the emblem; missing in older save games. */
   people?: number;
-  /** Seine Farbe (Platz in der Spielerpalette). */
+  /** Their color (slot in the player palette). */
   color?: number;
-  /** Sein Herrscher (Index in PERSONAS[people].leaders) – für das Herrscherbild; fehlt = erster. */
+  /** Their leader (index in PERSONAS[people].leaders) – for the leader portrait; missing = first. */
   ruler?: number;
 }
 
@@ -146,7 +146,7 @@ export function toSaveData(s: GameState): SaveData {
 
 export class SaveError extends Error {}
 
-/** Ältere Speicherstände auf das aktuelle Format bringen. */
+/** Bring older save games up to the current format. */
 function migrate(d: SaveData): SaveData {
   if (d.version === 1) {
     d = {
@@ -166,7 +166,7 @@ function migrate(d: SaveData): SaveData {
       version: 3,
       map: { ...d.map, improvement: new Uint8Array(n), road },
       players: d.players.map((p) => ({ ...p, techs: new Uint8Array(TECHS.length), goal: -1 })),
-      // Bewegungspunkte wurden von Sechsteln auf Zwölftel umgestellt.
+      // Movement points were switched from sixths to twelfths.
       units: d.units.map((u) => ({ ...u, moves: u.moves * 2 })),
       jobs: {},
     };
@@ -174,7 +174,7 @@ function migrate(d: SaveData): SaveData {
   if (d.version === 3) {
     const n = d.map.width * d.map.height;
     const barbarian = d.players.length;
-    const { visible: _v, ...barb } = newPlayer(barbarian, n, 'Plünderer', false);
+    const { visible: _v, ...barb } = newPlayer(barbarian, n, 'Raiders', false);
     d = {
       ...d,
       version: 4,
@@ -207,7 +207,7 @@ function migrate(d: SaveData): SaveData {
     d = { ...d, version: 9, units };
   }
   if (d.version === 9) {
-    // Herrscherwahl: fehlender Herrscher = erster des Volks (genau der bisherige) – nichts umzurechnen.
+    // Leader choice: a missing leader = the civilization's first (exactly the previous one) – nothing to convert.
     d = { ...d, version: 10 };
   }
   return d;
@@ -221,26 +221,26 @@ function padTechs(t: Uint8Array): Uint8Array {
 }
 
 export function fromSaveData(raw: SaveData): GameState {
-  if (!raw || typeof raw !== 'object') throw new SaveError('Speicherstand ist beschädigt');
+  if (!raw || typeof raw !== 'object') throw new SaveError('Save game is corrupted');
   if (typeof raw.version !== 'number' || raw.version < 1 || raw.version > SAVE_VERSION) {
     throw new SaveError(
       typeof raw.version === 'number' && raw.version > SAVE_VERSION
-        ? `Dieser Spielstand stammt aus einer neueren Spielversion (Format ${raw.version}, dieses Spiel kennt bis ${SAVE_VERSION}). Bitte das Spiel aktualisieren.`
-        : `Speicherstand-Version ${raw.version} wird nicht unterstützt (erwartet ≤ ${SAVE_VERSION})`,
+        ? `This save game comes from a newer game version (format ${raw.version}, this game supports up to ${SAVE_VERSION}). Please update the game.`
+        : `Save game version ${raw.version} is not supported (expected ≤ ${SAVE_VERSION})`,
     );
   }
   const d = migrate(raw);
   const n = d.map.width * d.map.height;
   for (const key of ['terrain', 'relief', 'feature', 'resource', 'river', 'improvement', 'road', 'pollution'] as const) {
-    if (!(d.map[key] instanceof Uint8Array) || d.map[key].length !== n) throw new SaveError('Kartendaten sind beschädigt');
+    if (!(d.map[key] instanceof Uint8Array) || d.map[key].length !== n) throw new SaveError('Map data is corrupted');
   }
   const state: GameState = {
     turn: d.turn,
     map: d.map,
     options: d.options,
     starts: d.starts,
-    // Neue Technologien werden hinten angehängt: ältere Stände bekommen längere Arrays (unbekannt = 0).
-    // foundedCity fehlt in älteren Ständen: wer gerade eine Stadt besitzt, hatte eine.
+    // New technologies are appended: older saves get longer arrays (unknown = 0).
+    // foundedCity is missing in older saves: whoever currently owns a city had one.
     players: d.players.map((p) => ({
       ...p, techs: padTechs(p.techs), visible: new Uint8Array(n),
       foundedCity: p.foundedCity || d.cities.some((c) => c.owner === p.id),
@@ -260,13 +260,13 @@ export function fromSaveData(raw: SaveData): GameState {
     tileCity: new Int32Array(n).fill(-1),
     rng: Rng.fromState(d.rngState),
   };
-  // Ältere Stände ohne KI-Persönlichkeit nachrüsten.
+  // Retrofit older saves without an AI personality.
   for (const p of state.players) {
     if (!p.human && !p.barbarian && !p.persona) p.persona = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0) : personaFor(d.options.seed, p.id - 1);
   }
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);
-  // Sicht wird nicht gespeichert: neu berechnen, sonst wäre die KI in der ersten Runde nach dem Laden blind.
+  // Vision is not saved: recompute it, otherwise the AI would be blind in the first turn after loading.
   for (const p of state.players) refreshVision(state, p.id);
   return state;
 }

@@ -1,5 +1,5 @@
-// Karteneditor: Karte malen, Startfelder setzen, als Szenario speichern oder direkt spielen.
-// Eigene Seite (editor.html), nutzt den Renderer des Spiels; die Simulation läuft hier nicht.
+// Map editor: paint the map, place start tiles, save as a scenario or play right away.
+// Separate page (editor.html), uses the game's renderer; the simulation doesn't run here.
 import '../style.css';
 import type { UnitView } from '../protocol';
 import { GameRenderer, isTyping } from '../render/renderer';
@@ -26,7 +26,7 @@ type Tool =
   | { kind: 'start' };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const SCRIPTS: [MapScript, string][] = [['continents', 'Kontinente'], ['pangaea', 'Pangäa'], ['archipelago', 'Archipel']];
+const SCRIPTS: [MapScript, string][] = [['continents', 'Continents'], ['pangaea', 'Pangaea'], ['archipelago', 'Archipelago']];
 const UNDO_LIMIT = 50;
 
 let sc: Scenario = blankScenario(MAP_SIZES[1].width, MAP_SIZES[1].height);
@@ -37,16 +37,16 @@ const undo: string[] = [];
 
 function blankScenario(width: number, height: number, seed = 1): Scenario {
   const map = createMap(width, height, seed, true);
-  return { name: 'Neues Szenario', description: '', map, starts: [] };
+  return { name: 'New scenario', description: '', map, starts: [] };
 }
 
 function randomScenario(width: number, height: number, players: number, script: MapScript): Scenario {
   const seed = Math.floor(Math.random() * 1_000_000);
   const world = generateWorld({ width, height, seed, players, script });
-  return { name: 'Neues Szenario', description: '', map: world.map, starts: world.starts };
+  return { name: 'New scenario', description: '', map: world.map, starts: world.starts };
 }
 
-// --- Darstellung --------------------------------------------------------------------
+// --- Display --------------------------------------------------------------------
 
 const renderer = new GameRenderer($('game'), {
   onHover: (tile) => showTile(tile),
@@ -68,7 +68,7 @@ function loadIntoView(): void {
   renderStatus();
 }
 
-/** Startfelder als Siedler in den Farben der Völker. */
+/** Start tiles as settlers in the civilizations' colors. */
 function drawStarts(): void {
   const units: UnitView[] = sc.starts.map((tile, k) => ({
     id: k + 1, type: UnitTypeId.Settler, owner: k, tile, moves: 0, maxMoves: 0, orders: 0, path: null, job: null,
@@ -90,12 +90,12 @@ function showTile(i: number): void {
     `${i % m.width}, ${(i / m.width) | 0}`,
     tileName(m.terrain[i], m.relief[i], m.feature[i]),
     res ? res.name : '',
-    touchesRiver(m, i) ? 'Fluss' : '',
+    touchesRiver(m, i) ? 'River' : '',
     start >= 0 ? `Start ${start + 1}` : '',
   ].filter(Boolean).join(' · ');
 }
 
-// --- Werkzeuge ----------------------------------------------------------------------
+// --- Tools ----------------------------------------------------------------------
 
 function same(a: Tool, b: Tool): boolean {
   return a.kind === b.kind && ('value' in a ? a.value === (b as { value: number }).value : true);
@@ -107,24 +107,24 @@ function renderTools(): void {
   const res = RESOURCES.map((r, id) => (r ? `<option value="${id}" ${tool.kind === 'resource' && tool.value === id ? 'selected' : ''}>${r.icon} ${r.name}</option>` : ''))
     .join('');
   $('ed-tools').innerHTML = `
-    <h3>Gelände</h3><div class="tools">${TERRAIN.map((t, id) => btn({ kind: 'terrain', value: id }, t.name)).join('')}</div>
-    <h3>Höhe</h3><div class="tools">${RELIEF.map((r, id) => btn({ kind: 'relief', value: id }, r.name)).join('')}</div>
-    <h3>Bewuchs</h3><div class="tools">${FEATURE.map((f, id) => btn({ kind: 'feature', value: id }, f.name || 'ohne')).join('')}</div>
-    <h3>Ressource</h3><div class="tools">
-      ${btn({ kind: 'resource', value: 0 }, 'entfernen')}
-      <select id="ed-resource" aria-label="Ressource setzen"><option value="">Ressource setzen …</option>${res}</select></div>
-    <h3>Flüsse</h3><div class="tools">
-      ${btn({ kind: 'river' }, 'Fluss ziehen', 'Zwei benachbarte Felder nacheinander anklicken: Fluss auf der gemeinsamen Kante an/aus')}
-      ${btn({ kind: 'unriver' }, 'Flüsse entfernen')}</div>
-    <h3>Völker</h3><div class="tools">
-      ${btn({ kind: 'start' }, 'Startfeld', `Klick setzt bzw. entfernt ein Startfeld (Spieler 1 = Mensch, höchstens ${MAX_STARTS})`)}</div>
-    <h3>Pinsel</h3><div class="tools">
-      ${[0, 1, 2].map((b) => `<button type="button" data-brush="${b}" aria-pressed="${b === brush}">${b ? `Radius ${b}` : 'Einzeln'}</button>`).join('')}</div>
-    <h3>Szenario</h3>
+    <h3>Terrain</h3><div class="tools">${TERRAIN.map((t, id) => btn({ kind: 'terrain', value: id }, t.name)).join('')}</div>
+    <h3>Elevation</h3><div class="tools">${RELIEF.map((r, id) => btn({ kind: 'relief', value: id }, r.name)).join('')}</div>
+    <h3>Vegetation</h3><div class="tools">${FEATURE.map((f, id) => btn({ kind: 'feature', value: id }, f.name || 'none')).join('')}</div>
+    <h3>Resource</h3><div class="tools">
+      ${btn({ kind: 'resource', value: 0 }, 'remove')}
+      <select id="ed-resource" aria-label="Place resource"><option value="">Place resource …</option>${res}</select></div>
+    <h3>Rivers</h3><div class="tools">
+      ${btn({ kind: 'river' }, 'Draw river', 'Click two neighboring tiles one after the other: river on the shared edge on/off')}
+      ${btn({ kind: 'unriver' }, 'Remove rivers')}</div>
+    <h3>Civilizations</h3><div class="tools">
+      ${btn({ kind: 'start' }, 'Start tile', `A click places or removes a start tile (player 1 = human, at most ${MAX_STARTS})`)}</div>
+    <h3>Brush</h3><div class="tools">
+      ${[0, 1, 2].map((b) => `<button type="button" data-brush="${b}" aria-pressed="${b === brush}">${b ? `Radius ${b}` : 'Single'}</button>`).join('')}</div>
+    <h3>Scenario</h3>
     <label class="field">Name <input id="ed-name" maxlength="80" value="${escapeAttr(sc.name)}" /></label>
-    <label class="field">Beschreibung <textarea id="ed-desc" rows="3" maxlength="2000">${escapeHtml(sc.description)}</textarea></label>
-    <label class="field">Rundenlimit <input id="ed-limit" type="number" min="0" step="10" value="${sc.turnLimit ?? ''}" placeholder="Standard" /></label>
-    <p class="hint">Klick malt · Ziehen verschiebt · Mausrad zoomt · Strg/⌘+Z macht rückgängig</p>`;
+    <label class="field">Description <textarea id="ed-desc" rows="3" maxlength="2000">${escapeHtml(sc.description)}</textarea></label>
+    <label class="field">Turn limit <input id="ed-limit" type="number" min="0" step="10" value="${sc.turnLimit ?? ''}" placeholder="Default" /></label>
+    <p class="hint">Click paints · drag pans · mouse wheel zooms · Ctrl/⌘+Z undoes</p>`;
 }
 
 $('ed-tools').addEventListener('click', (e) => {
@@ -153,7 +153,7 @@ $('ed-tools').addEventListener('input', (e) => {
   saveDraft();
 });
 
-// --- Malen --------------------------------------------------------------------------
+// --- Painting --------------------------------------------------------------------------
 
 function snapshot(): void {
   undo.push(encodeScenario(sc));
@@ -177,13 +177,13 @@ function paint(tile: number): void {
     snapshot();
     if (!toggleRiverEdge(m, riverFrom, tile)) {
       undo.pop();
-      toast('Die beiden Felder müssen benachbart sein', 'error');
+      toast('The two tiles must be neighbors', 'error');
       riverFrom = tile;
       renderer.setSelectedTile(tile);
       return;
     }
     renderer.refreshTiles([riverFrom, tile]);
-    // Weiterziehen: das zweite Feld ist der Anfang der nächsten Kante.
+    // Keep dragging: the second tile is the start of the next edge.
     riverFrom = tile;
     renderer.setSelectedTile(tile);
     changed();
@@ -206,7 +206,7 @@ function paint(tile: number): void {
         const r = RESOURCES[tool.value];
         if (!r) m.resource[i] = 0;
         else if (r.terrains.includes(m.terrain[i]) && r.reliefs.includes(m.relief[i]) && r.features.includes(m.feature[i])) m.resource[i] = tool.value;
-        else if (tiles.length === 1) toast(`${r.name} passt nicht auf ${tileName(m.terrain[i], m.relief[i], m.feature[i])}`, 'error');
+        else if (tiles.length === 1) toast(`${r.name} does not fit on ${tileName(m.terrain[i], m.relief[i], m.feature[i])}`, 'error');
         break;
       }
       case 'unriver':
@@ -215,11 +215,11 @@ function paint(tile: number): void {
     }
     tidyTile(m, i);
   }
-  // Startfelder, die jetzt ungeeignet sind, entfernen.
+  // Remove start tiles that are now unsuitable.
   const before = sc.starts.length;
   sc.starts = sc.starts.filter((t) => !startBlocker(m, t));
   if (sc.starts.length !== before) {
-    toast('Startfeld entfernt (liegt jetzt auf Wasser oder Berg)', 'info');
+    toast('Start tile removed (now on water or a mountain)', 'info');
     drawStarts();
   }
   renderer.refreshTiles(tilesAround(m, tile, brush + 1));
@@ -233,10 +233,10 @@ function toggleStart(tile: number): void {
     sc.starts.splice(k, 1);
   } else {
     const b = startBlocker(sc.map, tile);
-    if (b) return toast(`Kein Startfeld auf ${b}`, 'error');
-    if (sc.starts.length >= MAX_STARTS) return toast(`Höchstens ${MAX_STARTS} Startfelder`, 'error');
+    if (b) return toast(`No start tile on ${b}`, 'error');
+    if (sc.starts.length >= MAX_STARTS) return toast(`At most ${MAX_STARTS} start tiles`, 'error');
     if (sc.starts.some((t) => tileDistance(sc.map, t, tile) < MIN_START_DISTANCE)) {
-      return toast(`Startfelder brauchen mindestens ${MIN_START_DISTANCE} Felder Abstand`, 'error');
+      return toast(`Start tiles need to be at least ${MIN_START_DISTANCE} tiles apart`, 'error');
     }
     snapshot();
     sc.starts.push(tile);
@@ -247,12 +247,12 @@ function toggleStart(tile: number): void {
 
 function doUndo(): void {
   const prev = undo.pop();
-  if (!prev) return toast('Nichts rückgängig zu machen', 'info');
+  if (!prev) return toast('Nothing to undo', 'info');
   const restored = decodeLenient(prev);
   const sameSize = restored.map.width === sc.map.width && restored.map.height === sc.map.height;
   sc = restored;
   if (sameSize) {
-    // Gleiche Karte: nur neu zeichnen, Kamera bleibt.
+    // Same map: just redraw, the camera stays.
     const m = sc.map;
     renderer.setMap(m);
     renderer.setFog(new Uint8Array(m.width * m.height).fill(2));
@@ -262,10 +262,10 @@ function doUndo(): void {
   changed();
 }
 
-/** Entwürfe dürfen unfertig sein (z. B. noch ohne Startfelder). */
+/** Drafts may be unfinished (e.g. still without start tiles). */
 const decodeLenient = (text: string) => decodeScenario(text, false);
 
-// --- Status, Speichern, Spielen -----------------------------------------------------
+// --- Status, saving, playing -----------------------------------------------------
 
 function changed(): void {
   renderStatus();
@@ -276,7 +276,7 @@ function saveDraft(): void {
   try {
     localStorage.setItem(EDITOR_DRAFT, encodeScenario(sc));
   } catch {
-    // Speicher voll oder nicht verfügbar – Entwurf nur in dieser Sitzung.
+    // Storage full or unavailable – draft only in this session.
   }
 }
 
@@ -284,12 +284,12 @@ function renderStatus(): void {
   const problems = validateScenario(sc);
   let land = 0;
   for (let i = 0; i < sc.map.terrain.length; i++) if (!isWater(sc.map.terrain[i])) land++;
-  const hint = tool.kind === 'river' ? (riverFrom >= 0 ? 'Fluss: jetzt ein Nachbarfeld anklicken (Rechtsklick bricht ab)' : 'Fluss: erstes Feld anklicken') : '';
+  const hint = tool.kind === 'river' ? (riverFrom >= 0 ? 'River: now click a neighboring tile (right-click cancels)' : 'River: click the first tile') : '';
   $('ed-status').innerHTML = `
-    <div><b>${escapeHtml(sc.name || 'Ohne Namen')}</b> · ${sc.map.width}×${sc.map.height} · Land ${Math.round((100 * land) / sc.map.terrain.length)} % ·
-      ${sc.starts.length} ${sc.starts.length === 1 ? 'Startfeld' : 'Startfelder'}</div>
+    <div><b>${escapeHtml(sc.name || 'Untitled')}</b> · ${sc.map.width}×${sc.map.height} · land ${Math.round((100 * land) / sc.map.terrain.length)}% ·
+      ${sc.starts.length} ${sc.starts.length === 1 ? 'start tile' : 'start tiles'}</div>
     ${hint ? `<div class="hint">${hint}</div>` : ''}
-    ${problems.length ? `<ul class="warn">${problems.slice(0, 4).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>` : '<div class="ok">✓ Spielbar</div>'}`;
+    ${problems.length ? `<ul class="warn">${problems.slice(0, 4).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>` : '<div class="ok">✓ Playable</div>'}`;
   ($('ed-play') as HTMLButtonElement).disabled = problems.length > 0;
 }
 
@@ -297,7 +297,7 @@ $('ed-save').addEventListener('click', () => {
   const blob = new Blob([encodeScenario(sc)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${(sc.name || 'szenario').replace(/[^\w\-äöüÄÖÜß ]+/g, '').trim().replace(/\s+/g, '-') || 'szenario'}.iv4ever-szenario.json`;
+  a.download = `${(sc.name || 'scenario').replace(/[^\w\-äöüÄÖÜß ]+/g, '').trim().replace(/\s+/g, '-') || 'scenario'}.iv4ever-scenario.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
@@ -316,7 +316,7 @@ $('ed-open').addEventListener('change', async (e) => {
     toast(`„${sc.name}“ geladen`, 'info');
   } catch (err) {
     undo.pop();
-    toast(err instanceof Error ? `Öffnen fehlgeschlagen: ${err.message}` : 'Öffnen fehlgeschlagen', 'error');
+    toast(err instanceof Error ? `Opening failed: ${err.message}` : 'Opening failed', 'error');
   }
 });
 
@@ -328,7 +328,7 @@ $('ed-play').addEventListener('click', () => {
 });
 
 function newMap(random: boolean): void {
-  if (!window.confirm('Aktuelle Karte ersetzen? (Strg/⌘+Z holt sie zurück)')) return;
+  if (!window.confirm('Replace the current map? (Ctrl/⌘+Z brings it back)')) return;
   const size = MAP_SIZES.find((s) => s.key === ($('ed-size') as HTMLSelectElement).value) ?? MAP_SIZES[1];
   snapshot();
   sc = random
@@ -349,7 +349,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// --- Hilfen -------------------------------------------------------------------------
+// --- Helpers -------------------------------------------------------------------------
 
 let toastTimer = 0;
 function toast(text: string, level: 'info' | 'error'): void {

@@ -4,56 +4,56 @@ import type { Rng } from '../rng';
 import { Feature, isWater, Relief, Terrain } from '../rules/terrain';
 
 /**
- * Flüsse entlang der Hex-Kanten.
+ * Rivers along the hex edges.
  *
- * Jede Hex-Ecke ist entweder die obere (Ecke 4) oder die untere (Ecke 1) Ecke genau eines Feldes.
- * Damit hat jede Ecke eine eindeutige ID: feld * 2 + (0 oben | 1 unten).
- * Ein Fluss wandert von Ecke zu Ecke bergab; jede durchlaufene Kante trennt zwei Landfelder.
+ * Every hex corner is either the top (corner 4) or the bottom (corner 1) corner of exactly one tile.
+ * So every corner has a unique ID: tile * 2 + (0 top | 1 bottom).
+ * A river wanders from corner to corner downhill; every edge it passes separates two land tiles.
  */
 
-// Ecken eines Feldes (Winkel 30° + 60°·k): 0 rechts unten, 1 unten, 2 links unten, 3 links oben, 4 oben, 5 rechts oben.
-// Kante in Richtung d liegt zwischen diesen Ecken:
+// Corners of a tile (angle 30° + 60°·k): 0 bottom right, 1 bottom, 2 bottom left, 3 top left, 4 top, 5 top right.
+// The edge in direction d lies between these corners:
 const EDGE_CORNERS: readonly (readonly [number, number])[] = [
-  [5, 0], // O
-  [4, 5], // NO
+  [5, 0], // E
+  [4, 5], // NE
   [3, 4], // NW
   [2, 3], // W
   [1, 2], // SW
-  [0, 1], // SO
+  [0, 1], // SE
 ];
 
 const TOP = 0;
 const BOTTOM = 1;
 
-/** Kanonische Ecken-ID von Ecke k des Feldes i, -1 am Kartenrand. */
+/** Canonical corner ID of corner k of tile i, -1 at the map edge. */
 function vertexId(m: GameMap, i: number, k: number): number {
   switch (k) {
     case 4: return i * 2 + TOP;
     case 1: return i * 2 + BOTTOM;
-    case 5: { const n = neighborOf(m, i, 1); return n < 0 ? -1 : n * 2 + BOTTOM; } // NO-Nachbar, unten
-    case 3: { const n = neighborOf(m, i, 2); return n < 0 ? -1 : n * 2 + BOTTOM; } // NW-Nachbar, unten
-    case 0: { const n = neighborOf(m, i, 5); return n < 0 ? -1 : n * 2 + TOP; } // SO-Nachbar, oben
-    case 2: { const n = neighborOf(m, i, 4); return n < 0 ? -1 : n * 2 + TOP; } // SW-Nachbar, oben
+    case 5: { const n = neighborOf(m, i, 1); return n < 0 ? -1 : n * 2 + BOTTOM; } // NE neighbor, bottom
+    case 3: { const n = neighborOf(m, i, 2); return n < 0 ? -1 : n * 2 + BOTTOM; } // NW neighbor, bottom
+    case 0: { const n = neighborOf(m, i, 5); return n < 0 ? -1 : n * 2 + TOP; } // SE neighbor, top
+    case 2: { const n = neighborOf(m, i, 4); return n < 0 ? -1 : n * 2 + TOP; } // SW neighbor, top
   }
   return -1;
 }
 
 interface VEdge {
   to: number;
-  /** Feld, an dessen Kante (Richtung dir) der Fluss liegt. */
+  /** Tile on whose edge (direction dir) the river lies. */
   tile: number;
   dir: number;
   other: number;
 }
 
 export interface RiverOptions {
-  /** Geländehöhe je Feld einschließlich Relief (Gebirge > Hügel > Ebene). Flüsse fließen darauf streng bergab. */
+  /** Terrain height per tile including relief (mountains > hills > flat). Rivers flow strictly downhill on it. */
   elev: Float32Array;
   count: number;
   rng: Rng;
 }
 
-/** Ein Flusslauf als Folge von Ecken; je Ecke die angrenzenden Felder (Quelle zuerst, Mündung zuletzt). */
+/** A river course as a sequence of corners; per corner the adjacent tiles (source first, mouth last). */
 export type RiverCourse = number[][];
 
 export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
@@ -61,7 +61,7 @@ export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
   const n = m.width * m.height;
   const vCount = n * 2;
 
-  // Ecken-Graph aufbauen: Nachbarecken + die beiden Felder an der Kante.
+  // Build the corner graph: neighboring corners + the two tiles at the edge.
   const adj: VEdge[][] = Array.from({ length: vCount }, () => []);
   const vTiles: number[][] = Array.from({ length: vCount }, () => []);
   for (let i = 0; i < n; i++) {
@@ -71,7 +71,7 @@ export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
     }
     for (let d = 0; d < 6; d++) {
       const other = neighborOf(m, i, d);
-      if (other < 0 || other < i) continue; // jede Kante einmal
+      if (other < 0 || other < i) continue; // each edge once
       const a = vertexId(m, i, EDGE_CORNERS[d][0]);
       const b = vertexId(m, i, EDGE_CORNERS[d][1]);
       if (a < 0 || b < 0) continue;
@@ -93,7 +93,7 @@ export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
     vHeight[v] = ts.length ? h / ts.length : 0;
   }
 
-  // Quellen: hohe Ecken im Landesinneren, an Hügeln oder Gebirgen.
+  // Sources: high corners inland, at hills or mountains.
   const sources: number[] = [];
   for (let v = 0; v < vCount; v++) {
     const ts = vTiles[v];
@@ -108,7 +108,7 @@ export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
   const usedSourceTiles = new Set<number>();
   let made = 0;
   for (let s = 0; s < sources.length && made < o.count; s++) {
-    // Zufällige Auswahl unter den höheren Kandidaten, mit Abstand zueinander.
+    // Random selection among the higher candidates, spaced apart from each other.
     if (o.rng.next() < 0.6) continue;
     const src = sources[s];
     if (onRiver[src] || vTiles[src].some((t) => usedSourceTiles.has(t))) continue;
@@ -119,16 +119,16 @@ export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
     let ok = false;
     for (let step = 0; step < 80; step++) {
       if (vWet[v] || (step > 0 && onRiver[v])) {
-        ok = true; // Mündung ins Wasser oder in einen anderen Fluss
+        ok = true; // mouth into water or into another river
         break;
       }
       let best: VEdge | null = null;
       let bestH = Infinity;
       for (const e of adj[v]) {
         if (visited.has(e.to)) continue;
-        // Kante muss zwischen zwei Landfeldern liegen.
+        // The edge must lie between two land tiles.
         if (!isLand(e.tile) || !isLand(e.other)) continue;
-        // Physik: Wasser fließt nur bergab. Gleich hohe oder höhere Ecken scheiden aus.
+        // Physics: water only flows downhill. Corners at equal or greater height are ruled out.
         if (vHeight[e.to] >= vHeight[v]) continue;
         const h = vHeight[e.to] + o.rng.next() * 0.02;
         if (h < bestH) {
@@ -136,7 +136,7 @@ export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
           best = e;
         }
       }
-      // Kein Weg bergab (Senke): Dieser Fluss entsteht nicht – lieber eine andere Quelle versuchen.
+        // No way downhill (sink): this river is not created – better try another source.
       if (!best) break;
       path.push(best);
       visited.add(best.to);
@@ -155,7 +155,7 @@ export function generateRivers(m: GameMap, o: RiverOptions): RiverCourse[] {
     made++;
   }
 
-  // Schwemmland: flache Wüste am Fluss.
+  // Floodplain: flat desert along the river.
   for (let i = 0; i < n; i++) {
     if (m.terrain[i] !== Terrain.Desert || m.relief[i] !== Relief.Flat || m.feature[i] !== Feature.None) continue;
     if (touchesRiver(m, i)) m.feature[i] = Feature.Floodplain;

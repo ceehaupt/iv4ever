@@ -1,7 +1,7 @@
 /// <reference types="node" />
-// Automatische Testpartien (reine KI) für das Balancing. Läuft nur mit `npm run autoplay`, nicht im normalen Testlauf.
+// Automated test games (AI only) for balancing. Runs only with `npm run autoplay`, not in the normal test run.
 //   GAMES=12 TURNS=300 SIZE=standard SCRIPT=continents DIFFICULTY=normal npm run autoplay
-// Ergebnis: reports/autoplay-<Zeit>.csv (je Partie eine Zeile) und reports/autoplay-<Zeit>.md (Zusammenfassung).
+// Result: reports/autoplay-<time>.csv (one row per game) and reports/autoplay-<time>.md (summary).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { landmasses } from '../sim/aiCommon';
@@ -35,16 +35,16 @@ interface GameStats {
   popAvg: number;
   techsAvg: number;
   techsMax: number;
-  /** Runde, in der erstmals jemand eine Technologie der Stufe 5 / 10 / 15 kannte. */
+  /** Turn in which somebody first knew a technology of tier 5 / 10 / 15. */
   tier5: number;
   tier10: number;
   tier15: number;
   wars: number;
-  /** Von Völkern (nicht Plünderern) eroberte Städte. */
+  /** Cities captured by civilizations (not raiders). */
   captures: number;
   eliminated: number;
   routes: number;
-  /** Bündnisse am Ende der Partie. */
+  /** Alliances at the end of the game. */
   alliances: number;
   alliancesFormed: number;
   openBorders: number;
@@ -56,11 +56,11 @@ interface GameStats {
   religiousCities: number;
   maxPolluted: number;
   airStrikes: number;
-  /** Anteil der Kampfeinheiten (Ende) ab Veteran in %. */
+  /** Share of combat units (end) of Veteran rank or higher, in %. */
   veterans: number;
-  /** Auszeichnungen je Kampfeinheit (Ende). */
+  /** Awards per combat unit (end). */
   awardsPerUnit: number;
-  /** Anteil der Kampfeinheiten mit freier Wahl, aber noch ohne verdiente Auszeichnung, in %. */
+  /** Share of combat units with a free pick but no earned award yet, in %. */
   waitingPicks: number;
   msPerTurn: number;
   scoreSpread: number;
@@ -91,9 +91,9 @@ function play(opts: MapGenOptions, turns: number): GameStats {
     const res = endTurn(s);
     played++;
     for (const e of res.events) {
-      // Ereignisse werden je Spieler gemeldet; je Ereignis nur einmal zählen (Meldung an den Erklärenden).
-      if (e.text.startsWith('Bündnis zwischen') && e.text.startsWith(`Bündnis zwischen ${s.players[e.player].name}`)) alliancesFormed++;
-      if (/erklärt .* den Krieg|Du erklärst/.test(e.text) && e.text.startsWith(s.players[e.player].name)) wars++;
+      // Events are reported per player; count each event only once (the message to the declaring party).
+      if (e.text.startsWith('Alliance between') && e.text.startsWith(`Alliance between ${s.players[e.player].name}`)) alliancesFormed++;
+      if (/declares war on|You declare war/.test(e.text) && e.text.startsWith(s.players[e.player].name)) wars++;
     }
     captures += res.combats.filter((c) => c.capturedCity && !s.players[c.attackerOwner].barbarian).length;
     maxPolluted = Math.max(maxPolluted, pollutedTiles(s));
@@ -119,7 +119,7 @@ function play(opts: MapGenOptions, turns: number): GameStats {
   return {
     seed: opts.seed,
     winner: s.winner ? `${s.players[s.winner.player].name} (${s.players[s.winner.player].persona?.leader ?? ''})` : '–',
-    victory: s.winner ? VICTORY_NAMES[s.winner.type] : 'offen',
+    victory: s.winner ? VICTORY_NAMES[s.winner.type] : 'open',
     victoryTurn: s.winner?.turn ?? -1,
     turns: played,
     alive: alive.length,
@@ -152,7 +152,7 @@ function play(opts: MapGenOptions, turns: number): GameStats {
   };
 }
 
-/** Verteilung der Auszeichnungen über alle Partien (überlebende Kampfeinheiten am Ende). */
+/** Distribution of awards over all games (surviving combat units at the end). */
 const awardCounts = AWARDS.map(() => 0);
 
 function veterancyStats(s: GameState): { veterans: number; awardsPerUnit: number; waitingPicks: number } {
@@ -166,7 +166,7 @@ function veterancyStats(s: GameState): { veterans: number; awardsPerUnit: number
   };
 }
 
-/** Je Volk über alle Partien: Punkte im Verhältnis zum Partie-Durchschnitt, Siege, Städte. */
+/** Per civilization over all games: score relative to the game average, victories, cities. */
 const peopleStats = new Map<string, { games: number; rel: number; wins: number; cities: number }>();
 
 function recordPeoples(s: GameState): void {
@@ -186,7 +186,7 @@ function recordPeoples(s: GameState): void {
 
 const fmt = (v: unknown) => (typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : String(v));
 
-it.skipIf(!process.env.AUTOPLAY)('automatische Testpartien', () => {
+it.skipIf(!process.env.AUTOPLAY)('automated test games', () => {
   const games = Number(process.env.GAMES ?? 8);
   const turns = Number(process.env.TURNS ?? 300);
   const sizeKey = (process.env.SIZE ?? 'standard') as keyof typeof SIZES;
@@ -209,40 +209,40 @@ it.skipIf(!process.env.AUTOPLAY)('automatische Testpartien', () => {
     const v = rows.filter(f).map((r) => r[k] as number).filter((x) => x >= 0);
     return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–';
   };
-  const victories = Object.values(VICTORY_NAMES).concat('offen').map((v) => `${v}: ${count((r) => r.victory === v)}`).join(' · ');
-  const md = `# Automatische Testpartien ${stamp}
+  const victories = Object.values(VICTORY_NAMES).concat('open').map((v) => `${v}: ${count((r) => r.victory === v)}`).join(' · ');
+  const md = `# Automated test games ${stamp}
 
-${games} Partien · ${turns} Runden max. · ${sizeKey} · ${script} · ${difficulty} · Seeds ${firstSeed}–${firstSeed + games - 1}
+${games} games · ${turns} turns max. · ${sizeKey} · ${script} · ${difficulty} · Seeds ${firstSeed}–${firstSeed + games - 1}
 
-| Kennzahl | Wert |
+| Metric | Value |
 |---|---|
-| Siegarten | ${victories} |
-| Ø Siegrunde | ${mean('victoryTurn', (r) => r.victoryTurn > 0)} |
-| Ø Städte je Volk (Ende) | ${mean('citiesAvg')} (max. ${Math.max(...rows.map((r) => r.citiesMax))}) |
-| Ø Bevölkerung je Volk | ${mean('popAvg')} |
-| Ø Technologien je Volk (Ende) | ${mean('techsAvg')} von ${TECHS.length} |
-| Erste Stufe 5 / 10 / 15 (Runde) | ${mean('tier5')} / ${mean('tier10')} / ${mean('tier15')} |
-| Ø Kriegserklärungen je Partie | ${mean('wars')} |
-| Ø eroberte Städte je Partie | ${mean('captures')} |
-| Ø vernichtete Völker | ${mean('eliminated')} |
-| Ø Handelsrouten (Ende) | ${mean('routes')} |
-| Ø Bündnisse (Ende / geschlossen) | ${mean('alliances')} / ${mean('alliancesFormed')} |
-| Ø offene Grenzen (Ende) | ${mean('openBorders')} |
-| Ø Städte in Übersee | ${mean('overseasCities')} |
-| Ø max. Schiffe gleichzeitig | ${mean('maxShips')} |
-| Ø Religionen / Städte mit Religion | ${mean('religions')} / ${mean('religiousCities')} % |
-| Ø verschmutzte Felder (Ende / max.) | ${mean('polluted')} / ${mean('maxPolluted')} |
-| Ø max. Flugzeuge / Luftangriffe | ${mean('maxPlanes')} / ${mean('airStrikes')} |
-| Kampfeinheiten ab Veteran / Auszeichnungen je Einheit | ${mean('veterans')} % / ${mean('awardsPerUnit')} |
-| Kampfeinheiten mit Wahl, aber noch nichts verdient | ${mean('waitingPicks')} % |
-| Auszeichnungen (Ende, alle Partien) | ${AWARDS.map((a, i) => `${a.name} ${awardCounts[i]}`).join(' · ')} |
-| Abstand Erster/Zweiter (Punkte) | ${mean('scoreSpread')} × |
-| Ø Rechenzeit je Runde | ${mean('msPerTurn')} ms |
+| Victory types | ${victories} |
+| Ø victory turn | ${mean('victoryTurn', (r) => r.victoryTurn > 0)} |
+| Ø cities per civilization (end) | ${mean('citiesAvg')} (max. ${Math.max(...rows.map((r) => r.citiesMax))}) |
+| Ø population per civilization | ${mean('popAvg')} |
+| Ø technologies per civilization (end) | ${mean('techsAvg')} of ${TECHS.length} |
+| First tier 5 / 10 / 15 (turn) | ${mean('tier5')} / ${mean('tier10')} / ${mean('tier15')} |
+| Ø declarations of war per game | ${mean('wars')} |
+| Ø cities captured per game | ${mean('captures')} |
+| Ø civilizations destroyed | ${mean('eliminated')} |
+| Ø trade routes (end) | ${mean('routes')} |
+| Ø alliances (end / formed) | ${mean('alliances')} / ${mean('alliancesFormed')} |
+| Ø open borders (end) | ${mean('openBorders')} |
+| Ø overseas cities | ${mean('overseasCities')} |
+| Ø max. ships at once | ${mean('maxShips')} |
+| Ø religions / cities with a religion | ${mean('religions')} / ${mean('religiousCities')}% |
+| Ø polluted tiles (end / max.) | ${mean('polluted')} / ${mean('maxPolluted')} |
+| Ø max. aircraft / air strikes | ${mean('maxPlanes')} / ${mean('airStrikes')} |
+| Combat units Veteran+ / awards per unit | ${mean('veterans')}% / ${mean('awardsPerUnit')} |
+| Combat units with a pick but nothing earned yet | ${mean('waitingPicks')}% |
+| Awards (end, all games) | ${AWARDS.map((a, i) => `${a.name} ${awardCounts[i]}`).join(' · ')} |
+| Gap first/second (score) | ${mean('scoreSpread')} × |
+| Ø compute time per turn | ${mean('msPerTurn')} ms |
 
 ${[...peopleStats.entries()].sort((a, b) => b[1].rel / b[1].games - a[1].rel / a[1].games)
-    .map(([k, e], i) => `${i === 0 ? '| Volk | Partien | Punkte (× Ø) | Siege | Ø Städte |\n|---|---|---|---|---|\n' : ''}| ${k} | ${e.games} | ${(e.rel / e.games).toFixed(2)} | ${e.wins} | ${(e.cities / e.games).toFixed(1)} |`).join('\n')}
+    .map(([k, e], i) => `${i === 0 ? '| Civilization | Games | Score (× Ø) | Wins | Ø cities |\n|---|---|---|---|---|\n' : ''}| ${k} | ${e.games} | ${(e.rel / e.games).toFixed(2)} | ${e.wins} | ${(e.cities / e.games).toFixed(1)} |`).join('\n')}
 
-| Seed | Sieger | Sieg | Runde | Lebend | Ø Städte | Techs Ø/max | Kriege | Routen | Übersee |
+| Seed | Winner | Victory | Turn | Alive | Ø cities | Techs Ø/max | Wars | Routes | Overseas |
 |---|---|---|---|---|---|---|---|---|---|
 ${rows.map((r) => `| ${r.seed} | ${r.winner} | ${r.victory} | ${r.victoryTurn} | ${r.alive} | ${fmt(r.citiesAvg)} | ${fmt(r.techsAvg)}/${r.techsMax} | ${r.wars} | ${r.routes} | ${r.overseasCities} |`).join('\n')}
 `;

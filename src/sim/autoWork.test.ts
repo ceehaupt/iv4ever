@@ -10,7 +10,7 @@ import { UnitTypeId } from './rules/units';
 import { fromSaveData, toSaveData } from './save';
 import { islands, T } from './testWorld';
 
-/** Testwelt mit einer menschlichen Stadt mitten auf der großen Insel (Grasland), Ackerbau bekannt. */
+/** Test world with a human city in the middle of the large island (grassland), Agriculture known. */
 function withCity(): { s: GameState; city: number } {
   const s = islands();
   const settler = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Settler)!;
@@ -23,14 +23,14 @@ function withCity(): { s: GameState; city: number } {
 
 const cityOf = (s: GameState, id: number) => s.cities.find((c) => c.id === id)!;
 
-describe('Automatische Arbeiter', () => {
-  it('legt auf einem bewirtschafteten Feld eine Farm an und arbeitet danach selbst weiter', () => {
+describe('automated workers', () => {
+  it('builds a farm on a worked tile and then keeps working on its own', () => {
     const { s, city } = withCity();
     const c = cityOf(s, city);
     const w = addUnit(s, HUMAN, UnitTypeId.Worker, c.tile);
     applyCommand(s, HUMAN, { type: 'automate', unit: w.id });
     expect(w.auto).toBe(true);
-    expect(w.orders).not.toBe(Orders.None); // braucht keinen Befehl
+    expect(w.orders).not.toBe(Orders.None); // needs no order
     for (let k = 0; k < 12; k++) endTurn(s);
     expect(w.auto).toBe(true);
     const farms = tilesAround(s.map, c.tile, 2).filter((t) => s.map.improvement[t] === Improvement.Farm);
@@ -38,32 +38,32 @@ describe('Automatische Arbeiter', () => {
     expect(c.worked.some((t) => farms.includes(t))).toBe(true);
   });
 
-  it('rodet Dschungel für eine Farm, lässt Wald ohne Hunger stehen und rodet nie auf Ressourcenfeldern', () => {
+  it('clears jungle for a farm, leaves forest standing without hunger and never clears resource tiles', () => {
     const setupWith = (feature: number) => {
       const { s, city } = withCity();
       const c = cityOf(s, city);
       s.players[HUMAN].techs[TechId.BronzeWorking] = 1;
       for (const t of tilesAround(s.map, c.tile, 3)) if (t !== c.tile) s.map.feature[t] = feature;
-      s.map.improvement[c.tile] = Improvement.Farm; // Stadtfeld schon verbessert
+      s.map.improvement[c.tile] = Improvement.Farm; // city tile already improved
       c.size = 3;
       c.locked = [];
       assignTiles(s, c);
       return { s, w: addUnit(s, HUMAN, UnitTypeId.Worker, c.tile) };
     };
-    // Dschungel (1/0/0) → gerodet mit Farm (3/0/0) lohnt immer.
+    // Jungle (1/0/0) → cleared with a farm (3/0/0) always pays off.
     const j = setupWith(Feature.Jungle);
     const task = chooseWorkerTask(j.s, j.w, desiredRoads(j.s, HUMAN));
     expect(task?.job).toBe('clear');
-    // Ressource auf dem Feld → dort wird nicht gerodet.
+    // Resource on the tile → no clearing there.
     j.s.map.resource[task!.tile] = 1;
     const again = chooseWorkerTask(j.s, j.w, desiredRoads(j.s, HUMAN));
     expect(again && again.tile === task!.tile && again.job === 'clear').toBeFalsy();
-    // Wald auf Grasland (2/1/0) ohne Hunger: Roden kostet Produktion – bleibt stehen.
+    // Forest on grassland (2/1/0) without hunger: clearing costs production – stays.
     const f = setupWith(Feature.Forest);
     expect(chooseWorkerTask(f.s, f.w, desiredRoads(f.s, HUMAN))?.job).not.toBe('clear');
   });
 
-  it('mehrere automatische Arbeiter teilen sich die Felder auf', () => {
+  it('several automated workers split the tiles among themselves', () => {
     const { s, city } = withCity();
     const c = cityOf(s, city);
     c.size = 3;
@@ -77,7 +77,7 @@ describe('Automatische Arbeiter', () => {
     expect(target(a)).not.toBe(target(b));
   });
 
-  it('jeder andere Befehl beendet die Automatik; Gegner in der Nähe halten den Arbeiter an', () => {
+  it('any other order ends automation; enemies nearby stop the worker', () => {
     const { s, city } = withCity();
     const c = cityOf(s, city);
     const w = addUnit(s, HUMAN, UnitTypeId.Worker, c.tile);
@@ -93,28 +93,28 @@ describe('Automatische Arbeiter', () => {
     const r = applyCommand(s, HUMAN, { type: 'automate', unit: w.id });
     expect(w.auto).toBe(false);
     expect(w.orders).toBe(Orders.None);
-    expect(r.events?.some((e) => e.text.includes('Automatik unterbrochen'))).toBe(true);
+    expect(r.events?.some((e) => e.text.includes('Automation interrupted'))).toBe(true);
   });
 
-  it('Automatik wiederholt einschalten mit einem Plünderer direkt daneben: kein Hänger, Arbeiter bleibt steuerbar', () => {
+  it('repeatedly enabling automation with a raider right next to it: no hang, worker stays controllable', () => {
     const { s, city } = withCity();
     const c = cityOf(s, city);
-    // Arbeiter auf freiem Feld neben der Stadt, Plünderer direkt daneben
+    // Worker on a free tile next to the city, raider right next to it
     const field = tilesAround(s.map, c.tile, 1).find((t) => t !== c.tile && s.map.terrain[t] === s.map.terrain[c.tile])!;
     const w = addUnit(s, HUMAN, UnitTypeId.Worker, field);
     const near = tilesAround(s.map, field, 1).find((t) => t !== field && t !== c.tile && s.map.terrain[t] === s.map.terrain[c.tile])!;
     addUnit(s, s.barbarian, UnitTypeId.Warrior, near);
     refreshVision(s, HUMAN);
     for (let k = 0; k < 5; k++) {
-      if (!s.units.includes(w)) break; // gefangen oder vertrieben – auch das ist in Ordnung
+      if (!s.units.includes(w)) break; // captured or driven off – that's fine too
       const r = applyCommand(s, HUMAN, { type: 'automate', unit: w.id });
       expect(r).toBeDefined();
-      expect(w.auto).toBe(false); // Gefahr in der Nähe: Automatik bleibt aus
+      expect(w.auto).toBe(false); // danger nearby: automation stays off
       endTurn(s);
     }
   });
 
-  it('der Automatikmodus übersteht Speichern und Laden', () => {
+  it('automation mode survives saving and loading', () => {
     const { s, city } = withCity();
     const w = addUnit(s, HUMAN, UnitTypeId.Worker, cityOf(s, city).tile);
     applyCommand(s, HUMAN, { type: 'automate', unit: w.id });
@@ -122,7 +122,7 @@ describe('Automatische Arbeiter', () => {
     expect(loaded.units.find((u) => u.id === w.id)!.auto).toBe(true);
   });
 
-  it('nur Arbeiter können automatisch arbeiten', () => {
+  it('only workers can work automatically', () => {
     const { s, city } = withCity();
     const warrior = addUnit(s, HUMAN, UnitTypeId.Warrior, cityOf(s, city).tile);
     expect(() => applyCommand(s, HUMAN, { type: 'automate', unit: warrior.id })).toThrow();

@@ -4,9 +4,9 @@ import { Terrain } from './rules/terrain';
 import { MOVE_SCALE, UNIT_TYPES } from './rules/units';
 
 /**
- * Seefahrt: Schiffe fahren auf Küstengewässern (Ozean nur hochseetaugliche), in eigene Küstenstädte
- * und nie auf Binnenseen. Landeinheiten steigen auf ein eigenes Transportschiff mit freiem Platz, indem sie
- * auf dessen Wasserfeld ziehen, und gehen an Land, indem sie auf ein Landfeld ziehen (Landung beendet den Zug).
+ * Seafaring: ships move on coastal waters (ocean only if ocean-going), into own coastal cities
+ * and never onto inland lakes. Land units board an own transport with a free slot by moving onto
+ * its water tile, and go ashore by moving onto a land tile (landing ends the move).
  */
 
 export function sailable(map: GameMap, type: number, tile: number, ownCities: ReadonlySet<number>, navigation = false): boolean {
@@ -20,18 +20,18 @@ export interface MoveContext {
   map: GameMap;
   type: number;
   isKnown: (i: number) => boolean;
-  /** Fremde Einheiten/Städte, soweit bekannt. */
+  /** Foreign units/cities, as far as known. */
   isBlocked: (i: number) => boolean;
-  /** Eigene Städte (Schiffe dürfen hinein, falls an der Küste). */
+  /** Own cities (ships may enter if coastal). */
   ownCities: ReadonlySet<number>;
-  /** Wasserfelder mit eigenem Transportschiff, das noch Platz hat. */
+  /** Water tiles with an own transport that still has room. */
   transports: ReadonlySet<number>;
   roadCost: number;
-  /** Navigation erforscht: alle Schiffe dürfen auf den Ozean. */
+  /** Navigation researched: all ships may enter the ocean. */
   navigation?: boolean;
 }
 
-/** Schrittkosten für eine Einheit – Land- oder Seeeinheit, inklusive Ein- und Aussteigen. */
+/** Step cost for a unit – land or naval, including boarding and disembarking. */
 export function unitCost(ctx: MoveContext): StepCost {
   const { map, type } = ctx;
   if (UNIT_TYPES[type].naval) {

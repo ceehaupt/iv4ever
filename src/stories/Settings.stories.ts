@@ -19,7 +19,7 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-  title: 'Menüs/Einstellungen',
+  title: 'Menus/Settings',
   args: {
     tab: 'sound',
     graphics: DEFAULT_SETTINGS.graphics,
@@ -40,7 +40,7 @@ const meta: Meta<Args> = {
   },
   render: ({ tab, onChange, onCapture, ...s }, ctx) => {
     const root = stage(ctx, fromIndex('settingspanel'));
-    // Hinweis: Änderungen landen im localStorage des Storybook-Servers, nicht in dem des Spiels.
+    // Note: changes end up in the Storybook server's localStorage, not in the game's.
     const panel = new SettingsPanel({ ...DEFAULT_SETTINGS, ...s }, onChange, new Keymap(), onCapture);
     panel.show();
     panel.selectTab(tab);
@@ -52,5 +52,5 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Standard: Story = {};
-export const Barrierearm: Story = { args: { tab: 'display', highContrast: true, colorblind: true, largeText: true, animations: 'off' } };
-export const Tastenbelegung: Story = { args: { tab: 'keys' } };
+export const Accessible: Story = { args: { tab: 'display', highContrast: true, colorblind: true, largeText: true, animations: 'off' } };
+export const KeyBindings: Story = { args: { tab: 'keys' } };

@@ -4,7 +4,7 @@ import { UNIT_TYPES } from '../sim/rules/units';
 import { drawUnitGlyph } from './unitIcons';
 
 const CELL = 64;
-const RING = ['#7bd35a', '#c07cf0', '#ef6b5b']; // Bonus, Luxus, Strategisch
+const RING = ['#7bd35a', '#c07cf0', '#ef6b5b']; // bonus, luxury, strategic
 const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
 function atlasCanvas(cells: number, cols = 8): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; cols: number } {
@@ -25,12 +25,12 @@ function slice(canvas: HTMLCanvasElement, cols: number, count: number): Texture[
   );
 }
 
-/** Füllung ausgebauter Ressourcen: Artfarbe abgedunkelt, damit das Symbol lesbar bleibt. */
+/** Fill of developed resources: the kind's color darkened so the symbol stays readable. */
 const FILL = ['#2f6b22', '#5e3482', '#7a2d24'];
-/** Abzeichen „ausgebaut“ (wie --accent im Stylesheet). */
+/** "Developed" badge (like --accent in the stylesheet). */
 const BADGE = '#ffd54a';
 
-/** Atlas-Index der ausgebauten Variante: `IMPROVED_OFFSET + Ressourcen-ID`. */
+/** Atlas index of the developed variant: `IMPROVED_OFFSET + resource ID`. */
 export const IMPROVED_OFFSET = RESOURCES.length;
 
 function drawResourceBadge(ctx: CanvasRenderingContext2D, x: number, y: number, res: ResourceInfo, improved: boolean): void {
@@ -43,7 +43,7 @@ function drawResourceBadge(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.stroke();
   ctx.fillText(res.icon, x, y + CELL * 0.03);
   if (!improved) return;
-  // Goldener Punkt mit Häkchen unten rechts (als Pfad, damit es überall gleich aussieht).
+  // Golden dot with a check mark at the bottom right (as a path so it looks the same everywhere).
   const bx = x + CELL * 0.3;
   const by = y + CELL * 0.3;
   const r = CELL * 0.17;
@@ -65,9 +65,9 @@ function drawResourceBadge(ctx: CanvasRenderingContext2D, x: number, y: number, 
 }
 
 /**
- * Ressourcen-Symbole als ein einziger Textur-Atlas (ein Upload, alle Sprites batchen in einen Draw-Call).
- * Je Ressource zwei Zellen: unberührt (Index = ID) und ausgebaut (`IMPROVED_OFFSET + ID`).
- * Platzhalter-Emojis in einer Plakette – wird in M9 durch eigene Grafik ersetzt.
+ * Resource symbols as a single texture atlas (one upload, all sprites batch into one draw call).
+ * Two cells per resource: untouched (index = ID) and developed (`IMPROVED_OFFSET + ID`).
+ * Placeholder emojis in a badge – to be replaced by our own artwork in M9.
  */
 export function createResourceAtlas(): Texture[] {
   const count = 2 * RESOURCES.length;
@@ -84,15 +84,15 @@ export function createResourceAtlas(): Texture[] {
 }
 
 export interface UnitAtlas {
-  /** Weiße Scheibe mit dunklem Rand – wird per Tint in Spielerfarbe eingefärbt. */
+  /** White disc with a dark rim – tinted in the player color. */
   disc: Texture;
-  /** Kleiner weißer Punkt (Bewegungsanzeige, Zähler-Hintergrund). */
+  /** Small white dot (movement indicator, counter background). */
   dot: Texture;
-  /** Schild-Symbol für befestigte Einheiten. */
+  /** Shield symbol for fortified units. */
   shield: Texture;
-  /** Symbol je Einheitentyp. */
+  /** Symbol per unit type. */
   types: Texture[];
-  /** Weicher Bodenfleck unter den Figuren (per Tint in Spielerfarbe). */
+  /** Soft ground spot under the figures (tinted in the player color). */
   ground: Texture;
 }
 
@@ -120,7 +120,7 @@ export function createUnitAtlas(): UnitAtlas {
   ctx.font = `${CELL * 0.62}px ${EMOJI_FONT}`;
   ctx.fillText('🛡️', x, y + CELL * 0.04);
 
-  // Weicher Bodenfleck: innen deckend, nach außen auslaufend.
+  // Soft ground shadow: opaque inside, fading outwards.
   [x, y] = at(3);
   const grad = ctx.createRadialGradient(x, y, 0, x, y, CELL * 0.48);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
@@ -129,7 +129,7 @@ export function createUnitAtlas(): UnitAtlas {
   ctx.fillStyle = grad;
   ctx.fillRect(x - CELL / 2, y - CELL / 2, CELL, CELL);
 
-  // Eigene Piktogramme statt Emojis (M9).
+  // Our own pictograms instead of emojis (M9).
   UNIT_TYPES.forEach((t, k) => {
     [x, y] = at(4 + k);
     drawUnitGlyph(ctx, t.key, x, y, CELL * 0.62);

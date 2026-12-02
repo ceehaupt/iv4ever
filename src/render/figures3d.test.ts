@@ -3,12 +3,12 @@ import { UNIT_TYPES } from '../sim/rules/units';
 import { lowPolyMesh, VERTEX_FLOATS } from './figures3d';
 import { FIGURE_KEYS, unitFigure } from './unitFigures';
 
-describe('3D-Figuren', () => {
-  it('jede Einheit hat ein eigenes Modell', () => {
+describe('3D figures', () => {
+  it('every unit has its own model', () => {
     for (const t of UNIT_TYPES) expect(FIGURE_KEYS, t.key).toContain(t.key);
   });
 
-  it('jede Figur ergibt ein Low-Poly-Netz', () => {
+  it('every figure yields a low-poly mesh', () => {
     for (const t of UNIT_TYPES) {
       const f = unitFigure(t.key);
       const m = lowPolyMesh(f);
@@ -18,7 +18,7 @@ describe('3D-Figuren', () => {
     }
   });
 
-  it('Figuren passen in den Bildausschnitt (waagerecht ≤ 24, Höhe ≤ 44 Einheiten)', () => {
+  it('figures fit into the frame (horizontal ≤ 24, height ≤ 44 units)', () => {
     for (const t of UNIT_TYPES) {
       const d = lowPolyMesh(unitFigure(t.key)).data;
       for (let i = 0; i < d.length; i += VERTEX_FLOATS) {
@@ -28,7 +28,7 @@ describe('3D-Figuren', () => {
     }
   });
 
-  it('Spielerfarbe ist bei jeder Figur markiert', () => {
+  it('player color is marked on every figure', () => {
     for (const t of UNIT_TYPES) {
       const d = lowPolyMesh(unitFigure(t.key)).data;
       let team = 0;

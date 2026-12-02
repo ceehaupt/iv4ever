@@ -7,18 +7,18 @@ import { UNIT_TYPES } from '../sim/rules/units';
 
 interface Args {
   color: string;
-  /** Anzeigevergrößerung (CSS). */
+  /** Display magnification (CSS). */
   zoom: number;
-  /** Bildpixel je Figureneinheit; 1,3 entspricht der Größe auf der Karte. */
+  /** Image pixels per figure unit; 1.3 matches the size on the map. */
   scale: number;
   outline: boolean;
-  ground: 'dunkel' | 'Gras' | 'Wüste' | 'Meer';
-  /** Blickrichtung (Index: O, SO, SW, W, NW, NO). */
+  ground: 'dark' | 'grass' | 'desert' | 'sea';
+  /** Facing (index: E, SE, SW, W, NW, NE). */
   facing: number;
 }
 
-const GROUNDS = { dunkel: '#0a1020', Gras: '#5f9a3c', Wüste: '#d9c27a', Meer: '#2a6fb0' } as const;
-const FACING_NAMES = ['O', 'SO', 'SW', 'W', 'NW', 'NO'];
+const GROUNDS = { dark: '#0a1020', grass: '#5f9a3c', desert: '#d9c27a', sea: '#2a6fb0' } as const;
+const FACING_NAMES = ['E', 'SE', 'SW', 'W', 'NW', 'NE'];
 
 const meshCache = new Map<string, FigureMesh>();
 function mesh(fig: Figure): FigureMesh {
@@ -66,10 +66,10 @@ function row(title: string): { el: HTMLElement; add: (e: HTMLElement) => void } 
   return { el, add: (e) => el.append(e) };
 }
 
-/** Low-Poly-Figuren aller Einheiten (render/unitFigures.ts), einmal vorab in Bilder gerendert (render/figureBake.ts). */
+/** Low-poly figures of all units (render/unitFigures.ts), pre-rendered once into images (render/figureBake.ts). */
 const meta: Meta<Args> = {
-  title: 'Karte/3D-Figuren',
-  args: { color: PLAYER_COLOR_NAMES[0], zoom: 1, scale: 2.6, outline: true, ground: 'Gras', facing: 1 },
+  title: 'Map/3D figures',
+  args: { color: PLAYER_COLOR_NAMES[0], zoom: 1, scale: 2.6, outline: true, ground: 'grass', facing: 1 },
   argTypes: {
     color: { control: 'select', options: PLAYER_COLOR_NAMES },
     zoom: { control: { type: 'range', min: 1, max: 6, step: 1 } },
@@ -82,8 +82,8 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-/** Alle Einheiten in einer Blickrichtung. */
-export const Galerie: Story = {
+/** All units in one facing. */
+export const Gallery: Story = {
   render: (a) => {
     const root = page(a, true);
     for (const t of UNIT_TYPES) {
@@ -94,7 +94,7 @@ export const Galerie: Story = {
   },
 };
 
-/** Alle sechs Hex-Richtungen – so drehen sich die Einheiten beim Ziehen. */
+/** All six hex directions – this is how units turn when moving. */
 export const Blickrichtungen: Story = {
   args: { scale: 1.8 },
   render: (a) => {
@@ -109,7 +109,7 @@ export const Blickrichtungen: Story = {
   },
 };
 
-/** Drehteller: 24 vorab gerenderte Bilder je Figur, abgespielt wie eine Animation (kein Rendern pro Frame). */
+/** Turntable: 24 pre-rendered images per figure, played like an animation (no rendering per frame). */
 export const Drehteller: Story = {
   args: { scale: 2 },
   render: (a) => {

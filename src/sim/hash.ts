@@ -1,8 +1,8 @@
 import type { GameState } from './game';
 
 /**
- * Prüfsumme (FNV-1a) über den spielrelevanten Zustand. Erkennt Abweichungen im Online-Spiel
- * und dient den Tests, die dieselbe Partie in verschiedenen Browsern vergleichen.
+ * Checksum (FNV-1a) over the game-relevant state. Detects desyncs in online games
+ * and serves the tests that compare the same game across different browsers.
  */
 export function stateHash(s: GameState): string {
   const parts = [

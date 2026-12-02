@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { PERSONAS } from '../sim/rules/leaders';
 import { leaderBio } from './leaderBios';
 
-describe('Herrscher-Kurztexte (Wikipedia)', () => {
-  it('jeder Herrscher hat einen Eintrag – sonst `npm run leaders` (holt nur Fehlendes)', () => {
+describe('leader bios (Wikipedia)', () => {
+  it('every leader has an entry – otherwise `npm run leaders` (fetches only what is missing)', () => {
     const missing = PERSONAS.flatMap((p) => p.leaders.map((l) => l.name)).filter((n) => !leaderBio(n)?.text);
     expect(missing).toEqual([]);
   });
 
-  it('Bilder nur mit freier Lizenz und vorhandener Datei; Texte mit Quelle und CC BY-SA', () => {
+  it('images only with a free license and an existing file; texts with source and CC BY-SA', () => {
     for (const p of PERSONAS) {
       for (const l of p.leaders) {
         const b = leaderBio(l.name);

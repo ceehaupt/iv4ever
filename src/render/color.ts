@@ -1,4 +1,4 @@
-/** Helligkeit eines 0xRRGGBB-Werts skalieren. */
+/** Scale the brightness of a 0xRRGGBB value. */
 export function shade(color: number, f: number): number {
   const r = Math.min(255, ((color >> 16) & 255) * f) | 0;
   const g = Math.min(255, ((color >> 8) & 255) * f) | 0;
@@ -6,7 +6,7 @@ export function shade(color: number, f: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
-/** Lineare Mischung zweier Farben, t = 0 → a, t = 1 → b. */
+/** Linear blend of two colors, t = 0 → a, t = 1 → b. */
 export function mix(a: number, b: number, t: number): number {
   const r = ((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t);
   const g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t);

@@ -11,7 +11,7 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-  title: 'UI/Technologiebaum',
+  title: 'UI/Technology tree',
   args: { research: research(), onGoal: fn() },
   render: (a, ctx) => {
     const root = stage(ctx, fromIndex('techpanel'));
@@ -25,10 +25,10 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const Spielbeginn: Story = {};
+export const GameStart: Story = {};
 
-export const MitZiel: Story = {
-  name: 'Mit Forschungsziel',
+export const WithGoal: Story = {
+  name: 'With research goal',
   args: {
     research: research({
       known: [tech('agriculture'), tech('hunting'), tech('mining')],

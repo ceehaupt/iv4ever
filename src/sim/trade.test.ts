@@ -4,7 +4,7 @@ import { relation } from './diplomacy';
 import { UnitTypeId } from './rules/units';
 import { aiCity, islands, T } from './testWorld';
 
-/** Mensch mit Händler; fremde Stadt der KI 6+ Felder von der eigenen Stadt entfernt. */
+/** Human with a merchant; foreign AI city 6+ tiles away from the own city. */
 function setup() {
   const s = islands();
   const own = addUnit(s, HUMAN, UnitTypeId.Settler, T(9, 1));
@@ -20,10 +20,10 @@ function setup() {
   return { s, m };
 }
 
-describe('Handelsrouten mit fremden Städten', () => {
-  it('Händler betritt im Frieden fremdes Gebiet und errichtet die Route vom Nachbarfeld', () => {
+describe('trade routes with foreign cities', () => {
+  it('in peace the merchant enters foreign territory and establishes the route from the neighbor tile', () => {
     const { s, m } = setup();
-    // Ziel: Nachbarfeld der fremden Stadt (im fremden Gebiet, ohne offene Grenzen).
+    // Target: neighbor tile of the foreign city (in foreign territory, without open borders).
     applyCommand(s, HUMAN, { type: 'move', unit: m.id, target: T(12, 7) });
     expect(m.tile).toBe(T(12, 7));
     expect(s.tileOwner[T(12, 7)]).toBe(1);
@@ -32,7 +32,7 @@ describe('Handelsrouten mit fremden Städten', () => {
     expect(s.cities.find((c) => c.id === s.routes[0].to)!.owner).toBe(1);
   });
 
-  it('fremde Städte bleiben tabu, und das Durchreiserecht gilt nur für Händler', () => {
+  it('foreign cities stay off-limits, and the right of passage applies to merchants only', () => {
     const { s, m } = setup();
     expect(() => applyCommand(s, HUMAN, { type: 'move', unit: m.id, target: T(13, 8) })).toThrow(CommandError);
     const w = addUnit(s, HUMAN, UnitTypeId.Warrior, T(12, 6));

@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { simRun } from './simrun';
 
-// Online-Lockstep setzt voraus, dass jeder Browser exakt gleich rechnet.
-// Referenz: dieselbe Partie in Node; jede Browser-Engine (Projekt) muss dieselben Prüfsummen liefern.
-test('gleiche Partie ergibt in jeder Browser-Engine dieselben Prüfsummen', async ({ page }) => {
+// Online lockstep requires every browser to compute exactly the same.
+// Reference: the same game in Node; every browser engine (project) must produce the same checksums.
+test('the same game yields the same checksums in every browser engine', async ({ page }) => {
   test.setTimeout(120_000);
   const expected = simRun();
   await page.goto('/e2e/determinism.html');

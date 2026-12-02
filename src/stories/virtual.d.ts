@@ -1,4 +1,4 @@
-/** Markup von index.html, bereitgestellt von .storybook/main.ts (nur in Storybook). */
+/** Markup of index.html, provided by .storybook/main.ts (Storybook only). */
 declare module 'virtual:index-html' {
   const html: string;
   export default html;

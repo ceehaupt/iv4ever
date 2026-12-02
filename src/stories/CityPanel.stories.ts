@@ -22,7 +22,7 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-  title: 'UI/Stadtfenster',
+  title: 'UI/City panel',
   args: {
     name: 'Memphis',
     size: 3,
@@ -70,6 +70,6 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Standard: Story = {};
-export const KeinAuftrag: Story = { name: 'Kein Auftrag', args: { noQueue: true } };
-export const Hunger: Story = { args: { surplus: -2, foodStored: 3 } };
-export const Unruhe: Story = { args: { unhappy: 2, unrest: true } };
+export const NothingToBuild: Story = { name: 'Nothing to build', args: { noQueue: true } };
+export const Starving: Story = { args: { surplus: -2, foodStored: 3 } };
+export const Unrest: Story = { args: { unhappy: 2, unrest: true } };
