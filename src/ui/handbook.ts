@@ -7,6 +7,7 @@ import { PERSONAS } from '../sim/rules/leaders';
 import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { linkify, tipTerm } from './glossary';
+import { leaderBio, leaderImageUrl } from './leaderBios';
 import { closeTooltips, installTooltips } from './tooltip';
 
 /**
@@ -21,6 +22,21 @@ const TABS: [Tab, string][] = [
 ];
 
 /** Tabelle; `rowAttrs` liefert zusätzliche Attribute je Zeile (Klasse, Sprungziel). */
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+/** Bildnachweise der Herrscher (Commons, Urheber und Lizenz je Bild) – aufklappbar unter der Völkertabelle. */
+function leaderCredits(): string {
+  const items = PERSONAS.flatMap((p) => p.leaders).flatMap((l) => {
+    const b = leaderBio(l.name);
+    return b?.image
+      ? [`<li>${esc(l.name)}: ${esc(b.image.artist)}, <a href="${b.image.source}" target="_blank" rel="noopener">${esc(b.image.license)}</a></li>`]
+      : [];
+  });
+  return items.length
+    ? `<details class="credits"><summary>Bildnachweise (Wikimedia Commons)</summary><ul>${items.join('')}</ul></details>`
+    : '';
+}
+
 function table(head: string[], rows: string[][], rowAttrs: (i: number) => string = () => ''): string {
   return `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr ${rowAttrs(i)}>${r.map((c) => `<td>${c.replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -94,14 +110,20 @@ function content(tab: Tab): string {
       const rows = t.rows.map((r, i) => {
         const out = [`<span class="unit-name"><img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}"><span>${r[0]}</span></span>`, ...r.slice(1)];
         // Je Herrscher seine Eigenschaften, nur mit Titel – die volle Wirkung zeigt der (verschachtelte) Tooltip
-        out[leaderCol] = PERSONAS[i].leaders.map((l) => `<div class="leader-row"><b>${l.name}</b><span class="trait-list">${l.traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${TRAITS[k].name}`)).join('')}</span></div>`).join('');
+        // Je Herrscher Bild (Commons, Nachweis im Titel und unter der Tabelle), Name und Eigenschaften.
+        out[leaderCol] = PERSONAS[i].leaders.map((l) => {
+          const url = leaderImageUrl(l.name);
+          const img = leaderBio(l.name)?.image;
+          const face = url && img ? `<img class="leader-face hb" alt="" src="${url}" title="Bild: ${esc(img.artist)}, ${esc(img.license)}">` : '';
+          return `<div class="leader-row">${face}<b>${l.name}</b><span class="trait-list">${l.traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${TRAITS[k].name}`)).join('')}</span></div>`;
+        }).join('');
         const u = PERSONAS[i].unique;
         const base = UNIT_TYPES[UNIT_TYPES[u].replaces ?? u];
         out[col] = `<button type="button" class="unit-link" data-goto-unit="${u}" title="In der Einheitenliste zeigen">
           ${portrait(u)}<span><b>${UNIT_TYPES[u].name}</b><small>statt ${base.name}</small></span></button>`;
         return out;
       });
-      return table(t.head, rows);
+      return table(t.head, rows) + leaderCredits();
     }
     default: {
       const t = catalog(tab);
