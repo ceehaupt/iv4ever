@@ -29,12 +29,20 @@ export class DiploPanel {
   /** Volksplatz eines Spielers (aus der Spielansicht) – für das Wappen; undefined = Farbfeld statt Wappen. */
   slotOf: (player: number) => number | undefined = () => undefined;
 
+  /** Herrscherbild eines Spielers (URL und Bildnachweis) – undefined = keins (Plünderer, kein freies Bild). */
+  faceOf: (player: number) => { url: string; credit: string } | undefined = () => undefined;
+
   /** Wappen des Spielers in seiner Farbe, ersatzweise ein Farbfeld (ältere Spielstände, Plünderer). */
   private badge(player: number, cls: string): string {
     const slot = this.slotOf(player);
     return slot === undefined
       ? `<span class="swatch ${cls}" style="background:${toCss(playerColor(player))}"></span>`
       : `<img class="emblem ${cls}" alt="" src="${emblemUrl(slot, playerColor(player))}">`;
+  }
+
+  private face(player: number): string {
+    const f = this.faceOf(player);
+    return f ? `<img class="civ-face" alt="" src="${f.url}" title="${f.credit.replace(/"/g, '&quot;')}">` : '';
   }
 
   constructor(private readonly h: DiploHandlers) {
@@ -141,7 +149,7 @@ export class DiploPanel {
           .map((c) => `
         <article class="civ">
           <header>
-            ${this.badge(c.id, '')}
+            ${this.badge(c.id, '')}${this.face(c.id)}
             <strong>${c.name}</strong> <small>${c.leader}</small>
             <span class="status ${c.war ? 'war' : 'peace'}">${c.war ? 'Krieg' : c.alliance ? 'Bündnis' : c.openBorders ? 'Frieden · offene Grenzen' : 'Frieden'}</span>
           </header>

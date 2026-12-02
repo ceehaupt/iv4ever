@@ -12,13 +12,16 @@
       <img id="civemblem" class="civ-emblem" alt="" hidden />
       <img id="civleader" class="civ-leader" alt="" hidden />
       <strong class="brand">iv4ever</strong>
-      <button id="mainmenubtn" type="button" title="Zum Hauptmenü – das Spiel wird vorher gespeichert (Weiterspielen setzt hier fort)">☰ Hauptmenü</button>
-      <span class="sep"></span>
-      <button id="save" type="button" title="Strg/⌘ + S">Speichern</button>
-      <button id="load" type="button">Laden ▾</button>
-      <button id="handbookbtn" type="button" title="Handbuch (F1)" aria-label="Handbuch">📖</button>
-      <button id="settingsbtn" type="button" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
       <span id="stats"></span>
+      <!-- Menü (Speichern, Laden, Handbuch, Einstellungen, Hauptmenü) rechts – es gehört nicht zum Spielgeschehen -->
+      <nav class="topbar-menu" aria-label="Menü">
+        <button id="save" type="button" title="Strg/⌘ + S">Speichern</button>
+        <button id="load" type="button">Laden ▾</button>
+        <button id="handbookbtn" type="button" title="Handbuch (F1)" aria-label="Handbuch">📖</button>
+        <button id="settingsbtn" type="button" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
+        <span class="sep"></span>
+        <button id="mainmenubtn" type="button" title="Zum Hauptmenü – das Spiel wird vorher gespeichert (Weiterspielen setzt hier fort)">☰ Hauptmenü</button>
+      </nav>
     </header>
 
     <div id="saves" class="panel" hidden></div>

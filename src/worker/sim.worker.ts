@@ -272,7 +272,7 @@ function saveMeta(s: GameState, slot: string, label: string): SaveMeta {
     turn: s.turn,
     savedAt: Date.now(),
     mapLabel: `${s.map.width}×${s.map.height}, Seed ${s.options.seed}`,
-    ...(me?.slot !== undefined ? { people: me.slot, color: me.color ?? me.slot } : {}),
+    ...(me?.slot !== undefined ? { people: me.slot, color: me.color ?? me.slot, ...(me.ruler !== undefined ? { ruler: me.ruler } : {}) } : {}),
   };
 }
 

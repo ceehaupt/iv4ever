@@ -291,6 +291,14 @@ diploPanel.slotOf = (id) => {
   const p = view?.players.find((x) => x.id === id);
   return p && !p.barbarian ? p.slot : undefined;
 };
+// Herrscherbild im Diplomatiefenster, Bildnachweis im Titel
+diploPanel.faceOf = (id) => {
+  const p = view?.players.find((x) => x.id === id);
+  const ruler = p && !p.barbarian ? leaderOf(p) : undefined;
+  const url = ruler ? leaderImageUrl(ruler.name) : undefined;
+  const img = ruler ? leaderBio(ruler.name)?.image : undefined;
+  return url && img ? { url, credit: `${ruler!.name} – Bild: ${img.artist}, ${img.license}` } : undefined;
+};
 const doctrinePanel = new DoctrinePanel(
   (doctrine) => command({ type: 'command', command: { type: 'setDoctrine', doctrine } }),
   (tenet) => command({ type: 'command', command: { type: 'foundReligion', tenet } }),

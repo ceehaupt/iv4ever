@@ -83,6 +83,8 @@ export interface SaveMeta {
   people?: number;
   /** Seine Farbe (Platz in der Spielerpalette). */
   color?: number;
+  /** Sein Herrscher (Index in PERSONAS[people].leaders) – für das Herrscherbild; fehlt = erster. */
+  ruler?: number;
 }
 
 export function toSaveData(s: GameState): SaveData {
