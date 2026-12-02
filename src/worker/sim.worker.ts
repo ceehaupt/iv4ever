@@ -265,12 +265,14 @@ function proposalText(p: Proposal): string {
 }
 
 function saveMeta(s: GameState, slot: string, label: string): SaveMeta {
+  const me = s.players[humans[0] ?? viewer];
   return {
     slot,
     label,
     turn: s.turn,
     savedAt: Date.now(),
     mapLabel: `${s.map.width}×${s.map.height}, Seed ${s.options.seed}`,
+    ...(me?.slot !== undefined ? { people: me.slot, color: me.color ?? me.slot } : {}),
   };
 }
 

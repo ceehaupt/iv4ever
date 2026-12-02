@@ -78,6 +78,10 @@ export interface SaveMeta {
   turn: number;
   savedAt: number;
   mapLabel: string;
+  /** Volk des (ersten) menschlichen Spielers als Platz in PERSONAS – für das Wappen; fehlt in älteren Speicherständen. */
+  people?: number;
+  /** Seine Farbe (Platz in der Spielerpalette). */
+  color?: number;
 }
 
 export function toSaveData(s: GameState): SaveData {

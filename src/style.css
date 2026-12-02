@@ -322,7 +322,23 @@ button:disabled {
 }
 
 #saves small {
+  display: block;
   color: var(--muted);
+}
+
+/* Speicherstand mit Wappen links (Spielmenü und Titelbild) */
+#saves button.save-entry,
+.title-saves button.save-entry {
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.save-entry .save-emblem {
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
 
 #saves p {

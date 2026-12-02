@@ -1,4 +1,5 @@
 import type { SaveMeta } from '../sim/save';
+import { saveButton } from './saveEntry';
 
 export interface TitleHandlers {
   onNew: () => void;
@@ -12,8 +13,6 @@ export interface TitleBackdrop {
   start(): void;
   stop(): void;
 }
-
-const esc =(t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** Startbildschirm beim Öffnen der App: Weiterspielen, neues Spiel, laden, Editor. */
 export class TitleScreen {
@@ -91,10 +90,8 @@ export class TitleScreen {
     const latest = this.saves[0];
     this.continueBtn.hidden = !latest;
     if (latest) this.continueBtn.querySelector('small')!.textContent = `${latest.label} · Runde ${latest.turn}`;
-    const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' });
     this.savesEl.innerHTML = `${this.saves.length
-      ? this.saves.map((s) => `<button type="button" data-slot="${esc(s.slot)}"><strong>${esc(s.label)}</strong> · Runde ${s.turn}
-          <small>${fmt.format(s.savedAt)} · ${esc(s.mapLabel)}</small></button>`).join('')
+      ? this.saves.map(saveButton).join('')
       : '<p>Keine Speicherstände vorhanden.</p>'}
       <label class="filebtn">📂 Spielstand oder Szenario aus Datei laden <input type="file" accept=".json,application/json" /></label>`;
   }

@@ -5,6 +5,7 @@ import { toCss } from '../render/color';
 import { playerColor } from '../render/palette';
 import { Orders } from '../sim/game';
 import type { SaveMeta } from '../sim/save';
+import { saveButton } from './saveEntry';
 import { CLASS_NAMES, MOVE_SCALE, UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS } from '../sim/rules/veterancy';
 
@@ -292,15 +293,8 @@ export class GameUi {
   }
 
   showSaves(saves: SaveMeta[]): void {
-    const fmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' });
     this.savesPanel.innerHTML = saves.length
-      ? saves
-          .map(
-            (s) => `<button type="button" data-slot="${escapeHtml(s.slot)}">
-              <strong>${escapeHtml(s.label)}</strong> · Runde ${s.turn}
-              <small>${fmt.format(s.savedAt)} · ${escapeHtml(s.mapLabel)}</small></button>`,
-          )
-          .join('')
+      ? saves.map(saveButton).join('')
       : '<p>Keine Speicherstände vorhanden.</p>';
     this.savesPanel.insertAdjacentHTML('beforeend', `<div class="file-row">
       <button type="button" data-file="export">💾 Aktuelles Spiel als Datei sichern</button>

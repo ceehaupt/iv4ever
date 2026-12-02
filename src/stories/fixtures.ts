@@ -108,11 +108,11 @@ export function ownership(map: GameMap, cities: readonly CityView[]): Int16Array
 }
 
 const SAVE_SAMPLES: readonly Omit<SaveMeta, 'slot' | 'savedAt'>[] = [
-  { label: 'Ägypter', turn: 87, mapLabel: 'Kontinente · Standard' },
-  { label: 'Autosave', turn: 142, mapLabel: 'Inselwelt · Groß' },
-  { label: 'Hotseat mit Lea', turn: 23, mapLabel: 'Pangäa · Klein' },
+  { label: 'Ägypter', turn: 87, mapLabel: 'Kontinente · Standard', people: 0, color: 0 },
+  { label: 'Autosave', turn: 142, mapLabel: 'Inselwelt · Groß', people: 3, color: 5 },
+  { label: 'Hotseat mit Lea', turn: 23, mapLabel: 'Pangäa · Klein', people: 6, color: 2 },
   { label: 'Szenario: Mittelmeer', turn: 1, mapLabel: 'Mittelmeer' },
-  { label: 'Babylonier', turn: 210, mapLabel: 'Kontinente · Riesig' },
+  { label: 'Babylonier', turn: 210, mapLabel: 'Kontinente · Riesig', people: 1, color: 1 },
 ];
 
 /** `count` Speicherstände, der erste ist der neueste (feste Zeitpunkte, damit Stories stabil bleiben). */
