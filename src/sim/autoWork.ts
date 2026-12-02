@@ -8,7 +8,7 @@ import { type Knows, tileYields } from './map';
 import { findPath, landCost } from './path';
 import { BuildingId } from './rules/buildings';
 import { improvementForJob, type JobKind, RESOURCE_IMPROVEMENT } from './rules/improvements';
-import { RESOURCES } from './rules/resources';
+import { ResourceKind, RESOURCES } from './rules/resources';
 import { Feature, type Yields } from './rules/terrain';
 import { MOVE_SCALE, UNIT_TYPES } from './rules/units';
 import { ALL_JOBS, applyJob, jobBlocker, jobTurns } from './work';
@@ -17,8 +17,12 @@ import { ALL_JOBS, applyJob, jobBlocker, jobTurns } from './work';
 const SEARCH_RADIUS = 6;
 /** Value of a road tile on the connection between cities (per work turn, in weighted yield points). */
 const CONNECT_ROAD_VALUE = 1.2;
-/** Extra value when an improvement taps a resource (luxury/strategic). */
+/** Extra value when an improvement taps a resource (bonus/luxury). */
 const RESOURCE_BONUS = 2;
+/** Extra value when an improvement taps a strategic resource (needed for units) – on a par with roads for big cities. */
+const STRATEGIC_BONUS = 12;
+/** Weight of a strategic resource in a city's importance for its road connection (like this many citizens). */
+const STRATEGIC_CITY_WEIGHT = 2;
 /** Removing pollution: extra value (health of the surroundings). */
 const CLEANUP_BONUS = 1.5;
 /** Minimum value below which a job is not worthwhile. */
@@ -30,20 +34,56 @@ export interface WorkerTask {
   score: number;
 }
 
-/** Road tiles that would connect unconnected cities to the capital. */
-export function desiredRoads(state: GameState, pid: number): Set<number> {
-  const out = new Set<number>();
-  const cities = state.cities.filter((c) => c.owner === pid);
-  const capital = cities.find((c) => c.buildings.includes(BuildingId.Palace));
-  if (!capital) return out;
-  const ctx = playerContext(state, pid);
-  const cost = landCost(state.map, () => true, (i) => state.tileOwner[i] >= 0 && state.tileOwner[i] !== pid);
-  for (const c of cities) {
-    if (c === capital || ctx.connected.has(c.id)) continue;
-    const path = findPath({ map: state.map, from: c.tile, to: capital.tile, maxMoves: MOVE_SCALE, movesLeft: MOVE_SCALE, cost, limit: 2500 });
-    if (path) for (const t of path.tiles) if (!state.map.road[t]) out.add(t);
+/**
+ * Road projects: one per own city that is not yet connected to the capital. Each project is the list of
+ * still missing road tiles on the way to the capital. Bigger and strategically important cities (strategic
+ * resources in their area) come first; a tile shared by several projects belongs to the most important one.
+ */
+export interface RoadPlan {
+  /** All missing road tiles of all projects. */
+  tiles: Set<number>;
+  /** Road tile → project (ID of the city to connect). */
+  project: Map<number, number>;
+  /** Project → priority factor for its road value (≥ 0.5; grows with size and strategic resources). */
+  priority: Map<number, number>;
+}
+
+/** Strategic resources per city area (city ID → count), one pass over the map. */
+function strategicPerCity(state: GameState): Map<number, number> {
+  const out = new Map<number, number>();
+  for (let t = 0; t < state.tileCity.length; t++) {
+    const c = state.tileCity[t];
+    if (c >= 0 && RESOURCES[state.map.resource[t]]?.kind === ResourceKind.Strategic) out.set(c, (out.get(c) ?? 0) + 1);
   }
   return out;
+}
+
+/** Road projects that would connect unconnected cities to the capital (see RoadPlan). */
+export function desiredRoads(state: GameState, pid: number): RoadPlan {
+  const plan: RoadPlan = { tiles: new Set(), project: new Map(), priority: new Map() };
+  const cities = state.cities.filter((c) => c.owner === pid);
+  const capital = cities.find((c) => c.buildings.includes(BuildingId.Palace));
+  if (!capital) return plan;
+  const ctx = playerContext(state, pid);
+  const cost = landCost(state.map, () => true, (i) => state.tileOwner[i] >= 0 && state.tileOwner[i] !== pid);
+  const strategic = strategicPerCity(state);
+  // Importance of a city for its connection: citizens plus strategic resources in its area.
+  const open = cities
+    .filter((c) => c !== capital && !ctx.connected.has(c.id))
+    .map((c) => ({ c, importance: c.size + STRATEGIC_CITY_WEIGHT * (strategic.get(c.id) ?? 0) }))
+    // Most important first (ties: lower ID, deterministic).
+    .sort((a, b) => b.importance - a.importance || a.c.id - b.c.id);
+  for (const { c, importance } of open) {
+    const path = findPath({ map: state.map, from: c.tile, to: capital.tile, maxMoves: MOVE_SCALE, movesLeft: MOVE_SCALE, cost, limit: 2500 });
+    if (!path) continue;
+    plan.priority.set(c.id, 0.5 + importance / 4);
+    for (const t of path.tiles) {
+      if (state.map.road[t] || plan.tiles.has(t)) continue;
+      plan.tiles.add(t);
+      plan.project.set(t, c.id);
+    }
+  }
+  return plan;
 }
 
 /** Tiles that other own workers are already working on or heading to. */
@@ -84,7 +124,7 @@ const weigh = (y: Yields, w: Yields) => y.food * w.food + y.prod * w.prod + y.tr
  * follow-up improvement that yields more than the forest. Existing improvements are only replaced for resources.
  */
 export function chooseWorkerTask(
-  state: GameState, u: Unit, roads: Set<number>, claimed: Set<number> = claimedWorkTiles(state, u), only?: number,
+  state: GameState, u: Unit, roads: RoadPlan, claimed: Set<number> = claimedWorkTiles(state, u), only?: number,
 ): WorkerTask | null {
   const pid = u.owner;
   const m = state.map;
@@ -99,11 +139,32 @@ export function chooseWorkerTask(
     }
     return w;
   };
+  // Teamwork: a road project that another worker has already taken on is left to them.
+  const takenProjects = new Set<number>();
+  for (const t of claimed) {
+    const p = roads.project.get(t);
+    if (p !== undefined) takenProjects.add(p);
+  }
+  const freeRoad = (t: number) => {
+    const p = roads.project.get(t);
+    return p !== undefined && !takenProjects.has(p);
+  };
+  // Candidates: the surroundings, plus – empire-wide – free road projects and untapped strategic resources.
+  let candidates: Iterable<number>;
+  if (only !== undefined) candidates = [only];
+  else {
+    const set = new Set(tilesAround(m, u.tile, SEARCH_RADIUS));
+    for (const t of roads.tiles) if (freeRoad(t)) set.add(t);
+    for (let t = 0; t < state.tileOwner.length; t++) {
+      if (state.tileOwner[t] === pid && RESOURCES[m.resource[t]]?.kind === ResourceKind.Strategic) set.add(t);
+    }
+    candidates = set;
+  }
   let best: WorkerTask | null = null;
-  for (const t of only !== undefined ? [only] : tilesAround(m, u.tile, SEARCH_RADIUS)) {
+  for (const t of candidates) {
     if (claimed.has(t)) continue;
     const ownTile = state.tileOwner[t] === pid;
-    if (!ownTile && !roads.has(t)) continue;
+    if (!ownTile && !roads.tiles.has(t)) continue;
     const cityId = state.tileCity[t];
     const city = cityId >= 0 ? state.cities.find((c) => c.id === cityId) : undefined;
     const worked = city ? t === city.tile || city.worked.includes(t) : false; // the city tile is always worked
@@ -120,7 +181,7 @@ export function chooseWorkerTask(
     for (const job of ALL_JOBS) {
       if (jobBlocker(m, state.tileOwner, pid, t, job, knows)) continue;
       if (job === 'road') {
-        const gain = roads.has(t) ? CONNECT_ROAD_VALUE * jobTurns(job) : 0;
+        const gain = freeRoad(t) ? CONNECT_ROAD_VALUE * (roads.priority.get(roads.project.get(t)!) ?? 1) * jobTurns(job) : 0;
         if (gain > 0) consider(job, gain, jobTurns(job));
         continue;
       }
@@ -147,7 +208,11 @@ export function chooseWorkerTask(
       const unlocks = res !== undefined && res !== null && RESOURCE_IMPROVEMENT[res.key] === imp;
       // Replace an existing improvement only if the new one taps a resource (no back and forth).
       if (m.improvement[t] && !unlocks) continue;
-      const gain = (weigh(yieldsAfter(state, t, [job], knows), w) - now) * relevance + (unlocks ? RESOURCE_BONUS : 0);
+      if (imp && m.improvement[t] === imp) continue; // already there
+      // Strategic resources count fully even on unworked tiles: they unlock units for the whole empire.
+      const strategic = unlocks && res?.kind === ResourceKind.Strategic;
+      const bonus = !unlocks ? 0 : strategic ? STRATEGIC_BONUS : RESOURCE_BONUS;
+      const gain = (weigh(yieldsAfter(state, t, [job], knows), w) - now) * (strategic ? 1 : relevance) + bonus;
       if (gain > 0) consider(job, gain, jobTurns(job));
     }
   }

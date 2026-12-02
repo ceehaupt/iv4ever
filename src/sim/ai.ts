@@ -17,7 +17,7 @@ import { TECHS, TechId } from './rules/techs';
 import { isNaval, MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
 import { awardChoices } from './veterancy';
 import { cityDefenseAt, fighterOf } from './war';
-import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
+import { chooseWorkerTask, claimedWorkTiles, desiredRoads, type RoadPlan } from './autoWork';
 import { isHostile, mayEnterTerritory } from './diplomacy';
 import { DOCTRINES } from './rules/doctrines';
 
@@ -376,8 +376,8 @@ function trade(state: GameState, u: Unit, out: Out): void {
   run(state, pid, { type: 'fortify', unit: u.id }, out);
 }
 
-/** Road tiles that would connect cities to the capital. */
-function work(state: GameState, u: Unit, out: Out, roads: Set<number>, claimed: Set<number>): void {
+/** Worker: next job from the shared selection (autoWork.ts). */
+function work(state: GameState, u: Unit, out: Out, roads: RoadPlan, claimed: Set<number>): void {
   if (u.orders === Orders.Work || (u.orders === Orders.Goto && u.aiTarget !== undefined)) return;
   const pid = u.owner;
   // Shared selection with the human's automation mode (autoWork.ts); avoid tiles already assigned this turn.
@@ -408,8 +408,9 @@ function frontier(state: GameState, u: Unit): number {
   while (queue.length && seen.size < 1500) {
     const t = queue.shift()!;
     let edge = false;
+    // Only unknown land counts – a scout cannot walk into the sea.
     forEachNeighbor(m, t, (n) => {
-      if (!p.explored[n]) edge = true;
+      if (!p.explored[n] && !isWater(m.terrain[n])) edge = true;
     });
     if (edge && t !== u.tile) return t;
     forEachNeighbor(m, t, (n) => {

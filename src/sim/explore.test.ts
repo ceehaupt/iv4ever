@@ -5,6 +5,7 @@ import { generateWorld } from './mapgen';
 import { isWater } from './rules/terrain';
 import { UnitTypeId } from './rules/units';
 import { islands, T } from './testWorld';
+import { relation } from './diplomacy';
 import { frontierTiles } from './explore';
 import { createMap } from './map';
 import { stepCost } from './path';
@@ -174,5 +175,37 @@ describe('explore', () => {
     // After the first step the target is recognized as stale: the scout walks elsewhere.
     expect(scout.path?.[scout.path.length - 1]).not.toBe(target);
     expect(scout.tile).not.toBe(target);
+  });
+});
+
+describe('explore: only reachable unknowns count', () => {
+  it('a land unit ignores unknown water, a ship ignores unknown land', () => {
+    const s = islands();
+    const p = s.players[HUMAN];
+    // Only water is unknown → nothing for the scout to explore.
+    for (let t = 0; t < p.explored.length; t++) p.explored[t] = isWater(s.map.terrain[t]) && t % 16 !== 15 && t % 16 !== 8 ? 0 : 1;
+    expect(() => applyCommand(s, HUMAN, { type: 'explore', unit: scoutOf(s).id })).toThrow(CommandError);
+    // Only land is unknown → nothing for a ship to explore.
+    const ship = addUnit(s, HUMAN, UnitTypeId.Galley, T(15, 5));
+    for (let t = 0; t < p.explored.length; t++) p.explored[t] = isWater(s.map.terrain[t]) ? 1 : 0;
+    p.explored[T(15, 5)] = 1;
+    expect(() => applyCommand(s, HUMAN, { type: 'explore', unit: ship.id })).toThrow(CommandError);
+  });
+
+  it('hostile territory is not a target', () => {
+    const s = fogged();
+    const scout = scoutOf(s);
+    // Everything south of row 6 on the large island belongs to a war enemy.
+    for (let t = 0; t < s.tileOwner.length; t++) if (Math.floor(t / 16) <= 6) s.tileOwner[t] = 1;
+    s.tileOwner[scout.tile] = -1;
+    const r = relation(s, HUMAN, 1);
+    r.met = true;
+    r.war = true;
+    applyCommand(s, HUMAN, { type: 'explore', unit: scout.id });
+    for (let k = 0; k < 20 && scout.orders === Orders.Explore; k++) {
+      endTurn(s);
+      expect(s.tileOwner[scout.tile]).not.toBe(1);
+    }
+    expect(scout.orders).toBe(Orders.None);
   });
 });

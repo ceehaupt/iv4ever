@@ -46,4 +46,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Kartenerzeugung: Gebirgsketten durch Plattentektonik, Flüsse nur bergab ✅ 2026-12-01
 - [x] Projekt komplett auf Englisch umstellen (UI, Spieldaten, Meldungen, Kommentare, Tests, Doku) ✅ 2026-12-02
 - [ ] Branch `english` im Spiel durchklicken und nach `main` mergen
+- [x] Arbeiter-Automatik: Straßen zuerst zu großen/strategisch wichtigen Städten, strategische Ressourcen vorrangig, jedes Straßenprojekt nur ein Arbeiter ✅ 2026-12-02
+- [x] Entdecken: nur erreichbare Unbekannte als Ziel (Land/Wasser je Einheit), feindliches Gebiet ausgenommen ✅ 2026-12-02
+- [ ] Arbeiter-Prioritäten in einem großen Reich im Spiel prüfen (ggf. `npm run autoplay` auf Balancing-Folgen)
 - [ ] Englische Namen (Einheiten, Gebäude, Technologien) vor einer Veröffentlichung nochmals gegen „Legal“ in der `CLAUDE.md` prüfen

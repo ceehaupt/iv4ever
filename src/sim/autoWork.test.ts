@@ -4,6 +4,7 @@ import { assignTiles } from './city';
 import { addUnit, applyCommand, endTurn, type GameState, HUMAN, Orders, refreshVision } from './game';
 import { tileDistance, tilesAround } from './hex';
 import { Improvement } from './rules/improvements';
+import { RESOURCES } from './rules/resources';
 import { TechId } from './rules/techs';
 import { Feature } from './rules/terrain';
 import { UnitTypeId } from './rules/units';
@@ -126,5 +127,73 @@ describe('automated workers', () => {
     const { s, city } = withCity();
     const warrior = addUnit(s, HUMAN, UnitTypeId.Warrior, cityOf(s, city).tile);
     expect(() => applyCommand(s, HUMAN, { type: 'automate', unit: warrior.id })).toThrow();
+  });
+});
+
+describe('automated workers: priorities and teamwork', () => {
+  /** Capital in the middle of the large island, a big and a small city at the same distance (no roads yet). */
+  function empire() {
+    const s = islands();
+    const found = (tile: number) => {
+      const settler = addUnit(s, HUMAN, UnitTypeId.Settler, tile);
+      refreshVision(s, HUMAN);
+      return cityOf(s, applyCommand(s, HUMAN, { type: 'found', unit: settler.id }).foundedCity!);
+    };
+    const capital = found(T(11, 4));
+    const north = found(T(11, 0));
+    const south = found(T(11, 8));
+    for (const t of [TechId.Agriculture, TechId.Wheel, TechId.AnimalHusbandry]) s.players[HUMAN].techs[t] = 1;
+    return { s, capital, north, south };
+  }
+
+  it('connects the bigger city first', () => {
+    const { s, capital, north, south } = empire();
+    south.size = 8;
+    north.size = 1;
+    const plan = desiredRoads(s, HUMAN);
+    expect(plan.priority.get(south.id)!).toBeGreaterThan(plan.priority.get(north.id)!);
+    const w = addUnit(s, HUMAN, UnitTypeId.Worker, capital.tile);
+    const task = chooseWorkerTask(s, w, plan)!;
+    expect(task.job).toBe('road');
+    expect(plan.project.get(task.tile)).toBe(south.id);
+  });
+
+  it('a strategic resource counts like a big city', () => {
+    const { s, north, south } = empire();
+    north.size = 2;
+    south.size = 2;
+    const horses = RESOURCES.findIndex((r) => r?.key === 'horses');
+    const t = tilesAround(s.map, north.tile, 1).find((x) => x !== north.tile && s.tileCity[x] === north.id)!;
+    s.map.resource[t] = horses;
+    const plan = desiredRoads(s, HUMAN);
+    expect(plan.priority.get(north.id)!).toBeGreaterThan(plan.priority.get(south.id)!);
+  });
+
+  it('taps a strategic resource before ordinary improvements', () => {
+    const { s, capital } = empire();
+    const horses = RESOURCES.findIndex((r) => r?.key === 'horses');
+    // An unworked own tile next to the capital (counts less than worked tiles for ordinary improvements).
+    const t = tilesAround(s.map, capital.tile, 1).find((x) => x !== capital.tile && s.tileOwner[x] === HUMAN && !capital.worked.includes(x))!;
+    s.map.resource[t] = horses;
+    const w = addUnit(s, HUMAN, UnitTypeId.Worker, capital.tile);
+    // Without road projects (all cities connected), the horses come first.
+    const none = { tiles: new Set<number>(), project: new Map<number, number>(), priority: new Map<number, number>() };
+    const task = chooseWorkerTask(s, w, none)!;
+    expect(task.tile).toBe(t);
+    expect(task.job).toBe('pasture');
+  });
+
+  it('a road project taken by one worker is not given to a second one', () => {
+    const { s, capital, north, south } = empire();
+    south.size = 8;
+    north.size = 1;
+    const a = addUnit(s, HUMAN, UnitTypeId.Worker, capital.tile);
+    const b = addUnit(s, HUMAN, UnitTypeId.Worker, capital.tile);
+    applyCommand(s, HUMAN, { type: 'automate', unit: a.id });
+    applyCommand(s, HUMAN, { type: 'automate', unit: b.id });
+    const plan = desiredRoads(s, HUMAN);
+    const projectOf = (u: typeof a) => plan.project.get(u.orders === Orders.Work ? u.tile : u.aiTarget ?? -1);
+    expect(projectOf(a)).toBe(south.id);
+    expect(projectOf(b)).not.toBe(south.id);
   });
 });

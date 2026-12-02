@@ -60,7 +60,10 @@ Improvements only in your own territory. Several workers on the same job add up 
 (the AI uses the same logic). It rates the extra yield per work turn including the way there, weighted by the needs of the city
 the tile belongs to: when starving, food counts triple; with weak production, production counts more. Worked tiles
 (and the city tile) have priority. Tapping resources and cleaning up pollution count extra; it builds roads on the
-connection of unconnected cities to the capital. It only clears forest or jungle if the follow-up improvement (e.g. farm)
+connection of unconnected cities to the capital. Priorities empire-wide (also beyond the 6 tiles): first roads to big and
+strategically important cities (importance = citizens + 2 per strategic resource in the city's area) and tapping strategic
+resources (they count fully even on unworked tiles), then roads to smaller cities. Each road connection is a project of its own:
+once a worker has taken it on, no other automated worker is sent there. It only clears forest or jungle if the follow-up improvement (e.g. farm)
 yields more than the vegetation according to need, and never on resource tiles; it only replaces existing improvements to tap a
 resource. Several automated workers split the tiles among themselves. Without worthwhile work it waits (needs
 no order). If a war enemy or raiders are at most 2 tiles away, automation ends with a message.
@@ -90,7 +93,8 @@ Stats of all units: [`RULES-DATA.md`](RULES-DATA.md#units). Start with settler, 
   as soon as a war enemy or raiders **newly** come into its sight. Enemies already visible when the order is given don't wake it;
   neither do foreign units in peace. Fortify (F) remains permanent sleep without waking.
 - **Explore (E):** on order, every unit except aircraft moves by itself every turn to the nearest reachable tile at the edge of the known area
-  (land units over land, ships over water). "Nearest" means: at the lowest move cost (forest and hills cost more, roads less).
+  (land units over land, ships over water). Only unknown tiles the unit could enter itself count as a goal: land units ignore
+  unknown sea, ships ignore unknown land; territory of war enemies (and closed foreign borders) is neither a goal nor a way. "Nearest" means: at the lowest move cost (forest and hills cost more, roads less).
   If the unknown at the target has already been revealed on the way, the unit immediately looks for the nearest new target. If several own units explore, each avoids targets closer than 4 tiles
   to another one's target – only if there is no alternative do they head for the same area. It stops – with a message, even mid-move – as soon as a foreign unit
   (any civilization, including raiders) newly enters its own field of view. Units that were already visible when the order was given only count

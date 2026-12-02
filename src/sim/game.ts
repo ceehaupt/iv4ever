@@ -513,16 +513,42 @@ const EXPLORE_SPREAD = 4;
 /** Explorers stop when a visible enemy is at most this far away. */
 export const EXPLORE_DANGER_RADIUS = 2;
 
+/**
+ * What an explorer may aim at and walk through: land units only land (no water), ships only sailable water;
+ * hostile territory (war enemies) and closed foreign borders are left out.
+ */
+function exploreRules(state: GameState, u: Unit): { passable: (t: number) => boolean; target: (t: number) => boolean } {
+  const m = state.map;
+  const naval = UNIT_TYPES[u.type].naval === true;
+  const ownCities = ownCityTiles(state, u.owner);
+  const navigation = state.players[u.owner].techs[TechId.Navigation] === 1;
+  const terrainOk = naval
+    ? (t: number) => isWater(m.terrain[t]) && sailable(m, u.type, t, ownCities, navigation)
+    : (t: number) => !isWater(m.terrain[t]) && Number.isFinite(tileMoveCost(m.terrain[t], m.relief[t], m.feature[t]));
+  const territoryOk = (t: number) => {
+    const owner = state.tileOwner[t];
+    if (owner < 0 || owner === u.owner) return true;
+    if (state.players[owner]?.barbarian) return false;
+    const r = relation(state, u.owner, owner);
+    return !r.war && r.openBorders;
+  };
+  const ok = (t: number) => terrainOk(t) && territoryOk(t);
+  return { passable: ok, target: ok };
+}
+
+/** Does the explorer's current target still border an unknown it may aim at? */
+function exploreTargetOpen(state: GameState, u: Unit, tile: number): boolean {
+  return hasUnexplored(state.map, state.players[u.owner].explored, tile, exploreRules(state, u).target);
+}
+
 function exploreTargetPath(state: GameState, u: Unit, occ: Int16Array): number[] | null {
   const m = state.map;
   const naval = UNIT_TYPES[u.type].naval === true;
-  const passable = naval
-    ? (t: number) => isWater(m.terrain[t])
-    : (t: number) => !isWater(m.terrain[t]) && Number.isFinite(tileMoveCost(m.terrain[t], m.relief[t], m.feature[t]));
+  const { passable, target } = exploreRules(state, u);
   // Proximity by move cost (forest, hills, roads), not by tile count.
   const roadCost = roadCostFor(state, u.owner);
   const cost = naval ? () => MOVE_SCALE : (a: number, b: number) => stepCost(m, a, b, roadCost);
-  const candidates = frontierTiles(m, state.players[u.owner].explored, u.tile, passable, EXPLORE_CANDIDATES, cost);
+  const candidates = frontierTiles(m, state.players[u.owner].explored, u.tile, passable, EXPLORE_CANDIDATES, cost, target);
   // Avoid the targets of other own explorers (same kind: land/sea); go there only if there is no alternative.
   const taken: number[] = [];
   for (const o of state.units) {
@@ -625,7 +651,7 @@ function continueExplore(state: GameState, u: Unit, events: TurnEvent[], initial
       alert = exploreAlert(state, u, mode);
       if (alert !== null) return true;
       const target = u.path?.length ? u.path[u.path.length - 1] : -1;
-      stale = target >= 0 && !hasUnexplored(state.map, state.players[u.owner].explored, target);
+      stale = target >= 0 && !exploreTargetOpen(state, u, target);
       return stale;
     });
     if (stale) u.path = null;
