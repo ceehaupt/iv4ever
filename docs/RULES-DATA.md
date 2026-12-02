@@ -23,6 +23,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | English | Alfred the Great: ⚓ Seafaring, 💰 Trader<br>Henry II: 🌾 Agrarian, 🛡️ Defensive | 🚢 East Indiaman (replaces Frigate) | Winchester |
 | Spanish | Charles V: 🙏 Devout, ⛺ Expansive<br>Ferdinand III: ⚔️ Martial, 🙏 Devout | 🗡️ Almogávar (replaces Swordsman) | Toledo |
 | Portuguese | Manuel I: ⚓ Seafaring, 🙏 Devout<br>John II: ⚓ Seafaring, 📜 Scholarly | 🧗 Bandeirante (replaces Scout) | Lisbon |
+| Zulu | Shaka: ⚔️ Martial, 🌾 Agrarian | 🐂 Iklwa Warrior (replaces Spearman) | KwaBulawayo |
 
 ## Terrain
 
@@ -121,6 +122,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 🚢 East Indiaman<br>English only, replaces Frigate | Naval | 75 | 7 | – | 5 | Navigation | – | Establishes trade routes<br>Ocean-going<br>Carries 3 land units |
 | 🗡️ Almogávar<br>Spanish only, replaces Swordsman | Melee | 40 | 6 | – | 2 | Iron Working | Iron | +25% when attacking cities |
 | 🧗 Bandeirante<br>Portuguese only, replaces Scout | Recon | 15 | 3 | – | 2 | – | – | Sight 3 |
+| 🐂 Iklwa Warrior<br>Zulu only, replaces Spearman | Melee | 25 | 4 | – | 2 | Bronze Working | Copper | +100% vs. Mounted |
 
 ## Ranks and awards
 
@@ -198,7 +200,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | Fishing | 1 | 24 | – | ✨ Fish and pearls yield their bonus |
 | Animal Husbandry | 2 | 42 | Hunting | 🐂 Pasture<br>🐎 Horseman<br>🛞 Chariot (Egyptians) |
 | Pottery | 2 | 42 | Agriculture | 🌾 Granary |
-| Bronze Working | 2 | 42 | Mining | 🛡️ Barracks<br>🔱 Spearman<br>🏺 Hoplite (Greeks)<br>🌙 Immortal (Persians)<br>🪓 Clear<br>✨ Workers can clear forest and jungle |
+| Bronze Working | 2 | 42 | Mining | 🛡️ Barracks<br>🔱 Spearman<br>🏺 Hoplite (Greeks)<br>🌙 Immortal (Persians)<br>🐂 Iklwa Warrior (Zulu)<br>🪓 Clear<br>✨ Workers can clear forest and jungle |
 | The Wheel | 2 | 42 | Agriculture | 🛤️ Road<br>✨ Workers build roads |
 | Writing | 3 | 70 | Pottery | 📚 Library |
 | Sailing | 2 | 42 | Fishing | ⚓ Harbor<br>🛶 Galley |

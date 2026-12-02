@@ -48,6 +48,7 @@ const ARTICLES = {
   'Ferdinand III': 'Ferdinand III of Castile',
   'Manuel I': 'Manuel I of Portugal',
   'John II': 'John II of Portugal',
+  Shaka: 'Shaka',
 };
 
 const BIOS = 'src/ui/leaderBios.json';

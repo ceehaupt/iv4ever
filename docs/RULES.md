@@ -12,8 +12,8 @@ This file contains the rules that cannot be read off the tables.
 - When the app starts, a title screen appears (continue, new game, load, editor). Under "New game" you choose
   the civilization and one of its leaders, can change the leader and civilization names and pick one of 18 colors; no opponent
   gets the same color.
-- 17 historical civilizations (`src/sim/rules/leaders.ts`, table "Civilizations" in `RULES-DATA.md`). The **civilization** has the
-  **unique unit** and its own **city names** (after that, fallback names built from syllables); every civilization has **several leaders**.
+- 18 historical civilizations (`src/sim/rules/leaders.ts`, table "Civilizations" in `RULES-DATA.md`). The **civilization** has the
+  **unique unit** and its own **city names** (after that, fallback names built from syllables); most civilizations have **several leaders** (the Zulu one).
   The **leader** has **two traits** and the AI personality (aggression, expansion, research, wonders).
   Without a choice (and for computer opponents) the leader is picked per seed; older save games keep the first leader.
 - **Traits** (`src/sim/rules/traits.ts`): Scholarly +15% research · Builder: world wonders −20% · Trader: +1 trade

@@ -610,5 +610,23 @@
       "license": "Public domain",
       "licenseUrl": ""
     }
+  },
+  "Shaka": {
+    "article": "Shaka",
+    "url": "https://en.wikipedia.org/wiki/Shaka",
+    "text": "Shaka kaSenzangakhona, also known as Shaka Zulu, Shaka the Zulu, and Sigidi kaSenzangakhona, was the king of the Zulu Kingdom from 1816 to 1828. One of the most influential monarchs of the Zulu, he ordered wide-reaching reforms that reorganized the military into a formidable force.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/shaka.jpg",
+      "title": "File:KingShaka.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:KingShaka.jpg",
+      "artist": "James King",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
   }
 }

@@ -546,6 +546,17 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     box('m', [0, 14.4, 0], [3.9, 0.6, 5.7]),
     box('m', [0, 12.8, 0], [3.9, 0.6, 5.7]),
   ],
+  // Zulu iklwa warrior: tall oval cowhide shield (team color with light patches), short broad-bladed spear
+  iklwa: () => [
+    ...foot({ head: 'band', body: 'bare', legs: 's' }, { right: [2.4, 12.6, R], left: [1.6, 12.6, -3.9] }),
+    ball('t', [1.9, 13, -5], [3.4, 8.4, 0.7], 10),
+    ball('x', [2.3, 15.6, -5.5], [1.2, 1.6, 0.3], 6),
+    ball('x', [1.5, 10.4, -5.5], [1.4, 1.2, 0.3], 6),
+    rod('W', [1.9, 4.6, -5.6], [1.9, 21.4, -5.6], 0.35),
+    rod('W', [1.6, 8, R], [3, 19, R], 0.45),
+    rod('m', [3, 19, R], [3.5, 24.5, R], 1.1, 0.05, 4),
+    disc('c', [0, 10.4, 0], 3.2, 1, [0, 0, 0], 8),
+  ],
   almogavar: () => [...soldier({ head: 'leather', body: 'tunic', legs: 's' }, WEAPONS.javelins()), rod('l', [1.85, 17, -2.6], [1.85, 11.6, 2.6], 0.35)],
   pikeman: () => soldier({ head: 'morion', body: 'plate', legs: 't' }, WEAPONS.pike()),
   samurai: () => soldier({ head: 'kabuto', body: 'lamellar', legs: 'T' }, WEAPONS.katana()),

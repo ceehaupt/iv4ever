@@ -61,6 +61,7 @@ export const UnitTypeId = {
   EastIndiaman: 47,
   Almogavar: 48,
   Bandeirante: 49,
+  Iklwa: 50,
 } as const;
 
 /** Unit classes – determine bonuses and counters. */
@@ -235,6 +236,8 @@ export const UNIT_TYPES: readonly UnitType[] = [
   like(UT.Frigate, { key: 'east_indiaman', name: 'East Indiaman', icon: '🚢', cargo: 3, trade: true }),
   like(UT.Swordsman, { key: 'almogavar', name: 'Almogávar', icon: '🗡️', moves: 2 }),
   like(UT.Scout, { key: 'bandeirante', name: 'Bandeirante', icon: '🧗', strength: 3, sight: 3 }),
+  // Zulu: short stabbing spear (iklwa) and fast marches – a spearman with two moves (own design)
+  like(UT.Spearman, { key: 'iklwa', name: 'Iklwa Warrior', icon: '🐂', moves: 2 }),
 ];
 
 export function isAir(type: number): boolean {

@@ -100,6 +100,10 @@ export const PERSONAS: readonly People[] = [
   { people: 'Portuguese', unique: U.Bandeirante,
     leaders: [L('Manuel I', ['seafaring', 'devout'], 0.4, 0.8, 0.55, 0.55), L('John II', ['seafaring', 'scholarly'], 0.4, 0.75, 0.7, 0.5)],
     cities: ['Lisbon', 'Porto', 'Coimbra', 'Braga', 'Évora', 'Guimarães', 'Sagres', 'Lagos', 'Faro', 'Setúbal', 'Tomar', 'Aveiro', 'Viseu', 'Funchal'] },
+  // Zulu: a single leader. Unique unit is our own design (not taken from other games).
+  { people: 'Zulu', unique: U.Iklwa,
+    leaders: [L('Shaka', ['martial', 'agrarian'], 0.95, 0.7, 0.2, 0.2)],
+    cities: ['KwaBulawayo', 'Dukuza', 'Mgungundlovu', 'oNdini', 'Nobamba', 'Mahlabathini', 'Eshowe', 'Nongoma', 'Nkandla', 'Babanango', 'Esikhawini', 'Hlobane', 'Isandlwana', 'Mtubatuba'] },
 ];
 
 /** A player's civilization (via their slot), otherwise undefined (raiders, very old save games). */

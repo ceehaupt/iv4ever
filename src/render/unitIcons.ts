@@ -7,7 +7,7 @@ type Glyph =
   | 'bag' | 'rifle' | 'tank' | 'transport' | 'plane' | 'bomber' | 'flak' | 'carrier'
   // Unique units of the civilizations and the missionary – one symbol each
   | 'scutum' | 'aspis' | 'chariot' | 'wicker' | 'crossbow' | 'katana' | 'elephant' | 'jaguar' | 'terrace' | 'longship'
-  | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern';
+  | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern' | 'cowhide';
 
 const GLYPH_BY_KEY: Record<string, Glyph> = {
   settler: 'tent', worker: 'pick', scout: 'eye', warrior: 'club', spearman: 'spear', archer: 'bow', horseman: 'horse',
@@ -19,7 +19,7 @@ const GLYPH_BY_KEY: Record<string, Glyph> = {
   legionary: 'scutum', hoplite: 'aspis', chariot: 'chariot', immortal: 'wicker', crossbowman: 'crossbow', samurai: 'katana',
   war_elephant: 'elephant', jaguar: 'jaguar', terrace_builder: 'terrace', longship: 'longship', horse_archer: 'horsebow',
   janissary: 'bork', gendarme: 'lance', arquebusier: 'arquebus', east_indiaman: 'indiaman', almogavar: 'javelins',
-  bandeirante: 'brimhat',
+  bandeirante: 'brimhat', iklwa: 'cowhide',
 };
 
 /** A unit's symbol; undefined if none is stored (then the axe is drawn). */
@@ -508,6 +508,25 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
         line([[x, 6], [x, -h]], 4);
         shape(() => ctx.rect(x - 7, -h + 6, 14, 12));
       }
+      break;
+    case 'cowhide':
+      // Tall oval cowhide shield with patches, short broad-bladed stabbing spear across it
+      line([[-26, 34], [18, -18]], 6);
+      shape(() => {
+        ctx.moveTo(30, -34);
+        ctx.lineTo(12, -24);
+        ctx.lineTo(22, -12);
+        ctx.closePath();
+      });
+      shape(() => ctx.ellipse(-4, 2, 20, 36, 0, 0, Math.PI * 2));
+      line([[-4, -34], [-4, 38]], 4);
+      ctx.fillStyle = '#141820';
+      for (const [x, y, r] of [[-12, -12, 5], [4, 14, 6], [-10, 22, 4]] as const) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff';
       break;
     case 'javelins':
       // Two crossed javelins

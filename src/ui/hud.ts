@@ -254,7 +254,7 @@ export class Hud {
       const u = UNIT_TYPES[sel.unique];
       const base = UNIT_TYPES[u.replaces ?? sel.unique];
       this.peopleHead.innerHTML = `<img class="emblem big" alt="" src="${emblemUrl(this.people, color, 96)}">
-        <div class="people-title"><strong>${esc(sel.people)}</strong><small>${sel.leaders.length} leaders to choose from · capital ${esc(sel.cities[0])}</small></div>
+        <div class="people-title"><strong>${esc(sel.people)}</strong><small>${sel.leaders.length === 1 ? '1 leader' : `${sel.leaders.length} leaders to choose from`} · capital ${esc(sel.cities[0])}</small></div>
         <figure class="people-unit"><img alt="" src="${unitPortraitUrl(sel.unique, 'lowpoly', color)}"><figcaption>${esc(u.name)}</figcaption></figure>`;
       const diff: string[] = [];
       if (u.strength !== base.strength) diff.push(`strength ${u.strength} instead of ${base.strength}`);
