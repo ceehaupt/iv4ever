@@ -59,7 +59,7 @@ const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** Symbol auf einer Volkskarte mit Tooltip (nur Zeiger – die Karte selbst ist der Knopf, daher nicht fokussierbar). */
-const cardTip = (id: string, icon: string): string => `<span class="tt-term card-tip" data-tip="${id}">${icon}</span>`;
+const cardTip = (id: string, icon: string): string => tipTerm(id, icon, false).replace('class="tt-term"', 'class="tt-term card-tip"');
 /** Zuletzt gewählte Einstellungen (Volk, Herrscher, Namen, Farbe) – beim nächsten Spiel vorausgefüllt. */
 const SETUP_KEY = 'iv4ever-setup';
 interface SetupMemory {

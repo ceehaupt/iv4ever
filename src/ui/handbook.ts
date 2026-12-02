@@ -8,7 +8,7 @@ import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { linkify, tipTerm } from './glossary';
 import { leaderBio, leaderImageUrl } from './leaderBios';
-import { closeTooltips, installTooltips } from './tooltip';
+import { closeTooltips, installTooltips, setTooltipUnitLook } from './tooltip';
 
 /**
  * Handbuch (F1): alle Spielinhalte direkt aus den Regeltabellen, mit eigenen Kurztexten.
@@ -153,6 +153,7 @@ function render(el: HTMLElement): void {
 export function openHandbook(el: HTMLElement, opts: Partial<HandbookOptions> = {}): void {
   options = { ...options, ...opts };
   installTooltips();
+  setTooltipUnitLook(options.unitStyle, options.color);
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('click', (e) => {

@@ -69,7 +69,8 @@ export function tipEntry(id: string): TipEntry | null {
       if (!u) return null;
       const lines = [
         `${CLASS_NAMES[u.cls]} · Kosten ${u.cost}`,
-        `Stärke ${u.strength || '–'}${u.ranged ? ` · Fernkampf ${u.ranged} (Reichweite ${u.range})` : ''} · Bewegung ${u.moves}`,
+        `Stärke ${u.strength || '–'}${u.ranged ? ` · Fernkampf ${u.ranged} (Reichweite ${u.range})` : ''} · Bewegung ${u.moves} · Sicht ${u.sight}`,
+        u.popCost ? `Kostet ${u.popCost} Bürger (Stadt braucht Größe ${u.popCost + 1})` : '',
         u.tech !== null ? `Benötigt ${TECHS[u.tech].name}` : '',
         unitTraits(u) !== '–' ? unitTraits(u) : '',
         u.replaces !== undefined ? `Ersetzt ${UNIT_TYPES[u.replaces].name}` : '',
@@ -138,17 +139,20 @@ function aliases(): { re: RegExp; ids: Map<string, string> } {
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
-/** Verweis auf einen Begriff mit eigenem Tooltip. */
-export function tipTerm(id: string, label: string): string {
-  return `<span class="tt-term" data-tip="${esc(id)}" tabindex="0">${label}</span>`;
+/**
+ * Verweis auf einen Begriff mit eigenem Tooltip. `focusable = false` innerhalb von Knöpfen (Technologiekarten,
+ * Volkskarten): dort ist der Knopf selbst das fokussierbare Element.
+ */
+export function tipTerm(id: string, label: string, focusable = true): string {
+  return `<span class="tt-term" data-tip="${esc(id)}"${focusable ? ' tabindex="0"' : ''}>${label}</span>`;
 }
 
 /** Text maskieren und bekannte Begriffe verlinken (außer `self`, dem Begriff des Tooltips selbst). */
-export function linkify(text: string, self?: string): string {
+export function linkify(text: string, self?: string, focusable = true): string {
   const { re, ids } = aliases();
   return esc(text).replace(re, (word) => {
     const id = ids.get(word);
-    return id && id !== self ? tipTerm(id, word) : word;
+    return id && id !== self ? tipTerm(id, word, focusable) : word;
   });
 }
 

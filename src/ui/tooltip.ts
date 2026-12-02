@@ -4,7 +4,24 @@
  * weitere Begriffe überfahren (beliebig tief). Verlässt der Zeiger einen Tooltip samt seinem Begriff, schließen er und
  * alle tieferen. Tastatur: Fokus öffnet (sofort fixiert), Esc schließt. Touch: Antippen öffnet fixiert.
  */
+import { PLAYER_COLORS } from '../render/palette';
+import type { UnitStyle } from '../render/unitLayer';
+import { unitPortraitUrl } from '../render/unitPortrait';
 import { tipHtml } from './glossary';
+
+/** Aussehen der Einheitenbilder in Tooltips: eingestellter Stil, im Spiel in der eigenen Farbe. */
+let unitLook: { style: UnitStyle; color: number } = { style: 'lowpoly', color: PLAYER_COLORS[0] };
+export function setTooltipUnitLook(style: UnitStyle, color: number): void {
+  unitLook = { style, color };
+}
+
+/** Bild zum Begriff (bisher: Einheiten), sonst leer. */
+function tipImage(id: string): string {
+  const [kind, key] = id.split(':');
+  if (kind !== 'unit') return '';
+  const url = unitPortraitUrl(Number(key), unitLook.style, unitLook.color);
+  return url ? `<img class="tt-img" alt="" src="${url}">` : '';
+}
 
 const SHOW_MS = 250;
 const LOCK_MS = 700;
@@ -72,7 +89,7 @@ function open(anchor: HTMLElement, lockNow: boolean): void {
   el.className = 'tooltip';
   el.setAttribute('role', 'tooltip');
   el.id = `tooltip-${depth}`;
-  el.innerHTML = `${html}<div class="tt-lock" aria-hidden="true"></div>`;
+  el.innerHTML = `${tipImage(id)}${html}<div class="tt-lock" aria-hidden="true"></div>`;
   document.body.append(el);
   place(el, anchor);
   anchor.setAttribute('aria-describedby', el.id);

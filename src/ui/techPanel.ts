@@ -1,11 +1,43 @@
 import type { ResearchView } from '../protocol';
 import { canResearch, costTowards, nextStepTowards, TECHS, techCost } from '../sim/rules/techs';
 
-import { techUnlocks } from '../sim/rules/catalog';
+import { peopleWith, techUnlocks } from '../sim/rules/catalog';
+import { BUILDINGS } from '../sim/rules/buildings';
+import { DOCTRINES } from '../sim/rules/doctrines';
+import { CLEAR_TECH, IMPROVEMENTS, ROAD_TECH } from '../sim/rules/improvements';
+import { UNIT_TYPES } from '../sim/rules/units';
+import { linkify, tipTerm } from './glossary';
+import { closeTooltips, installTooltips } from './tooltip';
 
 export { techUnlocks };
 
 const plural = (n: number) => `${n} ${n === 1 ? 'Runde' : 'Runden'}`;
+
+/**
+ * Was eine Technologie freischaltet, als HTML mit verschachtelten Tooltips (Gebäude, Einheiten, Begriffe in Effekten).
+ * Die Verweise sind nicht fokussierbar, weil sie in der Karte (einem Knopf) stehen. Gleiche Reihenfolge wie techUnlocks.
+ */
+function unlockHtml(id: number): string[] {
+  const term = (tip: string, label: string) => tipTerm(tip, label, false);
+  const out: string[] = [];
+  BUILDINGS.forEach((b) => {
+    if (b.tech === id) out.push(`${b.icon} ${term(`building:${b.key}`, b.name)}${b.wonder ? ' (Weltwunder)' : ''}`);
+  });
+  IMPROVEMENTS.forEach((i) => {
+    if (i && i.tech === id) out.push(`${i.icon} ${i.name}`);
+  });
+  UNIT_TYPES.forEach((u, k) => {
+    if (u.tech === id) out.push(`${u.icon} ${term(`unit:${k}`, u.name)}${u.replaces !== undefined ? ` (${peopleWith(u)})` : ''}`);
+  });
+  DOCTRINES.forEach((d) => {
+    if (d.tech === id) out.push(`📜 ${d.name}`);
+  });
+  if (id === ROAD_TECH) out.push('🛤️ Straße');
+  if (id === CLEAR_TECH) out.push('🪓 Roden');
+  const effect = TECHS[id].effect;
+  if (effect) out.push(`✨ ${linkify(effect, `tech:${id}`, false)}`);
+  return out;
+}
 
 /** Umkehrung der Voraussetzungen: Folgetechnologien je Technologie. */
 const DEPENDENTS: number[][] = TECHS.map(() => []);
@@ -124,10 +156,12 @@ export class TechPanel {
   }
 
   hide(): void {
+    closeTooltips();
     this.el.hidden = true;
   }
 
   show(): void {
+    installTooltips(); // verschachtelte Tooltips (Einheiten, Gebäude, Voraussetzungen)
     this.el.hidden = false;
     this.render();
   }
@@ -326,10 +360,10 @@ export class TechPanel {
               : 'locked';
       const reqs = t.prereqs.length
         ? `<span class="reqs">Benötigt: ${t.prereqs
-            .map((p) => `<span class="req${known[p] ? ' met' : ''}">${TECHS[p].name}</span>`)
+            .map((p) => `<span class="req${known[p] ? ' met' : ''}">${tipTerm(`tech:${p}`, TECHS[p].name, false)}</span>`)
             .join(', ')}</span>`
         : '<span class="reqs none">Keine Voraussetzungen</span>';
-      const unlocks = techUnlocks(id);
+      const unlocks = unlockHtml(id);
       const cost = known[id] ? 'erforscht' : `${techCost(id)} 🔬`;
       const turns = !known[id] && r.perTurn > 0 ? ` · ~${plural(Math.ceil(costTowards(known, id) / r.perTurn))}` : '';
       return `<button type="button" class="tech ${state}" data-tech="${id}">

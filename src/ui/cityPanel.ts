@@ -4,6 +4,8 @@ import { leaderOf, type People, PERSONAS, unitForPeople } from '../sim/rules/lea
 import { NO_TRAITS, type TraitFx, traitFx } from '../sim/rules/traits';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { UNIT_TYPES } from '../sim/rules/units';
+import { tipTerm } from './glossary';
+import { closeTooltips, installTooltips } from './tooltip';
 
 export interface CityPanelHandlers {
   onClose(): void;
@@ -29,14 +31,13 @@ function itemIcon(item: BuildItem): string {
   return item.kind === 'unit' ? UNIT_TYPES[shown(item).id].icon : BUILDINGS[item.id].icon;
 }
 
-function itemInfo(item: BuildItem): string {
-  if (item.kind === 'building') return BUILDINGS[item.id].description;
-  const u = UNIT_TYPES[shown(item).id];
-  const extra = u.popCost ? ` Kostet ${u.popCost} Bürger (Stadt braucht Größe ${u.popCost + 1}).` : '';
-  const special = u.replaces !== undefined ? ` Spezialeinheit, ersetzt ${UNIT_TYPES[u.replaces].name}.` : '';
-  const ranged = u.ranged ? `, Fernkampf ${u.ranged}` : '';
-  return `Stärke ${u.strength}${ranged}, Bewegung ${u.moves}, Sicht ${u.sight}.${extra}${special}`;
+/** Tooltip-ID eines Bauauftrags (Einheit: die tatsächlich gebaute, ggf. Spezialeinheit). */
+function tipId(item: BuildItem): string {
+  return item.kind === 'building' ? `building:${BUILDINGS[item.id].key}` : `unit:${shown(item).id}`;
 }
+
+/** Name mit verschachteltem Tooltip; in Knöpfen nicht fokussierbar (der Knopf ist es). */
+const named = (item: BuildItem, focusable = false) => tipTerm(tipId(item), buildName(item), focusable);
 
 function bar(value: number, max: number, cls: string): string {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
@@ -68,6 +69,7 @@ export class CityPanel {
   }
 
   hide(): void {
+    closeTooltips();
     this.cityId = -1;
     this.el.hidden = true;
   }
@@ -75,6 +77,8 @@ export class CityPanel {
   show(c: CityView, unitsHere: UnitView[]): void {
     const o = c.own;
     if (!o) return;
+    installTooltips(); // Einheiten und Gebäude mit verschachtelten Tooltips (Bild, Werte, Voraussetzungen)
+    closeTooltips(); // Inhalt wird neu gezeichnet
     this.cityId = c.id;
     const r = o.report;
     const y = r.yields;
@@ -86,15 +90,15 @@ export class CityPanel {
 
     const queue = o.queue
       .map(
-        (q, k) => `<li>${itemIcon(q)} ${buildName(q)} <small>${k === 0 ? `${o.prodStored}/${buildCost(q)}` : buildCost(q)}</small>
+        (q, k) => `<li>${itemIcon(q)} ${named(q, true)} <small>${k === 0 ? `${o.prodStored}/${buildCost(q)}` : buildCost(q)}</small>
           <button type="button" class="x" data-unqueue="${k}" title="Entfernen">✕</button></li>`,
       )
       .join('');
     const options = o.available
       .map((item) => {
         const t = turnsFor(item);
-        return `<button type="button" class="build" data-build="${item.kind}:${item.id}" title="${itemInfo(item)}">
-          <span>${itemIcon(item)} ${buildName(item)}</span><small>${buildCost(item)} ⚒ · ${t ? plural(t, 'Runde', 'Runden') : '–'}</small></button>`;
+        return `<button type="button" class="build" data-build="${item.kind}:${item.id}">
+          <span>${itemIcon(item)} ${named(item)}</span><small>${buildCost(item)} ⚒ · ${t ? plural(t, 'Runde', 'Runden') : '–'}</small></button>`;
       })
       .join('') + o.lockedUnits
       .map((l) => {
@@ -104,10 +108,10 @@ export class CityPanel {
       })
       .join('');
     const buildings = o.buildings.length
-      ? o.buildings.map((b) => `<span class="tag" title="${BUILDINGS[b].description}">${BUILDINGS[b].icon} ${BUILDINGS[b].name}</span>`).join('')
+      ? o.buildings.map((b) => `<span class="tag">${BUILDINGS[b].icon} ${tipTerm(`building:${BUILDINGS[b].key}`, BUILDINGS[b].name)}</span>`).join('')
       : '<small>noch keine</small>';
     const units = unitsHere
-      .map((u) => `<button type="button" class="chip" data-unit="${u.id}" title="Einheit auswählen">${UNIT_TYPES[u.type].icon} ${UNIT_TYPES[u.type].name}</button>`)
+      .map((u) => `<button type="button" class="chip" data-unit="${u.id}" aria-label="${UNIT_TYPES[u.type].name} auswählen">${UNIT_TYPES[u.type].icon} ${tipTerm(`unit:${u.type}`, UNIT_TYPES[u.type].name, false)}</button>`)
       .join('');
 
     const growth =

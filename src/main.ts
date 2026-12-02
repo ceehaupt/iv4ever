@@ -12,6 +12,7 @@ import { leaderOf, PERSONAS } from './sim/rules/leaders';
 import { TRAITS } from './sim/rules/traits';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
 import { leaderBio, leaderImageUrl } from './ui/leaderBios';
+import { installTooltips, setTooltipUnitLook } from './ui/tooltip';
 import type { GameMap } from './sim/map';
 import { findPath, roadStepCost } from './sim/path';
 import { unitCost } from './sim/naval';
@@ -521,6 +522,8 @@ document.addEventListener('click', (e) => {
   if ((e.target as HTMLElement).closest('button')) sound.play('click');
 });
 applySettings(settings);
+// Verschachtelte Tooltips überall (Technologiebaum, Volkswahl, Handbuch …)
+installTooltips();
 
 // --- Hilfen ------------------------------------------------------------------
 
@@ -1178,6 +1181,8 @@ function onWorkerMessage(msg: FromWorker): void {
       showCivName(view);
       const me = view.players.find((p) => p.id === view!.human);
       setCityPanelPeople(me?.slot, me?.ruler);
+      // Einheitenbilder in Tooltips: eingestellter Stil, eigene Farbe.
+      setTooltipUnitLook(settings.unitStyle, playerColor(view.human));
       setBarbarianId(view.barbarian);
       busy = false;
       ui.setBusy(false);

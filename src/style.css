@@ -757,6 +757,12 @@ button.tech .reqs .req.met {
   color: rgb(61 220 106);
 }
 
+/* Verweise in Karten und Knöpfen: Farbe des Knopfs behalten (erforscht = grün), nur gepunktet unterstrichen */
+button.tech .tt-term,
+#citypanel button .tt-term {
+  color: inherit;
+}
+
 button.tech .reqs.none {
   font-style: italic;
   opacity: 0.8;
@@ -1331,6 +1337,14 @@ body.large-text .panel input {
   line-height: 1.4;
   overflow: hidden;
   pointer-events: none;
+}
+
+/* Einheitenbild im Tooltip (oben rechts, Text fließt daneben) */
+.tooltip .tt-img {
+  float: right;
+  width: 64px;
+  height: 64px;
+  margin: -2px -4px 4px 8px;
 }
 
 /* Erst fixiert lässt sich hineinfahren und weiter verschachteln */
