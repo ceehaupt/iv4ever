@@ -7,7 +7,7 @@ graphics, texts and balancing are our own design (see `CLAUDE.md`, section "Lega
 ## Guard rails
 
 - **Architecture:** the simulation (`src/sim`) is pure, deterministic TypeScript without DOM/Pixi and runs in a web worker. Main thread = rendering (PixiJS/WebGL) + DOM UI. Communication only via `src/protocol.ts`.
-- **Determinism:** no `Math.random()` in `src/sim` – only `Rng` with a seed. Basis for save games, replays, tests and later lockstep multiplayer.
+- **Determinism:** no `Math.random()` in `src/sim` – only `Rng` with a seed. Basis for save games, replays and tests (crash reports and test games can be reproduced on any machine).
 - **Data storage:** map as struct-of-arrays (`Uint8Array`/`Int16Array` per property), units/cities as compact tables with numeric IDs.
 - **Performance budget:**
   - 60 fps on "Huge" (140×88) including units and fog, frame < 4 ms CPU
@@ -117,11 +117,21 @@ graphics, texts and balancing are our own design (see `CLAUDE.md`, section "Lega
 - Several human players in the simulation; view per player (fog, events, diplomacy)
 - Hotseat for 2–4 humans on the same device with a handoff screen; saving/loading possible
 - Online in deterministic lockstep: relay server (`npm run server`, WebSocket) orders the actions, every client computes itself;
-  rooms with codes, lobby, waiting indicator, checksum per turn with desync warning
+  rooms with codes, lobby, waiting indicator, checksum per turn with desync warning (replaced by the game server in M11)
 - Platform-independent math in the simulation (own ln/exp/pow, sqrt instead of hypot)
 - Offers between humans (peace, open borders, trade) with accept/decline
 - Rejoining after a disconnect or reload (token, grace period; until then the AI plays the seat)
 - Saving in online games by the host, resuming in a new room (the AI takes over missing humans)
+
+### M11 – Server game ✅
+- Game server (`server/`, Node, Docker) computes online games itself; one server runs any number of games and serves the page
+- Every browser only receives its own view: explored map tiles (the rest empty, the world seed stays secret), in the fog the
+  last seen state (`src/sim/memory.ts`), unknown civilizations without names; views transferred as differences (`src/net/viewDelta.ts`)
+- Shared core for worker and server: view (`src/host/view.ts`) and turn flow (`src/host/session.ts`)
+- Games over days: storage on the server (atomic, fallback state per turn), "My games", invite and seat links,
+  turn times up to 3 days, taking back "End turn", resigning, handing absent seats to the AI
+- Lobby with civilization and color per seat; event texts per recipient ("You" only for the player addressed – also in hotseat)
+- Hardened: validation of all commands (fuzz test), rate and size limits, limits for new games
 
 ### After M10 – Expansion (2026-11-26 to 2026-11-29) ✅
 - Technology tree view with links and highlighting

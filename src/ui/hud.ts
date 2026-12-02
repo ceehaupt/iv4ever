@@ -1,3 +1,4 @@
+import { civilizationPicker } from './civilizationPicker';
 import type { NewGameOptions } from '../protocol';
 import { type GameMap, type Knows, resourceActive, tileYields, touchesRiver } from '../sim/map';
 import { IMPROVEMENTS, RESOURCE_IMPROVEMENT } from '../sim/rules/improvements';
@@ -5,33 +6,15 @@ import { TECHS, TechId } from '../sim/rules/techs';
 import { isWater } from '../sim/rules/terrain';
 import type { Climate, Elimination, MapScript, ResourceAmount, SeaLevel } from '../sim/mapgen';
 import { cleanName, type Difficulty, DIFFICULTY_NAMES, PERSONAS, PLAYER_COLOR_COUNT } from '../sim/rules/leaders';
-import { emblemUrl } from '../render/emblems';
-import { unitPortraitUrl } from '../render/unitPortrait';
-import { PLAYER_COLOR_NAMES, slotColor } from '../render/palette';
-import { TRAITS } from '../sim/rules/traits';
-import { UNIT_TYPES } from '../sim/rules/units';
-import { AWARDS, RANKS } from '../sim/rules/veterancy';
+
 import { RESOURCE_KIND_NAME, RESOURCES } from '../sim/rules/resources';
 import { RIVER_DEFENSE, tileDefense, tileMoveCost, tileName } from '../sim/rules/terrain';
-import { tipTerm } from './glossary';
-import { leaderBio, leaderImageUrl } from './leaderBios';
+
 import { closeTooltips, installTooltips } from './tooltip';
+import './newGame.css';
 
-export interface MapSize {
-  key: string;
-  name: string;
-  width: number;
-  height: number;
-  players: number;
-}
-
-export const MAP_SIZES: readonly MapSize[] = [
-  { key: 'duel', name: 'Duel', width: 48, height: 30, players: 2 },
-  { key: 'small', name: 'Small', width: 64, height: 40, players: 4 },
-  { key: 'standard', name: 'Standard', width: 84, height: 52, players: 6 },
-  { key: 'large', name: 'Large', width: 108, height: 68, players: 8 },
-  { key: 'huge', name: 'Huge', width: 140, height: 88, players: 10 },
-];
+export { MAP_SIZES, type MapSize } from '../sim/mapSizes';
+import { MAP_SIZES } from '../sim/mapSizes';
 
 const SCRIPTS: readonly [MapScript, string][] = [
   ['continents', 'Continents'],
@@ -60,11 +43,6 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
   return el as T;
 }
 
-const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
-const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-
-/** Symbol on a civilization card with a tooltip (pointer only – the card itself is the button, hence not focusable). */
-const cardTip = (id: string, icon: string): string => tipTerm(id, icon, false).replace('class="tt-term"', 'class="tt-term card-tip"');
 /** Last chosen settings (civilization, leader, names, color) – prefilled for the next game. */
 const SETUP_KEY = 'iv4ever-setup';
 interface SetupMemory {
@@ -91,7 +69,7 @@ export class Hud {
   /** Dialog was closed without starting a game. */
   onDialogClosed: () => void = () => {};
   /** Asked before a new game; false cancels. */
-  confirmDiscard: () => boolean = () => true;
+  confirmDiscard: () => boolean | Promise<boolean> = () => true;
 
   private readonly size = $<HTMLSelectElement>('size');
   private readonly script = $<HTMLSelectElement>('script');
@@ -122,13 +100,14 @@ export class Hud {
   private readonly dialog = $('newgame');
   private readonly info = $('info');
   private pinned = -1;
+  private returnFocus: HTMLElement | null = null;
   /** The player's technologies – affect the yields in the tile info. */
   knows: Knows = () => false;
 
   constructor() {
     fill(
       this.size,
-      MAP_SIZES.map((s) => [s.key, `${s.name} (${s.width}×${s.height}, ${s.players} players)`] as const),
+      MAP_SIZES.map((s) => [s.key, `${s.name} · ${s.players} civilizations`] as const),
       'standard',
     );
     fill(this.script, SCRIPTS, 'continents');
@@ -170,9 +149,7 @@ export class Hud {
     fill(this.elimination, [['cities', 'without cities'], ['units', 'without cities and units']], 'cities');
     fill(this.mode, [['single', 'Single player'], ['hotseat2', 'Hotseat (2)'], ['hotseat3', 'Hotseat (3)'], ['hotseat4', 'Hotseat (4)'], ['online', 'Online …']], 'single');
     $('newmap').addEventListener('click', () => this.startFromDialog());
-    $('seeddice').addEventListener('click', () => {
-      this.seed.value = String(Math.floor(Math.random() * 1_000_000));
-    });
+
     this.seed.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.startFromDialog();
     });
@@ -180,11 +157,22 @@ export class Hud {
     this.dialog.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t === this.dialog || t.closest('[data-close]')) this.closeDialog();
+      if (t.closest('[data-roll-seed]')) {
+        this.seed.value = String(Math.floor(Math.random() * 1_000_000));
+        this.updateSetupSummary();
+      }
     });
+    this.dialog.addEventListener('input', () => this.updateSetupSummary());
+    this.dialog.addEventListener('change', () => this.updateSetupSummary());
     // Don't pass keys in the dialog on to the game; Esc closes.
     this.dialog.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') this.closeDialog();
+      if (e.key === 'Escape') { e.preventDefault(); this.closeDialog(); }
+      if (e.key === 'Tab') {
+        const items = [...this.dialog.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input, select, a[href], summary')].filter((el) => el.getClientRects().length);
+        if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items[items.length - 1]?.focus(); }
+        else if (!e.shiftKey && document.activeElement === items[items.length - 1]) { e.preventDefault(); items[0]?.focus(); }
+      }
     });
   }
 
@@ -193,6 +181,7 @@ export class Hud {
   }
 
   openDialog(): void {
+    this.returnFocus = document.activeElement as HTMLElement | null;
     installTooltips();
     this.renderPickers(); // the color palette may have changed in the meantime (color vision setting in ⚙)
     // Map number: empty = new random map; the running game's number is shown as a hint (to replay or share it).
@@ -208,12 +197,14 @@ export class Hud {
     this.dialog.hidden = true;
     // Focus back on the game, otherwise shortcuts end up in the dialog.
     (document.activeElement as HTMLElement | null)?.blur();
+    if (!started) this.returnFocus?.focus({ preventScroll: true });
     if (!started) this.onDialogClosed();
   }
 
-  /** Start from the dialog: with the typed map number, or a random one if the field is empty. */
-  private startFromDialog(): void {
-    if (!this.confirmDiscard()) return;
+  /** Start with the map number entered, or draw a new map when left empty. */
+  private async startFromDialog(): Promise<void> {
+    if (!await this.confirmDiscard()) return;
+
     this.saveSetup();
     this.closeDialog(true);
     this.requestNewMap(false, false);
@@ -240,96 +231,46 @@ export class Hud {
 
   /** Redraw the civilization list, profile with leader choice and color swatches (selection, placeholders of the name fields). */
   private renderPickers(): void {
+    const active = document.activeElement;
+    const focusGroup = this.peopleGrid.contains(active) ? this.peopleGrid : this.leaderPick.contains(active) ? this.leaderPick : this.colorPick.contains(active) ? this.colorPick : null;
+    const listScroll = this.peopleGrid.scrollTop;
     closeTooltips(); // terms of the old selection disappear
-    // Civilization list on the left (emblem, name), on the right the profile of the chosen civilization with its leaders.
-    const row = (i: number, badge: string, name: string) => {
-      const on = this.people === i;
-      return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-people="${i}" class="people-row">
-        ${badge}<span class="people-name">${esc(name)}</span></button>`;
-    };
-    this.peopleGrid.innerHTML = [
-      row(-1, '<span class="swatch" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #4482ee, #9b4de0, #e8453c)" aria-hidden="true"></span>', 'Random'),
-      ...PERSONAS.map((p, i) => row(i, `<img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}">`, p.people)),
-    ].join('');
-    // Leader portrait from Wikimedia Commons (free license, see docs/SOURCES.md), otherwise a placeholder with the initial.
-    const face = (name: string, size: 'small' | 'big') => {
-      const url = leaderImageUrl(name);
-      return url
-        ? `<img class="leader-face ${size}" alt="" src="${url}">`
-        : `<span class="leader-face ${size} none" aria-hidden="true">${esc(name.charAt(0))}</span>`;
-    };
-    const sel = PERSONAS[this.people];
-    this.leaderPick.hidden = !sel;
-    if (!sel) {
-      this.peopleHead.innerHTML = `<span class="swatch big" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #4482ee, #9b4de0, #e8453c)" aria-hidden="true"></span>
-        <div class="people-title"><strong>Random civilization</strong><small>Civilization and leader are drawn at the start.</small></div>`;
-      this.peopleInfo.textContent = 'Every civilization has its own unique unit and its own cities; every leader brings two traits.';
-    } else {
-      // Profile: emblem and unique unit (3D figure) in the chosen color.
-      const color = slotColor(this.color >= 0 ? this.color : this.people);
-      const u = UNIT_TYPES[sel.unique];
-      const base = UNIT_TYPES[u.replaces ?? sel.unique];
-      this.peopleHead.innerHTML = `<img class="emblem big" alt="" src="${emblemUrl(this.people, color, 96)}">
-        <div class="people-title"><strong>${esc(sel.people)}</strong><small>${sel.leaders.length === 1 ? '1 leader' : `${sel.leaders.length} leaders to choose from`} · capital ${esc(sel.cities[0])}</small></div>
-        <figure class="people-unit"><img alt="" src="${unitPortraitUrl(sel.unique, 'lowpoly', color)}"><figcaption>${esc(u.name)}</figcaption></figure>`;
-      const diff: string[] = [];
-      if (u.strength !== base.strength) diff.push(`strength ${u.strength} instead of ${base.strength}`);
-      if (u.ranged !== base.ranged) diff.push(`ranged ${u.ranged} instead of ${base.ranged}`);
-      if (u.moves !== base.moves) diff.push(`movement ${u.moves} instead of ${base.moves}`);
-      if (u.workRate) diff.push(`works ${Math.round((u.workRate - 1) * 100)}% faster`);
-      if (u.sight !== base.sight) diff.push(`sight ${u.sight} instead of ${base.sight}`);
-      if ((u.cityDefense ?? 0) !== (base.cityDefense ?? 0)) diff.push(`+${(u.cityDefense ?? 0) - (base.cityDefense ?? 0)}% defense in cities`);
-      if ((u.cargo ?? 0) !== (base.cargo ?? 0)) diff.push(`cargo ${u.cargo ?? 0} instead of ${base.cargo ?? 0}`);
-      if (u.trade && !base.trade) diff.push('can establish trade routes');
-      if (u.startRank) diff.push(`starts as ${tipTerm(`rank:${u.startRank}`, esc(RANKS[u.startRank].name))}`);
-      for (const a of u.startAwards ?? []) diff.push(`starts with ${AWARDS[a].icon} ${tipTerm(`award:${AWARDS[a].key}`, esc(AWARDS[a].name))}`);
-      // Nested tooltips: unique unit, replaced unit, rank and awards.
-      this.peopleInfo.innerHTML = `<b>Unique unit:</b> ${u.icon} ${tipTerm(`unit:${sel.unique}`, esc(u.name))} replaces ${tipTerm(`unit:${u.replaces ?? sel.unique}`, esc(base.name))}${diff.length ? ` – ${diff.join(', ')}` : ''}.
-        <br><b>Cities:</b> ${sel.cities.slice(0, 5).map(esc).join(', ')} …`;
-      // Leader choice: compact buttons (portrait, name, trait symbols), plus "Random".
-      const opt = (r: number, name: string, extra: string, img: string) => {
-        const on = this.ruler === r;
-        return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-ruler="${r}" class="leader-card">
-          ${img}<span class="leader-text"><strong>${name}</strong><span class="leader-traits">${extra}</span></span></button>`;
-      };
-      this.leaderPick.innerHTML = [
-        ...sel.leaders.map((l, r) => opt(r, esc(l.name), l.traits.map((t) => cardTip(`trait:${t}`, TRAITS[t].icon)).join(''), face(l.name, 'small'))),
-        opt(-1, 'Random', '', '<span class="leader-face small none" aria-hidden="true">🎲</span>'),
-      ].join('');
-    }
-    // Profile of the chosen leader: large portrait, traits with effect, short text (English Wikipedia,
-    // CC BY-SA) with source and image credit – all in one block so it is clear what the text belongs to.
-    const ruler = sel?.leaders[this.ruler];
-    this.leaderBioEl.hidden = !ruler;
-    if (ruler) {
-      const bio = leaderBio(ruler.name);
-      const credit = bio
-        ? `<small class="leader-credit">Text: <a href="${bio.url}" target="_blank" rel="noopener">Wikipedia – ${esc(bio.article)}</a>${bio.shortened ? ' (shortened)' : ''},
-          <a href="${bio.textLicense.url}" target="_blank" rel="noopener">${esc(bio.textLicense.name)}</a>${bio.image
-            ? ` · Image: ${esc(bio.image.artist)}, <a href="${bio.image.source}" target="_blank" rel="noopener">${esc(bio.image.license)}</a>` : ''}</small>`
-        : '';
-      this.leaderBioEl.innerHTML = `${face(ruler.name, 'big')}
-        <div class="leader-about">
-          <strong class="leader-title">${esc(ruler.name)}</strong>
-          ${ruler.traits.map((t) => `<div class="trait-line">${TRAITS[t].icon} <b>${tipTerm(`trait:${t}`, esc(TRAITS[t].name))}</b> – ${esc(TRAITS[t].description)}</div>`).join('')}
-          ${bio ? `<p>${esc(bio.text)}</p>` : ''}
-          ${credit}
-        </div>`;
-    }
-    // "Civilization color" shows the color of the chosen civilization (a color wheel for random).
-    const own = this.people >= 0 ? `background: ${hex(slotColor(this.people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #4482ee, #9b4de0, #e8453c)';
-    const dot = (c: number, style: string, label: string) => {
-      const on = this.color === c;
-      return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-color="${c}" class="color-dot${c < 0 ? ' auto' : ''}"
-        style="${style}" title="${label}" aria-label="${label}"></button>`;
-    };
-    this.colorPick.innerHTML = [
-      dot(-1, own, 'Civilization color'),
-      ...Array.from({ length: PLAYER_COLOR_COUNT }, (_, c) => dot(c, `background: ${hex(slotColor(c))}`, PLAYER_COLOR_NAMES[c] ?? `Color ${c + 1}`)),
-    ].join('');
+    const view = civilizationPicker(this.people, this.ruler, this.color);
+    this.peopleGrid.innerHTML = view.list;
+    this.peopleHead.innerHTML = view.head;
+    this.peopleInfo.innerHTML = view.info;
+    this.leaderPick.hidden = this.people < 0;
+    this.leaderPick.innerHTML = view.leaders;
+    this.leaderBioEl.hidden = !view.bio;
+    this.leaderBioEl.innerHTML = view.bio;
+    this.colorPick.innerHTML = view.colors;
+
     const p = PERSONAS[this.people];
     this.leaderName.placeholder = p?.leaders[this.ruler]?.name ?? 'random';
     this.peopleName.placeholder = p ? p.people : 'random';
+    this.updateSetupSummary();
+    this.peopleGrid.scrollTop = listScroll;
+    focusGroup?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
+  }
+
+  private updateSetupSummary(): void {
+    const mode = this.mode.value;
+    const hotseat = mode.startsWith('hotseat') ? Number(mode.slice(7)) : 0;
+    for (const option of this.size.options) option.disabled = (MAP_SIZES.find((size) => size.key === option.value)?.players ?? 0) < hotseat;
+    let size = MAP_SIZES.find((s) => s.key === this.size.value) ?? MAP_SIZES[2];
+    if (size.players < hotseat) {
+      size = MAP_SIZES.find((s) => s.players >= hotseat)!;
+      this.size.value = size.key;
+    }
+    const script = SCRIPTS.find(([key]) => key === this.script.value)?.[1] ?? 'Continents';
+    const person = cleanName(this.peopleName.value) ?? PERSONAS[this.people]?.people ?? 'Random civilization';
+    $('newgame-world-summary').textContent = `${size.width} × ${size.height} hexes · ${size.players} civilizations`;
+    $('newgame-summary').textContent = `${person} · ${size.name} ${script.toLowerCase()} · ${hotseat ? `Hotseat for ${hotseat}` : mode === 'online' ? 'Online' : 'Single player'}`;
+    $('newmap').textContent = mode === 'online' ? 'Continue to lobby' : 'Start game';
+    $('newgame-mode-hint').textContent = mode === 'online'
+      ? 'Meet your players in the lobby and choose the turn time before starting.'
+      : hotseat ? `${hotseat} players share this device. A handoff screen keeps each civilization’s map private.`
+        : 'Lead your civilization against computer-controlled rivals.';
   }
 
   private restoreSetup(): void {
@@ -362,8 +303,8 @@ export class Hud {
   }
 
   /** New game. randomSeed = true rolls a new seed, otherwise the seed is taken from the input field. */
-  requestNewMap(randomSeed: boolean, ask = true): void {
-    if (ask && !this.confirmDiscard()) return;
+  async requestNewMap(randomSeed: boolean, ask = true): Promise<void> {
+    if (ask && !await this.confirmDiscard()) return;
     let seed = Number.parseInt(this.seed.value, 10);
     if (randomSeed || !Number.isFinite(seed)) seed = Math.floor(Math.random() * 1_000_000);
     this.seed.value = String(seed);

@@ -96,4 +96,31 @@ describe('heightfield of the detailed view', () => {
     // Straight coast: only a narrow fringe
     expect(share(coast, 40)).toBeGreaterThanOrEqual(0.9);
   });
+
+  it('fog: unknown tiles do not shift the height; after revealing as if computed anew', () => {
+    const real = generateWorld(opts).map;
+    const known = new Uint8Array(real.terrain.length);
+    const land = real.terrain.findIndex((t, i) => !isWater(t) && i > real.width * 3);
+    known[land] = 1;
+    // The main thread only knows the one tile: the rest is empty (ocean), as with maskedMap.
+    const masked = createMap(real.width, real.height, real.seed, real.wrapX);
+    masked.terrain.fill(0);
+    masked.terrain[land] = real.terrain[land];
+    masked.relief[land] = real.relief[land];
+    masked.feature[land] = real.feature[land];
+    const f = new HeightField(masked);
+    f.setKnown(known);
+    const c = land % real.width;
+    const r = (land / real.width) | 0;
+    // Without known neighbors the center stays at land height (does not drop towards the "sea").
+    expect(f.raw(centerX(c, r), centerY(r) / TILT)).toBeGreaterThan(0);
+    // Reveal everything: the same heights as a freshly built field on the real map.
+    for (const k of ['terrain', 'relief', 'feature'] as const) masked[k].set(real[k]);
+    const g0 = f.generation;
+    f.setKnown(null);
+    f.invalidate(Array.from({ length: real.terrain.length }, (_, i) => i));
+    expect(f.generation).toBeGreaterThan(g0);
+    const fresh = new HeightField(real);
+    for (let i = 0; i < real.terrain.length; i += 11) expect(f.center(i)).toBeCloseTo(fresh.center(i), 5);
+  });
 });

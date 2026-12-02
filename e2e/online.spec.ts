@@ -1,35 +1,76 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 
-const RELAY = `ws://localhost:${process.env.RELAY_PORT ?? 8790}`;
-
-async function openLobby(page: Page, name: string): Promise<void> {
-  page.on('dialog', (d) => void d.accept());
-  await page.goto('/?quickstart');
-  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
-  await page.click('#mainmenubtn');
-  await page.click('#title [data-act="new"]');
-  await page.selectOption('#mode', 'online');
-  await page.click('#newmap');
-  await page.fill('#onlineurl', RELAY);
+/** Enter online play from the main menu, then choose a player name. */
+async function openOnline(page: Page, name: string): Promise<void> {
+  await page.goto('/');
+  await expect(page.locator('#onlinepanel')).toBeHidden();
+  await page.click('#title [data-act="online"]');
+  await expect(page.locator('#onlinepanel')).toBeVisible();
   await page.fill('#onlinename', name);
+  await page.press('#onlinename', 'Tab');
 }
 
-/** Two browsers in the same online room; started. `beforeStart` e.g. for choosing a save game. */
-async function twoPlayers(browser: Browser, beforeStart?: (host: Page) => Promise<void>): Promise<{ host: Page; guest: Page }> {
+/** Two players: Ada creates, Bo joins via the invite link, Ada starts. */
+async function twoPlayers(browser: Browser): Promise<{ host: Page; guest: Page; code: string }> {
   const host = await (await browser.newContext()).newPage();
-  const guest = await (await browser.newContext()).newPage();
-  await openLobby(host, 'Ada');
+  await openOnline(host, 'Ada');
   await host.click('[data-act="create"]');
-  const code = (await host.locator('#onlinepanel .hint b').textContent())!.trim();
-  expect(code).toMatch(/^[A-Z0-9]{5}$/);
-  await openLobby(guest, 'Bo');
-  await guest.fill('#onlineroom', code);
-  await guest.click('[data-act="join"]');
-  await expect(host.locator('#onlinepanel ol li')).toHaveCount(2);
-  if (beforeStart) await beforeStart(host);
+  const header = host.locator('#onlinepanel .room-invite h2');
+  await expect(header).toContainText('Lobby', { timeout: 10_000 });
+  const code = (await header.textContent())!.replace(/.*·\s*/, '').trim();
+  expect(code).toMatch(/^[A-Z2-9]{8}$/);
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(`/#join=${code}`);
+  await expect(guest.locator('#title')).toBeVisible();
+  await expect(guest.locator('#onlinepanel')).toBeHidden();
+  await guest.click('#title [data-act="online"]');
+  await expect(guest.locator('#onlinecode')).toHaveValue(code);
+  await guest.fill('#onlinename', 'Bo');
+  await guest.press('#onlinename', 'Tab');
+  await guest.click('#onlinejoin button');
+  await expect(guest.locator('#onlinepanel .room-invite h2')).toContainText('Lobby');
+  await expect(host.locator('#onlinepanel ol.seats li')).toHaveCount(2);
+  // Diplomacy starts in the lobby and its history follows players into the game.
+  await guest.fill('#lobbychatinput', 'Ready to explore!');
+  await guest.press('#lobbychatinput', 'Enter');
+  await expect(host.locator('#lobbychatlog')).toContainText('Ready to explore!');
+  await expect(guest.locator('#onlinesize')).toBeDisabled();
+  await host.selectOption('#onlineturn', '300');
+  await expect(guest.locator('#onlineturn')).toHaveValue('300');
+  await host.locator('.lobby-world .world-advanced summary').click();
+  await host.selectOption('#onlineresources', 'high');
+  await expect(guest.locator('#onlineresources')).toHaveValue('high');
+  await expect(guest.locator('#onlineresources')).toBeDisabled();
+  await guest.click('[data-act="civilization"]');
+  await guest.click('#onlinepanel [data-people="1"]');
+  await expect(guest.locator('#onlinepanel .people-title')).toContainText('Greeks');
+  await expect(guest.locator('#onlinepanel .people-info')).toContainText('Unique unit:');
+  await expect(guest.locator('#onlinepanel .leader-bio .trait-line')).toHaveCount(2);
+  await expect(host.locator('ol.seats')).toContainText('Greeks');
+  await guest.click('#onlinepanel [data-ruler="1"]');
+  await expect(host.locator('ol.seats')).toContainText('Themistocles');
+  await guest.click('#onlinepanel [data-color="5"]');
+  await expect(guest.locator('#onlinepanel [data-color="5"]')).toHaveAttribute('aria-checked', 'true');
+  await host.click('[data-act="civilization"]');
+  await expect(host.locator('#onlinepanel [data-people="1"]')).toBeDisabled();
+  await expect(host.locator('#onlinepanel [data-color="5"]')).toBeDisabled();
+  // Keyboard selection skips a civilization already claimed by another player.
+  await host.locator('#onlinepanel [data-people="-1"]').press('ArrowDown');
+  await expect(host.locator('#onlinepanel [data-people="0"]')).toHaveAttribute('aria-checked', 'true');
+  await host.locator('#onlinepanel [data-people="0"]').press('ArrowDown');
+  await expect(host.locator('#onlinepanel [data-people="2"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(host.locator('#onlinepanel [data-people="2"]')).toBeFocused();
+  await host.keyboard.press('Escape');
+  await expect(host.locator('[data-act="civilization"]')).toBeFocused();
+  await guest.locator('.ui-footer [data-act="civilization-back"]').click();
+  await expect(guest.locator('.civilization-summary')).toContainText('Themistocles');
   await host.click('[data-act="start"]');
-  for (const p of [host, guest]) await expect(p.locator('#onlinepanel')).toBeHidden({ timeout: 20_000 });
-  return { host, guest };
+  for (const p of [host, guest]) {
+    await expect(p.locator('#onlinepanel')).toBeHidden({ timeout: 20_000 });
+    await expect(p.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
+  }
+  return { host, guest, code };
 }
 
 /** Turn button; without a research goal it first leads to the technology tree – then choose a goal. */
@@ -45,79 +86,132 @@ async function clickEndTurn(p: Page): Promise<void> {
 
 async function endRound(host: Page, guest: Page, expected: number): Promise<void> {
   await clickEndTurn(host);
+  await expect(host.locator('#endturn')).toContainText('Take back', { timeout: 10_000 });
   await clickEndTurn(guest);
   for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText(`Turn ${expected}`, { timeout: 20_000 });
 }
 
-test('online: turn with two humans, chat, then a player leaves', async ({ browser }) => {
+test('online: lobby via invite link, chat, turn with taking back', async ({ browser }) => {
   test.setTimeout(90_000);
   const { host, guest } = await twoPlayers(browser);
-  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
   await expect(host.locator('#chat')).toBeVisible();
-
+  await expect(host.locator('#chatlog')).toContainText('Ready to explore!');
+  await host.click('#onlineplayersbtn');
+  await expect(host.locator('#onlinepanel')).toContainText('Your fellow civilizations.');
+  await expect(host.locator('#onlinepanel ol.seats li')).toHaveCount(2);
+  await host.keyboard.press('Escape');
+  await expect(host.locator('#onlinepanel')).toBeHidden();
+  await expect(host.locator('#save')).toBeHidden();
+  await expect(host.locator('#load')).toBeHidden();
   await guest.fill('#chatinput', 'Hello!');
   await guest.press('#chatinput', 'Enter');
   await expect(host.locator('#chatlog')).toContainText('Bo: Hello!');
 
   await clickEndTurn(host);
-  await expect(host.locator('#toast')).toContainText('Waiting for', { timeout: 10_000 });
-  await clickEndTurn(guest);
-  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
-
-  // The guest leaves; after the grace period the AI takes over and the host keeps playing alone.
-  await guest.context().close();
-  await expect(host.locator('#toast')).toContainText('lost the connection', { timeout: 10_000 });
-  await clickEndTurn(host);
-  await expect(host.locator('#turn')).toHaveText('Turn 3', { timeout: 20_000 });
+  await expect(host.locator('#toast')).toContainText('waiting for', { timeout: 10_000 });
+  // Take back the end of turn, then end it again.
+  await host.click('#endturn');
+  await expect(host.locator('#endturn')).toContainText('End turn', { timeout: 10_000 });
+  await endRound(host, guest, 2);
 });
 
-test('online: rejoining after reloading the page', async ({ browser }) => {
+test('online: continue via "My games" after reloading', async ({ browser }) => {
   test.setTimeout(90_000);
-  const { host, guest } = await twoPlayers(browser);
+  const { host, guest, code } = await twoPlayers(browser);
   await endRound(host, guest, 2);
 
   await guest.reload();
-  await expect(guest.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 }); // fresh single-player game after loading
-  await guest.click('#mainmenubtn');
-  await guest.click('#title [data-act="new"]');
-  await guest.selectOption('#mode', 'online');
-  await guest.click('#newmap');
-  await guest.click('[data-act="rejoin"]');
+  await guest.click('#title [data-act="online"]');
+  const entry = guest.locator('#onlinepanel ul.games li', { hasText: code });
+  await expect(entry).toContainText('Turn 2', { timeout: 10_000 });
+  await entry.locator('[data-act="open"]').click();
   await expect(guest.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
-  // The host learns of the return: "… is back" or – if the AI had already taken over – "… is back and playing again".
   await expect(host.locator('#toast')).toContainText('is back', { timeout: 10_000 });
   await endRound(host, guest, 3);
 });
 
-test('online: the host saves, later the game continues in a new room', async ({ browser }) => {
-  test.setTimeout(120_000);
-  const first = await twoPlayers(browser);
-  await endRound(first.host, first.guest, 2);
-  await endRound(first.host, first.guest, 3);
-  await first.host.keyboard.press('Control+s');
-  await expect(first.host.locator('#toast')).toContainText('Saved', { timeout: 10_000 });
-  await first.guest.context().close();
-  // The host in the same browser (same IndexedDB) opens a new room and chooses the save game.
-  const host = await first.host.context().newPage();
-  await first.host.close();
-  host.on('dialog', (d) => void d.accept());
-  await host.goto('/?quickstart');
-  await expect(host.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
-  await host.click('#mainmenubtn');
-  await host.click('#title [data-act="new"]');
-  await host.selectOption('#mode', 'online');
-  await host.click('#newmap');
-  await host.fill('#onlineurl', RELAY);
+test('online: lobby re-entry preserves chat; mobile starts in the main menu', async ({ browser }) => {
+  const host = await (await browser.newContext()).newPage();
+  await openOnline(host, 'Ada');
   await host.click('[data-act="create"]');
-  const code = (await host.locator('#onlinepanel .hint b').textContent())!.trim();
-  const guest = await (await browser.newContext()).newPage();
-  await openLobby(guest, 'Bo');
-  await guest.fill('#onlineroom', code);
-  await guest.click('[data-act="join"]');
-  await expect(host.locator('#onlinepanel ol li')).toHaveCount(2);
-  const option = host.locator('#onlinesave option', { hasText: 'Turn 3' }).first();
-  await host.selectOption('#onlinesave', (await option.getAttribute('value'))!);
-  await host.click('[data-act="start"]');
-  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Turn 3', { timeout: 20_000 });
-  await endRound(host, guest, 4);
+  const code = await host.locator('.room-invite b').textContent();
+  await host.fill('#lobbychatinput', 'Welcome to the lobby');
+  await host.press('#lobbychatinput', 'Enter');
+  await expect(host.locator('#lobbychatlog')).toContainText('Welcome to the lobby');
+  await host.click('[data-act="leave"]');
+  const entry = host.locator('ul.games li', { hasText: code! });
+  await entry.locator('[data-act="open"]').click();
+  await expect(host.locator('#lobbychatlog')).toContainText('Welcome to the lobby');
+  // A refresh while writing must preserve the draft and keyboard focus.
+  await host.fill('#lobbychatinput', 'Still planning');
+  await host.selectOption('#onlineturn', '600');
+  await expect(host.locator('#lobbychatinput')).toHaveValue('Still planning');
+
+  const guest = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await guest.goto(`/#join=${code}`);
+  await expect(guest.locator('#title')).toBeVisible();
+  await expect(guest.locator('#onlinepanel')).toBeHidden();
+  await expect(guest.locator('#title [data-act="online"]')).toContainText(code!);
+  await guest.reload();
+  await expect(guest.locator('#title [data-act="online"]')).toContainText(code!);
+  await expect(guest.locator('#onlinepanel')).toBeHidden();
+  await guest.click('#title [data-act="online"]');
+  await guest.fill('#onlinename', 'Bo');
+  await guest.fill('#onlinecode', code!);
+  await guest.click('#onlinejoin button');
+  await expect(guest.locator('#lobbychatlog')).toContainText('Welcome to the lobby');
+  await expect(host.locator('ol.seats li')).toHaveCount(2);
+  expect(await guest.locator('#onlinepanel').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await guest.screenshot({ path: 'test-results/lobby-mobile.png', fullPage: true });
+  await host.screenshot({ path: 'test-results/lobby-desktop.png', fullPage: true });
+  await guest.click('[data-act="civilization"]');
+  await guest.click('#onlinepanel [data-people="2"]');
+  await expect(guest.locator('#onlinepanel .leader-title')).toContainText('Hatshepsut');
+  await guest.click('#onlinepanel [data-ruler="1"]');
+  await expect(guest.locator('#onlinepanel .leader-title')).toContainText('Thutmose III');
+  expect(await guest.locator('#onlinepanel .ui-dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await guest.locator('.ui-footer [data-act="civilization-back"]').click();
+  await expect(guest.locator('.civilization-summary')).toContainText('Thutmose III');
+  await host.click('#onlinepanel .online-header [data-act="menu"]');
+  await expect(host.locator('#title')).toBeVisible();
+  await expect(host.locator('#onlinepanel')).toBeHidden();
+});
+
+test('online: a private seat link starts at the main menu before resuming', async ({ browser }) => {
+  const host = await (await browser.newContext()).newPage();
+  await openOnline(host, 'Ada');
+  await host.click('[data-act="create"]');
+  await expect(host.locator('.room-invite')).toBeVisible();
+  const seat = await host.evaluate(() => JSON.parse(localStorage.getItem('iv4ever-games')!).games[0]);
+  const otherDevice = await (await browser.newContext()).newPage();
+  await otherDevice.goto(`/#seat=${seat.gameId}:${seat.seat}:${seat.token}`);
+  await expect(otherDevice.locator('#title')).toBeVisible();
+  await expect(otherDevice.locator('#onlinepanel')).toBeHidden();
+  await expect(otherDevice.locator('#title [data-act="online"]')).toContainText('Resume online game');
+  await otherDevice.click('#title [data-act="online"]');
+  await expect(otherDevice.locator('.room-invite b')).toHaveText(seat.gameId);
+  await expect(otherDevice.locator('ol.seats')).toContainText('Ada');
+});
+
+test('online: game over days – whoever leaves can move later', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { host, guest, code } = await twoPlayers(browser);
+  // Ada ends the turn and closes the window (the game continues on the server).
+  await clickEndTurn(host);
+  await expect(host.locator('#endturn')).toContainText('Take back', { timeout: 10_000 });
+  const hostCtx = host.context();
+  await host.close();
+  await expect(guest.locator('#toast')).toContainText('has left', { timeout: 10_000 });
+  await clickEndTurn(guest);
+  await expect(guest.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
+
+  // Later: Ada opens the page again – it is Ada's turn.
+  const back = await hostCtx.newPage();
+  await back.goto('/');
+  await back.click('#title [data-act="online"]');
+  const entry = back.locator('#onlinepanel ul.games li', { hasText: code });
+  await expect(entry).toContainText('Your turn', { timeout: 10_000 });
+  await entry.locator('[data-act="open"]').click();
+  await expect(back.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
+  await endRound(back, guest, 3);
 });

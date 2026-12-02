@@ -49,14 +49,19 @@ Settings (⚙): sound, animations, contrast, text size, colors for color vision 
 
 ## Multiplayer
 
-- **Hotseat**: open "New game …" in the header bar, choose "Mode: Hotseat (2–4)" and "Start game". Between turns a handoff screen hides the map.
-- **Online** (2–8 humans): one person starts the relay server (`npm run server`, port 8787, changeable via `PORT`). Everyone chooses
-  "New game …" → "Mode: Online …" → "Start game" and enters the server address (e.g. `ws://192.168.1.10:8787`); the host creates a
-  room, the others join with the code. The host starts with the map settings from their header bar or resumes
-  a saved game; optionally with a time limit per turn. Everyone needs the same game version.
-  The turn ends when all humans have pressed "End turn". Chat at the bottom left.
-- **Connection lost?** "Online …" → "Rejoin". Whoever is away for longer is represented by the AI and gets their seat back.
-- Details on the server, security and TLS: [`docs/SERVER.md`](docs/SERVER.md).
+- **Hotseat**: choose "Local game" from the main menu, then "Mode: Hotseat (2–4)" and "Start game". Between turns a handoff screen hides the map.
+- **Online** (2–8 humans): the game server computes the game and sends everyone only what they see (no peeking behind the
+  fog). One server runs any number of games; it also serves the page (`npm run build && npm run server` or
+  `docker compose up -d --build`). Choose "Online lobby" from the main menu. Enter your name, choose the world and turn time,
+  then "Create lobby". Friends join with the invite link or lobby code. Meet in lobby chat and choose civilization,
+  leader and banner color before the host starts. World settings update live for everyone; unclaimed civilizations use AI.
+  The turn ends when all humans have pressed "End turn" (can be taken back) or the turn time runs out. Chat at the bottom left.
+- **Playing over days:** games stay saved on the server. "My games" on the lobby home shows where it is your turn.
+  The in-game "Players" button shows connection and turn status and provides your private seat link for another device.
+- **Local play:** choose "Local play & menu" for single-player, hotseat, local saves, and the map editor.
+- **Main menu:** every normal launch, including invite and private seat links, starts at the main menu with the animated
+  Earth background. Open online play when you are ready; invitations remain attached to the online menu action.
+- Details on the server, operation, security and TLS: [`docs/SERVER.md`](docs/SERVER.md).
 
 ## Save games
 
@@ -66,7 +71,7 @@ save the current game as a file and load a save file – even on another device.
 ## Tests
 
 ```bash
-npm test           # unit tests (simulation, relay server, docs up to date)
+npm test           # unit tests (simulation, game server, docs up to date)
 npm run test:e2e   # Playwright: UI, online play, determinism in Chromium/Firefox/WebKit
 ```
 

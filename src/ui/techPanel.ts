@@ -8,6 +8,7 @@ import { CLEAR_TECH, IMPROVEMENTS, ROAD_TECH } from '../sim/rules/improvements';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { linkify, tipTerm } from './glossary';
 import { closeTooltips, installTooltips } from './tooltip';
+import { bindWindowFocus, gameHeader, replaceWindowContents } from './gameChrome';
 
 export { techUnlocks };
 
@@ -96,8 +97,10 @@ export class TechPanel {
   private drag: { x: number; y: number; left: number; top: number; moved: boolean } | null = null;
   /** After panning, the following click should not trigger a research order. */
   private suppressClick = false;
+  private returnFocus: HTMLElement | null = null;
 
   constructor(onGoal: (tech: number) => void) {
+    bindWindowFocus(this.el);
     this.el.addEventListener('pointerdown', (e) => {
       const box = this.el.querySelector<HTMLElement>('.tech-scroll');
       if (!box || e.button !== 0 || !box.contains(e.target as Node)) return;
@@ -157,13 +160,17 @@ export class TechPanel {
 
   hide(): void {
     closeTooltips();
+    if (this.el.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     this.el.hidden = true;
+    this.returnFocus?.focus({ preventScroll: true });
   }
 
   show(): void {
+    this.returnFocus = document.activeElement as HTMLElement | null;
     installTooltips(); // nested tooltips (units, buildings, prerequisites)
     this.el.hidden = false;
     this.render();
+    this.el.querySelector<HTMLElement>('.ui-close')?.focus();
   }
 
   update(r: ResearchView): void {
@@ -375,16 +382,13 @@ export class TechPanel {
     const columns = planRows().map(
       (ids, i) => `<div class="tier"><h3>Tier ${i + 1}</h3>${ids.map(card).join('')}</div>`,
     );
-    this.el.innerHTML = `
-      <div class="tech-box panel">
-        <header>
-          <h2>Technologies</h2>
-          <span>🔬 ${TechPanel.summary(r)} · +${r.perTurn}/turn</span>
-          <button type="button" class="x" data-close title="Close (T / Esc)">✕</button>
-        </header>
-        <p class="hint">A click sets the research goal – prerequisites are researched automatically in order. Hovering shows only the way there (blue) and the direct follow-up technologies (purple).</p>
+    replaceWindowContents(this.el, `
+      <div class="tech-box panel ui-dialog">
+        ${gameHeader('Technologies', 'Every discovery opens a new possibility.', 'research')}
+        <div class="research-status"><strong>${TechPanel.summary(r)}</strong><small>+${r.perTurn} research per turn · ${r.known.length} / ${TECHS.length} discovered</small></div>
         <div class="tech-scroll"><div class="tiers"><svg class="tech-links" aria-hidden="true"></svg>${columns.join('')}</div></div>
-      </div>`;
+        <footer class="ui-footer"><span>Choose a research goal. Its prerequisites are researched in order.<br />Drag to explore the tree. Hover a discovery to trace its path.</span><div class="research-legend"><span><i></i>Discovered</span><span class="current"><i></i>Researching</span><span class="available"><i></i>Available</span></div></footer>
+      </div>`);
     this.drawLinks();
   }
 }

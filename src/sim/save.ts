@@ -1,4 +1,5 @@
 import type { Religion } from './religion';
+import { MEMORY_FIELDS, type PlayerMemory } from './memory';
 import { assignTiles, type City, recomputeOwnership } from './city';
 import type { Camp } from './barbarians';
 import { createDiplomacy, type Diplomacy } from './diplomacy';
@@ -26,8 +27,10 @@ import { migrateLegacyUnit } from './veterancy';
  * 7 – Environment: pollution per tile
  * 8 – Religion: religions, faith per player (city religion is stored in the cities)
  * 9 – Ranks and awards instead of promotions (level, open picks, awards, deeds per unit)
+ * 10 – Leader choice per civilization
+ * 11 – Humans' memory of tiles in the fog (if missing, it is created on loading from the explored tiles)
  */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 interface SavedPlayer {
   id: number;
@@ -50,6 +53,7 @@ interface SavedPlayer {
   ruler?: number;
   color?: number;
   leaderName?: string;
+  memory?: PlayerMemory;
 }
 
 export interface SaveData {
@@ -128,6 +132,7 @@ export function toSaveData(s: GameState): SaveData {
       ...(p.ruler !== undefined ? { ruler: p.ruler } : {}),
       ...(p.color !== undefined ? { color: p.color } : {}),
       ...(p.leaderName ? { leaderName: p.leaderName } : {}),
+      ...(p.memory ? { memory: cloneMemory(p.memory) } : {}),
     })),
     units: s.units.map((u) => ({ ...u, path: u.path ? u.path.slice() : null, awards: u.awards.slice(), deeds: u.deeds.slice(), exploreSeen: u.exploreSeen?.slice() })),
     nextUnitId: s.nextUnitId,
@@ -210,7 +215,21 @@ function migrate(d: SaveData): SaveData {
     // Leader choice: a missing leader = the civilization's first (exactly the previous one) – nothing to convert.
     d = { ...d, version: 10 };
   }
+  // 10 → 11: the memory is optional and is created on loading (refreshVision) from the explored tiles.
+  if (d.version === 10) d = { ...d, version: 11 };
   return d;
+}
+
+function cloneMemory(m: PlayerMemory): PlayerMemory {
+  return {
+    terrain: m.terrain.slice(), feature: m.feature.slice(), improvement: m.improvement.slice(), road: m.road.slice(),
+    pollution: m.pollution.slice(), owner: m.owner.slice(), cities: structuredClone(m.cities), camps: m.camps.slice(),
+  };
+}
+
+function validMemory(m: PlayerMemory, n: number): boolean {
+  return MEMORY_FIELDS.every((f) => m[f] instanceof Uint8Array && m[f].length === n) &&
+    m.owner instanceof Int16Array && m.owner.length === n && typeof m.cities === 'object' && Array.isArray(m.camps);
 }
 
 function padTechs(t: Uint8Array): Uint8Array {
@@ -244,6 +263,8 @@ export function fromSaveData(raw: SaveData): GameState {
     players: d.players.map((p) => ({
       ...p, techs: padTechs(p.techs), visible: new Uint8Array(n),
       foundedCity: p.foundedCity || d.cities.some((c) => c.owner === p.id),
+      // Discard a damaged or mismatching memory – it is then created anew.
+      memory: p.memory && validMemory(p.memory, n) ? p.memory : undefined,
     })),
     units: d.units,
     nextUnitId: d.nextUnitId,

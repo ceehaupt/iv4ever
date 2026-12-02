@@ -1,6 +1,11 @@
 import type { SoundSettings } from '../audio/sound';
 import { KEY_ACTIONS, type KeyAction, keyLabel, type Keymap, keyOf } from './keymap';
+import { COLORBLIND_COLORS, PLAYER_COLORS } from '../render/palette';
+import { unitPortraitUrl } from '../render/unitPortrait';
+import { UnitTypeId } from '../sim/rules/units';
+import './settings.css';
 import type { QualitySetting } from '../render/quality';
+
 
 /**
  * Settings – stored in the browser (localStorage, with a fallback if unavailable).
@@ -70,6 +75,11 @@ const TABS: readonly [SettingsTab, string][] = [
   ['sound', 'Sound'], ['game', 'Game'], ['display', 'Display'], ['keys', 'Key bindings'],
 ];
 
+const TAB_DETAILS: Record<SettingsTab, string> = {
+  sound: 'Music & effects', game: 'Turns & guidance', display: 'Graphics & accessibility', keys: 'Make it your own',
+};
+const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 /** Settings dialog (⚙): sections as tabs, navigation on the left. */
 export class SettingsPanel {
   private readonly el = document.getElementById('settingspanel')!;
@@ -79,6 +89,7 @@ export class SettingsPanel {
   /** Action for which a new key is currently expected. */
   private capturing: KeyAction | null = null;
   private keyNote = '';
+  private returnFocus: HTMLElement | null = null;
 
   constructor(
     private settings: Settings,
@@ -98,6 +109,7 @@ export class SettingsPanel {
       const bind = t.closest<HTMLElement>('[data-bind]');
       if (bind) this.startCapture(bind.dataset.bind as KeyAction);
       if (t.closest('[data-act="keys-reset"]')) {
+        this.capturing = null;
         this.keymap.reset();
         this.keyNote = 'Default bindings restored.';
         this.onCapture(false);
@@ -124,6 +136,13 @@ export class SettingsPanel {
     }, true);
     // Arrow keys in the tab bar (as usual for tabs); Home/End jump to the edge.
     this.el.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); this.hide(); return; }
+      if (e.key === 'Tab') {
+        const items = [...this.el.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled), select:not(:disabled), a[href], summary')].filter((x) => x.getClientRects().length);
+        if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items[items.length - 1]?.focus(); }
+        else if (!e.shiftKey && document.activeElement === items[items.length - 1]) { e.preventDefault(); items[0]?.focus(); }
+      }
       if ((e.target as HTMLElement).getAttribute('role') !== 'tab') return;
       const at = TABS.findIndex(([t]) => t === this.tab);
       const next =
@@ -150,6 +169,7 @@ export class SettingsPanel {
     this.settings = s;
     saveSettings(s);
     this.onChange(s);
+    this.syncControls();
   }
 
   get open(): boolean {
@@ -167,69 +187,100 @@ export class SettingsPanel {
       this.capturing = null;
       this.onCapture(false);
     }
+    this.returnFocus?.focus({ preventScroll: true });
   }
 
   private startCapture(a: KeyAction): void {
     this.capturing = a;
     this.onCapture(true);
     const btn = this.el.querySelector<HTMLElement>(`[data-bind="${a}"]`);
-    if (btn) btn.textContent = 'Press a key … (Esc cancels)';
+    if (btn) {
+      btn.textContent = 'Press a key…';
+      btn.classList.add('is-capturing');
+    }
     const note = this.el.querySelector('#keynote');
-    if (note) note.textContent = 'Press the new key …';
+    if (note) note.textContent = 'Press the new key. Escape cancels without changing the binding.';
+  }
+
+  private unitPreview(): string {
+    const palette = this.settings.colorblind ? COLORBLIND_COLORS : PLAYER_COLORS;
+    return `<div class="settings-preview-units">${[[UnitTypeId.Settler, 'Settler'], [UnitTypeId.Scout, 'Scout'], [UnitTypeId.Warrior, 'Warrior']].map(([type, label], i) =>
+      `<div><img src="${unitPortraitUrl(Number(type), this.settings.unitStyle, palette[i])}" alt="" /><span>${label}</span></div>`).join('')}</div>`;
+  }
+
+  private syncControls(): void {
+    for (const name of ['master', 'sfx', 'music'] as const) {
+      const value = Math.round(this.settings[name] * 100);
+      const input = this.el.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+      input?.style.setProperty('--range-progress', `${value}%`);
+      const output = this.el.querySelector<HTMLOutputElement>(`#settings-${name}-value`);
+      if (output) output.value = `${value}%`;
+    }
+    const music = this.el.querySelector<HTMLInputElement>('input[name="music"]');
+    if (music) { music.disabled = !this.settings.musicOn; music.closest('.settings-volume')?.classList.toggle('is-muted', !this.settings.musicOn); }
+    const preview = this.el.querySelector('.settings-preview');
+    const previewKey = `${this.settings.unitStyle}:${this.settings.colorblind}`;
+    if (preview && preview.getAttribute('data-preview') !== previewKey) {
+      preview.innerHTML = this.unitPreview();
+      preview.setAttribute('data-preview', previewKey);
+    }
   }
 
   show(): void {
+    const wasOpen = this.open;
+    const scroll = this.el.querySelector('.settings-pages')?.scrollTop ?? 0;
+    if (!wasOpen) this.returnFocus = document.activeElement as HTMLElement | null;
     const s = this.settings;
-    const range = (name: keyof Settings, label: string) =>
-      `<label>${label} <input type="range" name="${name}" min="0" max="100" value="${Math.round((s[name] as number) * 100)}" /></label>`;
-    const check = (name: keyof Settings, label: string) =>
-      `<label class="check"><input type="checkbox" name="${name}" ${s[name] ? 'checked' : ''} /> ${label}</label>`;
+    const range = (name: 'master' | 'sfx' | 'music', label: string, detail: string) =>
+      `<div class="settings-volume${name === 'master' ? ' settings-master' : ''}"><div><label for="settings-${name}">${label}</label><output id="settings-${name}-value" for="settings-${name}">${Math.round(s[name] * 100)}%</output></div><p id="settings-${name}-hint">${detail}</p><input id="settings-${name}" aria-describedby="settings-${name}-hint" type="range" name="${name}" min="0" max="100" value="${Math.round(s[name] * 100)}" /></div>`;
+    const check = (name: keyof Settings, label: string, detail: string) =>
+      `<label class="settings-toggle-row" for="settings-${name}"><span class="settings-control-copy"><strong>${label}</strong><small id="settings-${name}-hint">${detail}</small></span><input id="settings-${name}" type="checkbox" role="switch" name="${name}" aria-describedby="settings-${name}-hint" ${s[name] ? 'checked' : ''} /><span class="settings-switch" aria-hidden="true"></span></label>`;
+    const select = (name: keyof Settings, label: string, detail: string, values: readonly (readonly [string, string])[]) =>
+      `<label class="settings-select-row" for="settings-${name}"><span class="settings-control-copy"><strong>${label}</strong><small id="settings-${name}-hint">${detail}</small></span><select id="settings-${name}" name="${name}" aria-describedby="settings-${name}-hint">${values.map(([value, text]) => `<option value="${value}"${s[name] === value ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`;
     const tab = (t: SettingsTab, body: string) =>
       `<section id="settings-${t}" role="tabpanel" aria-labelledby="settings-tab-${t}" ${t === this.tab ? '' : 'hidden'}>${body}</section>`;
-    this.el.innerHTML = `<div class="panel settings-box settings-tabs" role="dialog" aria-label="Settings">
-      <header><h2>Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
+    this.el.innerHTML = `<div class="panel settings-box settings-tabs ui-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header class="settings-header ui-header"><div class="settings-heading ui-heading"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M4 8h24M4 16h24M4 24h24" stroke="currentColor" stroke-width="1.5"/><g fill="#101c2a" stroke="currentColor" stroke-width="1.5"><rect x="9" y="4" width="5" height="8" rx="2"/><rect x="20" y="12" width="5" height="8" rx="2"/><rect x="12" y="20" width="5" height="8" rx="2"/></g></svg><div><h2 id="settings-title">Settings</h2><p>Make yourself at home.</p></div></div><button type="button" class="settings-close ui-close" data-close aria-label="Close settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
       <div class="settings-body">
-      <nav role="tablist" aria-label="Sections" aria-orientation="vertical">${TABS.map(([t, label]) => `<button type="button" role="tab"
+      <nav class="ui-sidebar" role="tablist" aria-label="Sections" aria-orientation="${window.matchMedia('(max-width: 560px)').matches ? 'horizontal' : 'vertical'}">${TABS.map(([t, label]) => `<button type="button" role="tab"
         id="settings-tab-${t}" data-tab="${t}" aria-controls="settings-${t}" aria-selected="${t === this.tab}"
-        tabindex="${t === this.tab ? 0 : -1}">${label}</button>`).join('')}</nav>
+        tabindex="${t === this.tab ? 0 : -1}"><span>${label}</span><small>${TAB_DETAILS[t]}</small></button>`).join('')}<p class="settings-nav-note">Your preferences follow you<br />on this browser.</p></nav>
       <div class="settings-pages">
-      ${tab('sound', `<h3>Sound</h3>
-        ${range('master', 'Master')} ${range('sfx', 'Effects')} ${range('music', 'Music')} ${check('musicOn', 'Music on')}`)}
-      ${tab('game', `<h3>Game</h3>
-        ${check('autoEndTurn', 'End turn automatically')}
-        <p class="hint">When there is nothing left to do, the turn ends by itself – after the last command and also at the start of a turn, once the moves of the automated units have been shown (one after another). It stops for a waiting unit, a city with nothing to build, a missing research goal or an open offer; open windows postpone the end of the turn.</p>
-        <div><button type="button" data-act="tutorial">Show tutorial again</button></div>`)}
-      ${tab('display', `<h3>Display</h3>
-        <label>Map <select name="graphics">
-          <option value="simple" ${s.graphics === 'simple' ? 'selected' : ''}>simple (fast)</option>
-          <option value="detailed" ${s.graphics === 'detailed' ? 'selected' : ''}>detailed (satellite)</option>
-        </select></label>
-        <label>Quality (detailed map) <select name="graphicsQuality">
-          <option value="auto" ${s.graphicsQuality === 'auto' ? 'selected' : ''}>automatic (adapts to the computer)</option>
-          <option value="low" ${s.graphicsQuality === 'low' ? 'selected' : ''}>low (older computers)</option>
-          <option value="medium" ${s.graphicsQuality === 'medium' ? 'selected' : ''}>medium</option>
-          <option value="high" ${s.graphicsQuality === 'high' ? 'selected' : ''}>high (light, water glint, forest shadows)</option>
-        </select></label>
-        <label>Units <select name="unitStyle">
-          <option value="lowpoly" ${s.unitStyle === 'lowpoly' ? 'selected' : ''}>3D figures (low-poly)</option>
-          <option value="badge" ${s.unitStyle === 'badge' ? 'selected' : ''}>Badges with symbol</option>
-        </select></label>
-        <label>Animations <select name="animations">
-          <option value="fast" ${s.animations === 'fast' ? 'selected' : ''}>fast</option>
-          <option value="normal" ${s.animations === 'normal' ? 'selected' : ''}>normal</option>
-          <option value="off" ${s.animations === 'off' ? 'selected' : ''}>off (reduced motion)</option>
-        </select></label>
-        ${check('titleGlobeOff', 'Turn off the 3D earth in the main menu')}
-        ${check('highContrast', 'High contrast')} ${check('largeText', 'Large text')} ${check('colorblind', 'Colors for color vision deficiency')}`)}
-      ${tab('keys', `<h3>Key bindings</h3>
-        <p class="hint">Click an action, then press the new key. A key that is already in use is taken away from the other action.</p>
-        <table class="keys">${KEY_ACTIONS.map((a) => `<tr><th scope="row">${a.label}</th><td><button type="button" data-bind="${a.id}"
-          aria-label="${a.label}: ${this.keymap.keysOf(a.id).map(keyLabel).join(' or ') || 'no key'} – change">${this.keymap.keysOf(a.id).map(keyLabel).join(' / ') || '–'}</button></td></tr>`).join('')}</table>
-        <p id="keynote" class="hint" role="status">${this.keyNote}</p>
-        <div><button type="button" data-act="keys-reset">Default bindings</button></div>`)}
+      ${tab('sound', `<div class="settings-page-heading"><h3>Sound</h3><p>Set the soundtrack to your next chapter.</p></div>
+        ${range('master', 'Master volume', 'The overall volume of your game.')}
+        <div class="settings-section-heading"><h4>Music & effects</h4></div>
+        ${range('sfx', 'Sound effects', 'Orders, discoveries, battles, and the turn of an era.')}
+        ${check('musicOn', 'Background music', 'A quiet soundtrack while you explore and build.')}
+        ${range('music', 'Music volume', 'Adjust the music independently of sound effects.')}`)}
+      ${tab('game', `<div class="settings-page-heading"><h3>Game</h3><p>A pace that works for you.</p></div>
+        <div class="settings-section-heading"><h4>Turn flow</h4></div>
+        ${check('autoEndTurn', 'End turn automatically', 'Advance when your units, cities, research, and offers need no attention.')}
+        <div class="settings-callout"><strong>Pauses when you need to decide.</strong><p>Automatic turns wait for automated unit moves to finish. A unit needing orders, an idle city, a missing research goal, or an unanswered offer stops the turn. Open windows postpone it.</p></div>
+        <div class="settings-section-heading"><h4>A helping hand</h4></div><div class="settings-tutorial"><div><strong>Find your footing</strong><p>Bring back the tutorial for a guided start.</p></div><button type="button" data-act="tutorial">Show tutorial again</button></div>`)}
+      ${tab('display', `<div class="settings-page-heading"><h3>Display</h3><p>See your world the way you like it.</p></div>
+        <div class="settings-section-heading"><h4>Your world</h4></div>
+        ${select('graphics', 'Map detail', 'Choose a lighter map or richer satellite-style terrain.', [['simple', 'Simple · faster'], ['detailed', 'Detailed · satellite']])}
+        ${select('graphicsQuality', 'Detailed map quality', 'Automatic quality adapts to your computer. Higher quality adds light, water glint and forest shadows.', [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}
+        ${select('unitStyle', 'Unit appearance', 'Choose how armies and civilians appear on the map.', [['lowpoly', '3D figures'], ['badge', 'Symbol badges']])}
+        <div class="settings-preview" aria-label="Unit appearance preview">${this.unitPreview()}</div>
+        ${select('animations', 'Animations', 'Set movement speed, or reduce motion throughout the game.', [['fast', 'Fast'], ['normal', 'Normal'], ['off', 'Off · reduced motion']])}
+        ${check('titleGlobeOff', 'Simple menu background', 'Turn off the animated Earth to reduce graphics use.')}
+        <div class="settings-section-heading"><h4>Readability & accessibility</h4></div>
+        ${check('highContrast', 'High contrast', 'Stronger contrast for text, panels, and borders.')}
+        ${check('largeText', 'Larger text', 'Increase the size of text and controls.')}
+        ${check('colorblind', 'Distinct player colors', 'Use a palette designed for color vision deficiency.')}`)}
+      ${tab('keys', `<div class="settings-page-heading"><h3>Key bindings</h3><p>Your orders, at your fingertips.</p></div>
+        <div class="settings-keys-help"><p>Select a binding, then press its new key. If that key is already assigned, it moves to the new action.</p><button type="button" data-act="keys-reset">Default bindings</button></div>
+        <p id="keynote" class="settings-keynote" role="status">${esc(this.keyNote || 'Select a binding to change it. Escape cancels while choosing a key.')}</p>
+        <table class="keys">${[...new Set(KEY_ACTIONS.map((a) => a.group))].map((group) => `<tbody><tr class="settings-key-group"><th colspan="2" scope="colgroup">${group}</th></tr>${KEY_ACTIONS.filter((a) => a.group === group).map((a) => `<tr><th scope="row">${a.label}</th><td><button type="button" data-bind="${a.id}"
+          aria-label="${esc(`${a.label}: ${this.keymap.keysOf(a.id).map(keyLabel).join(' or ') || 'no key'} – change`)}">${this.keymap.keysOf(a.id).map((key) => `<kbd>${esc(keyLabel(key))}</kbd>`).join(' ') || '<span>Unassigned</span>'}</button></td></tr>`).join('')}</tbody>`).join('')}</table>`)}
+
       </div></div>
-    </div>`;
+      <footer class="settings-footer ui-footer"><span><i aria-hidden="true"></i>Changes apply immediately and save in this browser.</span><button type="button" data-close class="primary">Done</button></footer></div>`;
     this.el.hidden = false;
+    this.syncControls();
+    if (wasOpen) this.el.querySelector('.settings-pages')!.scrollTop = scroll;
+    else this.el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   }
 
   /** Switch tabs without rebuilding (focus and input are kept). */
@@ -242,5 +293,6 @@ export class SettingsPanel {
       if (on && focus) b.focus();
     }
     for (const p of this.el.querySelectorAll<HTMLElement>('[role="tabpanel"]')) p.hidden = p.id !== `settings-${t}`;
+    this.el.querySelector('.settings-pages')!.scrollTop = 0;
   }
 }

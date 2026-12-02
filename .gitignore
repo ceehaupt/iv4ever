@@ -8,3 +8,8 @@ reports/
 logs/
 storybook-static/
 /.idea/
+dist-server/
+/data/
+
+# Local configuration (login for the game server etc.)
+.env

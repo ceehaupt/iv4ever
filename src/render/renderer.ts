@@ -9,7 +9,7 @@ import { QUALITY_LEVEL, QualityGovernor, type QualityLevel, qualityResolution, t
 import { note, reportIssue, track } from '../diag/diag';
 import { BACKGROUND } from './palette';
 import { HeightField } from './heightfield';
-import { centerX, centerY, HEX, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
+import { centerX, centerY, HEX, heightField, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
 import { TOKEN_SIZE, tokenPos, UnitLayer, type UnitStyle } from './unitLayer';
 import { EffectsLayer } from './effects';
 
@@ -231,6 +231,7 @@ export class GameRenderer {
     const prev = this.fog;
     this.fog = fog;
     if (this.revealAll && prev) return;
+    heightField()?.setKnown(this.revealAll ? null : fog);
     const rows = changedRows(this.map, this.revealAll ? null : prev, this.revealAll ? null : fog);
     for (const r of rows) rebuildRow(this.view, this.map, r, this.revealAll ? null : fog, this.icons);
     this.dirty = true;
@@ -244,6 +245,8 @@ export class GameRenderer {
   private refreshTilesImpl(tiles: number[]): void {
     if (!this.map || !this.view || !tiles.length) return;
     const fog = this.revealAll ? null : this.fog;
+    // Terrain may have changed (newly explored, climate change) → re-evaluate heights.
+    heightField()?.invalidate(tiles);
     const rows = new Set<number>();
     for (const t of tiles) {
       const r = (t / this.map.width) | 0;
@@ -296,6 +299,7 @@ export class GameRenderer {
     if (!this.map || !this.view) return;
     destroyMapView(this.view);
     setHeightField(on ? new HeightField(this.map) : null);
+    heightField()?.setKnown(this.revealAll ? null : this.fog);
     // Borders and plates lie on the terrain – redraw after the heightfield changes.
     if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
     this.view = buildMapView(this.map, on);
@@ -313,6 +317,7 @@ export class GameRenderer {
     this.revealAll = !this.revealAll;
     if (this.map && this.view) {
       const fog = this.revealAll ? null : this.fog;
+      heightField()?.setKnown(fog);
       for (let r = 0; r < this.map.height; r++) rebuildRow(this.view, this.map, r, fog, this.icons);
     }
     this.dirty = true;
@@ -400,10 +405,14 @@ export class GameRenderer {
   }
 
   centerOn(wx: number, wy: number): void {
-    this.camera.x = wx;
-    this.camera.y = wy;
+    const focus = this.focusPoint?.();
+    this.camera.x = wx + (focus ? (this.app.screen.width / 2 - focus.x) / this.camera.zoom : 0);
+    this.camera.y = wy + (focus ? (this.app.screen.height / 2 - focus.y) / this.camera.zoom : 0);
     this.dirty = true;
   }
+
+  /** Optional screen position for camera focus, accounting for a compact game's HUD. */
+  focusPoint: (() => { x: number; y: number } | null) | null = null;
 
   /** Is the tile (with margin) within the visible area? */
   isTileOnScreen(i: number, margin = 80): boolean {

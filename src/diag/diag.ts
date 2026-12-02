@@ -20,8 +20,6 @@ let info: () => DiagInfo = () => FALLBACK;
 const mainTrail = new Trail(80);
 const workerTrail = new Trail(40);
 let pendingSince = 0;
-/** Time windows of open dialogs (performance.now) – they block the main thread but are not a hang. */
-const dialogs: { start: number; end: number }[] = [];
 let workerStuckReported = false;
 const lastReport = new Map<string, number>();
 
@@ -39,9 +37,6 @@ export function initDiag(w: Worker, getInfo: () => Omit<DiagInfo, 'hidden'>): vo
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         const ms = Math.round(entry.duration);
-        const from = entry.startTime;
-        const to = entry.startTime + entry.duration;
-        if (dialogs.some((d) => d.start < to && d.end > from)) continue; // a dialog was waiting for the player
         if (ms >= FREEZE_REPORT_MS) {
           const open = mainTrail.openStep();
           direct('Short hang', `Main thread blocked for ${(ms / 1000).toFixed(1)} s`,
@@ -65,21 +60,6 @@ function crumb(name: string, phase: Crumb['phase'], ms?: number): void {
   const c: Crumb = { at: Date.now(), name, phase, ms };
   mainTrail.add(c);
   post({ type: 'diagCrumb', crumb: c });
-}
-
-/** Confirmation dialog – noted in the trail as "Dialog" so the waiting time does not count as a hang. */
-export function confirmDialog(text: string): boolean {
-  const name = `Dialog: ${text.slice(0, 40)}`;
-  crumb(name, 'begin');
-  const start = performance.now();
-  try {
-    return window.confirm(text);
-  } finally {
-    const end = performance.now();
-    dialogs.push({ start, end });
-    if (dialogs.length > 20) dialogs.shift();
-    crumb(name, 'end', end - start);
-  }
 }
 
 /** Report an anomaly that is not a code error (e.g. graphics). */
