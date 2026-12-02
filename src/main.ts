@@ -1508,3 +1508,7 @@ if (pendingScenario) {
   updateTitleBackground();
   worker.postMessage({ type: 'listSaves' });
 }
+
+// Ladebildschirm (index.html) ausblenden: Stylesheet und Oberfläche stehen jetzt; danach entfernen.
+document.body.classList.add('ready');
+setTimeout(() => document.getElementById('boot')?.remove(), 500);

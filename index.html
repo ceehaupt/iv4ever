@@ -4,8 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>iv4ever</title>
+    <meta name="color-scheme" content="dark" />
+    <!-- Sofort dunkel statt weiß: das Stylesheet kommt erst mit dem Skript (main.ts). Ladebildschirm bis dahin. -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #0a1020; color: #e8edf5; color-scheme: dark; }
+      body:not(.ready) > :not(#boot) { visibility: hidden; }
+      #boot { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 18px; background: #070c18; transition: opacity 0.35s ease;
+        font: 600 28px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0.12em; color: #ffd54a; }
+      body.ready #boot { opacity: 0; pointer-events: none; }
+      #boot span { width: 26px; height: 26px; border: 3px solid rgb(255 213 74 / 0.25); border-top-color: #ffd54a;
+        border-radius: 50%; animation: boot-spin 0.9s linear infinite; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { #boot span { animation: none; } }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status" aria-label="Lädt …"><strong>iv4ever</strong><span></span></div>
+    <!-- Notfall: scheitert der Start, nach 8 s trotzdem aufdecken (Fehler stehen dann im Absturzprotokoll) -->
+    <script>setTimeout(function () { document.body.classList.add('ready'); }, 8000);</script>
     <div id="game"></div>
 
     <header id="topbar" class="panel">
