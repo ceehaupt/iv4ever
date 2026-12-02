@@ -14,8 +14,8 @@ export interface Settings extends SoundSettings {
   autoEndTurn: boolean;
   /** Kartendarstellung: einfach (schnell) oder detailliert (Satellitenbild-Anmutung, braucht mehr Grafikleistung). */
   graphics: 'simple' | 'detailed';
-  /** Einheiten als Plaketten mit Symbol oder als Pixelfiguren. */
-  unitStyle: 'badge' | 'pixel';
+  /** Einheiten als Low-Poly-Figuren (Standard) oder als Plaketten mit Symbol. */
+  unitStyle: 'badge' | 'lowpoly';
   /** Sich drehende Erde hinter dem Hauptmenü abschalten (schlichter dunkler Hintergrund, spart Grafikleistung). */
   titleGlobeOff: boolean;
 }
@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tutorial: true,
   autoEndTurn: false,
   graphics: 'simple',
-  unitStyle: 'badge',
+  unitStyle: 'lowpoly',
   titleGlobeOff: false,
 };
 
@@ -43,7 +43,10 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const base = { ...DEFAULT_SETTINGS, animations: reduced ? 'off' : DEFAULT_SETTINGS.animations } as Settings;
-    return raw ? { ...base, ...(JSON.parse(raw) as Partial<Settings>) } : base;
+    const s = raw ? { ...base, ...(JSON.parse(raw) as Partial<Settings>) } : base;
+    // Die Pixelfiguren gibt es nicht mehr – gespeicherte Wahl auf Low-Poly umstellen.
+    if ((s.unitStyle as string) === 'pixel') s.unitStyle = 'lowpoly';
+    return s;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -198,8 +201,8 @@ export class SettingsPanel {
           <option value="detailed" ${s.graphics === 'detailed' ? 'selected' : ''}>detailliert (Satellit)</option>
         </select></label>
         <label>Einheiten <select name="unitStyle">
+          <option value="lowpoly" ${s.unitStyle === 'lowpoly' ? 'selected' : ''}>3D-Figuren (Low-Poly)</option>
           <option value="badge" ${s.unitStyle === 'badge' ? 'selected' : ''}>Plaketten mit Symbol</option>
-          <option value="pixel" ${s.unitStyle === 'pixel' ? 'selected' : ''}>Pixelfiguren</option>
         </select></label>
         <label>Animationen <select name="animations">
           <option value="fast" ${s.animations === 'fast' ? 'selected' : ''}>schnell</option>

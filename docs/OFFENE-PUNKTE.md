@@ -51,7 +51,7 @@ Kennzeichnung: **[Erledigt]** = umgesetzt · **[Fehler]** = Verhalten ist falsch
 
 ## Präsentation und Bedienung
 
-- **[Grenze]** Grafik ist bewusst prozedural (Canvas-Pfade, keine Bilddateien/Modelle), Gelände ohne Animation. Einheiten wahlweise als Plakette oder als eigene Pixelfigur (⚙ → Darstellung; Raster im Code, `src/render/pixelSprites.ts`), Figuren noch ohne Lauf-/Kampfanimation.
+- **[Grenze]** Grafik ist bewusst prozedural (Canvas-Pfade, keine Bilddateien/Modelle), Gelände ohne Animation. Einheiten als Low-Poly-Figur (Standard; Modelle im Code, `src/render/unitFigures.ts`, vorab in 6 Blickrichtungen gerendert) oder als Plakette (⚙ → Darstellung), Figuren noch ohne Lauf-/Kampfanimation.
 - **[Erledigt]** Tastenbelegung frei änderbar (⚙ → Tastenbelegung), auch für die Kamera; Konflikt D (Diplomatie/Kamera) gelöst: Diplomatie jetzt `K`.
 - **[Lücke]** Keine Übersetzung – UI nur Deutsch. Bestandsaufnahme und Optionen in `docs/I18N.md`; Entscheidung über den Ansatz steht aus.
 - **[Erledigt]** Einstellung „Runde automatisch beenden“; automatische Züge werden nacheinander gezeigt.

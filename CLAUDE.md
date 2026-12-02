@@ -34,6 +34,10 @@ Enzyklopädie-Texte, Grafiken, UI-Layout/-Look, Musik, Sounds, Szenarien. Histor
   WebGL-Shader, prozedural, keine Texturdateien) auf einem durchgehenden Höhenfeld (`heightfield.ts`). Höhen nie selbst rechnen:
   `liftOf`, `groundHeight`, `tileOutline`, `groundLine`, `pickTile` aus `projection.ts` gelten für beide Ansichten.
   In der Detailansicht wachsen Städte mit ihrer Größe und ändern ihr Aussehen mit dem Zeitalter des Besitzers (`rules/eras.ts`).
+  Einheiten (⚙ → Einheiten): Low-Poly (Standard) oder Plaketten. Low-Poly = 3D-Modelle aus Grundkörpern
+  (`unitFigures.ts`, Baukasten `figures3d.ts`), einmal vorab in 6 Blickrichtungen gerendert (`figureBake.ts`, eigener
+  WebGL2-Kontext) und als Sprites gezeichnet (`figureAtlas.ts`, Grundbild + Spielerfarben-Maske per Tint). Neue Einheit → Modell
+  in `unitFigures.ts` (Test prüft Vollständigkeit). Blickrichtung aus dem letzten Zug (`facing.ts`).
 - `src/ui/` – DOM-UI (HUD, Minimap).
 - `editor.html` + `src/editor/` – Karteneditor (eigene Seite, nutzt den Renderer); Szenario-Format in `src/sim/scenario.ts`.
 - `.storybook/` + `src/stories/` – Storybook (`@storybook/html-vite`) zum Ausprobieren von UI-Bausteinen. DOM-Panels: Markup

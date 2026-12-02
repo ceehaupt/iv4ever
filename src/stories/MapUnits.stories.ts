@@ -7,20 +7,20 @@ import { unitView, world } from './fixtures';
 import { pixiStage } from './helpers';
 
 interface Args {
-  style: 'badge' | 'pixel';
+  style: 'badge' | 'lowpoly';
   detailed: boolean;
   seed: number;
 }
 
-const LAND = ['settler', 'warrior', 'spearman', 'archer', 'horseman', 'knight', 'catapult', 'musketeer', 'cannon', 'rifleman', 'tank', 'war_elephant'];
+const LAND = ['settler', 'warrior', 'spearman', 'archer', 'horseman', 'knight', 'catapult', 'musketeer', 'cannon', 'rifleman', 'tank', 'war_elephant', 'fighter'];
 const SEA = ['galley', 'caravel', 'frigate', 'ironclad', 'destroyer', 'carrier'];
 
-/** Einheiten auf der Karte – gezeichnet vom echten Spielrenderer, als Plaketten oder Pixelfiguren. */
+/** Einheiten auf der Karte – gezeichnet vom echten Spielrenderer, als Low-Poly-Figuren oder Plaketten. */
 const meta: Meta<Args> = {
   title: 'Karte/Einheiten',
-  args: { style: 'pixel', detailed: false, seed: 7 },
+  args: { style: 'lowpoly', detailed: false, seed: 7 },
   argTypes: {
-    style: { control: 'inline-radio', options: ['badge', 'pixel'] },
+    style: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
     seed: { control: { type: 'number' } },
   },
   render: (a, ctx) => {
@@ -52,6 +52,6 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const Pixelfiguren: Story = {};
-export const PixelDetailansicht: Story = { name: 'Pixelfiguren (Detailansicht)', args: { detailed: true } };
+export const LowPoly: Story = { name: 'Low-Poly' };
+export const LowPolyDetailansicht: Story = { name: 'Low-Poly (Detailansicht)', args: { detailed: true } };
 export const Plaketten: Story = { args: { style: 'badge' } };

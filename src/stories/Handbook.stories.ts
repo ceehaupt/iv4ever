@@ -7,7 +7,7 @@ const TABS = ['basics', 'peoples', 'terrain', 'resources', 'units', 'veterancy',
 
 interface Args {
   tab: (typeof TABS)[number];
-  unitStyle: 'badge' | 'pixel';
+  unitStyle: 'badge' | 'lowpoly';
   color: string;
 }
 
@@ -16,7 +16,7 @@ const meta: Meta<Args> = {
   args: { tab: 'basics', unitStyle: 'badge', color: PLAYER_COLOR_NAMES[0] },
   argTypes: {
     tab: { control: 'select', options: TABS },
-    unitStyle: { control: 'inline-radio', options: ['badge', 'pixel'] },
+    unitStyle: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
     color: { control: 'select', options: PLAYER_COLOR_NAMES },
   },
   render: (a, ctx) => {
@@ -34,5 +34,5 @@ type Story = StoryObj<Args>;
 
 export const Grundlagen: Story = {};
 export const Einheiten: Story = { args: { tab: 'units' } };
-export const EinheitenPixel: Story = { name: 'Einheiten (Pixelfiguren)', args: { tab: 'units', unitStyle: 'pixel', color: PLAYER_COLOR_NAMES[1] } };
+export const EinheitenLowPoly: Story = { name: 'Einheiten (Low-Poly)', args: { tab: 'units', unitStyle: 'lowpoly', color: PLAYER_COLOR_NAMES[2] } };
 export const Technologien: Story = { args: { tab: 'techs' } };

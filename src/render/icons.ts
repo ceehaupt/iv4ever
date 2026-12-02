@@ -1,7 +1,6 @@
 import { Rectangle, Texture } from 'pixi.js';
 import { type ResourceInfo, RESOURCES } from '../sim/rules/resources';
 import { UNIT_TYPES } from '../sim/rules/units';
-import { PIXEL_SIZE, pixelSprite, shadedRgb, teamValue } from './pixelSprites';
 import { drawUnitGlyph } from './unitIcons';
 
 const CELL = 64;
@@ -93,49 +92,8 @@ export interface UnitAtlas {
   shield: Texture;
   /** Symbol je Einheitentyp. */
   types: Texture[];
-  /** Weicher Bodenfleck unter Pixelfiguren (per Tint in Spielerfarbe). */
+  /** Weicher Bodenfleck unter den Figuren (per Tint in Spielerfarbe). */
   ground: Texture;
-  /** Pixelfiguren je Einheitentyp: feste Farben bzw. Spielerfarben-Maske (wird per Tint eingefärbt). */
-  pixel: { base: Texture[]; team: Texture[] };
-}
-
-/** Pixelfiguren als eigener Atlas; „nearest“, damit die Pixel beim Vergrößern scharf bleiben. */
-function createPixelAtlas(): { base: Texture[]; team: Texture[] } {
-  const n = UNIT_TYPES.length;
-  const cols = 8;
-  const canvas = document.createElement('canvas');
-  canvas.width = cols * PIXEL_SIZE;
-  canvas.height = Math.ceil((2 * n) / cols) * PIXEL_SIZE;
-  const ctx = canvas.getContext('2d')!;
-  const cell = (k: number) => [(k % cols) * PIXEL_SIZE, Math.floor(k / cols) * PIXEL_SIZE] as const;
-  UNIT_TYPES.forEach((t, id) => {
-    const [bx, by] = cell(id);
-    const [tx, ty] = cell(n + id);
-    const sprite = pixelSprite(t.key);
-    sprite.rows.forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) {
-        const ch = row[x];
-        if (ch === '.') continue;
-        const sh = sprite.shade[y][x];
-        const tv = teamValue(ch, sh);
-        if (tv === undefined) {
-          ctx.fillStyle = `rgb(${shadedRgb(ch, sh).join(',')})`;
-          ctx.fillRect(bx + x, by + y, 1, 1);
-        } else {
-          const v = Math.round(255 * tv);
-          ctx.fillStyle = `rgb(${v},${v},${v})`;
-          ctx.fillRect(tx + x, ty + y, 1, 1);
-        }
-      }
-    });
-  });
-  const source = Texture.from(canvas).source;
-  source.scaleMode = 'nearest';
-  const tex = (k: number) => {
-    const [x, y] = cell(k);
-    return new Texture({ source, frame: new Rectangle(x, y, PIXEL_SIZE, PIXEL_SIZE) });
-  };
-  return { base: UNIT_TYPES.map((_, id) => tex(id)), team: UNIT_TYPES.map((_, id) => tex(n + id)) };
 }
 
 export function createUnitAtlas(): UnitAtlas {
@@ -178,7 +136,7 @@ export function createUnitAtlas(): UnitAtlas {
   });
 
   const tex = slice(canvas, cols, count);
-  return { disc: tex[0], dot: tex[1], shield: tex[2], ground: tex[3], types: tex.slice(4), pixel: createPixelAtlas() };
+  return { disc: tex[0], dot: tex[1], shield: tex[2], ground: tex[3], types: tex.slice(4) };
 }
 
 export const ICON_CELL = CELL;

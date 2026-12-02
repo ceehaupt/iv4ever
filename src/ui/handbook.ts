@@ -26,9 +26,9 @@ function table(head: string[], rows: string[][], rowAttrs: (i: number) => string
     <tbody>${rows.map((r, i) => `<tr ${rowAttrs(i)}>${r.map((c) => `<td>${c.replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
-/** Einheitenbild im eingestellten Stil (Plakette oder Pixelfigur). */
+/** Einheitenbild im eingestellten Stil (Low-Poly-Figur oder Plakette). */
 function portrait(type: number): string {
-  return `<img class="unit-portrait${options.unitStyle === 'pixel' ? ' pixel' : ''}" alt="" src="${unitPortraitUrl(type, options.unitStyle, options.color)}">`;
+  return `<img class="unit-portrait${options.unitStyle === 'lowpoly' ? ' lowpoly' : ''}" alt="" src="${unitPortraitUrl(type, options.unitStyle, options.color)}">`;
 }
 
 /**
@@ -118,7 +118,7 @@ export interface HandbookOptions {
 }
 
 let current: Tab = 'basics';
-let options: HandbookOptions = { unitStyle: 'badge', color: PLAYER_COLORS[0] };
+let options: HandbookOptions = { unitStyle: 'lowpoly', color: PLAYER_COLORS[0] };
 
 function render(el: HTMLElement): void {
   closeTooltips(); // Begriffe des alten Reiters verschwinden

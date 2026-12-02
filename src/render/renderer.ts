@@ -88,7 +88,7 @@ export class GameRenderer {
   private iconsVisible = true;
   private icons: Texture[] = [];
   /** Einheitendarstellung (kann vor init() gesetzt werden). */
-  private unitStyle: UnitStyle = 'badge';
+  private unitStyle: UnitStyle = 'lowpoly';
   private hover = -1;
   private selectedTile = -1;
   private selectedUnitTile = -1;
@@ -236,7 +236,7 @@ export class GameRenderer {
     if (rows.size) this.dirty = true;
   }
 
-  /** Einheiten als Plaketten oder als Pixelfiguren zeigen. */
+  /** Einheiten als Low-Poly-Figuren oder Plaketten zeigen. */
   setUnitStyle(style: UnitStyle): void {
     this.unitStyle = style;
     if (!this.units) return;

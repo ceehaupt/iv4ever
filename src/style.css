@@ -1185,7 +1185,7 @@ body.large-text .panel input {
   background: rgb(255 213 74 / 0.15);
 }
 
-/* Einheitenbild vor dem Namen (Plakette oder Pixelfigur je Einstellung) */
+/* Einheitenbild vor dem Namen (Low-Poly-Figur oder Plakette je Einstellung) */
 .handbook-content .unit-name {
   display: flex;
   align-items: center;
@@ -1392,10 +1392,9 @@ body.high-contrast .tooltip {
   flex: none;
 }
 
-.handbook-content .unit-portrait.pixel {
+.handbook-content .unit-portrait.lowpoly {
   width: 48px;
   height: 48px;
-  image-rendering: pixelated;
 }
 
 .handbook-content table {
