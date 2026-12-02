@@ -50,3 +50,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Entdecken: nur erreichbare Unbekannte als Ziel (Land/Wasser je Einheit), feindliches Gebiet ausgenommen ✅ 2026-12-02
 - [ ] Arbeiter-Prioritäten in einem großen Reich im Spiel prüfen (ggf. `npm run autoplay` auf Balancing-Folgen)
 - [ ] Englische Namen (Einheiten, Gebäude, Technologien) vor einer Veröffentlichung nochmals gegen „Legal“ in der `CLAUDE.md` prüfen
+- [x] Abschiedsdialog: besiegter Herrscher verabschiedet sich, wenn sein Volk ausscheidet (Branch `leader-farewell`) ✅ 2026-12-02
+- [ ] Abschiedsdialog im Spiel ansehen und Branch `leader-farewell` nach `main` mergen

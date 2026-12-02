@@ -2257,3 +2257,27 @@ button:disabled {
   padding-top: 10px;
   border-top: 1px solid var(--border);
 }
+
+/* Farewell of a defeated leader */
+.farewell-box {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  width: min(560px, 100%);
+  padding: 16px;
+}
+
+.farewell-box h2 {
+  margin: 0;
+}
+
+.farewell-sub {
+  margin: 2px 0 10px;
+  color: var(--muted);
+}
+
+.farewell-box blockquote {
+  margin: 0 0 14px;
+  font-style: italic;
+  line-height: 1.5;
+}

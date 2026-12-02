@@ -8,10 +8,11 @@ import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { leaderOf } from './sim/rules/leaders';
+import { leaderOf, peopleOf } from './sim/rules/leaders';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
 import { showCivBadge } from './ui/civBadge';
 import { leaderBio, leaderImageUrl } from './ui/leaderBios';
+import { farewellSpeech } from './ui/farewell';
 import { installTooltips, setTooltipUnitLook } from './ui/tooltip';
 import type { GameMap } from './sim/map';
 import { findPath, roadStepCost } from './sim/path';
@@ -328,6 +329,54 @@ function showVictory(v: GameView['victory']): void {
     <div><button type="button" data-act="continue">Keep playing</button> <button type="button" data-act="new">New game</button></div>
   </div>`;
   victoryEl.hidden = false;
+}
+// Farewell of a defeated leader: when a civilization is eliminated, its leader says goodbye (out of respect).
+// Several eliminations in one turn are shown one after another.
+const farewellEl = document.getElementById('farewell')!;
+const farewellQueue: { eliminated: number; by?: number }[] = [];
+farewellEl.addEventListener('click', (e) => {
+  if (!(e.target as HTMLElement).closest('[data-act="close"]')) return;
+  farewellEl.hidden = true;
+  showNextFarewell();
+});
+
+function queueFarewells(events: { player: number; eliminated?: number; by?: number }[]): void {
+  if (!view) return;
+  for (const e of events) {
+    if (e.eliminated === undefined || e.player !== view.human || e.eliminated === view.human) continue;
+    if (!farewellQueue.some((f) => f.eliminated === e.eliminated)) farewellQueue.push({ eliminated: e.eliminated, by: e.by });
+  }
+  if (farewellEl.hidden) showNextFarewell();
+}
+
+function showNextFarewell(): void {
+  const next = farewellQueue.shift();
+  const p = next && view?.players.find((x) => x.id === next.eliminated);
+  if (!next || !p || !view) return;
+  const ruler = leaderOf(p);
+  const name = p.leader ?? ruler?.name ?? p.name;
+  const winner = next.by !== undefined ? view.players.find((x) => x.id === next.by) : undefined;
+  const speech = farewellSpeech(name, ruler, {
+    you: next.by === view.human,
+    raiders: winner?.barbarian,
+    people: winner && !winner.barbarian ? (winner.human ? winner.name : (peopleOf(winner)?.people ?? winner.name)) : undefined,
+  });
+  const url = ruler ? leaderImageUrl(ruler.name) : undefined;
+  const img = ruler ? leaderBio(ruler.name)?.image : undefined;
+  const face = url
+    ? `<img class="leader-face big" src="${url}" alt="" title="${esc(img ? `${ruler!.name} – image: ${img.artist}, ${img.license}` : name)}">`
+    : '<span class="leader-face big none" aria-hidden="true">⚑</span>';
+  farewellEl.innerHTML = `<div class="panel farewell-box">
+    ${face}
+    <div>
+      <h2>${esc(name)}</h2>
+      <p class="farewell-sub">${esc(p.name)} – the last city has fallen</p>
+      <blockquote>“${esc(speech)}”</blockquote>
+      <button type="button" data-act="close">Farewell</button>
+    </div>
+  </div>`;
+  farewellEl.hidden = false;
+  farewellEl.querySelector<HTMLButtonElement>('[data-act="close"]')?.focus();
 }
 const cityPanel = new CityPanel({
   onClose: closeCity,
@@ -1203,6 +1252,7 @@ function onWorkerMessage(msg: FromWorker): void {
       ui.setIdleCities(idleCities(view).length);
       ui.setEconomy(view.economy);
       if (msg.reason === 'turn' || msg.reason === 'new' || msg.reason === 'load') ui.showEvents(msg.events);
+      if (msg.reason === 'turn' || msg.reason === 'command' || msg.reason === 'handoff') queueFarewells(msg.events);
       if (msg.foundedCity !== undefined) {
         openCity(msg.foundedCity);
         break;

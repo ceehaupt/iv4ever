@@ -162,7 +162,8 @@ With the technology **Aviation** (tier 13, after Combustion and Radio) four unit
 - **Captured cities**: −1 size, build list and production lost, the palace moves to the loser's oldest remaining city.
   Whoever has no city left is destroyed; their remaining units disappear. Before the first city is founded
   a settler keeps the civilization in the game. Game option "Eliminated: without cities and units": a civilization is only eliminated
-  once its last unit has fallen too.
+  once its last unit has fallen too. The defeated leader then says farewell in a dialog (tone after their personality,
+  a last word to the conqueror).
 - Attacking ends the unit's move. The prediction (mouse over the target) shows the chance of victory and damage ranges.
 - **Healing** at the start of a turn if the unit neither moved nor was attacked: +10 in the field, +15 in own territory,
   +25 in an own city. With "Tenacious" +10 extra, even after combat or movement.
