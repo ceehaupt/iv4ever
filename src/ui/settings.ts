@@ -1,5 +1,6 @@
 import type { SoundSettings } from '../audio/sound';
 import { KEY_ACTIONS, type KeyAction, keyLabel, type Keymap, keyOf } from './keymap';
+import type { QualitySetting } from '../render/quality';
 
 /**
  * Settings – stored in the browser (localStorage, with a fallback if unavailable).
@@ -14,6 +15,8 @@ export interface Settings extends SoundSettings {
   autoEndTurn: boolean;
   /** Map rendering: simple (fast) or detailed (satellite look, needs more graphics power). */
   graphics: 'simple' | 'detailed';
+  /** Quality of the detailed view (render/quality.ts): auto adapts to the frame rate. */
+  graphicsQuality: QualitySetting;
   /** Units as low-poly figures (default) or as badges with a symbol. */
   unitStyle: 'badge' | 'lowpoly';
   /** Turn off the rotating globe behind the main menu (plain dark background, saves graphics power). */
@@ -32,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tutorial: true,
   autoEndTurn: false,
   graphics: 'simple',
+  graphicsQuality: 'auto',
   unitStyle: 'lowpoly',
   titleGlobeOff: false,
 };
@@ -199,6 +203,12 @@ export class SettingsPanel {
         <label>Map <select name="graphics">
           <option value="simple" ${s.graphics === 'simple' ? 'selected' : ''}>simple (fast)</option>
           <option value="detailed" ${s.graphics === 'detailed' ? 'selected' : ''}>detailed (satellite)</option>
+        </select></label>
+        <label>Quality (detailed map) <select name="graphicsQuality">
+          <option value="auto" ${s.graphicsQuality === 'auto' ? 'selected' : ''}>automatic (adapts to the computer)</option>
+          <option value="low" ${s.graphicsQuality === 'low' ? 'selected' : ''}>low (older computers)</option>
+          <option value="medium" ${s.graphicsQuality === 'medium' ? 'selected' : ''}>medium</option>
+          <option value="high" ${s.graphicsQuality === 'high' ? 'selected' : ''}>high (light, water glint, forest shadows)</option>
         </select></label>
         <label>Units <select name="unitStyle">
           <option value="lowpoly" ${s.unitStyle === 'lowpoly' ? 'selected' : ''}>3D figures (low-poly)</option>

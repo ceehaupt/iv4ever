@@ -138,6 +138,7 @@ in vec4 vExtra;  // improvement (own tile), settlement (blended), tile random va
 in vec2 vLocal;  // position in the tile (center 0, corners length 1)
 in vec2 vShape;  // light from the terrain shape (0–1), steepness (0 flat – 1 vertical)
 uniform float uWorldWidth;
+uniform float uQuality;  // 0 low · 1 medium · 2 high (render/quality.ts)
 out vec4 finalColor;
 
 float hash(vec2 p) {
@@ -160,6 +161,7 @@ float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
   for (int k = 0; k < 5; k++) {
+    if (k >= 3 && uQuality < 0.5) break; // low: 3 octaves
     v += a * noise(p);
     p = p * 2.03 + vec2(17.1, 9.7);
     a *= 0.5;
@@ -170,6 +172,7 @@ float ridged(vec2 p) {
   float v = 0.0;
   float a = 0.55;
   for (int k = 0; k < 5; k++) {
+    if (k >= 3 && uQuality < 0.5) break;
     v += a * (1.0 - abs(noise(p) * 2.0 - 1.0));
     p = p * 2.1 + vec2(3.7, 11.3);
     a *= 0.5;
@@ -451,6 +454,13 @@ vec3 surface(vec2 p) {
     vec3 lite = jungle > forest ? vec3(0.20, 0.40, 0.13) : vec3(0.21, 0.32, 0.13);
     if (cold > 0.3) { dark = vec3(0.08, 0.13, 0.10); lite = vec3(0.17, 0.25, 0.18); }
     vec3 canopy = mix(dark, lite * (0.85 + 0.3 * cr.y), crown);
+    if (uQuality > 1.5) {
+      // High: each crown casts a small shadow away from the sun (bottom right) – the canopy gets depth.
+      vec3 cs = cells((p + vec2(1.6, 1.3)) * (jungle > forest ? 0.42 : 0.5));
+      float shade = (1.0 - smoothstep(0.0, 0.65, cs.x)) * (1.0 - crown);
+      canopy *= 1.0 - 0.35 * shade;
+      canopy += lite * 0.12 * smoothstep(0.55, 0.95, crown);
+    }
     canopy *= 0.8 + 0.4 * fbm(p * 0.025 + 5.0);
     float clearing = smoothstep(0.68, 0.74, fbm(p * 0.04 + 13.0));
     col = mix(col, canopy, edge * (1.0 - clearing * 0.85));
@@ -488,12 +498,18 @@ vec3 surface(vec2 p) {
   col = mix(col, beachSand, beach);
 
   // Shading: light from the terrain shape plus fine relief, light from the top left
-  float e = 1.5;
-  float h0 = height(p);
-  vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), h0 - height(p + vec2(0.0, e)), e * 1.2));
-  float detail = dot(n, normalize(vec3(-0.6, -0.7, 0.75))) - 0.63;
+  // (low: only the terrain shape – the fine relief costs three noise evaluations per pixel)
+  float detail = 0.0;
+  if (uQuality > 0.5) {
+    float e = 1.5;
+    float h0 = height(p);
+    vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), h0 - height(p + vec2(0.0, e)), e * 1.2));
+    detail = dot(n, normalize(vec3(-0.6, -0.7, 0.75))) - 0.63;
+  }
   float light = clamp(vShape.x + detail, 0.0, 1.0);
   col *= 0.45 + 0.75 * light;
+  // High: warm sunlight, cool blue shadows (like an aerial photo in the afternoon)
+  if (uQuality > 1.5) col *= mix(vec3(0.86, 0.92, 1.08), vec3(1.05, 1.0, 0.92), smoothstep(0.2, 0.8, light));
 
   // Water: turquoise shallows at the shore, darker and deeper further out, surf at the line, ice in cold regions
   if (sea > 0.0) {
@@ -504,6 +520,20 @@ vec3 surface(vec2 p) {
     w *= 0.95 + 0.1 * noise(p * vec2(0.25, 0.9) + vec2(mid * 4.0));
     float foam = (1.0 - smoothstep(0.0, 0.6, depth)) * (0.4 + 0.6 * noise(p * 0.8));
     w = mix(w, vec3(0.78, 0.84, 0.86), foam * 0.5);
+    if (uQuality > 1.5) {
+      // High: small waves from the noise gradient, the sun glints on them (stronger on open water than at the shore)
+      // (soft, broad waves – fine ones looked like scattered stars)
+      vec2 wp = p * vec2(0.08, 0.22);
+      float w0 = noise(wp) + 0.5 * noise(wp * 2.1 + 5.0);
+      float wx = noise(wp + vec2(0.25, 0.0)) + 0.5 * noise((wp + vec2(0.25, 0.0)) * 2.1 + 5.0);
+      float wy = noise(wp + vec2(0.0, 0.25)) + 0.5 * noise((wp + vec2(0.0, 0.25)) * 2.1 + 5.0);
+      vec3 wn = normalize(vec3(w0 - wx, w0 - wy, 0.35));
+      vec3 hv = normalize(normalize(vec3(-0.6, -0.7, 0.75)) + vec3(0.0, 0.45, 0.9));
+      float glint = pow(max(dot(wn, hv), 0.0), 14.0) * smoothstep(0.3, 2.5, depth) * smoothstep(0.3, 0.7, large);
+      w += vec3(1.0, 0.96, 0.86) * glint * 0.16;
+      // Deep water slightly darker in its own large patterns (currents)
+      w *= 0.94 + 0.12 * smoothstep(0.35, 0.7, fbm(p * 0.006 + 3.0));
+    }
     if (cold > 0.6) w = mix(w, vec3(0.86, 0.91, 0.95) * (0.9 + 0.1 * fine), smoothstep(0.6, 0.8, cold + (mid - 0.5) * 0.4));
     col = mix(col, w, sea);
   }
@@ -531,7 +561,13 @@ void main() {
 `;
 
 let shared: Shader | null = null;
-const uniforms = new UniformGroup({ uWorldWidth: { value: 0, type: 'f32' } });
+const uniforms = new UniformGroup({ uWorldWidth: { value: 0, type: 'f32' }, uQuality: { value: 2, type: 'f32' } });
+
+/** Shader quality (see quality.ts): 0 low, 1 medium, 2 high. */
+export function setSurfaceQuality(level: number): void {
+  uniforms.uniforms.uQuality = level;
+  uniforms.update();
+}
 
 function shader(): Shader {
   shared ??= Shader.from({ gl: { vertex: VERT, fragment: FRAG, name: 'satellite-terrain' }, resources: { satUniforms: uniforms } });

@@ -58,7 +58,7 @@ initDiag(worker, () => {
   return {
     fps,
     gpu: diagGpu || '?',
-    graphics: settings?.graphics ?? '?',
+    graphics: settings ? `${settings.graphics} (quality ${settings.graphicsQuality}: ${renderer?.qualityLevel ?? '?'})` : '?',
     zoom: renderer?.camera.zoom ?? 1,
     memoryMb: memoryMb(),
     openPanels: [
@@ -427,6 +427,7 @@ function applySettings(s: Settings): void {
   setAnimationSpeed(s.animations);
   renderer.effects.enabled = s.animations !== 'off';
   renderer.setDetailed(s.graphics === 'detailed');
+  renderer.setQuality(s.graphicsQuality);
   renderer.setUnitStyle(s.unitStyle);
   globe?.setAnimate(s.animations !== 'off');
   if (s.titleGlobeOff) hideTitleBackdrop();

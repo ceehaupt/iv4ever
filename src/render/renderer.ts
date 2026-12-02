@@ -4,7 +4,8 @@ import type { GameMap } from '../sim/map';
 import { CityLayer } from './cityLayer';
 import { createResourceAtlas, createUnitAtlas } from './icons';
 import { buildMapView, changedRows, destroyMapView, type Fog, type MapView, rebuildRow } from './mapView';
-import { urbanWeights } from './satellite';
+import { setSurfaceQuality, urbanWeights } from './satellite';
+import { QUALITY_LEVEL, QualityGovernor, type QualityLevel, qualityResolution, type QualitySetting, storeAutoLevel, storedAutoLevel } from './quality';
 import { note, reportIssue, track } from '../diag/diag';
 import { BACKGROUND } from './palette';
 import { HeightField } from './heightfield';
@@ -101,6 +102,12 @@ export class GameRenderer {
       e.key.toLowerCase() as 'w'
     ] ?? null;
   private lastTime = 0;
+  /** Quality of the detailed view (quality.ts); the governor only exists for "auto". */
+  private quality: QualityLevel = 2;
+  private qualitySetting: QualitySetting = 'auto';
+  private governor: QualityGovernor | null = new QualityGovernor(storedAutoLevel());
+  /** Time of the last rendered frame, if the previous animation frame rendered too (-1 = no continuous rendering). */
+  private lastRenderAt = -1;
   private drag: { id: number; x: number; y: number; moved: boolean; long: boolean } | null = null;
 
   constructor(
@@ -114,7 +121,7 @@ export class GameRenderer {
       height: this.host.clientHeight,
       antialias: true,
       autoDensity: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      resolution: this.resolution(),
       background: BACKGROUND,
       autoStart: false,
       sharedTicker: false,
@@ -138,10 +145,43 @@ export class GameRenderer {
     this.host.appendChild(this.app.canvas);
     this.bindInput();
     window.addEventListener('resize', () => {
-      this.app.renderer.resize(this.host.clientWidth, this.host.clientHeight);
+      this.app.renderer.resize(this.host.clientWidth, this.host.clientHeight, this.resolution());
       this.dirty = true;
     }, { signal: this.abort.signal });
+    this.applyQuality(this.governor?.level ?? this.quality);
     requestAnimationFrame(this.frame);
+  }
+
+  /** Render resolution: in the detailed view limited by the quality level, otherwise up to 2×. */
+  private resolution(): number {
+    return qualityResolution(this.detailed ? this.quality : 2, window.devicePixelRatio);
+  }
+
+  /** Quality of the detailed view (⚙ → Display): fixed level or "auto" (adapts to the frame rate). */
+  setQuality(setting: QualitySetting): void {
+    if (setting === this.qualitySetting) return;
+    this.qualitySetting = setting;
+    if (setting === 'auto') {
+      // Choosing "auto" again starts over at the top.
+      if (!this.governor) storeAutoLevel(null);
+      this.governor = new QualityGovernor(storedAutoLevel());
+      this.applyQuality(this.governor.level);
+    } else {
+      this.governor = null;
+      this.applyQuality(QUALITY_LEVEL[setting]);
+    }
+  }
+
+  /** Current level (for the settings display "auto: …"). */
+  get qualityLevel(): QualityLevel {
+    return this.quality;
+  }
+
+  private applyQuality(level: QualityLevel): void {
+    this.quality = level;
+    setSurfaceQuality(level);
+    if (this.app.renderer) this.app.renderer.resize(this.host.clientWidth, this.host.clientHeight, this.resolution());
+    this.dirty = true;
   }
 
   /** Tear down the renderer (Storybook switches stories; in the game it lives until the page closes). */
@@ -259,6 +299,7 @@ export class GameRenderer {
     // Borders and plates lie on the terrain – redraw after the heightfield changes.
     if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
     this.view = buildMapView(this.map, on);
+    this.app.renderer.resize(this.host.clientWidth, this.host.clientHeight, this.resolution());
     if (on) this.view.urban = urbanWeights(this.map, this.lastCities);
     this.world.addChildAt(this.view.root, 0);
     const fog = this.revealAll ? null : this.fog;
@@ -421,8 +462,17 @@ export class GameRenderer {
         this.lastRenderMs = performance.now() - t0;
         this.frames++;
       });
+      // Auto quality: measure only continuous rendering (scrolling, animations) in the detailed view.
+      if (this.governor && this.detailed) {
+        const lower = this.lastRenderAt >= 0 ? this.governor.sample(time - this.lastRenderAt) : null;
+        if (lower !== null) {
+          storeAutoLevel(lower);
+          this.applyQuality(lower);
+        }
+      }
+      this.lastRenderAt = time;
       track('After frame (minimap, display)', () => this.events.onFrame());
-    }
+    } else this.lastRenderAt = -1;
     requestAnimationFrame(this.frame);
   };
 

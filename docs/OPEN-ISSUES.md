@@ -52,6 +52,9 @@ Labels: **[Done]** = implemented · **[Bug]** = behavior is wrong or blocks the 
 ## Presentation and controls
 
 - **[Limit]** Graphics are deliberately procedural (canvas paths, no image files/models), terrain without animation. Units as a low-poly figure (default; models in the code, `src/render/unitFigures.ts`, pre-rendered in 6 facing directions) or as a badge (⚙ → Display), figures still without walk/combat animation.
+- **[Done 2026-12-02]** Quality levels for the detailed map (low/medium/high/auto): older computers get fewer shader details and a lower
+  render resolution, "high" adds warm/cool light, soft sun glint on water and shadows in forest canopies. Auto steps down while
+  scrolling renders below ≈ 30 fps and remembers the level per device. Not yet measured on a really old laptop.
 - **[Done]** Key bindings freely changeable (⚙ → Key bindings), including the camera; the D conflict (diplomacy/camera) is resolved: diplomacy is now `K`.
 - **[Done 2026-12-02]** Language: the whole project is English now (UI, game data, comments, docs). No i18n layer; see `docs/I18N.md`.
 - **[Done]** Setting "End turn automatically"; automatic moves are shown one after another.

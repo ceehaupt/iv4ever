@@ -54,3 +54,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Einheiten-Badges: Einheitenfeld zeigt dasselbe Badge wie die Karte; Symbol und Stadtgröße hell auf dunklen, dunkel auf hellen Spielerfarben (WCAG-Kontrast ≥ 4,5:1, Blau leicht aufgehellt) ✅ 2026-12-02
 - [x] Abschiedsdialog: besiegter Herrscher verabschiedet sich, wenn sein Volk ausscheidet (Branch `leader-farewell`) ✅ 2026-12-02
 - [ ] Abschiedsdialog im Spiel ansehen und Branch `leader-farewell` nach `main` mergen
+- [x] Grafik-Qualitätsstufen für die Detailansicht (niedrig/mittel/hoch/automatisch) und schönere Karte auf „hoch“ (Licht, Wasser, Waldschatten), Branch `graphics-quality` ✅ 2026-12-02
+- [ ] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe? Branch `graphics-quality` danach nach `main` mergen
