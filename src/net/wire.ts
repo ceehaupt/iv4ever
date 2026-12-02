@@ -1,7 +1,7 @@
 import type { ClientMsg, ServerMsg } from '../protocol';
 import { typedReplacer, typedReviver } from '../sim/saveCodec';
 
-/** Nachrichten zwischen Server und Browser: JSON, typisierte Arrays als Base64 (wie Spielstände). */
+/** Messages between server and browser: JSON, typed arrays as Base64 (like save games). */
 export function encodeWire(msg: ClientMsg | ServerMsg): string {
   return JSON.stringify(msg, typedReplacer);
 }

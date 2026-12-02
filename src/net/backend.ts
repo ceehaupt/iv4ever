@@ -6,15 +6,15 @@ import { applyViewDelta } from './viewDelta';
 import { decodeWire, encodeWire } from './wire';
 
 /**
- * Gastgeber eines Spiels aus Sicht der Oberfläche: der lokale Worker (Einzelspiel, Hotseat) oder der Spielserver.
- * Beide liefern dieselben Nachrichten (FromWorker: Karte, Sichten, Hinweise) und nehmen dieselben Spielaktionen an.
+ * Host of a game from the UI's point of view: the local worker (single player, hotseat) or the game server.
+ * Both deliver the same messages (FromWorker: map, views, notices) and accept the same game actions.
  */
 export interface GameBackend {
   readonly kind: 'local' | 'server';
   act(a: GameAction): void;
 }
 
-/** Lokaler Worker: Spielaktionen gehen direkt an die Simulation im Browser. */
+/** Local worker: game actions go directly to the simulation in the browser. */
 export class LocalBackend implements GameBackend {
   readonly kind = 'local';
 
@@ -27,32 +27,32 @@ export class LocalBackend implements GameBackend {
 }
 
 export interface ServerHandlers {
-  /** Karte, Sichten, Sitzungsstand, Hinweise – wie vom Worker. */
+  /** Map, views, session state, notices – like from the worker. */
   onHost(msg: FromWorker): void;
   onGameList(games: GameSummary[]): void;
   onJoined(key: SeatKey): void;
   onLobby(lobby: LobbyView): void;
   onChat(line: ChatLine): void;
   onChatLog(lines: ChatLine[]): void;
-  /** Spiel vom Server geschlossen (aufgegeben, interner Fehler). */
+  /** Game closed by the server (resigned, internal error). */
   onClosed(reason: string): void;
   onError(code: Extract<ServerMsg, { t: 'error' }>['code'], text: string): void;
-  /** Verbindung: 'open' nach erfolgreicher Anmeldung, 'lost' bei Abbruch (es wird neu verbunden). */
+  /** Connection: 'open' after a successful login, 'lost' on disconnect (it reconnects). */
   onConnection(state: 'open' | 'lost'): void;
 }
 
-/** Wartezeiten bis zum nächsten Verbindungsversuch (ms). */
+/** Waiting times until the next connection attempt (ms). */
 const RETRY_MS = [1000, 2000, 5000, 10_000];
 
 /**
- * Verbindung zum Spielserver (WebSocket unter /ws desselben Ursprungs). Setzt Sichten aus Unterschieden zusammen,
- * verbindet sich nach Abbrüchen neu und öffnet dann das zuletzt geöffnete Spiel wieder.
+ * Connection to the game server (WebSocket at /ws of the same origin). Assembles views from differences,
+ * reconnects after disconnects and then reopens the last opened game.
  */
 export class ServerBackend implements GameBackend {
   readonly kind = 'server';
   private ws: WebSocket | null = null;
   private lastView: GameView | null = null;
-  /** Geöffnetes Spiel (zum Wiederöffnen nach einem Verbindungsabbruch). */
+  /** Opened game (to reopen it after a disconnect). */
   current: SeatKey | null = null;
   private ready = false;
   private queue: ClientMsg[] = [];
@@ -70,7 +70,7 @@ export class ServerBackend implements GameBackend {
     return this.ready;
   }
 
-  /** Verbinden und anmelden; löst auf, sobald der Server die Anmeldung bestätigt hat. */
+  /** Connect and log in; resolves as soon as the server has confirmed the login. */
   connect(): Promise<void> {
     this.stopped = false;
     if (this.ready) return Promise.resolve();
@@ -87,7 +87,7 @@ export class ServerBackend implements GameBackend {
           this.ready = true;
           this.retry = 0;
           this.connecting = null;
-          // Nach einem Abbruch das offene Spiel wieder öffnen; dann Wartendes senden.
+          // After a disconnect reopen the open game; then send what is queued.
           if (this.current) ws.send(encodeWire({ t: 'open', ...this.current }));
           for (const m of this.queue.splice(0)) ws.send(encodeWire(m));
           this.h.onConnection('open');
@@ -105,10 +105,10 @@ export class ServerBackend implements GameBackend {
         this.ready = false;
         this.ws = null;
         this.connecting = null;
-        if (!welcomed) reject(new Error('Keine Verbindung zum Spielserver'));
+        if (!welcomed) reject(new Error('No connection to the game server'));
         if (this.stopped) return;
         if (was) this.h.onConnection('lost');
-        // Nur neu verbinden, wenn schon einmal verbunden war oder ein Spiel offen ist.
+        // Only reconnect if it was connected before or a game is open.
         if (was || this.current) {
           const wait = RETRY_MS[Math.min(this.retry++, RETRY_MS.length - 1)];
           setTimeout(() => {
@@ -132,21 +132,21 @@ export class ServerBackend implements GameBackend {
     this.send({ t: 'act', action: a });
   }
 
-  /** Eigenes Spiel öffnen (Sitzschlüssel aus identity.ts). */
+  /** Open an own game (seat key from identity.ts). */
   open(key: SeatKey): void {
     this.current = key;
     this.lastView = null;
     this.send({ t: 'open', ...key });
   }
 
-  /** Spiel verlassen (Verbindung bleibt offen, z. B. für „Meine Spiele“). */
+  /** Leave the game (the connection stays open, e.g. for "My games"). */
   leave(): void {
     this.current = null;
     this.lastView = null;
     if (this.ready) this.send({ t: 'close' });
   }
 
-  /** Verbindung beenden (lokales Spiel gestartet). */
+  /** End the connection (local game started). */
   disconnect(): void {
     this.stopped = true;
     this.current = null;
@@ -202,7 +202,7 @@ export class ServerBackend implements GameBackend {
         this.h.onClosed(msg.reason);
         break;
       case 'error':
-        // Kein Zugang mehr (aufgegeben, Spiel aufgeräumt): nicht immer wieder versuchen.
+        // No access anymore (resigned, game cleaned up): do not keep retrying.
         if (msg.code === 'auth' || msg.code === 'notFound') this.current = null;
         this.h.onError(msg.code, msg.text);
         break;

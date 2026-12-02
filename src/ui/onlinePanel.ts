@@ -6,7 +6,7 @@ import { PLAYER_COLOR_NAMES } from '../render/palette';
 export interface OnlineHandlers {
   onName(name: string): void;
   onRefresh(): void;
-  /** Neues Server-Spiel mit den Einstellungen aus „Neues Spiel“. */
+  /** New server game with the settings from "New game". */
   onCreate(turnSeconds: number): void;
   onJoin(code: string): void;
   onOpen(gameId: string): void;
@@ -24,17 +24,17 @@ export interface OnlineHandlers {
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const turnLabel = (s: number) => TURN_TIMES.find(([v]) => v === s)?.[1] ?? `${s} s`;
 
-/** Restzeit lesbar: „3:12“, „5 Std.“, „2 Tage“. */
+/** Remaining time, readable: "3:12", "5 h", "2 days". */
 export function formatLeft(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   if (s < 3600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  if (s < 48 * 3600) return `${Math.ceil(s / 3600)} Std.`;
-  return `${Math.round(s / 86400)} Tage`;
+  if (s < 48 * 3600) return `${Math.ceil(s / 3600)} h`;
+  return `${Math.round(s / 86400)} days`;
 }
 
 /**
- * Fenster für Server-Spiele: „Meine Spiele“, neues Spiel, Beitreten per Code, Lobby vor dem Start und – im laufenden
- * Spiel – Sitze, Übergabe an die KI und Aufgeben.
+ * Window for server games: "My games", new game, joining by code, lobby before the start and – in a running
+ * game – seats, handing over to the AI and resigning.
  */
 export class OnlinePanel {
   private readonly el = document.getElementById('onlinepanel')!;
@@ -44,7 +44,7 @@ export class OnlinePanel {
   session: SessionInfo | null = null;
   status = '';
   connected = false;
-  /** Vorbelegter Spielcode (Einladungslink). */
+  /** Prefilled game code (invite link). */
   code = '';
 
   constructor(private readonly h: OnlineHandlers) {
@@ -73,47 +73,47 @@ export class OnlinePanel {
 
   render(): void {
     const body = this.lobby ? this.renderLobby(this.lobby) : this.renderHome();
-    this.el.innerHTML = `<div class="panel settings-box online-box" role="dialog" aria-label="Online-Spiele">
-      <header><h2>${this.lobby ? `Lobby · ${esc(this.lobby.gameId)}` : 'Online-Spiele'}</h2>
-        <button type="button" class="x" data-close aria-label="Schließen">✕</button></header>
+    this.el.innerHTML = `<div class="panel settings-box online-box" role="dialog" aria-label="Online games">
+      <header><h2>${this.lobby ? `Lobby · ${esc(this.lobby.gameId)}` : 'Online games'}</h2>
+        <button type="button" class="x" data-close aria-label="Close">✕</button></header>
       ${body}
-      <p class="hint" role="status">${esc(this.status)}${this.connected ? '' : ' (nicht verbunden)'}</p>
+      <p class="hint" role="status">${esc(this.status)}${this.connected ? '' : ' (not connected)'}</p>
     </div>`;
   }
 
   private renderHome(): string {
     const s = this.session;
     const current = s
-      ? `<section><h3>Laufendes Spiel ${esc(s.gameId)}</h3><ol class="seats">${s.seats.map((x) => `<li>
-          ${esc(x.name)}${x.seat === s.seat ? ' (du)' : ''} – ${x.ai ? 'KI' : x.ended ? 'fertig' : 'zieht'}${x.connected ? ' · ●' : ' · ○'}
-          ${s.creator && !x.connected && !x.ai && x.seat !== s.seat ? `<button type="button" data-act="handover" data-seat="${x.seat}">KI übernimmt</button>` : ''}
+      ? `<section><h3>Running game ${esc(s.gameId)}</h3><ol class="seats">${s.seats.map((x) => `<li>
+          ${esc(x.name)}${x.seat === s.seat ? ' (you)' : ''} – ${x.ai ? 'AI' : x.ended ? 'done' : 'moving'}${x.connected ? ' · ●' : ' · ○'}
+          ${s.creator && !x.connected && !x.ai && x.seat !== s.seat ? `<button type="button" data-act="handover" data-seat="${x.seat}">AI takes over</button>` : ''}
         </li>`).join('')}</ol>
-        <div class="row"><button type="button" data-act="seatlink" data-game="${esc(s.gameId)}">Mein Sitz-Link</button>
-          <button type="button" data-act="leave">Zur Übersicht</button>
-          <button type="button" data-act="resign" class="danger">Aufgeben</button></div>
-        <p class="hint">Zugzeit: ${esc(turnLabel(s.turnSeconds))}. Das Spiel wird auf dem Server gespeichert – einfach später weiterspielen.</p></section>`
+        <div class="row"><button type="button" data-act="seatlink" data-game="${esc(s.gameId)}">My seat link</button>
+          <button type="button" data-act="leave">To the overview</button>
+          <button type="button" data-act="resign" class="danger">Resign</button></div>
+        <p class="hint">Turn time: ${esc(turnLabel(s.turnSeconds))}. The game is saved on the server – simply continue later.</p></section>`
       : '';
     const list = this.games.length
       ? `<ul class="games">${this.games.map((g) => `<li>
-          <b>${esc(g.gameId)}</b> · ${g.status === 'lobby' ? 'Lobby' : g.status === 'finished' ? 'beendet' : `Runde ${g.turn}`}
+          <b>${esc(g.gameId)}</b> · ${g.status === 'lobby' ? 'Lobby' : g.status === 'finished' ? 'finished' : `Turn ${g.turn}`}
           · ${esc(g.players.join(', '))}<br/>
-          <span class="${g.yourTurn ? 'your-turn' : 'hint'}">${g.status !== 'running' ? '' : g.yourTurn ? 'Du bist am Zug' : `Warte auf ${esc(g.waitingFor.join(', ') || '…')}`}
+          <span class="${g.yourTurn ? 'your-turn' : 'hint'}">${g.status !== 'running' ? '' : g.yourTurn ? 'Your turn' : `Waiting for ${esc(g.waitingFor.join(', ') || '…')}`}
           ${g.deadline ? ` · ⏱ ${formatLeft(g.deadline - Date.now())}` : ''}</span>
-          <span class="row"><button type="button" data-act="open" data-game="${esc(g.gameId)}">Öffnen</button>
-          <button type="button" data-act="seatlink" data-game="${esc(g.gameId)}" title="Link zum eigenen Platz (geheim halten)">Link</button>
-          <button type="button" data-act="forget" data-game="${esc(g.gameId)}" title="Aus der Liste entfernen (der Platz bleibt bestehen)">Entfernen</button></span>
+          <span class="row"><button type="button" data-act="open" data-game="${esc(g.gameId)}">Open</button>
+          <button type="button" data-act="seatlink" data-game="${esc(g.gameId)}" title="Link to your own seat (keep it secret)">Link</button>
+          <button type="button" data-act="forget" data-game="${esc(g.gameId)}" title="Remove from the list (the seat remains)">Remove</button></span>
         </li>`).join('')}</ul>`
-      : '<p class="hint">Noch keine Online-Spiele in diesem Browser.</p>';
+      : '<p class="hint">No online games in this browser yet.</p>';
     return `${current}
-      <section><label>Dein Name <input id="onlinename" value="${esc(this.name)}" maxlength="24" autocomplete="nickname" /></label></section>
-      <section><h3>Meine Spiele</h3>${list}<button type="button" data-act="refresh">Aktualisieren</button></section>
-      <section><h3>Neues Spiel</h3>
-        <label>Zugzeit <select id="onlineturn">${TURN_TIMES.map(([v, l]) => `<option value="${v}"${v === 24 * 3600 ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-        <button type="button" data-act="create" class="primary">Spiel erstellen</button>
-        <p class="hint">Karte, Volk und Farbe wie unter „Neues Spiel“ eingestellt. Mitspieler treten per Einladungslink bei.</p></section>
-      <section><h3>Beitreten</h3><div class="row">
-        <input id="onlinecode" placeholder="Code" size="9" maxlength="8" aria-label="Spielcode" autocapitalize="characters" value="${esc(this.code)}" />
-        <button type="button" data-act="join">Beitreten</button></div></section>`;
+      <section><label>Your name <input id="onlinename" value="${esc(this.name)}" maxlength="24" autocomplete="nickname" /></label></section>
+      <section><h3>My games</h3>${list}<button type="button" data-act="refresh">Refresh</button></section>
+      <section><h3>New game</h3>
+        <label>Turn time <select id="onlineturn">${TURN_TIMES.map(([v, l]) => `<option value="${v}"${v === 24 * 3600 ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <button type="button" data-act="create" class="primary">Create game</button>
+        <p class="hint">Map, civilization and color as set under "New game". Other players join via the invite link.</p></section>
+      <section><h3>Join</h3><div class="row">
+        <input id="onlinecode" placeholder="Code" size="9" maxlength="8" aria-label="Game code" autocapitalize="characters" value="${esc(this.code)}" />
+        <button type="button" data-act="join">Join</button></div></section>`;
   }
 
   private renderLobby(l: LobbyView): string {
@@ -122,23 +122,23 @@ export class OnlinePanel {
     const me = l.seats.find((x) => x.seat === l.seat);
     const takenPeople = new Set(l.seats.filter((x) => x.seat !== l.seat).map((x) => x.choice.leader));
     const takenColor = new Set(l.seats.filter((x) => x.seat !== l.seat).map((x) => x.choice.color));
-    const people = `<select id="lobbypeople" aria-label="Volk"><option value="">Volk nach Zufall</option>${PERSONAS.map((p, i) =>
-      `<option value="${i}"${me?.choice.leader === i ? ' selected' : ''}${takenPeople.has(i) ? ' disabled' : ''}>${esc(p.people)} (${esc(p.leader)})</option>`).join('')}</select>`;
-    const colors = `<select id="lobbycolor" aria-label="Farbe"><option value="">Farbe nach Zufall</option>${Array.from({ length: PLAYER_COLOR_COUNT }, (_, c) =>
-      `<option value="${c}"${me?.choice.color === c ? ' selected' : ''}${takenColor.has(c) ? ' disabled' : ''}>${esc(PLAYER_COLOR_NAMES[c] ?? `Farbe ${c + 1}`)}</option>`).join('')}</select>`;
-    return `<section><p>${esc(size?.name ?? `${o.width}×${o.height}`)} · ${esc(o.script)} · ${o.players} Völker · Zugzeit
-        ${l.creator ? `<select id="lobbyturn" aria-label="Zugzeit">${TURN_TIMES.map(([v, t]) => `<option value="${v}"${v === l.turnSeconds ? ' selected' : ''}>${t}</option>`).join('')}</select>` : esc(turnLabel(l.turnSeconds))}</p>
-        <div class="row"><button type="button" data-act="invite" data-game="${esc(l.gameId)}">Einladungslink kopieren</button>
+    const people = `<select id="lobbypeople" aria-label="Civilization"><option value="">Random civilization</option>${PERSONAS.map((p, i) =>
+      `<option value="${i}"${me?.choice.leader === i ? ' selected' : ''}${takenPeople.has(i) ? ' disabled' : ''}>${esc(p.people)} (${esc(p.leaders.map((l) => l.name).join(', '))})</option>`).join('')}</select>`;
+    const colors = `<select id="lobbycolor" aria-label="Color"><option value="">Random color</option>${Array.from({ length: PLAYER_COLOR_COUNT }, (_, c) =>
+      `<option value="${c}"${me?.choice.color === c ? ' selected' : ''}${takenColor.has(c) ? ' disabled' : ''}>${esc(PLAYER_COLOR_NAMES[c] ?? `Color ${c + 1}`)}</option>`).join('')}</select>`;
+    return `<section><p>${esc(size?.name ?? `${o.width}×${o.height}`)} · ${esc(o.script)} · ${o.players} civilizations · turn time
+        ${l.creator ? `<select id="lobbyturn" aria-label="Turn time">${TURN_TIMES.map(([v, t]) => `<option value="${v}"${v === l.turnSeconds ? ' selected' : ''}>${t}</option>`).join('')}</select>` : esc(turnLabel(l.turnSeconds))}</p>
+        <div class="row"><button type="button" data-act="invite" data-game="${esc(l.gameId)}">Copy invite link</button>
         <span class="hint">Code: <b>${esc(l.gameId)}</b></span></div></section>
-      <section><h3>Spieler (${l.seats.length}/${size?.players ?? '?'})</h3><ol class="seats">${l.seats.map((x) => `<li>
-          ${esc(x.name)}${x.seat === 0 ? ' (Ersteller)' : ''}${x.seat === l.seat ? ' (du)' : ''} ${x.connected ? '●' : '○'}
-          ${x.seat === l.seat ? '' : `– ${x.choice.leader !== undefined ? esc(PERSONAS[x.choice.leader]?.people ?? '?') : 'Volk nach Zufall'}`}
+      <section><h3>Players (${l.seats.length}/${size?.players ?? '?'})</h3><ol class="seats">${l.seats.map((x) => `<li>
+          ${esc(x.name)}${x.seat === 0 ? ' (creator)' : ''}${x.seat === l.seat ? ' (you)' : ''} ${x.connected ? '●' : '○'}
+          ${x.seat === l.seat ? '' : `– ${x.choice.leader !== undefined ? esc(PERSONAS[x.choice.leader]?.people ?? '?') : 'random civilization'}`}
         </li>`).join('')}</ol>
         <div class="row">${people} ${colors}</div></section>
       <section>${l.creator
-        ? `<button type="button" data-act="start" class="primary">Spiel starten</button> <span class="hint">Freie Völker übernimmt die KI.</span>`
-        : '<p class="hint">Warte auf den Start durch den Ersteller … Du kannst das Fenster schließen – das Spiel steht später unter „Meine Spiele“.</p>'}
-        <button type="button" data-act="leave">Zur Übersicht</button></section>`;
+        ? `<button type="button" data-act="start" class="primary">Start game</button> <span class="hint">The AI takes over free civilizations.</span>`
+        : '<p class="hint">Waiting for the creator to start … You can close the window – the game will be listed under "My games" later.</p>'}
+        <button type="button" data-act="leave">To the overview</button></section>`;
   }
 
   private onClick(e: Event): void {

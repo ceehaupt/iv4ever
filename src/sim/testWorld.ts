@@ -1,4 +1,4 @@
-// Kleine Testwelten für KI-Tests (kein Testfile, wird nur von Tests importiert).
+// Small test worlds for AI tests (not a test file, only imported by tests).
 import { addUnit, applyCommand, createGame, type GameState, HUMAN, refreshVision } from './game';
 import { createMap } from './map';
 import { generateWorld } from './mapgen';
@@ -10,8 +10,8 @@ const H = 10;
 export const T = (c: number, r: number) => r * W + c;
 
 /**
- * Testwelt (ost-west umlaufend): kleine Insel (Spalten 1–3, Zeilen 4–5) – nur Platz für eine Stadt –,
- * ringsum Küstenwasser, große Insel rechts (Spalten 9–14). Alles erkundet.
+ * Test world (wrapping east-west): small island (columns 1–3, rows 4–5) – room for only one city –,
+ * surrounded by coastal water, large island to the right (columns 9–14). Everything explored.
  */
 export function islands(): GameState {
   const opts = { width: 64, height: 40, seed: 77, players: 2 };
@@ -34,7 +34,7 @@ export function islands(): GameState {
   }
   s.units = [];
   s.cities = [];
-  // Der Mensch hat nur einen Späher und einen Siedler weit weg (ohne Stadt und Siedler schiede er aus).
+  // The human has only a scout and a settler far away (without a city and settler they would be eliminated).
   addUnit(s, HUMAN, UnitTypeId.Scout, T(14, 9));
   addUnit(s, HUMAN, UnitTypeId.Settler, T(14, 9));
   return s;

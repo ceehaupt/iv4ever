@@ -12,19 +12,19 @@ const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
 
 /**
- * Ablage der Server-Spiele: je Spiel ein Ordner mit meta.json (Sitze, Sitzung, Chat) und dem Spielstand
- * (state.iv4save.gz, dazu der Stand der vorigen Runde als Rückfall). Schreiben ist atomar (tmp → fsync → rename)
- * und je Spiel nacheinander.
+ * Storage of the server games: per game a folder with meta.json (seats, session, chat) and the save game
+ * (state.iv4save.gz, plus the state of the previous turn as a fallback). Writes are atomic (tmp → fsync → rename)
+ * and sequential per game.
  */
 
 export interface StoredSeat {
   name: string;
-  /** sha256 des Sitzschlüssels (der Schlüssel selbst bleibt im Browser). */
+  /** sha256 of the seat key (the key itself stays in the browser). */
   tokenHash: string;
   choice: SeatChoice;
-  /** Aufgegeben: Die KI spielt endgültig. */
+  /** Resigned: the AI plays permanently. */
   resigned?: boolean;
-  /** Vom Ersteller der KI übergeben: Kehrt der Spieler zurück, übernimmt er wieder. */
+  /** Handed to the AI by the creator: when the player returns, they take over again. */
   handedOver?: boolean;
 }
 
@@ -35,15 +35,15 @@ export interface GameMeta {
   createdAt: number;
   lastActivity: number;
   appVersion: string;
-  /** Seed für das Darstellungsrauschen im Browser (der Weltseed bleibt geheim). */
+  /** Seed for the rendering noise in the browser (the world seed stays secret). */
   visualSeed: number;
-  /** Einstellungen inkl. Weltseed (nie an Browser). */
+  /** Settings including the world seed (never sent to browsers). */
   options: NewGameOptions;
   turnSeconds: number;
   seats: StoredSeat[];
   session?: SessionMeta;
   chat: ChatLine[];
-  /** Für „Meine Spiele“, ohne den Spielstand zu laden. */
+  /** For "My games", without loading the save game. */
   summary: { turn: number; waitingFor: number[]; names: string[] };
 }
 
@@ -56,7 +56,7 @@ export class GameStore {
     return join(this.dataDir, 'games', gameId);
   }
 
-  /** Schreibaufträge eines Spiels nacheinander ausführen. */
+  /** Run a game's write jobs one after another. */
   private queue<T>(gameId: string, job: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(gameId) ?? Promise.resolve();
     const next = prev.then(job, job);
@@ -68,7 +68,7 @@ export class GameStore {
     return next;
   }
 
-  /** Alle ausstehenden Schreibaufträge abwarten (Herunterfahren, Tests). */
+  /** Wait for all pending write jobs (shutdown, tests). */
   async flush(): Promise<void> {
     while (this.queues.size) await Promise.all([...this.queues.values()]);
   }
@@ -87,7 +87,7 @@ export class GameStore {
         const meta = JSON.parse(await readFile(join(root, id, 'meta.json'), 'utf8')) as GameMeta;
         if (meta.metaVersion === 1 && meta.gameId === id) out.push(meta);
       } catch {
-        // Unvollständiger Ordner (z. B. Absturz beim Anlegen) – überspringen.
+        // Incomplete folder (e.g. crash while creating it) – skip.
       }
     }
     return out;
@@ -101,9 +101,9 @@ export class GameStore {
     });
   }
 
-  /** Spielstand schreiben; `rotate` = bisherigen Stand als Rückfall behalten (Rundenende). */
+  /** Write the save game; `rotate` = keep the previous state as a fallback (end of turn). */
   writeState(gameId: string, state: GameState, rotate: boolean): Promise<void> {
-    // Sofort serialisieren: Der Zustand ändert sich weiter, während geschrieben wird.
+    // Serialize immediately: the state keeps changing while writing.
     const text = encodeSave(toSaveData(state));
     return this.queue(gameId, async () => {
       const dir = this.dir(gameId);
@@ -114,7 +114,7 @@ export class GameStore {
     });
   }
 
-  /** Spielstand laden (bei Schaden der Stand der vorigen Runde); null = keiner vorhanden. */
+  /** Load the save game (if damaged, the state of the previous turn); null = none present. */
   async readState(gameId: string): Promise<GameState | null> {
     await this.queues.get(gameId);
     for (const name of ['state.iv4save.gz', 'state.prev.iv4save.gz']) {
@@ -122,13 +122,13 @@ export class GameStore {
         const raw = await readFile(join(this.dir(gameId), name));
         return fromSaveData(decodeSave((await gunzipAsync(raw)).toString('utf8')));
       } catch {
-        // nächste Datei versuchen
+        // try the next file
       }
     }
     return null;
   }
 
-  /** Absturzbericht: Spielstand und Fehler zum Nachstellen. */
+  /** Crash report: save game and error for reproduction. */
   writeCrash(gameId: string, state: GameState | null, error: unknown): Promise<void> {
     const at = new Date().toISOString().replace(/[:.]/g, '-');
     const body = JSON.stringify({ gameId, at, error: error instanceof Error ? `${error.message}\n${error.stack}` : String(error) });

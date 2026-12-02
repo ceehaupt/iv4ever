@@ -3,20 +3,20 @@ import type { GameSummary, NewGameOptions, SeatChoice, SeatKey } from '../src/pr
 import { GameRoom, type RoomDeps } from './room';
 import type { GameMeta, GameStore } from './store';
 
-/** Alphabet der Spielkennungen: ohne leicht verwechselbare Zeichen (I, O, 0, 1). */
+/** Alphabet of the game IDs: without easily confused characters (I, O, 0, 1). */
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const DAY = 24 * 3600 * 1000;
 
 export interface RegistryLimits {
-  /** Spiele insgesamt (auch ruhende). */
+  /** Games in total (including idle ones). */
   maxGames: number;
-  /** Gleichzeitig geladene Spiele. */
+  /** Games loaded at the same time. */
   maxLoaded: number;
-  /** Neue Spiele je IP und Stunde. */
+  /** New games per IP and hour. */
   maxGamesPerIpHour: number;
-  /** Ruhende Spiele (ohne Verbindung) nach dieser Zeit aus dem Speicher nehmen. */
+  /** Unload idle games (no connection) from memory after this time. */
   idleUnloadMs: number;
-  /** Aufräumen: nie gestartete Lobbys, beendete Spiele, Spiele ohne Aktivität (Tage). */
+  /** Cleanup: lobbies never started, finished games, games without activity (days). */
   lobbyDays: number;
   finishedDays: number;
   inactiveDays: number;
@@ -41,8 +41,8 @@ function tokenMatches(token: string, hash: string): boolean {
 }
 
 /**
- * Alle Spiele des Servers: Verzeichnis (Metadaten aller Spiele) und die gerade geladenen Räume. Spiele werden beim
- * Öffnen geladen und nach einer Ruhezeit wieder entladen; Fristen ruhender Spiele prüft `tick`.
+ * All games of the server: directory (metadata of all games) and the currently loaded rooms. Games are loaded when
+ * opened and unloaded again after an idle time; `tick` checks the deadlines of idle games.
  */
 export class GameRegistry {
   readonly metas = new Map<string, GameMeta>();
@@ -58,7 +58,7 @@ export class GameRegistry {
 
   async init(): Promise<void> {
     for (const m of await this.store.listMeta()) this.metas.set(m.gameId, m);
-    this.deps.log(`${this.metas.size} Spiele gefunden`);
+    this.deps.log(`${this.metas.size} games found`);
   }
 
   private roomDeps(): RoomDeps {
@@ -81,14 +81,14 @@ export class GameRegistry {
     }
   }
 
-  /** Neues Spiel (Lobby) mit dem Ersteller auf Sitz 0. */
+  /** New game (lobby) with the creator in seat 0. */
   create(ip: string, name: string, options: NewGameOptions, turnSeconds: number, choice: SeatChoice):
     { room: GameRoom; key: SeatKey } | { error: string } {
     const now = this.deps.now();
     while (this.created.length && this.created[0].at < now - 3600_000) this.created.shift();
-    if (this.created.filter((c) => c.ip === ip).length >= this.limits.maxGamesPerIpHour) return { error: 'Zu viele neue Spiele – bitte später noch einmal' };
-    if (this.metas.size >= this.limits.maxGames) return { error: 'Der Server ist voll – keine neuen Spiele möglich' };
-    if (this.rooms.size >= this.limits.maxLoaded) return { error: 'Der Server ist ausgelastet – bitte später noch einmal' };
+    if (this.created.filter((c) => c.ip === ip).length >= this.limits.maxGamesPerIpHour) return { error: 'Too many new games – please try again later' };
+    if (this.metas.size >= this.limits.maxGames) return { error: 'The server is full – no new games possible' };
+    if (this.rooms.size >= this.limits.maxLoaded) return { error: 'The server is busy – please try again later' };
     this.created.push({ ip, at: now });
     const token = randomBytes(16).toString('hex');
     const gameId = this.newId();
@@ -101,11 +101,11 @@ export class GameRegistry {
     const room = new GameRoom(meta, null, this.roomDeps());
     this.rooms.set(gameId, room);
     void this.store.writeMeta(meta);
-    this.deps.log(`Spiel ${gameId} angelegt`);
+    this.deps.log(`Game ${gameId} created`);
     return { room, key: { gameId, seat: 0, token } };
   }
 
-  /** Weiterer Sitz in einer Lobby. */
+  /** Another seat in a lobby. */
   join(room: GameRoom, name: string): SeatKey | { error: string } {
     const why = room.canJoin();
     if (why) return { error: why };
@@ -120,7 +120,7 @@ export class GameRegistry {
     return !!seat && !seat.resigned && tokenMatches(key.token, seat.tokenHash);
   }
 
-  /** Raum holen (bei Bedarf vom Datenträger laden); null = gibt es nicht oder lässt sich nicht laden. */
+  /** Get a room (load it from disk if needed); null = does not exist or cannot be loaded. */
   getRoom(gameId: string): Promise<GameRoom | null> {
     const loaded = this.rooms.get(gameId);
     if (loaded) return Promise.resolve(loaded);
@@ -132,7 +132,7 @@ export class GameRegistry {
         if (this.rooms.size >= this.limits.maxLoaded) this.unloadIdle(true);
         const state = meta.status === 'lobby' ? null : await this.store.readState(gameId);
         if (meta.status !== 'lobby' && !state) {
-          this.deps.log(`Spielstand von ${gameId} fehlt oder ist beschädigt`);
+          this.deps.log(`Save game of ${gameId} is missing or damaged`);
           return null;
         }
         const room = new GameRoom(meta, state, this.roomDeps());
@@ -144,7 +144,7 @@ export class GameRegistry {
     return p;
   }
 
-  /** „Meine Spiele“: nur Spiele, deren Sitzschlüssel stimmt; aus den Metadaten, ohne Spielstände zu laden. */
+  /** "My games": only games whose seat key matches; from the metadata, without loading save games. */
   summaries(keys: readonly SeatKey[]): GameSummary[] {
     const out: GameSummary[] = [];
     for (const k of keys.slice(0, 200)) {
@@ -166,7 +166,7 @@ export class GameRegistry {
     return out.sort((a, b) => Number(b.yourTurn) - Number(a.yourTurn) || b.lastActivity - a.lastActivity);
   }
 
-  /** Regelmäßig: abgelaufene Zugzeiten (auch ruhender Spiele), Entladen, Aufräumen. */
+  /** Periodically: expired turn times (including idle games), unloading, cleanup. */
   async tick(): Promise<void> {
     const now = this.deps.now();
     for (const room of this.rooms.values()) room.checkDeadline();
@@ -179,7 +179,7 @@ export class GameRegistry {
     await this.cleanup(now);
   }
 
-  /** Ruhende Räume entladen (`force` = unabhängig von der Ruhezeit, wenn der Speicher voll ist). */
+  /** Unload idle rooms (`force` = regardless of the idle time, when memory is full). */
   private unloadIdle(force: boolean): void {
     const now = this.deps.now();
     for (const room of [...this.rooms.values()]) {
@@ -200,11 +200,11 @@ export class GameRegistry {
       this.rooms.delete(m.gameId);
       this.metas.delete(m.gameId);
       await this.store.remove(m.gameId);
-      this.deps.log(`Spiel ${m.gameId} aufgeräumt (${Math.floor(age)} Tage ohne Aktivität)`);
+      this.deps.log(`Game ${m.gameId} cleaned up (${Math.floor(age)} days without activity)`);
     }
   }
 
-  /** Herunterfahren: alles speichern. */
+  /** Shutdown: save everything. */
   async close(): Promise<void> {
     for (const room of this.rooms.values()) {
       room.dispose();

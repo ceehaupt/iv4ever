@@ -1,8 +1,8 @@
 import type { SeatKey } from '../protocol';
 
 /**
- * Online-Identität ohne Konto: Name und die Sitzschlüssel der eigenen Server-Spiele im Browser (localStorage).
- * Wer den Schlüssel verliert (Browserdaten gelöscht), kommt über den Sitz-Link wieder hinein.
+ * Online identity without an account: name and the seat keys of one's own server games in the browser (localStorage).
+ * Whoever loses the key (browser data deleted) gets back in via the seat link.
  */
 
 const KEY = 'iv4ever-games';
@@ -26,7 +26,7 @@ export function loadIdentity(): Identity {
       };
     }
   } catch {
-    // beschädigt → neu anfangen
+    // damaged → start over
   }
   return { name: '', games: [] };
 }
@@ -40,7 +40,7 @@ function store(id: Identity): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(id));
   } catch {
-    // privater Modus o. Ä.: dann eben nur für diese Sitzung
+    // private mode or similar: then just for this session
   }
 }
 
@@ -49,7 +49,7 @@ export function setName(name: string): void {
   store({ ...id, name });
 }
 
-/** Sitz merken (ersetzt einen älteren Eintrag für dasselbe Spiel). */
+/** Remember a seat (replaces an older entry for the same game). */
 export function rememberSeat(key: SeatKey): void {
   const id = loadIdentity();
   const games = id.games.filter((g) => g.gameId !== key.gameId);
@@ -68,17 +68,17 @@ export function seatOf(gameId: string): SeatKey | undefined {
 
 const base = () => `${location.origin}${location.pathname}`;
 
-/** Einladung zum Beitreten (vor dem Start). */
+/** Invitation to join (before the start). */
 export function inviteLink(gameId: string): string {
   return `${base()}#join=${gameId}`;
 }
 
-/** Persönlicher Link zum eigenen Sitz (anderes Gerät, nach gelöschten Browserdaten) – geheim halten. */
+/** Personal link to one's own seat (another device, after deleting browser data) – keep it secret. */
 export function seatLink(key: SeatKey): string {
   return `${base()}#seat=${key.gameId}:${key.seat}:${key.token}`;
 }
 
-/** Einladung oder Sitz-Link aus der Adresse lesen und danach aus der Adresszeile entfernen. */
+/** Read an invitation or seat link from the address and then remove it from the address bar. */
 export function takeLinkFromUrl(): { join?: string; seat?: SeatKey } {
   const h = location.hash;
   let out: { join?: string; seat?: SeatKey } = {};

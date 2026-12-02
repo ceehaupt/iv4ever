@@ -2,8 +2,8 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 /**
- * Spielversion: Paketversion + Git-Stand (Docker: APP_VERSION). Browser und Spielserver werden mit derselben Version
- * gebaut; nur gleiche Versionen spielen zusammen (der Server verlangt sie beim Anmelden).
+ * Game version: package version + git revision (Docker: APP_VERSION). Browser and game server are built with the same
+ * version; only identical versions play together (the server requires it when logging in).
  */
 export function appVersion() {
   if (process.env.APP_VERSION) return process.env.APP_VERSION;
@@ -12,7 +12,7 @@ export function appVersion() {
   try {
     rev = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   } catch {
-    // ohne Git (z. B. entpacktes Archiv)
+    // without git (e.g. an extracted archive)
   }
   return `${pkg.version}+${rev}`;
 }

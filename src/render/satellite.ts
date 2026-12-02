@@ -8,29 +8,29 @@ import type { HeightField } from './heightfield';
 import { CORNER_X, CORNER_Y, centerX, centerY, HEX, TILT } from './projection';
 
 /**
- * Detailansicht „Satellit“: Die Feldoberflächen werden von einem eigenen Shader gezeichnet.
- * Je Feld ein Fächer aus 6 Dreiecken; die Ecken tragen den Mittelwert der drei angrenzenden Felder,
- * dadurch verlaufen Farben und Materialien (Wald, Fels, Wasser …) weich über die Feldgrenzen.
- * Der Fragment-Shader macht daraus mit Rauschen unregelmäßige Waldränder, Küsten, Felsrelief mit
- * Schattierung, Dünen und Ackerflächen. Alles prozedural – keine Texturdateien.
- * Rauschen läuft in Bodenkoordinaten (Kippung herausgerechnet), damit nichts gestaucht wirkt.
+ * Detailed "satellite" view: the tile surfaces are drawn by a shader of our own.
+ * One fan of 6 triangles per tile; the corners carry the average of the three adjacent tiles,
+ * so colors and materials (forest, rock, water …) blend smoothly across tile borders.
+ * From that the fragment shader uses noise to create irregular forest edges, coasts, rock relief with
+ * shading, dunes and fields. Everything procedural – no texture files.
+ * Noise runs in ground coordinates (tilt removed) so nothing looks squashed.
  */
 
-/** Satelliten-Grundfarben je Terrain-ID (gedeckter als die einfache Ansicht). */
+/** Satellite base colors per terrain ID (more muted than the simple view). */
 const SAT_TERRAIN: readonly number[] = [
-  0x14304d, // Ozean
-  0x1f5a72, // Küste
-  0x56702f, // Grasland
-  0x87814a, // Ebene
-  0xc9ab78, // Wüste
-  0x7b7b66, // Tundra
-  0xe6ebee, // Schnee
-  0x26586c, // See
+  0x14304d, // ocean
+  0x1f5a72, // coast
+  0x56702f, // grassland
+  0x87814a, // plains
+  0xc9ab78, // desert
+  0x7b7b66, // tundra
+  0xe6ebee, // snow
+  0x26586c, // lake
 ];
 
-/** Floats je Feld: Farbe (3), Material A (4), Material B (4), Siedlung (1). */
+/** Floats per tile: color (3), material A (4), material B (4), settlement (1). */
 const PROPS = 12;
-/** Breite der Überblendung an der Umrundungsnaht (Bodenpixel). */
+/** Width of the cross-fade at the wrap seam (ground pixels). */
 const SEAM = 96;
 
 function rgb(c: number, out: Float32Array, o: number): void {
@@ -39,19 +39,19 @@ function rgb(c: number, out: Float32Array, o: number): void {
   out[o + 2] = (c & 255) / 255;
 }
 
-/** Eigenschaften eines Feldes für den Shader (Farbe, Materialgewichte). */
+/** Properties of a tile for the shader (color, material weights). */
 function tileProps(map: GameMap, i: number, out: Float32Array, o: number, urban: Urban | null): void {
   const t = map.terrain[i];
   const f = map.feature[i];
   const rl = map.relief[i];
   const water = isWater(t);
   rgb(f === Feature.Floodplain ? 0x6b8436 : SAT_TERRAIN[t], out, o);
-  // A: Laubwald, Dschungel, Fels (Gebirge), Hügel
+  // A: broadleaf forest, jungle, rock (mountains), hills
   out[o + 3] = f === Feature.Forest ? (t === Terrain.Tundra ? 0.85 : 1) : 0;
   out[o + 4] = f === Feature.Jungle ? 1 : 0;
   out[o + 5] = !water && rl === Relief.Mountain ? 1 : 0;
   out[o + 6] = !water && rl === Relief.Hill ? 1 : 0;
-  // B: Wasser, Kälte (Schnee/Eis/Tundra), Sand, Acker
+  // B: water, cold (snow/ice/tundra), sand, fields
   out[o + 7] = water ? 1 : 0;
   out[o + 8] = f === Feature.Ice || t === Terrain.Snow ? 1 : t === Terrain.Tundra ? 0.45 : 0;
   out[o + 9] = t === Terrain.Desert ? 1 : 0;
@@ -60,9 +60,9 @@ function tileProps(map: GameMap, i: number, out: Float32Array, o: number, urban:
 }
 
 /**
- * Siedlungsdichte je Feld aus den bekannten Städten. Der Shader macht daraus Altstadt (> 0,8), Stadt, Vorort
- * und vereinzelte Häuser; über die Ecken verläuft die Dichte weich nach außen. Mit der Größe wächst die Stadt:
- * Dörfer bedecken nur die Feldmitte, ab Größe 3 wuchert sie in die Nachbarfelder, ab 9 in den zweiten Ring.
+ * Settlement density per tile from the known cities. The shader turns it into old town (> 0.8), town, suburb
+ * and scattered houses; across the corners the density fades outwards. The city grows with its size:
+ * villages cover only the tile center, from size 3 it sprawls into neighboring tiles, from 9 into the second ring.
  */
 export function urbanDensity(size: number, ring: number): number {
   if (ring === 0) return Math.min(1, 0.5 + size * 0.06);
@@ -70,7 +70,7 @@ export function urbanDensity(size: number, ring: number): number {
   return Math.max(0, Math.min(0.5, (size - 8) * 0.07));
 }
 
-/** Siedlungsdichte und Zeitalter je Feld (das Zeitalter der Stadt, die dort am dichtesten baut). */
+/** Settlement density and era per tile (the era of the city building most densely there). */
 export interface Urban {
   density: Float32Array;
   era: Float32Array;
@@ -131,12 +131,12 @@ const FRAG = `#version 300 es
 precision highp float;
 in vec2 vGround;
 in vec3 vColor;
-in vec4 vMatA;   // Laubwald, Dschungel, Fels, Hügel
-in vec4 vMatB;   // Wasser, Kälte, Sand, Acker
-in vec3 vInfo;   // eigenes Feld Wasser, Nebel, Geländehöhe (Weltpixel)
-in vec4 vExtra;  // Verbesserung (eigenes Feld), Siedlung (verlaufend), Feld-Zufallswert, Zeitalter der Siedlung
-in vec2 vLocal;  // Lage im Feld (Mitte 0, Ecken Länge 1)
-in vec2 vShape;  // Licht aus der Geländeform (0–1), Steilheit (0 flach – 1 senkrecht)
+in vec4 vMatA;   // broadleaf forest, jungle, rock, hills
+in vec4 vMatB;   // water, cold, sand, fields
+in vec3 vInfo;   // own tile water, fog, terrain height (world pixels)
+in vec4 vExtra;  // improvement (own tile), settlement (blended), tile random value, era of the settlement
+in vec2 vLocal;  // position in the tile (center 0, corners length 1)
+in vec2 vShape;  // light from the terrain shape (0–1), steepness (0 flat – 1 vertical)
 uniform float uWorldWidth;
 out vec4 finalColor;
 
@@ -176,7 +176,7 @@ float ridged(vec2 p) {
   }
   return v;
 }
-// Zellrauschen: x = Abstand zum nächsten Punkt, y = Zufallswert der Zelle, z = Abstand zur Zellgrenze
+// Cell noise: x = distance to the nearest point, y = random value of the cell, z = distance to the cell border
 vec3 cells(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -200,7 +200,7 @@ mat2 rot(float a) {
   return mat2(c, -s, s, c);
 }
 
-// Feines Relief für die Schattierung (Pixel-Einheiten); die große Form (Berge, Hügel) steckt in der Geometrie
+// Fine relief for shading (pixel units); the large shape (mountains, hills) is in the geometry
 float height(vec2 p) {
   float h = fbm(p * 0.09) * 1.2;
   if (vMatA.z > 0.01) h += vMatA.z * ridged(p * 0.09) * 5.0;
@@ -208,12 +208,12 @@ float height(vec2 p) {
   return h;
 }
 
-// Siedlung im Luftbild. d = Dichte (verlaufend, mit Rauschen):
-//   < 0,3 Umland · bis 0,6 Vorort (einzelne Häuser mit Gärten) · darüber geschlossene Bebauung, ganz innen das Zentrum.
-// Das Aussehen folgt dem Zeitalter des Besitzers (rules/eras.ts):
-//   0 Antike · 1 Mittelalter · 2 Aufklärung · 3 Industrialisierung · 4 Moderne · 5 Robotikzeitalter.
+// Settlement in the aerial image. d = density (blended, with noise):
+//   < 0.3 countryside · up to 0.6 suburb (single houses with gardens) · above that dense buildings, the center innermost.
+// The look follows the owner's era (rules/eras.ts):
+//   0 Antiquity · 1 Middle Ages · 2 Enlightenment · 3 Industrial Age · 4 Modern Age · 5 Robotics Age.
 
-// Antike: unregelmäßige Lehm- und Steinhäuser mit Flachdach und Innenhof, festgetretene Wege, Forum im Zentrum
+// Antiquity: irregular clay and stone houses with flat roofs and courtyards, trodden paths, forum in the center
 vec3 ancientCity(vec3 col, vec2 p, float d) {
   vec3 v = cells(p * 0.2);
   float built = step(v.y, smoothstep(0.3, 0.6, d) * 1.05);
@@ -226,7 +226,7 @@ vec3 ancientCity(vec3 col, vec2 p, float d) {
   return mix(c, vec3(0.84, 0.82, 0.76) * (0.9 + 0.1 * hash(floor(p * 0.8))), smoothstep(0.93, 0.97, d));
 }
 
-// Mittelalter: dicht gedrängte Häuser mit roten und braunen Ziegeldächern, krumme Gassen, Marktplatz
+// Middle Ages: tightly packed houses with red and brown tiled roofs, crooked alleys, market square
 vec3 medievalCity(vec3 col, vec2 p, float d) {
   vec3 v = cells(p * 0.17);
   float built = step(v.y, smoothstep(0.3, 0.6, d) * 1.05);
@@ -238,7 +238,7 @@ vec3 medievalCity(vec3 col, vec2 p, float d) {
   return mix(c, vec3(0.62, 0.60, 0.56), smoothstep(0.93, 0.97, d));
 }
 
-// Ab der Aufklärung: geplante Raster-Städte; Material und Sonderbauten je Zeitalter
+// From the Enlightenment on: planned grid towns; material and special buildings per era
 vec3 gridCity(vec3 col, vec2 p, float d, float era) {
   bool big = era > 3.5;
   vec2 q = rot(0.35) * p / (big ? 12.0 : 8.5) + vec2(fbm(p * 0.01), fbm(p * 0.01 + 7.0)) * (big ? 0.4 : 1.2);
@@ -258,17 +258,17 @@ vec3 gridCity(vec3 col, vec2 p, float d, float era) {
   vec3 roof;
   vec3 streetCol;
   float sw = 0.1;
-  if (era < 2.5) {        // Aufklärung: Schiefer und Ziegel, helle Kieswege
+  if (era < 2.5) {        // Enlightenment: slate and brick, light gravel paths
     roof = hl < 0.55 ? vec3(0.40, 0.43, 0.48) : hl < 0.85 ? vec3(0.56, 0.34, 0.26) : vec3(0.50, 0.47, 0.44);
     streetCol = vec3(0.62, 0.60, 0.55);
-  } else if (era < 3.5) { // Industrialisierung: Backstein, Teerpappe, rußige Straßen
+  } else if (era < 3.5) { // Industrial Age: brick, tar paper, sooty streets
     roof = hl < 0.5 ? vec3(0.46, 0.28, 0.22) : hl < 0.85 ? vec3(0.36, 0.34, 0.33) : vec3(0.28, 0.27, 0.27);
     streetCol = vec3(0.42, 0.40, 0.38);
-  } else if (era < 4.5) { // Moderne: Beton und Kies, breite Asphaltstraßen
+  } else if (era < 4.5) { // Modern Age: concrete and gravel, wide asphalt roads
     roof = hl < 0.4 ? vec3(0.72, 0.72, 0.70) : hl < 0.75 ? vec3(0.55, 0.56, 0.58) : vec3(0.80, 0.78, 0.73);
     streetCol = vec3(0.30, 0.30, 0.31);
     sw = 0.14;
-  } else {                // Robotikzeitalter: weiße Dächer, Solarfelder, Dachgärten, helle Wege
+  } else {                // Robotics Age: white roofs, solar fields, roof gardens, light paths
     roof = hl < 0.4 ? vec3(0.88, 0.90, 0.90) : hl < 0.7 ? vec3(0.13, 0.19, 0.33) : vec3(0.30, 0.50, 0.26);
     streetCol = vec3(0.74, 0.76, 0.77);
     sw = 0.12;
@@ -277,14 +277,14 @@ vec3 gridCity(vec3 col, vec2 p, float d, float era) {
   if (era > 4.5 && hl >= 0.4 && hl < 0.7) roof *= 0.8 + 0.3 * step(0.12, fract(lf.x * 8.0)) * step(0.12, fract(lf.y * 5.0));
   vec3 c = mix(garden, roof, built * house);
 
-  // Sonderbauten in dicht bebauten Blocks
+  // Special buildings in densely built blocks
   if (fill > 0.5) {
     if (era < 2.5) {
-      // Blockrand mit begrüntem Innenhof
+      // Perimeter block with a green courtyard
       float court = step(0.3, f.x) * step(f.x, 0.7) * step(0.3, f.y) * step(f.y, 0.7);
       c = mix(c, col * vec3(0.8, 0.98, 0.75), court * step(0.4, hb));
     } else if (era < 3.5) {
-      // Fabrikhalle mit Sheddach
+      // Factory hall with a sawtooth roof
       if (hb > 0.72) {
         c = mix(vec3(0.36, 0.35, 0.34), vec3(0.54, 0.53, 0.51), step(0.5, fract(f.y * 7.0)));
         if (f.x > 0.86 || f.y > 0.9) c *= 0.6;
@@ -292,7 +292,7 @@ vec3 gridCity(vec3 col, vec2 p, float d, float era) {
     } else if (era < 4.5) {
       vec2 b = f - 0.5;
       if (hb > 0.72) {
-        // Hochhaus mit langem Schatten
+        // High-rise with a long shadow
         float tower = step(abs(b.x), 0.2) * step(abs(b.y), 0.2);
         float sh = step(abs(b.x - 0.2), 0.2) * step(abs(b.y - 0.24), 0.2) * (1.0 - tower);
         c = mix(c, c * 0.45, sh);
@@ -304,7 +304,7 @@ vec3 gridCity(vec3 col, vec2 p, float d, float era) {
     } else {
       float r = length(f - 0.5);
       if (hb > 0.75) {
-        // Kuppelbau
+        // Domed building
         c = mix(c, vec3(0.93, 0.96, 0.98) * (1.12 - r * 1.1), 1.0 - smoothstep(0.32, 0.36, r));
       } else if (hb < 0.2) {
         vec3 tr = cells(p * 0.4);
@@ -313,7 +313,7 @@ vec3 gridCity(vec3 col, vec2 p, float d, float era) {
     }
   }
 
-  // Straßen; Industrie mit Gleisen, Robotikzeitalter mit Leitlinien
+  // Streets; industry with tracks, robotics age with guide lines
   float street = (f.x < sw || f.y < sw || (mod(cell.x, 4.0) == 0.0 && f.x < sw * 2.0)) ? 1.0 : 0.0;
   vec3 sc = streetCol;
   if (era > 2.5 && era < 3.5 && mod(cell.y, 5.0) == 0.0 && f.y < sw) sc = vec3(0.22, 0.20, 0.19) * (0.8 + 0.4 * step(0.5, fract(q.x * 6.0)));
@@ -335,7 +335,7 @@ vec3 improvement(vec3 col, vec2 p, vec2 L, float id, float th, float mid, float 
   vec2 rl = rot(th * 6.283) * L;
   if (id < 1.5) return col;
   if (id < 2.5) {
-    // Mine: Tagebau-Grube mit Terrassen, Abraumhalden ringsum
+    // Mine: open pit with terraces, spoil heaps around it
     float rr = rad / 0.5;
     float m = 1.0 - smoothstep(0.85, 1.0, rr + (noise(p * 0.2) - 0.5) * 0.25);
     float terr = fract(rr * 4.0 + noise(p * 0.3) * 0.4);
@@ -349,7 +349,7 @@ vec3 improvement(vec3 col, vec2 p, vec2 L, float id, float th, float mid, float 
     return mix(col, vec3(0.55, 0.52, 0.47) * (0.8 + 0.4 * (1.0 - heap.x)), hm);
   }
   if (id < 3.5) {
-    // Weide: helleres Gras, Zäune, Tiere
+    // Pasture: lighter grass, fences, animals
     float m = 1.0 - smoothstep(0.62, 0.8, rad + (mid - 0.5) * 0.2);
     vec3 grass = col * vec3(1.12, 1.15, 0.92);
     vec2 g = rl * 3.2;
@@ -362,7 +362,7 @@ vec3 improvement(vec3 col, vec2 p, vec2 L, float id, float th, float mid, float 
     return mix(col, grass, m);
   }
   if (id < 4.5) {
-    // Jagdlager: Lichtung mit Zelten
+    // Hunting camp: clearing with tents
     float m = 1.0 - smoothstep(0.22, 0.34, rad + (fine - 0.5) * 0.08);
     vec3 ground = vec3(0.42, 0.40, 0.26) * (0.85 + 0.3 * fine);
     vec2 t1 = L - rot(th * 6.283) * vec2(0.09, 0.03);
@@ -372,7 +372,7 @@ vec3 improvement(vec3 col, vec2 p, vec2 L, float id, float th, float mid, float 
     return mix(col, ground, m);
   }
   if (id < 5.5) {
-    // Plantage: Baumreihen
+    // Plantation: rows of trees
     float m = 1.0 - smoothstep(0.6, 0.78, rad + (mid - 0.5) * 0.2);
     vec2 g = rl * 7.5;
     vec2 fg = fract(g) - 0.5;
@@ -384,7 +384,7 @@ vec3 improvement(vec3 col, vec2 p, vec2 L, float id, float th, float mid, float 
     return mix(col, c, m);
   }
   if (id < 6.5) {
-    // Sägewerk: Kahlschlag in Streifen, Holzstapel in der Mitte
+    // Lumber mill: clear-cut in strips, log piles in the middle
     float m = 1.0 - smoothstep(0.6, 0.75, rad);
     float band = step(0.5, fract(rl.x * 2.8 + noise(p * 0.08) * 0.3));
     vec3 cut = vec3(0.44, 0.40, 0.26) * (0.85 + 0.3 * fine);
@@ -392,7 +392,7 @@ vec3 improvement(vec3 col, vec2 p, vec2 L, float id, float th, float mid, float 
     float pile = (1.0 - smoothstep(0.08, 0.1, abs(rl.x))) * (1.0 - smoothstep(0.12, 0.14, abs(rl.y)));
     return mix(col, vec3(0.55, 0.38, 0.22) * (0.8 + 0.4 * step(0.5, fract(rl.y * 30.0))), pile);
   }
-  // Steinbruch: helle Blöcke mit Schattenkanten
+  // Quarry: light blocks with shadow edges
   float m = 1.0 - smoothstep(0.42, 0.55, rad + (noise(p * 0.2) - 0.5) * 0.2);
   vec2 g = rl * vec2(6.0, 4.0);
   vec2 fg = fract(g);
@@ -401,7 +401,7 @@ vec3 improvement(vec3 col, vec2 p, vec2 L, float id, float th, float mid, float 
   return mix(col, stone, m);
 }
 
-// Oberseite an einer Bodenstelle (alle Muster, Schattierung, Wasser)
+// Top side at a ground point (all patterns, shading, water)
 vec3 surface(vec2 p) {
   float large = fbm(p * 0.012);
   float mid = fbm(p * 0.05);
@@ -416,7 +416,7 @@ vec3 surface(vec2 p) {
     col = mix(col, col * (0.9 + 0.18 * dune), sand);
   }
 
-  // Hügel: trockene Kuppen, grünere Senken
+  // Hills: dry knolls, greener hollows
   float hill = vMatA.w;
   if (hill > 0.01) {
     float hh = smoothstep(0.3, 0.8, fbm(p * 0.028));
@@ -456,7 +456,7 @@ vec3 surface(vec2 p) {
     col = mix(col, canopy, edge * (1.0 - clearing * 0.85));
   }
 
-  // Fels: im Gebirge und überall an steilen Hängen; Schnee oberhalb der Schneegrenze (in kalten Gegenden tiefer)
+  // Rock: in the mountains and on all steep slopes; snow above the snow line (lower in cold regions)
   float rock = vMatA.z;
   float slope = vShape.y;
   float alt = vInfo.z;
@@ -471,23 +471,23 @@ vec3 surface(vec2 p) {
     col = mix(col, vec3(0.93, 0.95, 0.97) * (0.95 + 0.05 * fine), snow * (1.0 - smoothstep(0.75, 0.9, slope)));
   }
 
-  // Verbesserung und Siedlung liegen auf dem Gelände, vor der Schattierung
+  // Improvement and settlement lie on the terrain, before shading
   if (vInfo.x < 0.5) {
     col = improvement(col, p, vLocal, floor(vExtra.x + 0.5), vExtra.z, mid, fine);
-    // Keine Häuser an steilen Hängen und im Gebirge
+    // No houses on steep slopes or in the mountains
     float buildable = (1.0 - smoothstep(0.3, 0.55, vShape.y)) * (1.0 - smoothstep(0.3, 0.7, vMatA.z));
     if (vExtra.y * buildable > 0.01) col = urbanArea(col, p, vExtra.y * buildable, mid, floor(vExtra.w + 0.5));
   }
 
-  // Küste: Wasser, wo die Rohhöhe (mit etwas Rauschen) unter 0 liegt – die Linie verläuft weich durch die Felder.
+  // Coast: water where the raw height (with some noise) is below 0 – the line runs smoothly through the tiles.
   float wl = alt + (mid - 0.5) * 1.2 + (fine - 0.5) * 0.3;
   float sea = 1.0 - smoothstep(-0.2, 0.2, wl);
-  // Strand an flachen Ufern; steile Ufer (Hügel, Berge) bleiben Fels bzw. Klippe
+  // Beach on flat shores; steep shores (hills, mountains) stay rock or cliff
   float beach = (1.0 - smoothstep(0.6, 1.8, wl)) * (1.0 - smoothstep(0.25, 0.45, slope)) * (1.0 - cold) * step(-0.5, wl);
   vec3 beachSand = mix(vec3(0.58, 0.53, 0.40), vec3(0.78, 0.72, 0.56), smoothstep(0.0, 0.8, wl)) * (0.92 + 0.12 * fine);
   col = mix(col, beachSand, beach);
 
-  // Schattierung: Licht aus der Geländeform plus feines Relief, Licht von links oben
+  // Shading: light from the terrain shape plus fine relief, light from the top left
   float e = 1.5;
   float h0 = height(p);
   vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), h0 - height(p + vec2(0.0, e)), e * 1.2));
@@ -495,7 +495,7 @@ vec3 surface(vec2 p) {
   float light = clamp(vShape.x + detail, 0.0, 1.0);
   col *= 0.45 + 0.75 * light;
 
-  // Wasser: türkises Flachwasser am Ufer, nach außen dunkler und tiefer, Gischt an der Linie, Eis in kalten Gegenden
+  // Water: turquoise shallows at the shore, darker and deeper further out, surf at the line, ice in cold regions
   if (sea > 0.0) {
     float depth = max(0.0, -wl);
     vec3 shallow = vec3(0.16, 0.44, 0.47);
@@ -514,7 +514,7 @@ void main() {
   vec2 p = vGround;
   float fog = vInfo.y;
 
-  // Umrundung: Muster periodisch machen – kurz vor der Naht in die Fortsetzung vom Kartenanfang überblenden
+  // Wrap: make patterns periodic – shortly before the seam cross-fade into the continuation from the map start
   vec3 col;
   float W = uWorldWidth;
   if (W > 0.0) {
@@ -538,13 +538,13 @@ function shader(): Shader {
   return shared;
 }
 
-/** Weltbreite für die Naht beim Umrunden (0 = Karte ohne Umrundung). */
+/** World width for the seam when wrapping (0 = map without wrap). */
 export function setSurfaceWorldWidth(width: number): void {
   uniforms.uniforms.uWorldWidth = width;
   uniforms.update();
 }
 
-/** Leere Geometrie (ein entartetes Dreieck) für Zeilen ohne bekannte Felder. */
+/** Empty geometry (one degenerate triangle) for rows without known tiles. */
 function emptyGeometry(): Geometry {
   return makeGeometry(new Float32Array(6), new Float32Array(6), new Float32Array(9), new Float32Array(12), new Float32Array(12),
     new Float32Array(9), new Float32Array(12), new Float32Array(6), new Float32Array(6), new Uint32Array([0, 1, 2]));
@@ -571,9 +571,9 @@ function makeGeometry(
 }
 
 /**
- * Vorlage eines Feldes: Sechseck aus 6 Dreiecken (Mitte, Ecke k, Ecke k+1), jedes N-fach unterteilt.
- * Punkte mit Lage (Weltpixel relativ zur Mitte, in der Grundebene) und Gewichten (Mitte, Ecke k, Ecke k+1);
- * gemeinsame Punkte benachbarter Dreiecke werden zusammengelegt.
+ * Template of a tile: hexagon of 6 triangles (center, corner k, corner k+1), each subdivided N times.
+ * Points with position (world pixels relative to the center, in the ground plane) and weights (center, corner k, corner k+1);
+ * shared points of neighboring triangles are merged.
  */
 const SUBDIV = 3;
 interface TemplatePoint {
@@ -597,7 +597,7 @@ const TEMPLATE = (() => {
     let id = index.get(key);
     if (id === undefined) {
       id = points.length;
-      // Auf einer Speiche (b = 0) bzw. der Mitte gelten nur Mitte und Ecke k – unabhängig vom Dreieck.
+      // On a spoke (b = 0) or at the center only center and corner k count – regardless of the triangle.
       points.push(b === 0 ? { x, y, k, a, b: 0 } : a === 0 ? { x, y, k: k1, a: b, b: 0 } : { x, y, k, a, b });
       index.set(key, id);
     }
@@ -618,12 +618,12 @@ const TEMPLATE = (() => {
   return { points, tris };
 })();
 
-/** Höhe, Licht und Steilheit je Vorlagenpunkt und Feld – hängen nur von der Karte ab, daher zwischengespeichert. */
+/** Height, light and steepness per template point and tile – depend only on the map, hence cached. */
 const sampleCache = new WeakMap<HeightField, { generation: number; tiles: Map<number, Float32Array> }>();
 
 function tileSamples(field: HeightField, i: number, cx: number, cy0: number): Float32Array {
   let cache = sampleCache.get(field);
-  // Höhen geändert (neu erkundete Felder, Klimawandel) → alles neu abtasten.
+  // Heights changed (newly explored tiles, climate change) → resample everything.
   if (!cache || cache.generation !== field.generation) sampleCache.set(field, (cache = { generation: field.generation, tiles: new Map() }));
   const perField = cache.tiles;
   let s = perField.get(i);
@@ -634,7 +634,7 @@ function tileSamples(field: HeightField, i: number, cx: number, cy0: number): Fl
       const pt = TEMPLATE.points[q];
       const gx = cx + pt.x;
       const gy = (cy0 + pt.y) / TILT;
-      // Gespeichert wird die Rohhöhe (unter 0 = Meeresgrund); die Oberfläche liegt bei max(Rohhöhe, 0).
+      // The raw height is stored (below 0 = seabed); the surface lies at max(raw height, 0).
       const h = field.raw(gx, gy);
       const { light, slope } = field.shape(gx, gy, Math.max(0, h));
       s[q * 3] = h;
@@ -647,9 +647,9 @@ function tileSamples(field: HeightField, i: number, cx: number, cy0: number): Fl
 }
 
 /**
- * Geometrie der Feldoberflächen einer Kartenzeile als durchgehende Landschaft (Höhen aus dem Höhenfeld).
- * state: 0 unbekannt, 1 erkundet, 2 sichtbar. Dreiecke werden von hinten nach vorn sortiert (Maleralgorithmus
- * innerhalb der Zeile), damit Bergrücken ihre Rückseite verdecken.
+ * Geometry of the tile surfaces of a map row as a continuous landscape (heights from the heightfield).
+ * state: 0 unknown, 1 explored, 2 visible. Triangles are sorted back to front (painter's algorithm
+ * within the row) so ridges hide their back side.
  */
 export function buildSurfaceRow(
   map: GameMap, r: number, fogState: (i: number) => number, urban: Urban | null, field: HeightField,
@@ -686,7 +686,7 @@ export function buildSurfaceRow(
     const th = hash2(c, r, map.seed ^ 0x3c1);
     const era = urban ? urban.era[i] : 0;
     tileProps(map, i, own, 0, urban);
-    // Ecken = Mittel der drei angrenzenden Felder (unbekannte Nachbarn zählen nicht)
+    // Corners = average of the three adjacent tiles (unknown neighbors don't count)
     for (let k = 0; k < 6; k++) {
       const corner = corners[k];
       corner.set(own);
@@ -696,7 +696,7 @@ export function buildSurfaceRow(
         const nb = neighborOf(map, i, d);
         if (nb < 0 || fogState(nb) === 0) continue;
         tileProps(map, nb, tmp, 0, urban);
-        // Farbe nur von Feldern derselben Art (Land/Wasser) – die Küste selbst zeichnet der Shader aus der Höhe.
+        // Color only from tiles of the same kind (land/water) – the shader draws the coast itself from the height.
         const sameKind = isWater(map.terrain[nb]) === (water === 1);
         for (let q = 0; q < PROPS; q++) {
           if (q < 3 && !sameKind) continue;
@@ -706,7 +706,7 @@ export function buildSurfaceRow(
         count++;
       }
       for (let q = 0; q < PROPS; q++) corner[q] /= q < 3 ? colorCount : count;
-      // Leichte Zufallsabweichung der Farbe je Ecke – bricht die Wiederholung auf.
+      // Slight random color deviation per corner – breaks up repetition.
       const jitter = 0.96 + hash2(c * 6 + k, r, map.seed ^ 0x5a7) * 0.08;
       for (let q = 0; q < 3; q++) corner[q] *= jitter;
     }
@@ -740,7 +740,7 @@ export function buildSurfaceRow(
     }
     for (const t of TEMPLATE.tris) tris.push({ i0: base + t.i[0], i1: base + t.i[1], i2: base + t.i[2], y: t.y });
   }
-  // Hinten (kleineres y) zuerst; innerhalb gleicher Tiefe stabil nach Feldern.
+  // Back (smaller y) first; within the same depth stable by tile.
   tris.sort((p, q) => p.y - q.y);
   const idx = new Uint32Array(tris.length * 3);
   tris.forEach((t, k) => {

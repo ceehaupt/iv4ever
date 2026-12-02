@@ -1,13 +1,13 @@
 /**
- * Eigene Einheiten-Piktogramme, mit Canvas-Pfaden gezeichnet (keine fremden Grafiken, keine Emojis).
- * Weiß mit dunkler Kontur, damit sie auf jeder Spielerfarbe lesbar sind.
+ * Our own unit pictograms, drawn with canvas paths (no third-party artwork, no emojis).
+ * White with a dark outline so they are readable on every player color.
  */
 type Glyph =
   | 'tent' | 'pick' | 'eye' | 'club' | 'spear' | 'bow' | 'horse' | 'sword' | 'catapult' | 'cannon' | 'sail' | 'steamship'
   | 'bag' | 'rifle' | 'tank' | 'transport' | 'plane' | 'bomber' | 'flak' | 'carrier'
-  // Spezialeinheiten der Völker und Missionar – je ein eigenes Symbol
+  // Unique units of the civilizations and the missionary – one symbol each
   | 'scutum' | 'aspis' | 'chariot' | 'wicker' | 'crossbow' | 'katana' | 'elephant' | 'jaguar' | 'terrace' | 'longship'
-  | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern';
+  | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern' | 'cowhide';
 
 const GLYPH_BY_KEY: Record<string, Glyph> = {
   settler: 'tent', worker: 'pick', scout: 'eye', warrior: 'club', spearman: 'spear', archer: 'bow', horseman: 'horse',
@@ -19,15 +19,15 @@ const GLYPH_BY_KEY: Record<string, Glyph> = {
   legionary: 'scutum', hoplite: 'aspis', chariot: 'chariot', immortal: 'wicker', crossbowman: 'crossbow', samurai: 'katana',
   war_elephant: 'elephant', jaguar: 'jaguar', terrace_builder: 'terrace', longship: 'longship', horse_archer: 'horsebow',
   janissary: 'bork', gendarme: 'lance', arquebusier: 'arquebus', east_indiaman: 'indiaman', almogavar: 'javelins',
-  bandeirante: 'brimhat',
+  bandeirante: 'brimhat', iklwa: 'cowhide',
 };
 
-/** Symbol einer Einheit; undefined, wenn keines hinterlegt ist (dann wird die Axt gezeichnet). */
+/** A unit's symbol; undefined if none is stored (then the axe is drawn). */
 export function unitGlyph(key: string): Glyph | undefined {
   return GLYPH_BY_KEY[key];
 }
 
-/** Zeichnet das Piktogramm zentriert bei (x, y) in einem Quadrat der Kantenlänge s. */
+/** Draws the pictogram centered at (x, y) in a square of side length s. */
 export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, s: number): void {
   const glyph = GLYPH_BY_KEY[key] ?? 'club';
   ctx.save();
@@ -93,7 +93,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.fill();
       break;
     case 'club':
-      // Axt: Stiel mit halbmondförmigem Blatt
+      // Axe: shaft with a crescent blade
       line([[-24, 32], [14, -26]], 8);
       shape(() => {
         ctx.moveTo(6, -30);
@@ -218,7 +218,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       break;
     case 'plane':
     case 'bomber': {
-      // Rumpf, Tragflächen, Leitwerk – von oben gesehen; Bomber mit breiteren Flächen und zwei Motoren.
+      // Fuselage, wings, tail – seen from above; bomber with wider wings and two engines.
       const wide = glyph === 'bomber';
       shape(() => ctx.roundRect(-6, -36, 12, 72, 6));
       shape(() => {
@@ -245,14 +245,14 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       break;
     }
     case 'flak':
-      // Geschütz mit zwei steil nach oben gerichteten Rohren auf einer Lafette.
+      // Gun with two barrels pointing steeply upward on a carriage.
       shape(() => ctx.roundRect(-30, 14, 60, 16, 6));
       shape(() => ctx.arc(0, 10, 12, Math.PI, 0));
       line([[-4, 4], [-18, -32]], 6);
       line([[4, 4], [10, -34]], 6);
       break;
     case 'carrier':
-      // Langer Rumpf mit flachem Deck und Inselaufbau.
+      // Long hull with a flat deck and an island superstructure.
       shape(() => {
         ctx.moveTo(-42, 4);
         ctx.lineTo(42, 4);
@@ -270,9 +270,9 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       line([[12, -4], [38, -14]], 6);
       break;
 
-    // --- Spezialeinheiten -----------------------------------------------------------
+    // --- Unique units -----------------------------------------------------------
     case 'scutum':
-      // Hoher gewölbter Rechteckschild mit Buckel, Kurzschwert dahinter
+      // Tall curved rectangular shield with a boss, short sword behind it
       line([[14, 30], [34, -30]], 7);
       shape(() => ctx.roundRect(-26, -34, 40, 68, 8));
       shape(() => ctx.arc(-6, 0, 8, 0, Math.PI * 2));
@@ -280,7 +280,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       line([[-20, 24], [8, 24]], 3);
       break;
     case 'aspis':
-      // Großer Rundschild mit Speer
+      // Large round shield with a spear
       line([[-30, 34], [30, -34]], 6);
       shape(() => ctx.arc(-4, 4, 26, 0, Math.PI * 2));
       shape(() => ctx.arc(-4, 4, 10, 0, Math.PI * 2));
@@ -292,7 +292,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       });
       break;
     case 'chariot': {
-      // Wagenkasten über großem Speichenrad, Deichsel nach vorn
+      // Chariot body above a large spoked wheel, pole to the front
       line([[0, -4], [38, -4]], 5);
       shape(() => {
         ctx.moveTo(-30, -24);
@@ -314,7 +314,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       break;
     }
     case 'wicker':
-      // Geflochtener Langschild (Querstreifen) mit Speer
+      // Woven long shield (horizontal stripes) with a spear
       line([[22, 36], [22, -26]], 6);
       shape(() => {
         ctx.moveTo(22, -40);
@@ -333,7 +333,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.lineWidth = 7;
       break;
     case 'crossbow':
-      // Schaft quer, Bogen vorn senkrecht, Sehne
+      // Stock across, bow vertical at the front, string
       line([[-34, 4], [24, 4]], 9);
       ctx.beginPath();
       ctx.arc(10, 4, 28, -Math.PI / 2.2, Math.PI / 2.2);
@@ -352,7 +352,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.lineWidth = 7;
       break;
     case 'katana':
-      // Leicht gebogene Klinge mit runder Parierscheibe und langem Griff
+      // Slightly curved blade with a round guard and a long grip
       shape(() => {
         ctx.moveTo(-14, 16);
         ctx.quadraticCurveTo(10, -6, 36, -36);
@@ -386,13 +386,13 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.fill();
       break;
     case 'jaguar': {
-      // Pfotenabdruck: Ballen und vier Zehen
+      // Paw print: pad and four toes
       shape(() => ctx.ellipse(0, 14, 20, 17, 0, 0, Math.PI * 2));
       for (const [x, y] of [[-26, -8], [-10, -26], [10, -26], [26, -8]] as const) shape(() => ctx.ellipse(x, y, 9, 11, x / 60, 0, Math.PI * 2));
       break;
     }
     case 'terrace':
-      // Terrassierter Hang: Stufen mit Pflanzen
+      // Terraced slope: steps with plants
       shape(() => {
         ctx.moveTo(-38, 32);
         ctx.lineTo(-38, 18);
@@ -409,7 +409,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       for (const [x, y] of [[-28, 18], [-8, 2], [12, -14], [30, -30]] as const) line([[x, y], [x, y - 10]], 4);
       break;
     case 'longship':
-      // Drachenboot: geschwungener Rumpf mit hohem Steven, Rundschilde an der Bordwand
+      // Dragon boat: curved hull with a high stem, round shields on the side
       shape(() => {
         ctx.moveTo(-40, -10);
         ctx.quadraticCurveTo(-36, 24, 0, 24);
@@ -423,7 +423,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       line([[-4, 6], [-4, -34]], 5);
       break;
     case 'horsebow':
-      // Pferdekopf mit Bogen davor
+      // Horse's head with a bow in front
       shape(() => {
         ctx.moveTo(-34, 34);
         ctx.lineTo(-30, 2);
@@ -451,7 +451,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.lineWidth = 7;
       break;
     case 'bork':
-      // Hohe, nach hinten fallende Filzmütze mit Stirnband, Muskete dahinter
+      // Tall felt cap falling backwards with a headband, musket behind it
       line([[-30, 34], [34, -24]], 6);
       shape(() => {
         ctx.moveTo(-22, 22);
@@ -464,7 +464,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       shape(() => ctx.rect(-24, 14, 44, 10));
       break;
     case 'lance':
-      // Schräge Turnierlanze mit Wimpel und Brechscheibe
+      // Slanted tournament lance with a pennant and a vamplate
       line([[-34, 34], [30, -30]], 7);
       shape(() => {
         ctx.moveTo(16, -16);
@@ -481,7 +481,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       });
       break;
     case 'arquebus':
-      // Lange Büchse auf Gabelstütze
+      // Long gun on a forked rest
       line([[-38, 0], [36, -14]], 8);
       shape(() => {
         ctx.moveTo(-38, 0);
@@ -494,7 +494,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       line([[6, -18], [14, -8], [22, -20]], 4);
       break;
     case 'indiaman':
-      // Bauchiger Rumpf mit hohem Heck, drei Masten
+      // Bulbous hull with a high stern, three masts
       shape(() => {
         ctx.moveTo(-40, -6);
         ctx.lineTo(-24, -6);
@@ -509,8 +509,27 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
         shape(() => ctx.rect(x - 7, -h + 6, 14, 12));
       }
       break;
+    case 'cowhide':
+      // Tall oval cowhide shield with patches, short broad-bladed stabbing spear across it
+      line([[-26, 34], [18, -18]], 6);
+      shape(() => {
+        ctx.moveTo(30, -34);
+        ctx.lineTo(12, -24);
+        ctx.lineTo(22, -12);
+        ctx.closePath();
+      });
+      shape(() => ctx.ellipse(-4, 2, 20, 36, 0, 0, Math.PI * 2));
+      line([[-4, -34], [-4, 38]], 4);
+      ctx.fillStyle = '#141820';
+      for (const [x, y, r] of [[-12, -12, 5], [4, 14, 6], [-10, 22, 4]] as const) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff';
+      break;
     case 'javelins':
-      // Zwei gekreuzte Wurfspieße
+      // Two crossed javelins
       for (const [x0, x1] of [[-30, 26], [30, -26]] as const) {
         line([[x0, 34], [x1, -24]], 6);
         shape(() => {
@@ -523,7 +542,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       }
       break;
     case 'brimhat':
-      // Breitkrempiger Hut über einem Wanderstab
+      // Wide-brimmed hat over a walking staff
       line([[18, 34], [26, -30]], 6);
       shape(() => ctx.ellipse(-4, 6, 38, 10, 0, 0, Math.PI * 2));
       shape(() => {
@@ -535,7 +554,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       line([[-20, -2], [12, -2]], 4);
       break;
     case 'lantern':
-      // Wanderstab mit Laterne (Missionar)
+      // Walking staff with a lantern (missionary)
       line([[-6, 36], [-6, -30]], 7);
       line([[-6, -30], [14, -30], [14, -22]], 5);
       shape(() => ctx.roundRect(4, -20, 20, 26, 5));

@@ -18,8 +18,8 @@ function game() {
   return s;
 }
 
-describe('Sicht eines Spielers', () => {
-  it('zeigt fremde Einheiten nur auf sichtbaren Feldern und Städte nur auf erkundeten', () => {
+describe("a player's view", () => {
+  it('shows foreign units only on visible tiles and cities only on explored ones', () => {
     const s = game();
     for (const viewer of [0, 1]) {
       const p = s.players[viewer];
@@ -36,14 +36,14 @@ describe('Sicht eines Spielers', () => {
     }
   });
 
-  it('die Rangliste nennt nur den Betrachter „Du“', () => {
+  it('the ranking calls only the viewer "You"', () => {
     const s = game();
     const v = buildView(s, 1, ctx);
-    const du = v.victory.ranking.filter((r) => r.name === 'Du');
-    expect(du.map((r) => r.id)).toEqual([1]);
+    const you = v.victory.ranking.filter((r) => r.name === 'You');
+    expect(you.map((r) => r.id)).toEqual([1]);
   });
 
-  it('filtert Ereignisse und Bewegungen je Empfänger', () => {
+  it('filters events and moves per recipient', () => {
     const s = game();
     const hidden = s.players[0].visible.indexOf(0);
     const out = filterOutcome(s, 0, {
@@ -54,7 +54,7 @@ describe('Sicht eines Spielers', () => {
     expect(out.moves).toEqual([]);
   });
 
-  it('Karte und Ebenen: unbekannte Felder sind leer, Flüsse nur an Kanten zu Erkundetem', () => {
+  it('map and layers: unknown tiles are empty, rivers only on edges to explored tiles', () => {
     const s = game();
     const viewer = 1;
     const explored = s.players[viewer].explored;
@@ -66,7 +66,7 @@ describe('Sicht eines Spielers', () => {
       const mem = s.players[viewer].memory!;
       for (const f of MAP_FIELDS) {
         if (explored[i]) {
-          // Sichtbar: aktueller Stand; im Nebel: zuletzt gesehener (Erinnerung).
+          // Visible: current state; in the fog: last seen (memory).
           const fogged = !s.players[viewer].visible[i] && (MEMORY_FIELDS as readonly string[]).includes(f);
           const want = fogged ? mem[f as (typeof MEMORY_FIELDS)[number]][i] : s.map[f][i];
           expect(m[f][i]).toBe(want);
@@ -88,7 +88,7 @@ describe('Sicht eines Spielers', () => {
     expect(unknown).toBeGreaterThan(0);
   });
 
-  it('verrät weder Seed noch unbekannte Völker', () => {
+  it('reveals neither the seed nor unknown civilizations', () => {
     const s = game();
     const viewer = 0;
     const v = buildView(s, viewer, ctx);
@@ -97,14 +97,15 @@ describe('Sicht eines Spielers', () => {
     const json = JSON.stringify({ ...v, fog: [], tileOwner: [], layers: {} });
     for (const o of unmet) {
       expect(json).not.toContain(o.name);
-      expect(v.players[o.id].name).toBe('Unbekanntes Volk');
+      expect(v.players[o.id].name).toBe('Unknown civilization');
       expect(v.players[o.id].slot).toBeUndefined();
+      expect(v.players[o.id].ruler).toBeUndefined();
     }
     expect(publicOptions(s.options, true).seed).toBe(0);
     expect(publicOptions(s.options, false).seed).toBe(s.options.seed);
   });
 
-  it('fremde Bewegungen zeigen nur die sichtbaren Schritte', () => {
+  it('foreign moves show only the visible steps', () => {
     const s = game();
     const vis = s.players[0].visible;
     const shown = vis.indexOf(1);
@@ -113,26 +114,26 @@ describe('Sicht eines Spielers', () => {
     expect(out.moves).toEqual([{ unit: 1, owner: 2, steps: [shown] }, { unit: 2, owner: 0, steps: [hidden] }]);
   });
 
-  it('Veränderungen im Nebel bleiben unsichtbar, bis das Feld wieder in Sicht ist', () => {
+  it('changes in the fog stay invisible until the tile is in sight again', () => {
     const s = game();
     const viewer = 0;
     const p = s.players[viewer];
-    // Eine fremde Stadt auf einem erkundeten, aber nicht sichtbaren Feld simulieren: Erinnerung mit kleiner Stadt.
+    // Simulate a foreign city on an explored but not visible tile: memory with a small city.
     const city = s.cities.find((c) => c.owner !== viewer)!;
     const tile = p.explored.findIndex((e, i) => e === 1 && p.visible[i] === 0);
     expect(tile).toBeGreaterThanOrEqual(0);
     const realTile = city.tile;
     city.tile = tile;
-    p.memory!.cities[tile] = { id: city.id, owner: city.owner, name: 'Altstadt', size: 1, capital: false, defense: 0, religion: null, holy: false, era: 0 };
+    p.memory!.cities[tile] = { id: city.id, owner: city.owner, name: 'Oldtown', size: 1, capital: false, defense: 0, religion: null, holy: false, era: 0 };
     city.size = 9;
     s.map.road[tile] = 1;
     p.memory!.road[tile] = 0;
     let v = buildView(s, viewer, ctx);
     const seen = v.cities.find((c) => c.tile === tile)!;
     expect(seen.size).toBe(1);
-    expect(seen.name).toBe('Altstadt');
+    expect(seen.name).toBe('Oldtown');
     expect(v.layers.road[tile]).toBe(0);
-    // Wieder in Sicht: aktueller Stand.
+    // In sight again: current state.
     p.visible[tile] = 1;
     v = buildView(s, viewer, ctx);
     expect(v.cities.find((c) => c.tile === tile)!.size).toBe(9);
@@ -140,7 +141,7 @@ describe('Sicht eines Spielers', () => {
     city.tile = realTile;
   });
 
-  it('die Erinnerung übersteht Speichern und Laden', () => {
+  it('the memory survives saving and loading', () => {
     const s = game();
     const loaded = fromSaveData(decodeSave(encodeSave(toSaveData(s))));
     const a = s.players[0].memory!;
@@ -148,7 +149,7 @@ describe('Sicht eines Spielers', () => {
     expect(b).toBeDefined();
     expect([...b.road]).toEqual([...a.road]);
     expect(Object.keys(b.cities)).toEqual(Object.keys(a.cities));
-    // Computerspieler führen keine Erinnerung.
+    // Computer players keep no memory.
     expect(loaded.players.filter((p) => !p.human).every((p) => !p.memory)).toBe(true);
   });
 });

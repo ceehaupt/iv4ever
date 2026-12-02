@@ -7,14 +7,14 @@ import { pixiStage } from './helpers';
 
 interface Args {
   detailed: boolean;
-  /** Anteil der Landressourcen, auf denen die passende Verbesserung liegt. */
+  /** Share of land resources with the matching improvement on them. */
   improvedShare: number;
   seed: number;
 }
 
-/** Ressourcen-Plaketten: unberührt (dunkel) und ausgebaut (gefüllt mit ✓) – gezeichnet vom echten Spielrenderer. */
+/** Resource badges: untouched (dark) and developed (filled with ✓) – drawn by the real game renderer. */
 const meta: Meta<Args> = {
-  title: 'Karte/Ressourcen',
+  title: 'Map/Resources',
   args: { detailed: false, improvedShare: 0.5, seed: 7 },
   argTypes: {
     improvedShare: { control: { type: 'range', min: 0, max: 1, step: 0.1 } },
@@ -27,7 +27,7 @@ const meta: Meta<Args> = {
       const res = RESOURCES[map.resource[i]];
       if (res && RESOURCE_IMPROVEMENT[res.key] !== undefined) land.push(i);
     }
-    // Jede zweite, dritte … Landressource ausbauen – gleichmäßig verteilt, damit beide Varianten nebeneinander liegen.
+    // Develop every second, third … land resource – evenly spread so both variants lie side by side.
     const n = Math.round(land.length * a.improvedShare);
     land.forEach((i, k) => {
       if (Math.floor(((k + 1) * n) / land.length) > Math.floor((k * n) / land.length)) {
@@ -41,5 +41,5 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const EinfacheAnsicht: Story = { name: 'Einfache Ansicht' };
-export const Detailansicht: Story = { args: { detailed: true } };
+export const SimpleView: Story = { name: 'Simple view' };
+export const DetailedView: Story = { args: { detailed: true } };

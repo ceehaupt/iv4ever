@@ -19,29 +19,31 @@ export interface NewGameOptions {
   seaLevel: SeaLevel;
   climate: Climate;
   difficulty: Difficulty;
-  /** Wann ein Volk ausscheidet (fehlt in älteren Spielständen = 'cities'). */
+  /** When a civilization is eliminated (missing in older save games = 'cities'). */
   elimination?: Elimination;
-  /** Gewähltes Volk des ersten Menschen (Index in PERSONAS), fehlt = nach Seed. */
+  /** Chosen civilization of the first human (index in PERSONAS), missing = by seed. */
   leader?: number;
-  /** Selbst gewählter Herrscher- und Volksname des ersten Menschen. */
+  /** Leader chosen by the first human (index in PERSONAS[leader].leaders), missing = by seed. */
+  ruler?: number;
+  /** Self-chosen leader and civilization name of the first human. */
   leaderName?: string;
   peopleName?: string;
-  /** Gewählte Farbe des ersten Menschen (Platz in der Spielerpalette). */
+  /** Chosen color of the first human (slot in the player palette). */
   color?: number;
-  /** Spielmodus; Hotseat/Online mit mehreren Menschen. */
+  /** Game mode; hotseat/online with several humans. */
   mode?: GameMode;
-  /** Anzahl menschlicher Spieler (Sitze 0 … humans−1). */
+  /** Number of human players (seats 0 … humans−1). */
   humans?: number;
-  /** Online (Server): Wahl je menschlichem Sitz. */
+  /** Online (server): choice per human seat. */
   seats?: SeatChoice[];
 }
 
 export type GameMode = 'single' | 'hotseat' | 'online';
 
-/** Wofür ein Spielstand als Text gebraucht wird. */
+/** What a save game as text is needed for. */
 export type SnapshotPurpose = 'export';
 
-/** Einheit, wie der menschliche Spieler sie sieht. */
+/** Unit as the human player sees it. */
 export interface UnitView {
   id: number;
   type: number;
@@ -50,26 +52,26 @@ export interface UnitView {
   moves: number;
   maxMoves: number;
   orders: number;
-  /** Restweg bei Marschbefehl (nur eigene Einheiten). */
+  /** Remaining path for a move order (own units only). */
   path: number[] | null;
-  /** Arbeiterauftrag mit Fortschritt (nur eigene Einheiten). */
+  /** Worker job with progress (own units only). */
   job: { kind: JobKind; progress: number; turns: number } | null;
   hp: number;
   xp: number;
-  /** Rang 0–3 (Rekrut … Legende, rules/veterancy.ts). */
+  /** Rank 0–3 (Recruit … Legend, rules/veterancy.ts). */
   rank: number;
   awards: number[];
-  /** Erfahrung für die nächste Stufe. */
+  /** Experience for the next level. */
   xpNext: number;
-  /** Wählbare Auszeichnungen (leer = derzeit keine; nur eigene Einheiten). */
+  /** Selectable awards (empty = none at the moment; own units only). */
   awardChoices: number[];
-  /** Offene Wahl, für die noch keine Auszeichnung verdient ist (nur eigene Einheiten). */
+  /** Open pick for which no award has been earned yet (own units only). */
   picks: number;
-  /** Fortschritt zu weiteren Auszeichnungen (nur eigene Einheiten). */
+  /** Progress towards further awards (own units only). */
   progress: { award: number; have: number; need: number }[];
-  /** An Bord dieses Schiffes. */
+  /** Aboard this ship. */
   carriedBy: number | null;
-  /** Arbeiter im Automatikmodus (nur eigene Einheiten). */
+  /** Worker in automation mode (own units only). */
   auto: boolean;
 }
 
@@ -78,24 +80,24 @@ export interface ResearchView {
   goal: number;
   current: number;
   progress: number;
-  /** Forschung pro Runde (nach Unterhalt nicht bereinigt). */
+  /** Research per turn (not adjusted for upkeep). */
   perTurn: number;
 }
 
-/** Veränderliche Kartenebenen (Verbesserungen, Straßen, Bewuchs), nur für erkundete Felder aktuell. */
+/** Mutable map layers (improvements, roads, vegetation), current only for explored tiles. */
 export interface ReligionView {
   faith: number;
   faithPerTurn: number;
-  /** null = Gründen möglich, sonst Grund. */
+  /** null = founding possible, otherwise the reason. */
   foundBlocker: string | null;
-  /** Staatsreligion (Name) oder null. */
+  /** State religion (name) or null. */
   state: string | null;
   religions: { id: number; name: string; founder: string; tenet: string; cities: number; own: boolean }[];
 }
 
 /**
- * Alle Kartenfelder (wie GameMap), aber nur erkundete mit echtem Stand – unbekannte sind 0. Neu erkundete Felder
- * kommen so mit jeder Sicht an; Gelände kann sich auch später ändern (Klimawandel, Rodung, Straßen).
+ * All map tiles (like GameMap), but only explored ones with their real state – unknown ones are 0. Newly explored tiles
+ * thus arrive with every view; terrain can also change later (climate change, clearing, roads).
  */
 export type MapLayers = Record<(typeof MAP_FIELDS)[number], Uint8Array>;
 
@@ -105,15 +107,17 @@ export interface PlayerView {
   human: boolean;
   barbarian: boolean;
   alive: boolean;
-  /** Herrscher (Computerspieler; Menschen nur mit selbst gewähltem Namen). */
+  /** Leader (computer players; humans only with a custom name). */
   leader?: string;
-  /** Platz des Volks; fehlt in älteren Spielständen. */
+  /** Slot of the civilization; missing in older save games. */
   slot?: number;
-  /** Farbe (Platz in der Spielerpalette); fehlt in älteren Spielständen → Platz des Volks. */
+  /** Leader within the civilization (index in PERSONAS[slot].leaders); missing = first. */
+  ruler?: number;
+  /** Color (slot in the player palette); missing in older save games → the civilization's slot. */
   color?: number;
 }
 
-/** Stadt aus Sicht des Menschen; Details nur für eigene Städte. */
+/** City from the human's point of view; details only for own cities. */
 export interface CityView {
   id: number;
   owner: number;
@@ -121,16 +125,16 @@ export interface CityView {
   tile: number;
   size: number;
   capital: boolean;
-  /** Verteidigungsbonus der Stadt in % (Gebäude, Wunder) – für die Kampfvorhersage. */
+  /** The city's defense bonus in % (buildings, wonders) – for the combat prediction. */
   defense: number;
-  /** Religion, der die Stadt folgt (Name), sonst null. */
+  /** Religion the city follows (name), otherwise null. */
   religion: string | null;
   holy: boolean;
-  /** Zeitalter des Besitzers (rules/eras.ts) – bestimmt das Aussehen der Stadt in der Detailansicht. */
+  /** The owner's era (rules/eras.ts) – determines the city's look in the detailed view. */
   era: number;
   own?: {
     foodStored: number;
-      /** Verschmutzung je Runde (Chance je Punkt 4 %, dass ein Feld verschmutzt). */
+      /** Pollution per turn (4% chance per point that a tile becomes polluted). */
       pollution: number;
     prodStored: number;
     culture: number;
@@ -141,16 +145,16 @@ export interface CityView {
     locked: number[];
     workable: number[];
     available: BuildItem[];
-    /** Einheiten mit bekannter Technologie, aber fehlender Ressource (ausgegraut, mit Hinweis). */
+    /** Units with a known technology but a missing resource (greyed out, with a hint). */
     lockedUnits: { id: number; reason: string }[];
     report: CityReport;
-    /** Runden bis zum Wachstum (null = wächst nicht). */
+    /** Turns until growth (null = not growing). */
     turnsToGrow: number | null;
-    /** Runden bis zur Fertigstellung des aktuellen Auftrags (null = kein Auftrag / keine Produktion). */
+    /** Turns until the current item is finished (null = no item / no production). */
     turnsToBuild: number | null;
-    /** Aktueller Auftrag (Name mit Spezialeinheit des Volks, Kosten mit dessen Eigenschaften), null = keiner. */
+    /** Current item (name with the civilization's unique unit, cost with its traits), null = none. */
     producing: { name: string; cost: number } | null;
-    /** Handelsrouten dieser Stadt (Beschreibung). */
+    /** Trade routes of this city (description). */
     routes: string[];
   };
 }
@@ -161,26 +165,26 @@ export interface EconomyView extends Economy {
   rate: number;
 }
 
-/** Alles, was der Hauptthread vom Spielzustand sehen darf (Nebel des Krieges!). */
+/** Everything the main thread may see of the game state (fog of war!). */
 export interface GameView {
   turn: number;
-  /** Spieler, dessen Sicht das ist. */
+  /** Player whose view this is. */
   human: number;
   mode: GameMode;
   humans: number[];
-  /** Online: Menschen, die die Runde noch nicht beendet haben. */
+  /** Online: humans who have not ended the turn yet. */
   waitingFor: number[];
-  /** Je Feld: 0 unbekannt, 1 erkundet (Nebel), 2 sichtbar. */
+  /** Per tile: 0 unknown, 1 explored (fog), 2 visible. */
   fog: Uint8Array;
   units: UnitView[];
   players: PlayerView[];
   cities: CityView[];
-  /** Feldbesitzer (nur auf erkundeten Feldern, sonst -1). */
+  /** Tile owner (only on explored tiles, otherwise -1). */
   tileOwner: Int16Array;
   economy: EconomyView;
   research: ResearchView;
   layers: MapLayers;
-  /** Bekannte Plündererlager (Felder). */
+  /** Known raider camps (tiles). */
   camps: number[];
   barbarian: number;
   diplomacy: DiplomacyView;
@@ -198,17 +202,17 @@ export interface CivRelationView {
   alliance: boolean;
   attitude: number;
   attitudeLabel: string;
-  /** Militärische Stärke im Verhältnis zur eigenen (1 = gleich). */
+  /** Military strength relative to one's own (1 = equal). */
   powerRatio: number;
   gold: number;
-  /** Technologien, die man von ihnen bekommen bzw. ihnen geben könnte. */
+  /** Technologies one could get from them or give to them. */
   techsToGet: number[];
   techsToGive: number[];
 }
 
 export interface DiplomacyView {
   civs: CivRelationView[];
-  /** Offene Angebote an den Betrachter, mit lesbarem Inhalt. */
+  /** Open offers to the viewer, with readable content. */
   pending: { id: number; from: number; kind: string; text: string }[];
 }
 
@@ -220,33 +224,33 @@ export interface VictoryView {
   turnLimit: number;
 }
 
-/** Anlass einer Sicht; 'update' = ein anderer Spieler hat gehandelt (online, nur auffrischen). */
+/** Reason for a view; 'update' = another player has acted (online, only refresh). */
 export type ViewReason = 'new' | 'load' | 'command' | 'turn' | 'handoff' | 'waiting' | 'update';
 
-/** Nachrichten Hauptthread → Simulations-Worker. */
+/** Messages main thread → simulation worker. */
 export type ToWorker =
   | { type: 'newGame'; options: NewGameOptions }
-  /** Neues Spiel auf einer Szenario-Karte (Datei aus dem Karteneditor). */
+  /** New game on a scenario map (file from the map editor). */
   | { type: 'newScenario'; data: string; options: NewGameOptions }
   | { type: 'command'; command: Command }
   | { type: 'endTurn' }
   | { type: 'save'; slot: string; label: string }
   | { type: 'load'; slot: string }
   | { type: 'listSaves' }
-  /** Spielstand aus Text laden (Datei-Import). */
+  /** Load a save game from text (file import). */
   | { type: 'loadData'; data: string }
-  /** Spielstand als Text anfordern – aktueller Stand oder ein gespeicherter Platz (`slot`). */
+  /** Request the save game as text – current state or a saved slot (`slot`). */
   | { type: 'snapshot'; purpose: SnapshotPurpose; slot?: string }
-  /** Nur Entwicklung: Plünderer neben ein Feld setzen. */
+  /** Development only: place a raider next to a tile. */
   | { type: 'debugRaider'; tile: number }
-  /** Nur Entwicklung: Kartenebenen ohne Nebel schicken (Taste X). */
+  /** Development only: send map layers without fog (key X). */
   | { type: 'debugReveal'; on: boolean }
-  // Absturzprotokoll (src/diag): Spur des Hauptthreads und sein Lebenszeichen für den Wachhund im Worker
+  // Crash log (src/diag): the main thread's trail and heartbeat for the watchdog in the worker
   | { type: 'diagCrumb'; crumb: Crumb }
   | { type: 'diagBeat'; at: number; info: DiagInfo }
   | { type: 'diagReport'; kind: string; title: string; details: string };
 
-/** Ein Schritt der Spur (src/diag/trail.ts): begin/end umklammern eine Arbeit, note ist ein Einzelereignis. */
+/** One step of the trail (src/diag/trail.ts): begin/end bracket a piece of work, note is a single event. */
 export interface Crumb {
   at: number;
   name: string;
@@ -254,22 +258,22 @@ export interface Crumb {
   ms?: number;
 }
 
-/** Zustand des Hauptthreads, den der Wachhund in einen Bericht schreibt. */
+/** Main thread state that the watchdog writes into a report. */
 export interface DiagInfo {
   graphics: string;
   zoom: number;
   memoryMb: number | null;
   openPanels: string;
   selectedUnit: number;
-  /** Tab im Hintergrund: Der Browser drosselt dann die Zeitgeber (Lebenszeichen nur noch etwa minütlich). */
+  /** Tab in the background: the browser then throttles timers (heartbeat only about once a minute). */
   hidden: boolean;
-  /** Gezeichnete Bilder in der letzten Sekunde. */
+  /** Frames drawn in the last second. */
   fps: number;
-  /** Grafikkarte, Zeichenfläche, Pixeldichte. */
+  /** Graphics card, canvas, pixel density. */
   gpu: string;
 }
 
-/** Nachrichten Simulations-Worker (bzw. Spielserver über src/net/backend.ts) → Hauptthread. */
+/** Messages simulation worker (or game server via src/net/backend.ts) → main thread. */
 export type FromWorker =
   | { type: 'mapReady'; map: GameMap; options: NewGameOptions; genMs: number }
   | {
@@ -284,73 +288,73 @@ export type FromWorker =
   | { type: 'saves'; saves: SaveMeta[] }
   | { type: 'snapshot'; purpose: SnapshotPurpose; data: string; turn: number }
   | { type: 'notice'; text: string; level: 'info' | 'error' }
-  /** Nur vom Spielserver: Sitze, Zugzeit, wer noch zieht. */
+  /** Only from the game server: seats, turn time, who is still moving. */
   | { type: 'session'; info: SessionInfo }
-  // Spur des Workers für Berichte, die der Hauptthread schreibt (z. B. wenn der Worker nicht mehr antwortet)
+  // The worker's trail for reports written by the main thread (e.g. when the worker no longer responds)
   | { type: 'diagCrumb'; crumb: Crumb };
 
-// --- Server-Spiel (server/, src/net/backend.ts) ------------------------------------------------------------------
+// --- Server game (server/, src/net/backend.ts) --------------------------------------------------------------------
 
-/** Version des Server-Protokolls; Server und Browser müssen übereinstimmen (sonst Seite neu laden). */
+/** Version of the server protocol; server and browser must match (otherwise reload the page). */
 export const PROTOCOL_VERSION = 1;
 
-/** Wählbare Zugzeiten (Sekunden, 0 = ohne): kurze für Partien am Stück, lange für Spiele über Tage. */
+/** Selectable turn times (seconds, 0 = none): short ones for games in one sitting, long ones for games over days. */
 export const TURN_TIMES: readonly (readonly [number, string])[] = [
-  [0, 'ohne Zeitlimit'], [60, '1 Minute'], [120, '2 Minuten'], [300, '5 Minuten'], [600, '10 Minuten'],
-  [3600, '1 Stunde'], [12 * 3600, '12 Stunden'], [24 * 3600, '24 Stunden'], [72 * 3600, '3 Tage'],
+  [0, 'no time limit'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes'], [600, '10 minutes'],
+  [3600, '1 hour'], [12 * 3600, '12 hours'], [24 * 3600, '24 hours'], [72 * 3600, '3 days'],
 ];
 
-/** Spielaktion eines Menschen – gleich für den lokalen Worker und den Server. */
+/** A human's game action – the same for the local worker and the server. */
 export type GameAction =
   | { type: 'command'; command: Command }
   | { type: 'endTurn' }
-  /** „Runde beenden“ zurücknehmen, solange andere noch ziehen (nur online). */
+  /** Take back "End turn" while others are still moving (online only). */
   | { type: 'unendTurn' };
 
-/** Sitz in der Lobby bzw. im laufenden Spiel. */
+/** Seat in the lobby or in the running game. */
 export interface SeatInfo {
   seat: number;
   name: string;
   connected: boolean;
   choice: SeatChoice;
-  /** Runde beendet (nur laufendes Spiel). */
+  /** Turn ended (running game only). */
   ended?: boolean;
-  /** Die KI spielt diesen Platz (aufgegeben oder vom Ersteller übergeben). */
+  /** The AI plays this seat (resigned or handed over by the creator). */
   ai?: boolean;
 }
 
-/** Lobby vor dem Start, wie sie ein Sitz sieht. */
+/** Lobby before the start, as a seat sees it. */
 export interface LobbyView {
   gameId: string;
-  /** Eigener Sitz. */
+  /** Own seat. */
   seat: number;
-  /** Ersteller (Sitz 0) darf Einstellungen ändern und starten. */
+  /** The creator (seat 0) may change settings and start. */
   creator: boolean;
   options: NewGameOptions;
   turnSeconds: number;
   seats: SeatInfo[];
 }
 
-/** Laufendes Server-Spiel: Sitze, Zugzeit, wer noch zieht. */
+/** Running server game: seats, turn time, who is still moving. */
 export interface SessionInfo {
   gameId: string;
   seat: number;
   creator: boolean;
   turnSeconds: number;
-  /** Ende der Zugzeit (ms seit 1970), 0 = keine. */
+  /** End of the turn time (ms since 1970), 0 = none. */
   deadline: number;
   seats: SeatInfo[];
 }
 
-/** Eintrag in „Meine Spiele“. */
+/** Entry in "My games". */
 export interface GameSummary {
   gameId: string;
   seat: number;
   status: 'lobby' | 'running' | 'finished';
   turn: number;
-  /** Der eigene Sitz muss noch ziehen. */
+  /** The own seat still has to move. */
   yourTurn: boolean;
-  /** Namen der Spieler, auf die gewartet wird. */
+  /** Names of the players being waited for. */
   waitingFor: string[];
   deadline: number;
   lastActivity: number;
@@ -364,51 +368,51 @@ export interface ChatLine {
   at: number;
 }
 
-/** Zugangsdaten eines Sitzes (bleiben im Browser, siehe src/net/identity.ts). */
+/** Access data of a seat (stays in the browser, see src/net/identity.ts). */
 export interface SeatKey {
   gameId: string;
   seat: number;
   token: string;
 }
 
-/** Nachrichten Browser → Server. */
+/** Messages browser → server. */
 export type ClientMsg =
   | { t: 'hello'; protocol: number; version: string }
   | { t: 'games'; seats: SeatKey[] }
   | { t: 'create'; name: string; options: NewGameOptions; turnSeconds: number; choice: SeatChoice }
   | { t: 'join'; gameId: string; name: string }
   | ({ t: 'open' } & SeatKey)
-  /** Spiel verlassen (Verbindung bleibt, z. B. zurück zu „Meine Spiele“). */
+  /** Leave the game (the connection stays, e.g. back to "My games"). */
   | { t: 'close' }
-  /** Lobby: eigener Name und Wahl; der Ersteller auch Einstellungen. */
+  /** Lobby: own name and choice; the creator also settings. */
   | { t: 'seat'; name?: string; choice: SeatChoice }
   | { t: 'settings'; options: NewGameOptions; turnSeconds: number }
   | { t: 'start' }
   | { t: 'act'; action: GameAction }
   | { t: 'chat'; text: string }
-  /** Platz endgültig der KI überlassen. */
+  /** Leave the seat to the AI permanently. */
   | { t: 'resign' }
-  /** Ersteller: abwesenden Sitz der KI übergeben (der Spieler kann zurückkehren). */
+  /** Creator: hand an absent seat over to the AI (the player can return). */
   | { t: 'handOver'; seat: number };
 
-/** Unterschied zweier Sichten: typisierte Arrays als geänderte Stellen, der Rest vollständig. */
+/** Difference of two views: typed arrays as changed positions, the rest complete. */
 export interface ViewDelta {
-  /** Pfad (z. B. "fog", "layers.road") → [Stellen, Werte]. */
+  /** Path (e.g. "fog", "layers.road") → [positions, values]. */
   arrays: Record<string, [number[], number[]]>;
   rest: Omit<GameView, 'fog' | 'tileOwner' | 'layers'>;
 }
 
-/** Nachrichten Server → Browser. */
+/** Messages server → browser. */
 export type ServerMsg =
   | { t: 'welcome'; protocol: number; version: string }
   | { t: 'gameList'; games: GameSummary[] }
-  /** Sitz zugeteilt (nach create/join) – Zugangsdaten im Browser speichern. */
+  /** Seat assigned (after create/join) – store the access data in the browser. */
   | ({ t: 'joined' } & SeatKey)
   | { t: 'lobby'; lobby: LobbyView }
   | { t: 'map'; map: GameMap; options: NewGameOptions }
   | {
       t: 'view';
-      /** Vollständige Sicht (erste nach map) oder Unterschied zur vorigen. */
+      /** Complete view (first after map) or difference to the previous one. */
       full?: GameView;
       delta?: ViewDelta;
       moves: MoveEvent[];
@@ -421,7 +425,7 @@ export type ServerMsg =
   | { t: 'chat'; line: ChatLine }
   | { t: 'chatLog'; lines: ChatLine[] }
   | { t: 'notice'; text: string; level: 'info' | 'error' }
-  /** Spiel geschlossen (Ende, aufgegeben, Fehler) – zurück zur Übersicht. */
+  /** Game closed (end, resigned, error) – back to the overview. */
   | { t: 'closed'; reason: string }
   | { t: 'error'; code: 'version' | 'auth' | 'notFound' | 'full' | 'rate' | 'invalid' | 'state' | 'limit'; text: string };
 

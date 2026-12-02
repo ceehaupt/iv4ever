@@ -12,18 +12,18 @@ import { validGameId, validName, validOptions, validSeatChoice, validToken, vali
 
 export interface ServerOptions {
   port: number;
-  /** Ablage der Spiele (games/<id>/…, crash/…). */
+  /** Storage of the games (games/<id>/…, crash/…). */
   dataDir: string;
-  /** Gebauter Browser-Teil (dist/); fehlt = nur WebSocket und /healthz. */
+  /** Built browser part (dist/); missing = only WebSocket and /healthz. */
   staticDir?: string;
-  /** Uhr (Tests). */
+  /** Clock (tests). */
   now?: () => number;
-  /** Version, die Browser haben müssen (Standard: __APP_VERSION__). */
+  /** Version browsers must have (default: __APP_VERSION__). */
   version?: string;
   limits?: Partial<RegistryLimits>;
-  /** Hinter einem Reverse Proxy: Absender-IP aus X-Forwarded-For. */
+  /** Behind a reverse proxy: sender IP from X-Forwarded-For. */
   trustProxy?: boolean;
-  /** Abstand der regelmäßigen Prüfung (Fristen, Entladen, Aufräumen); 0 = keine (Tests rufen tick). */
+  /** Interval of the periodic check (deadlines, unloading, cleanup); 0 = none (tests call tick). */
   tickMs?: number;
   log?: (text: string) => void;
 }
@@ -35,10 +35,10 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
-/** Nachrichten je Verbindung: Eimer mit 40 Marken, 20 kommen je Sekunde nach. */
+/** Messages per connection: bucket with 40 tokens, 20 are refilled per second. */
 const RATE_BURST = 40;
 const RATE_PER_SEC = 20;
-/** Chat: höchstens 5 Zeilen je 10 Sekunden. */
+/** Chat: at most 5 lines per 10 seconds. */
 const CHAT_BURST = 5;
 const CHAT_PER_SEC = 0.5;
 
@@ -67,7 +67,7 @@ class Bucket {
   }
 }
 
-/** Spielserver: liefert den Browser-Teil aus und führt die Spiele (WebSocket unter /ws). */
+/** Game server: serves the browser part and runs the games (WebSocket at /ws). */
 export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   const now = opts.now ?? Date.now;
   const log = opts.log ?? ((t: string) => console.log(`[${new Date().toISOString()}] ${t}`));
@@ -105,27 +105,27 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     const bucket = new Bucket(RATE_BURST, RATE_PER_SEC, now);
     const chatBucket = new Bucket(CHAT_BURST, CHAT_PER_SEC, now);
     let hello = false;
-    // Nachrichten einer Verbindung strikt nacheinander (Laden eines Spiels ist asynchron).
+    // Messages of one connection strictly in order (loading a game is asynchronous).
     let chain = Promise.resolve();
     ws.on('message', (data, isBinary) => {
       if (isBinary) return ws.close(1003, 'binary');
       if (!bucket.take()) {
-        conn.send({ t: 'error', code: 'rate', text: 'Zu viele Nachrichten' });
+        conn.send({ t: 'error', code: 'rate', text: 'Too many messages' });
         return;
       }
       let msg: ClientMsg;
       try {
         msg = decodeWire<ClientMsg>(String(data));
       } catch {
-        conn.send({ t: 'error', code: 'invalid', text: 'Unlesbare Nachricht' });
+        conn.send({ t: 'error', code: 'invalid', text: 'Unreadable message' });
         return;
       }
       if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
       if (msg.t === 'chat' && !chatBucket.take()) {
-        conn.send({ t: 'error', code: 'rate', text: 'Bitte langsamer schreiben' });
+        conn.send({ t: 'error', code: 'rate', text: 'Please write more slowly' });
         return;
       }
-      chain = chain.then(() => handle(msg)).catch((e: unknown) => log(`Fehler bei ${msg.t}: ${e instanceof Error ? e.stack : String(e)}`));
+      chain = chain.then(() => handle(msg)).catch((e: unknown) => log(`Error in ${msg.t}: ${e instanceof Error ? e.stack : String(e)}`));
     });
     ws.on('close', () => {
       chain = chain.then(() => conn.room?.detach(conn));
@@ -134,9 +134,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     async function handle(msg: ClientMsg): Promise<void> {
       const error = (code: Extract<ServerMsg, { t: 'error' }>['code'], text: string) => conn.send({ t: 'error', code, text });
       if (!hello) {
-        if (msg.t !== 'hello') return error('state', 'Erst anmelden (hello)');
+        if (msg.t !== 'hello') return error('state', 'Log in first (hello)');
         if (msg.protocol !== PROTOCOL_VERSION || msg.version !== version) {
-          error('version', 'Neue Spielversion auf dem Server – bitte die Seite neu laden');
+          error('version', 'New game version on the server – please reload the page');
           ws.close(4000, 'version');
           return;
         }
@@ -157,7 +157,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           const options = validOptions(msg.options);
           const turnSeconds = validTurnSeconds(msg.turnSeconds);
           const choice = validSeatChoice(msg.choice ?? {});
-          if (!name || !options || turnSeconds === null || !choice) return error('invalid', 'Ungültige Einstellungen');
+          if (!name || !options || turnSeconds === null || !choice) return error('invalid', 'Invalid settings');
           const res = registry.create(ip, name, options, turnSeconds, choice);
           if ('error' in res) return error('limit', res.error);
           conn.room?.detach(conn);
@@ -168,9 +168,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         case 'join': {
           const gameId = validGameId(typeof msg.gameId === 'string' ? msg.gameId.toUpperCase() : null);
           const name = validName(msg.name);
-          if (!gameId || !name) return error('invalid', 'Ungültiger Code oder Name');
+          if (!gameId || !name) return error('invalid', 'Invalid code or name');
           const room = await registry.getRoom(gameId);
-          if (!room) return error('notFound', 'Kein Spiel mit diesem Code');
+          if (!room) return error('notFound', 'No game with this code');
           const key = registry.join(room, name);
           if ('error' in key) return error('full', key.error);
           conn.room?.detach(conn);
@@ -179,9 +179,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           return;
         }
         case 'open': {
-          if (!validKey(msg) || !registry.checkSeat(msg)) return error('auth', 'Kein Zugang zu diesem Platz');
+          if (!validKey(msg) || !registry.checkSeat(msg)) return error('auth', 'No access to this seat');
           const room = await registry.getRoom(msg.gameId);
-          if (!room) return error('notFound', 'Spiel nicht gefunden');
+          if (!room) return error('notFound', 'Game not found');
           conn.room?.detach(conn);
           room.attach(conn, msg.seat);
           return;
@@ -190,7 +190,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           conn.room?.detach(conn);
           return;
         default:
-          if (!conn.room) return error('state', 'Kein Spiel geöffnet');
+          if (!conn.room) return error('state', 'No game open');
           conn.room.handle(conn, msg);
       }
     }
@@ -198,12 +198,12 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
 
   await new Promise<void>((ok) => http.listen(opts.port, ok));
   const port = (http.address() as AddressInfo).port;
-  log(`Spielserver auf Port ${port} (Version ${version})`);
+  log(`Game server on port ${port} (version ${version})`);
 
   const tickMs = opts.tickMs ?? 30_000;
   const timer = tickMs > 0 ? setInterval(() => void registry.tick().catch((e) => log(`tick: ${String(e)}`)), tickMs) : null;
   timer?.unref?.();
-  // Ruhende Verbindungen offen halten (Reverse Proxies trennen sonst nach etwa einer Minute).
+  // Keep idle connections open (reverse proxies otherwise disconnect after about a minute).
   const ping = setInterval(() => {
     for (const ws of wss.clients) ws.ping();
   }, 30_000);
@@ -260,20 +260,20 @@ async function serveHttp(req: IncomingMessage, res: ServerResponse, staticDir: s
   }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = resolve(join(root, normalize(rel)));
-  // Nur Dateien unterhalb des Auslieferungsordners.
+  // Only files below the serving folder.
   if (file !== root && !file.startsWith(root + sep)) {
     res.writeHead(403).end();
     return;
   }
   try {
     const st = await stat(file);
-    if (!st.isFile()) throw new Error('kein File');
+    if (!st.isFile()) throw new Error('not a file');
   } catch {
     res.writeHead(404).end();
     return;
   }
   const body = await readFile(file);
-  // Dateien mit Inhaltskennung im Namen (assets/) ändern sich nie; Seiten immer neu prüfen.
+  // Files with a content hash in the name (assets/) never change; always revalidate pages.
   const immutable = rel.startsWith('/assets/');
   res.writeHead(200, {
     'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',

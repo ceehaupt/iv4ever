@@ -10,7 +10,7 @@ function session(): GameSession {
 }
 
 describe('GameSession', () => {
-  it('wertet die Runde erst aus, wenn alle Menschen fertig sind', () => {
+  it('processes the turn only when all humans are done', () => {
     const ses = session();
     expect(ses.waitingFor()).toEqual([0, 1]);
     expect(ses.endTurn(0).kind).toBe('ended');
@@ -22,7 +22,7 @@ describe('GameSession', () => {
     expect(ses.ended.size).toBe(0);
   });
 
-  it('„Runde beenden“ lässt sich zurücknehmen', () => {
+  it('"End turn" can be taken back', () => {
     const ses = session();
     ses.endTurn(0);
     expect(ses.unendTurn(0)).toBe(true);
@@ -31,7 +31,7 @@ describe('GameSession', () => {
     expect(ses.state.turn).toBe(1);
   });
 
-  it('Übergabe des letzten Wartenden an die KI wertet die Runde aus', () => {
+  it('handing the last waiting player to the AI processes the turn', () => {
     const ses = session();
     ses.endTurn(0);
     const out = ses.handOver(1);
@@ -42,18 +42,18 @@ describe('GameSession', () => {
     expect(ses.state.players[1].human).toBe(true);
   });
 
-  it('Zeitablauf erzwingt die Auswertung', () => {
+  it('time running out forces the processing', () => {
     const ses = session();
     expect(ses.forceEndRound().kind).toBe('round');
     expect(ses.state.turn).toBe(2);
   });
 
-  it('ungültige Befehle werfen CommandError', () => {
+  it('invalid commands throw CommandError', () => {
     const ses = session();
     expect(() => ses.command(0, { type: 'found', unit: 999_999 })).toThrow(CommandError);
   });
 
-  it('Metadaten lassen sich speichern und wiederherstellen', () => {
+  it('metadata can be saved and restored', () => {
     const ses = session();
     ses.turnSeconds = 60;
     ses.deadline = 12345;

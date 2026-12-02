@@ -1,14 +1,14 @@
 /**
- * Plattformunabhängige Mathematik für die Simulation.
- * Math.pow/exp/log/hypot dürfen je Browser minimal unterschiedlich runden – im Mehrspieler-Lockstep
- * würde das die Spielstände auseinanderlaufen lassen. Hier nur Grundrechenarten (IEEE-754, überall gleich).
+ * Platform-independent math for the simulation.
+ * Math.pow/exp/log/hypot may round minimally differently per browser – in multiplayer lockstep
+ * that would make game states diverge. Only basic arithmetic here (IEEE-754, identical everywhere).
  */
 const LN2 = 0.6931471805599453;
 
-/** Natürlicher Logarithmus für x > 0. */
+/** Natural logarithm for x > 0. */
 export function detLn(x: number): number {
   if (!(x > 0)) return NaN;
-  // Unendlich ließe sich nicht halbieren – die Schleife unten liefe endlos (Hänger der Kampfvorschau, 01.12.2026).
+  // Infinity cannot be halved – the loop below would run forever (combat preview hang, 2026-12-01).
   if (x === Infinity) return Infinity;
   let k = 0;
   while (x >= 2) {
@@ -33,7 +33,7 @@ export function detLn(x: number): number {
 
 export function detExp(t: number): number {
   if (Number.isNaN(t)) return NaN;
-  // Außerhalb des darstellbaren Bereichs: sofort Grenzwert (sonst sehr lange bzw. endlose Skalierungsschleife).
+  // Outside the representable range: return the limit immediately (otherwise a very long or endless scaling loop).
   if (t > 710) return Infinity;
   if (t < -746) return 0;
   const k = Math.round(t / LN2);

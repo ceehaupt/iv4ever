@@ -10,8 +10,8 @@ function play(turns: number): GameState {
   return s;
 }
 
-describe('KI', () => {
-  it('gründet Städte, forscht und baut Einheiten', () => {
+describe('AI', () => {
+  it('founds cities, researches and builds units', () => {
     const s = play(45);
     const ais = s.players.filter((p) => !p.human && !p.barbarian);
     for (const p of ais) {
@@ -21,7 +21,7 @@ describe('KI', () => {
     expect(Math.max(...ais.map((p) => s.cities.filter((c) => c.owner === p.id).length))).toBeGreaterThanOrEqual(2);
   });
 
-  it('ist deterministisch (Grundlage für Mehrspieler)', () => {
+  it('is deterministic (basis for multiplayer)', () => {
     const a = toSaveData(play(30));
     const b = toSaveData(play(30));
     expect(a.units).toEqual(b.units);

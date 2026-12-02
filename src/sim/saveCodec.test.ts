@@ -5,8 +5,8 @@ import { generateWorld } from './mapgen';
 import { fromSaveData, toSaveData } from './save';
 import { decodeSave, encodeSave } from './saveCodec';
 
-describe('Spielstand als Text', () => {
-  it('Hin- und Rückweg ergeben denselben Spielstand, der identisch weiterläuft', () => {
+describe('save game as text', () => {
+  it('round trip yields the same save game, which continues identically', () => {
     const opts = { width: 48, height: 30, seed: 5, players: 3, humans: 0 };
     const a = createGame(generateWorld(opts), opts);
     for (let t = 0; t < 30; t++) endTurn(a);
@@ -21,7 +21,7 @@ describe('Spielstand als Text', () => {
     expect(stateHash(b)).toBe(stateHash(a));
   });
 
-  it('lehnt fremde Dateien ab', () => {
-    expect(() => decodeSave('{"foo":1}')).toThrow('Keine iv4ever-Spielstanddatei');
+  it('rejects foreign files', () => {
+    expect(() => decodeSave('{"foo":1}')).toThrow('Not an iv4ever save file');
   });
 });

@@ -1,16 +1,18 @@
-// Automatisches Erkunden: Ziele am Rand des bekannten Gebiets (für den Befehl „Erkunden“).
+// Automatic exploration: targets at the edge of the known area (for the "Explore" order).
 import { forEachNeighbor } from './hex';
 import type { GameMap } from './map';
 import { MinHeap } from './path';
 
-/** Höchstzahl der durchsuchten Felder je Suche (begrenzt den Aufwand auf großen Karten). */
+/** Maximum number of tiles searched per search (limits the effort on large maps). */
 const SEARCH_LIMIT = 4000;
 
 /**
- * Bekannte, begehbare Felder mit unerforschtem Nachbarn, nach Zugkosten vom Start aufsteigend (Dijkstra) –
- * das erste Ergebnis ist das Unbekannte, das die Einheit am schnellsten erreicht (Wald und Hügel zählen doppelt).
- * Die Suche läuft nur über bekannte begehbare Felder; das Startfeld selbst zählt nicht.
- * cost(from, to): Kosten eines Schritts (ohne Angabe 1 je Feld).
+ * Known passable tiles with an unexplored neighbor worth exploring, ordered by move cost from the start (Dijkstra) –
+ * the first result is the unknown the unit reaches fastest (forest and hills count double).
+ * The search only runs over known passable tiles; the start tile itself does not count.
+ * cost(from, to): cost of a step (defaults to 1 per tile).
+ * target(tile): may this unexplored tile count as a goal? (Land units ignore water, ships ignore land, nobody
+ * aims at hostile territory.) Defaults to every unexplored tile.
  */
 export function frontierTiles(
   map: GameMap,
@@ -19,6 +21,7 @@ export function frontierTiles(
   passable: (tile: number) => boolean,
   limit: number,
   cost: (from: number, to: number) => number = () => 1,
+  target: (tile: number) => boolean = () => true,
 ): number[] {
   const out: number[] = [];
   const n = map.width * map.height;
@@ -33,7 +36,7 @@ export function frontierTiles(
     if (done[t]) continue;
     done[t] = 1;
     visited++;
-    if (t !== start && hasUnexplored(map, explored, t)) out.push(t);
+    if (t !== start && hasUnexplored(map, explored, t, target)) out.push(t);
     forEachNeighbor(map, t, (nb) => {
       if (done[nb] || !explored[nb] || !passable(nb)) return;
       const d = dist[t] + cost(t, nb);
@@ -46,11 +49,11 @@ export function frontierTiles(
   return out;
 }
 
-/** Grenzt das Feld an Unerforschtes? (Dann lohnt es sich als Erkundungsziel.) */
-export function hasUnexplored(map: GameMap, explored: Uint8Array, tile: number): boolean {
+/** Does the tile border an unexplored tile that counts as a goal? (Then it's worth exploring.) */
+export function hasUnexplored(map: GameMap, explored: Uint8Array, tile: number, target: (tile: number) => boolean = () => true): boolean {
   let edge = false;
   forEachNeighbor(map, tile, (n) => {
-    if (!explored[n]) edge = true;
+    if (!explored[n] && target(n)) edge = true;
   });
   return edge;
 }

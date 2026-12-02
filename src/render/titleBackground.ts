@@ -1,11 +1,11 @@
 /**
- * Hintergrund des Hauptmenüs, wenn die 3D-Erde abgeschaltet ist: feines Hexraster wie auf dem Spielbrett,
- * darüber Höhenlinien einer Fantasielandschaft wie auf einer Vermessungskarte.
- * Einmal als Bild gezeichnet (Daten-URL für CSS), danach keine laufende Grafiklast.
- * Rein dekorativ – nicht Teil der Simulation, daher sind Math.random und Winkelfunktionen hier erlaubt.
+ * Main menu background when the 3D earth is switched off: a fine hex grid as on the game board,
+ * with contour lines of a fantasy landscape on top, as on a survey map.
+ * Drawn once as an image (data URL for CSS), no ongoing graphics load afterwards.
+ * Purely decorative – not part of the simulation, so Math.random and trig functions are allowed here.
  */
 
-/** Wertrauschen mit Oktaven, Startwert zufällig – jede Sitzung eine andere Landschaft. */
+/** Value noise with octaves, random seed – a different landscape every session. */
 function makeNoise(): (x: number, y: number) => number {
   const perm = new Uint8Array(512);
   const val = new Float32Array(256);
@@ -44,8 +44,8 @@ function makeNoise(): (x: number, y: number) => number {
 type Pt = readonly [number, number];
 
 /**
- * Zeichnet den Hintergrund in Gerätepixeln; scale = Gerätepixel je CSS-Pixel,
- * damit Waben und Linien auf jedem Bildschirm gleich groß wirken.
+ * Draws the background in device pixels; scale = device pixels per CSS pixel,
+ * so cells and lines look the same size on every screen.
  */
 export function hexTopoUrl(width: number, height: number, scale: number): string {
   const c = document.createElement('canvas');
@@ -59,7 +59,7 @@ export function hexTopoUrl(width: number, height: number, scale: number): string
   g.fillStyle = bg;
   g.fillRect(0, 0, width, height);
 
-  // Wabenraster, Spitze oben wie auf der Spielkarte
+  // Hex grid, pointy top as on the game map
   const R = 22 * scale;
   const w = Math.sqrt(3) * R;
   const rowH = 1.5 * R;
@@ -81,9 +81,9 @@ export function hexTopoUrl(width: number, height: number, scale: number): string
   }
   g.stroke();
 
-  // Höhenlinien per Marching Squares über einem Rauschfeld; jede vierte kräftiger (Zähllinie)
+  // Contour lines via marching squares over a noise field; every fourth one stronger (index contour)
   const noise = makeNoise();
-  const feature = 260 * scale; // Größe der „Hügel“ in Gerätepixeln
+  const feature = 260 * scale; // size of the "hills" in device pixels
   const step = 5 * scale;
   const nx = Math.ceil(width / step) + 1;
   const ny = Math.ceil(height / step) + 1;
@@ -121,7 +121,7 @@ export function hexTopoUrl(width: number, height: number, scale: number): string
     g.stroke();
   }
 
-  // Ein paar Höhenpunkte wie auf einer Karte – nicht hinter dem Menü in der Mitte
+  // A few spot heights as on a map – not behind the menu in the middle
   g.fillStyle = 'rgba(255, 213, 74, 0.55)';
   g.font = `${11 * scale}px system-ui, sans-serif`;
   const spots = Math.round((width * height) / (130000 * scale * scale));
@@ -135,7 +135,7 @@ export function hexTopoUrl(width: number, height: number, scale: number): string
     g.fillText(String(Math.round(200 + noise(x / feature, y / feature) * 2600)), x + 6 * scale, y + 4 * scale);
   }
 
-  // Ränder abdunkeln, damit das Menü in der Mitte den Blick hält
+  // Darken the edges so the menu in the middle holds the eye
   const v = g.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.35, width / 2, height / 2, Math.max(width, height) * 0.7);
   v.addColorStop(0, 'rgba(2, 4, 10, 0)');
   v.addColorStop(1, 'rgba(2, 4, 10, 0.7)');
@@ -144,7 +144,7 @@ export function hexTopoUrl(width: number, height: number, scale: number): string
   return c.toDataURL('image/png');
 }
 
-/** Linienstücke je Marching-Squares-Fall (Ecken: 1 oben links, 2 oben rechts, 4 unten rechts, 8 unten links). */
+/** Line segments per marching squares case (corners: 1 top left, 2 top right, 4 bottom right, 8 bottom left). */
 const SEGMENTS: readonly ((t: Pt, r: Pt, b: Pt, l: Pt) => Pt[])[] = [
   () => [],
   (t, _r, _b, l) => [l, t],

@@ -11,11 +11,11 @@ import { neighborOf } from './hex';
 
 function sample(): Scenario {
   const w = generateWorld({ width: 48, height: 30, seed: 5, players: 3 });
-  return { name: 'Test', description: 'Drei Völker', map: w.map, starts: w.starts, turnLimit: 150 };
+  return { name: 'Test', description: 'Three civilizations', map: w.map, starts: w.starts, turnLimit: 150 };
 }
 
-describe('Szenarien', () => {
-  it('überstehen Speichern und Laden unverändert', () => {
+describe('scenarios', () => {
+  it('survive saving and loading unchanged', () => {
     const s = sample();
     const back = decodeScenario(encodeScenario(s));
     expect(back.name).toBe('Test');
@@ -24,30 +24,30 @@ describe('Szenarien', () => {
     for (const f of ['terrain', 'relief', 'feature', 'resource', 'river'] as const) expect(Array.from(back.map[f])).toEqual(Array.from(s.map[f]));
   });
 
-  it('melden Probleme: zu wenige, ungeeignete und zu dichte Startfelder', () => {
+  it('report problems: too few, unsuitable and too close start tiles', () => {
     const s = sample();
     expect(validateScenario(s)).toEqual([]);
     const water = Array.from(s.map.terrain).findIndex((t) => t === Terrain.Ocean);
-    expect(validateScenario({ ...s, starts: [s.starts[0]] })[0]).toMatch(/Mindestens 2/);
-    expect(validateScenario({ ...s, starts: [...s.starts, water] }).join()).toMatch(/Wasser/);
+    expect(validateScenario({ ...s, starts: [s.starts[0]] })[0]).toMatch(/at least 2/);
+    expect(validateScenario({ ...s, starts: [...s.starts, water] }).join()).toMatch(/water/);
     const near = neighborOf(s.map, s.starts[0], 0);
     s.map.terrain[near] = Terrain.Grassland;
     s.map.relief[near] = Relief.Flat;
-    expect(validateScenario({ ...s, starts: [...s.starts, near] }).join()).toMatch(/zu dicht/);
+    expect(validateScenario({ ...s, starts: [...s.starts, near] }).join()).toMatch(/too close/);
   });
 
-  it('weisen fremde und beschädigte Dateien ab; Entwürfe ohne Startfelder lassen sich laden', () => {
+  it('reject foreign and corrupted files; drafts without start tiles can be loaded', () => {
     expect(() => decodeScenario('{}')).toThrow(ScenarioError);
-    expect(() => decodeScenario('kein json')).toThrow(ScenarioError);
+    expect(() => decodeScenario('not json')).toThrow(ScenarioError);
     const raw = JSON.parse(encodeScenario(sample())) as { map: { terrain: string }; version: number; starts: number[] };
-    expect(() => decodeScenario(JSON.stringify({ ...raw, version: 99 }))).toThrow(/neueren Version/);
-    expect(() => decodeScenario(JSON.stringify({ ...raw, map: { ...raw.map, terrain: 'AAAA' } }))).toThrow(/falsche Größe/);
+    expect(() => decodeScenario(JSON.stringify({ ...raw, version: 99 }))).toThrow(/newer version/);
+    expect(() => decodeScenario(JSON.stringify({ ...raw, map: { ...raw.map, terrain: 'AAAA' } }))).toThrow(/wrong size/);
     const draft = JSON.stringify({ ...raw, starts: [] });
-    expect(() => decodeScenario(draft)).toThrow(/Startfelder/);
+    expect(() => decodeScenario(draft)).toThrow(/start tiles/);
     expect(decodeScenario(draft, false).starts).toEqual([]);
   });
 
-  it('starten ein Spiel auf genau dieser Karte; Spielstände bleiben unabhängig vom Szenario', () => {
+  it('start a game on exactly this map; save games stay independent of the scenario', () => {
     const s = sample();
     const state = createGame(scenarioWorld(s), { width: 48, height: 30, seed: 5, players: 3 });
     expect(state.players.filter((p) => !p.barbarian)).toHaveLength(3);
@@ -57,7 +57,7 @@ describe('Szenarien', () => {
     expect(fromSaveData(toSaveData(state)).map.terrain).toEqual(state.map.terrain);
   });
 
-  it('Editor-Helfer: Flusskanten, Aufräumen nach Geländewechsel', () => {
+  it('editor helpers: river edges, cleanup after terrain change', () => {
     const s = sample();
     const a = s.starts[0];
     const b = neighborOf(s.map, a, 1);
@@ -73,6 +73,6 @@ describe('Szenarien', () => {
     s.map.terrain[a] = Terrain.Ocean;
     tidyTile(s.map, a);
     expect(s.map.relief[a]).toBe(Relief.Flat);
-    expect(startBlocker(s.map, a)).toBe('Wasser');
+    expect(startBlocker(s.map, a)).toBe('water');
   });
 });

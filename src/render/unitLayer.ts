@@ -3,21 +3,19 @@ import type { UnitView } from '../protocol';
 import { Orders } from '../sim/game';
 import type { GameMap } from '../sim/map';
 import { UNIT_TYPES } from '../sim/rules/units';
+import { DEFAULT_FACING, facingBetween } from './facing';
+import { FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y, FIGURE_SPRITE_SCALE, FigureAtlas } from './figureAtlas';
 import { ICON_CELL, type UnitAtlas } from './icons';
 import { playerColor } from './palette';
-import { PIXEL_FEET_ROW, PIXEL_SIZE } from './pixelSprites';
 import { centerX, centerY, liftOf } from './projection';
 
-/** Durchmesser einer Einheiten-Plakette in Weltpixeln. */
+/** Diameter of a unit badge in world pixels. */
 export const TOKEN_SIZE = 30;
-/** Plakette schwebt etwas über der Feldmitte (Billboard). */
+/** The badge floats slightly above the tile center (billboard). */
 export const TOKEN_RAISE = 13;
-/** Einheitendarstellung: Plakette mit Symbol oder Pixelfigur. */
-export type UnitStyle = 'badge' | 'pixel';
-/** Pixelfigur: 32er-Raster, gut 36 Weltpixel hoch; Anker an den Füßen. */
-const PIXEL_SCALE = 1.15;
-const PIXEL_FEET = (PIXEL_FEET_ROW + 0.5) / PIXEL_SIZE;
-/** Dauer eines Animationsschritts (Einstellung „Animationen“: schnell/normal/aus). */
+/** Unit display: low-poly figure (pre-rendered 3D) or badge with symbol. */
+export type UnitStyle = 'badge' | 'lowpoly';
+/** Duration of an animation step (setting "Animations": fast/normal/off). */
 let STEP_MS = 140;
 export function setAnimationSpeed(speed: 'fast' | 'normal' | 'off'): void {
   STEP_MS = speed === 'fast' ? 60 : speed === 'off' ? 0 : 140;
@@ -32,13 +30,18 @@ export function tokenPos(map: GameMap, tile: number): { x: number; y: number } {
 interface Animation {
   unit: UnitView;
   points: { x: number; y: number }[];
+  /** Facing per path segment. */
+  facings: number[];
   start: number;
   tokens: Container[];
 }
 
+/** Sprites of a low-poly figure whose image is swapped when it turns during the animation. */
+const figureSprites = new WeakMap<Container, { base: Sprite; team: Sprite; type: number }>();
+
 /**
- * Einheiten als Plaketten (Spielerfarbe + Typ-Symbol). Gestapelte Einheiten zeigen die
- * wichtigste Einheit plus Anzahl. Bewegungen werden entlang des Weges animiert.
+ * Units as low-poly figures or badges (player color + type symbol). Stacked units show the
+ * most important unit plus a count. Movements are animated along the path.
  */
 export class UnitLayer {
   readonly root = new Container();
@@ -49,6 +52,10 @@ export class UnitLayer {
   private human = 0;
   private selected = -1;
   private style: UnitStyle = 'badge';
+  /** Low-poly figures, only created when switching to this style. */
+  private figures: FigureAtlas | null = null;
+  /** Facing per unit (from the last movement). */
+  private readonly facing = new Map<number, number>();
 
   constructor(private readonly atlas: UnitAtlas) {
     this.root.eventMode = 'none';
@@ -68,29 +75,32 @@ export class UnitLayer {
   }
 
   /**
-   * Neue Einheitenliste; moves = Wege, die animiert werden sollen. Gibt die Animationsdauer in ms zurück.
-   * sequential: eigene Einheiten ziehen nacheinander (automatische Züge beim Rundenwechsel), fremde gleichzeitig.
+   * New unit list; moves = paths to animate. Returns the animation duration in ms.
+   * sequential: own units move one after another (automatic moves at the turn change), foreign ones simultaneously.
    */
   setUnits(units: UnitView[], human: number, moves: { unit: number; steps: number[] }[], now: number, sequential = false): number {
     this.units = units;
     this.human = human;
     this.finishAnimations();
     let longest = 0;
-    let queued = 0; // Startverzögerung für den nächsten eigenen Zug
+    let queued = 0; // start delay for the next own move
     if (this.map) {
       for (const m of moves) {
         const u = units.find((x) => x.id === m.unit);
-        if (!u || m.steps.length < 2 || STEP_MS === 0) continue;
+        if (!u || m.steps.length < 2) continue;
+        const facings = m.steps.slice(1).map((t, i) => facingBetween(this.map!, m.steps[i], t));
+        this.facing.set(u.id, facings[facings.length - 1]);
+        if (STEP_MS === 0) continue;
         const points = m.steps.map((t) => tokenPos(this.map!, t));
         const tokens = this.copies.map((copy) => {
-          const t = this.makeToken(u, 1);
+          const t = this.makeToken(u, 1, facings[0]);
           copy.addChild(t);
           return t;
         });
         const duration = (m.steps.length - 1) * STEP_MS;
         const delay = sequential && u.owner === human ? queued : 0;
         if (sequential && u.owner === human) queued += duration + STEP_MS;
-        this.animations.push({ unit: u, points, start: now + delay, tokens });
+        this.animations.push({ unit: u, points, facings, start: now + delay, tokens });
         longest = Math.max(longest, delay + duration);
       }
     }
@@ -99,10 +109,14 @@ export class UnitLayer {
     return longest;
   }
 
-  /** Darstellung umschalten (Einstellung „Einheiten“); laufende Animationen behalten ihr altes Aussehen. */
+  /** Switch display (setting "Units"); running animations keep their old look. */
   setStyle(style: UnitStyle): void {
     if (style === this.style) return;
     this.style = style;
+    if (style === 'lowpoly') {
+      this.figures ??= new FigureAtlas();
+      this.figures.prefetch();
+    }
     this.rebuild();
   }
 
@@ -116,7 +130,7 @@ export class UnitLayer {
     return this.animations.length > 0;
   }
 
-  /** Animationen fortschreiben; true, solange noch etwas läuft. */
+  /** Advance animations; true while something is still running. */
   tick(now: number): boolean {
     if (!this.animations.length) return false;
     let done = false;
@@ -126,7 +140,16 @@ export class UnitLayer {
       const f = k >= a.points.length - 1 ? 0 : t - k;
       const p0 = a.points[k];
       const p1 = a.points[Math.min(k + 1, a.points.length - 1)];
-      for (const tok of a.tokens) tok.position.set(p0.x + (p1.x - p0.x) * f, p0.y + (p1.y - p0.y) * f);
+      const facing = a.facings[Math.min(k, a.facings.length - 1)];
+      for (const tok of a.tokens) {
+        tok.position.set(p0.x + (p1.x - p0.x) * f, p0.y + (p1.y - p0.y) * f);
+        const fig = figureSprites.get(tok);
+        if (fig && this.figures) {
+          const tex = this.figures.get(fig.type);
+          fig.base.texture = tex.base[facing];
+          fig.team.texture = tex.team[facing];
+        }
+      }
       if (t >= a.points.length - 1) done = true;
     }
     if (done && this.animations.every((a) => now - a.start >= (a.points.length - 1) * STEP_MS)) {
@@ -158,7 +181,7 @@ export class UnitLayer {
       if (s) s.push(u);
       else stacks.set(u.tile, [u]);
     }
-    // Hinten → vorn sortieren, damit nähere Plaketten oben liegen.
+    // Sort back → front so nearer badges lie on top.
     const tiles = [...stacks.keys()].sort((a, b) => a - b);
     this.copies.forEach((copy, k) => {
       for (const tile of tiles) {
@@ -172,7 +195,7 @@ export class UnitLayer {
     });
   }
 
-  /** Welche Einheit oben auf dem Stapel gezeigt wird: ausgewählt > wartet auf Befehl > stärkste. */
+  /** Which unit is shown on top of the stack: selected > waiting for orders > strongest. */
   private representative(stack: UnitView[]): UnitView {
     const sel = stack.find((u) => u.id === this.selected);
     if (sel) return sel;
@@ -181,13 +204,13 @@ export class UnitLayer {
     return stack.reduce((a, b) => (UNIT_TYPES[b.type].strength > UNIT_TYPES[a.type].strength ? b : a));
   }
 
-  /** Plakette mit Symbol oder Pixelfigur; die Zusatzanzeigen sind bei beiden gleich. */
-  private makeToken(u: UnitView, count: number): Container {
+  /** Low-poly figure or badge with symbol; the extra indicators are the same for both. */
+  private makeToken(u: UnitView, count: number, facing = this.facing.get(u.id) ?? DEFAULT_FACING): Container {
     const at = this.atlas;
     const c = new Container();
     const scale = TOKEN_SIZE / ICON_CELL;
-    if (this.style === 'pixel') {
-      // Figur steht mit den Füßen knapp über der Feldmitte; darunter ein weicher Fleck in Spielerfarbe.
+    if (this.style === 'lowpoly' && this.figures) {
+      // Pre-rendered 3D figure in its facing, feet just above the tile center; below it a spot in the player color.
       const feet = TOKEN_RAISE - 3;
       const ground = new Sprite(at.ground);
       ground.anchor.set(0.5);
@@ -195,15 +218,17 @@ export class UnitLayer {
       ground.position.set(0, feet);
       ground.tint = playerColor(u.owner);
       ground.alpha = 0.55;
-      const base = new Sprite(at.pixel.base[u.type]);
-      const team = new Sprite(at.pixel.team[u.type]);
+      const tex = this.figures.get(u.type);
+      const base = new Sprite(tex.base[facing]);
+      const team = new Sprite(tex.team[facing]);
       for (const s of [base, team]) {
-        s.anchor.set(0.5, PIXEL_FEET);
-        s.scale.set(PIXEL_SCALE);
+        s.anchor.set(FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y);
+        s.scale.set(FIGURE_SPRITE_SCALE);
         s.position.set(0, feet);
       }
       team.tint = playerColor(u.owner);
       c.addChild(ground, base, team);
+      figureSprites.set(c, { base, team, type: u.type });
     } else {
       const disc = new Sprite(at.disc);
       disc.anchor.set(0.5);
@@ -220,12 +245,12 @@ export class UnitLayer {
       sh.anchor.set(0.5);
       sh.scale.set(scale * 0.45);
       sh.position.set(-TOKEN_SIZE * 0.38, TOKEN_SIZE * 0.36);
-      // Wache: hellblaues Schild (befestigt, aber wachsam)
+      // Sentry: light blue shield (fortified, but watchful)
       if (u.orders === Orders.Sentry) sh.tint = 0x8ecbf0;
       c.addChild(sh);
     }
     if (u.owner === this.human) {
-      // Bewegungsanzeige: grün = volle Bewegung, gelb = teilweise, grau = keine.
+      // Movement indicator: green = full movement, yellow = partial, gray = none.
       const dot = new Sprite(at.dot);
       dot.anchor.set(0.5);
       dot.scale.set(scale * 0.26);
@@ -234,7 +259,7 @@ export class UnitLayer {
       c.addChild(dot);
     }
     if (u.hp < 100) {
-      // Lebenspunkte als kleiner Balken unter der Plakette.
+      // Hit points as a small bar below the badge.
       const w = TOKEN_SIZE * 0.8;
       const bar = new Graphics();
       const color = u.hp > 60 ? 0x3ddc6a : u.hp > 30 ? 0xf2c230 : 0xef5b4b;
@@ -243,7 +268,7 @@ export class UnitLayer {
       c.addChild(bar);
     }
     if (u.awardChoices.length) {
-      // Auszeichnung wählbar: kleiner goldener Stern.
+      // Award available: small golden star.
       const star = new BitmapText({ text: '★', style: { fontFamily: 'Arial', fontSize: 12, fill: 0xffd54a } });
       star.anchor.set(0.5);
       star.position.set(TOKEN_SIZE * 0.42, TOKEN_SIZE * 0.34);

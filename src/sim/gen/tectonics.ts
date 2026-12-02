@@ -4,33 +4,33 @@ import type { WrapNoise } from '../noise';
 import type { Rng } from '../rng';
 
 /**
- * Plattentektonik (nach Wegeners Kontinentaldrift, wie die heutige Geologie sie versteht) – nur für die Kartenerzeugung.
+ * Plate tectonics (after Wegener's continental drift, as modern geology understands it) – for map generation only.
  *
- * Die Welt wird in Platten mit unregelmäßigen Rändern geteilt; jede driftet in eine Richtung. An Grenzen, an denen zwei
- * Platten aufeinander zu driften (konvergent), faltet sich ein Gebirge auf – als Kette entlang der Grenze, nach außen
- * abfallend (Hügel an den Flanken). Wo sie auseinander driften (divergent), sinkt das Land leicht ein (Grabenbruch).
- * Ergebnis ist eine Hebung je Feld (0 = keine, ~1 = Hauptkamm), die Relief und Höhe bestimmt.
+ * The world is divided into plates with irregular edges; each drifts in one direction. At boundaries where two
+ * plates drift towards each other (convergent), a mountain range folds up – as a chain along the boundary, sloping
+ * outwards (hills on the flanks). Where they drift apart (divergent), the land sinks slightly (rift valley).
+ * The result is an uplift per tile (0 = none, ~1 = main ridge) that determines relief and height.
  *
- * Deterministisch (nur Rng und Grundrechenarten/Math.sqrt), in x umlaufend.
+ * Deterministic (only Rng and basic arithmetic/Math.sqrt), wrapping in x.
  */
 
 const ROW = Math.sqrt(3) / 2;
-/** Wie weit die Hebung von der Grenze ins Land reicht (Felder) und wie stark sie je Abstand abfällt. */
+/** How far the uplift reaches inland from the boundary (tiles) and how strongly it falls off per distance. */
 const FALLOFF = [1, 0.72, 0.42, 0.18];
 
 interface Plate {
   x: number;
   y: number;
-  /** Größengewicht: größere Werte → größere Platte. */
+  /** Size weight: larger values → larger plate. */
   w: number;
   vx: number;
   vy: number;
 }
 
 export interface Tectonics {
-  /** Hebung je Feld (≥ 0 Gebirgsbildung, < 0 Senke an auseinanderdriftenden Grenzen). */
+  /** Uplift per tile (≥ 0 mountain building, < 0 depression at diverging boundaries). */
   uplift: Float32Array;
-  /** Platte je Feld (für Auswertung und Tests). */
+  /** Plate per tile (for analysis and tests). */
   plate: Int16Array;
 }
 
@@ -41,7 +41,7 @@ export function plateTectonics(map: GameMap, rng: Rng, warpNoise: WrapNoise, see
   const count = Math.max(6, Math.min(16, Math.round(n / 450)));
   const plates: Plate[] = [];
   for (let k = 0; k < count; k++) {
-    // Zufällige Richtung ohne Winkelfunktionen: Punkt im Einheitskreis ziehen und normieren.
+    // Random direction without trig functions: pick a point in the unit circle and normalize.
     let vx = 0;
     let vy = 0;
     let len = 0;
@@ -54,7 +54,7 @@ export function plateTectonics(map: GameMap, rng: Rng, warpNoise: WrapNoise, see
     plates.push({ x: rng.range(0, W), y: rng.range(0.05, 0.95) * H * ROW, w: rng.range(0.75, 1.3), vx: (vx / len) * speed, vy: (vy / len) * speed });
   }
 
-  // Felder den Platten zuordnen (gewichtetes Voronoi auf verzerrten Koordinaten → unregelmäßige Ränder).
+  // Assign tiles to plates (weighted Voronoi on distorted coordinates → irregular edges).
   const plate = new Int16Array(n);
   const px = new Float32Array(n);
   const py = new Float32Array(n);
@@ -85,7 +85,7 @@ export function plateTectonics(map: GameMap, rng: Rng, warpNoise: WrapNoise, see
     }
   }
 
-  // Grenzen: Annäherung der Platten senkrecht zur Grenze (Relativgeschwindigkeit · Richtung zum Nachbarfeld).
+  // Boundaries: approach of the plates perpendicular to the boundary (relative velocity · direction to the neighbor tile).
   const boundary = new Float32Array(n);
   const onBoundary: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -111,12 +111,12 @@ export function plateTectonics(map: GameMap, rng: Rng, warpNoise: WrapNoise, see
     }
   }
 
-  // Hebung von den Grenzen ins Land tragen (Breitensuche bis FALLOFF.length − 1 Felder), stärkste Grenze zählt.
+  // Carry uplift inland from the boundaries (BFS up to FALLOFF.length − 1 tiles), the strongest boundary wins.
   const uplift = new Float32Array(n);
   const dist = new Int8Array(n).fill(-1);
   for (const src of onBoundary) {
     const conv = boundary[src];
-    if (Math.abs(conv) < 0.15) continue; // Transformgrenze: kaum Hebung
+    if (Math.abs(conv) < 0.15) continue; // transform boundary: hardly any uplift
     dist[src] = 0;
     const queue = [src];
     for (let head = 0; head < queue.length; head++) {
@@ -133,7 +133,7 @@ export function plateTectonics(map: GameMap, rng: Rng, warpNoise: WrapNoise, see
         }
       }
     }
-    for (const t of queue) dist[t] = -1; // nur Besuchtes zurücksetzen
+    for (const t of queue) dist[t] = -1; // reset only what was visited
   }
   return { uplift, plate };
 }

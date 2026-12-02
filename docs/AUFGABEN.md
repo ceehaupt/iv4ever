@@ -1,7 +1,8 @@
 # iv4ever – Aufgaben
 
 Offene, konkrete Arbeitsschritte (je 1–2 h). Wird automatisch mit dem Second Brain synchronisiert
-(`second-brain/Projekte/iv4ever.md`). Hintergrund und Grenzen stehen in `OFFENE-PUNKTE.md`.
+(`second-brain/Projekte/iv4ever.md`). Hintergrund und Grenzen stehen in `OPEN-ISSUES.md` (bis 02.12.2026 `OFFENE-PUNKTE.md`).
+Diese Datei bleibt als einzige auf Deutsch (Abgleich mit dem Second Brain); das übrige Projekt ist seit 02.12.2026 englisch.
 
 Format: `- [ ] Beschreibung`, optional `📅 YYYY-MM-DD`. Erledigt: `- [x] … ✅ YYYY-MM-DD`.
 Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als Schlüssel.
@@ -9,7 +10,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 ## Offen
 
 - [x] CI prüfen: Ist der Export/Import-Test seit dem Diagnose-Commit (`90ba250`) noch einmal fehlgeschlagen? Falls ja, die Ursache aus den Details beheben ✅ 2026-11-27
-- [ ] Übersetzung vorbereiten: Texte in `src/ui` erfassen und den i18n-Ansatz festlegen (Schlüssel/Dateien, Sprachwahl in ⚙)
+- [x] Übersetzung vorbereiten: Texte in `src/ui` erfassen und den i18n-Ansatz festlegen (Schlüssel/Dateien, Sprachwahl in ⚙) ✅ 2026-12-02
 - [x] Rechtliche Prüfung: Einheiten-, Gebäude-, Wunder- und Technologienamen gegen die Liste „Rechtliches“ in der `CLAUDE.md` abgleichen ✅ 2026-11-27
 - [x] Balancing: Warum schließen KIs untereinander kaum Bündnisse (Ø 0,5 je Partie)? Mit `npm run autoplay` prüfen und anpassen ✅ 2026-11-27
 - [x] Doku: Abschnitt M10 in `docs/ROADMAP.md` korrigieren (die „Grenzen“ Wiedereinstieg und Online-Speichern sind inzwischen erledigt) ✅ 2026-11-27
@@ -47,3 +48,9 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Flaky e2e: „Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit“ schlug am 01.12. einmal im Gesamtlauf fehl (danach 3× grün)
 - [x] Wache halten (Shift+F): wie Befestigen, wacht bei neu gesichteten Gegnern auf ✅ 2026-12-01
 - [x] Kartenerzeugung: Gebirgsketten durch Plattentektonik, Flüsse nur bergab ✅ 2026-12-01
+- [x] Projekt komplett auf Englisch umstellen (UI, Spieldaten, Meldungen, Kommentare, Tests, Doku) ✅ 2026-12-02
+- [ ] Branch `english` im Spiel durchklicken und nach `main` mergen
+- [x] Arbeiter-Automatik: Straßen zuerst zu großen/strategisch wichtigen Städten, strategische Ressourcen vorrangig, jedes Straßenprojekt nur ein Arbeiter ✅ 2026-12-02
+- [x] Entdecken: nur erreichbare Unbekannte als Ziel (Land/Wasser je Einheit), feindliches Gebiet ausgenommen ✅ 2026-12-02
+- [ ] Arbeiter-Prioritäten in einem großen Reich im Spiel prüfen (ggf. `npm run autoplay` auf Balancing-Folgen)
+- [ ] Englische Namen (Einheiten, Gebäude, Technologien) vor einer Veröffentlichung nochmals gegen „Legal“ in der `CLAUDE.md` prüfen

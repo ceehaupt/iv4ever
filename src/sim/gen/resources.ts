@@ -4,9 +4,9 @@ import { hash2, type Rng } from '../rng';
 import { RESOURCES, ResourceKind, resourceFits, resourcesOfKind, type ResourceKindId } from '../rules/resources';
 import { Feature, Relief, Terrain } from '../rules/terrain';
 
-/** Anteil der geeigneten Felder, die eine Ressource der jeweiligen Art bekommen. */
+/** Share of suitable tiles that receive a resource of the respective kind. */
 const DENSITY = { bonus: 0.1, luxury: 0.03, strategic: 0.025 };
-/** Luxusgüter kommen regional gehäuft vor (Handelsanreiz): Regionsgröße in Feldern. */
+/** Luxury goods cluster regionally (incentive to trade): region size in tiles. */
 const LUXURY_REGION = { cols: 7, rows: 6 };
 
 function eligible(m: GameMap, i: number): boolean {
@@ -54,7 +54,7 @@ export function placeResources(m: GameMap, rng: Rng): void {
     if (kind < 0) continue;
 
     if (kind === ResourceKind.Luxury) {
-      // Jede Region hat ein bevorzugtes Luxusgut; nur das wird dort platziert.
+      // Each region has a preferred luxury good; only that one is placed there.
       const c = i % m.width;
       const r = (i / m.width) | 0;
       const region = hash2(Math.floor(c / LUXURY_REGION.cols), Math.floor(r / LUXURY_REGION.rows), m.seed + 91);
@@ -67,7 +67,7 @@ export function placeResources(m: GameMap, rng: Rng): void {
   }
 }
 
-/** Setzt eine passende Bonus-Ressource auf ein freies Feld im Umkreis; true bei Erfolg. */
+/** Places a suitable bonus resource on a free tile nearby; true on success. */
 export function addBonusNear(m: GameMap, center: number, rng: Rng): boolean {
   const bonus = resourcesOfKind(ResourceKind.Bonus);
   const ring = tilesAround(m, center, 2).filter((i) => i !== center && eligible(m, i) && !m.resource[i]);

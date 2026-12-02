@@ -16,13 +16,13 @@ interface Args {
   seed: number;
 }
 
-/** Stadtschilder und Produktionsanzeige auf der Karte – gezeichnet vom echten Spielrenderer (Pixi). */
+/** City plates and production display on the map – drawn by the real game renderer (Pixi). */
 const meta: Meta<Args> = {
-  title: 'Karte/Städte',
+  title: 'Map/Cities',
   args: {
     detailed: false,
     size: 4,
-    item: 'Siedler',
+    item: 'Settler',
     cost: 35,
     prodStored: 12,
     turnsToBuild: 6,
@@ -45,9 +45,9 @@ const meta: Meta<Args> = {
         : { prodStored: a.prodStored, producing: { name: a.item, cost: a.cost }, turnsToBuild: a.turnsToBuild },
     );
     const cities: CityView[] = [mine];
-    // Fremde Stadt: ohne own – der Nebel verrät ihren Auftrag nicht.
+    // Foreign city: without own – the fog doesn't reveal what it builds.
     if (a.showForeign && starts[1] !== undefined) {
-      cities.push({ ...ownCity({ id: 2, owner: 1, name: 'Theben', tile: starts[1], capital: true, size: 2 }), own: undefined });
+      cities.push({ ...ownCity({ id: 2, owner: 1, name: 'Thebes', tile: starts[1], capital: true, size: 2 }), own: undefined });
     }
     return pixiStage(ctx, map, (r) => {
       r.setCities(cities, ownership(map, cities));
@@ -60,7 +60,7 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const EinfacheAnsicht: Story = { name: 'Einfache Ansicht' };
-export const Detailansicht: Story = { args: { detailed: true } };
-export const KeinAuftrag: Story = { name: 'Kein Auftrag', args: { noQueue: true } };
-export const StadtGeoeffnet: Story = { name: 'Stadt geöffnet (Schild aus)', args: { focused: true } };
+export const SimpleView: Story = { name: 'Simple view' };
+export const DetailedView: Story = { args: { detailed: true } };
+export const NothingToBuild: Story = { name: 'Nothing to build', args: { noQueue: true } };
+export const CityOpen: Story = { name: 'City open (plate hidden)', args: { focused: true } };

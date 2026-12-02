@@ -1,4 +1,4 @@
-import { PERSONAS, peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
+import { leaderOf, peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
 import type { CityView, GameMode, GameView, MapLayers, NewGameOptions, PlayerView } from '../protocol';
 import { type GameMap, MAP_FIELDS } from '../sim/map';
 import { MEMORY_FIELDS, type SeenCity } from '../sim/memory';
@@ -19,29 +19,29 @@ import { cityPollution } from '../sim/environment';
 import { faithPerTurn, foundBlocker, religionById, stateReligion, tenetOf } from '../sim/religion';
 
 /**
- * Sicht eines Spielers auf den Spielzustand – gemeinsam für den Worker (Einzelspiel, Hotseat) und den Server.
- * Rein: kein DOM, kein Worker, keine Ein-/Ausgabe.
+ * A player's view of the game state – shared by the worker (single player, hotseat) and the server.
+ * Pure: no DOM, no worker, no I/O.
  */
 
-/** Rahmen, den der Gastgeber (Worker/Server) zur Sicht beisteuert. */
+/** Frame the host (worker/server) contributes to the view. */
 export interface ViewContext {
   mode: GameMode;
-  /** Menschliche Spieler (ids). */
+  /** Human players (ids). */
   humans: number[];
-  /** Menschen, die die Runde noch nicht beendet haben (nur online). */
+  /** Humans who have not ended the turn yet (online only). */
   waitingFor: number[];
-  /** Nur Entwicklung (lokal): Kartenebenen ungefiltert (Taste X). Der Server setzt das nie. */
+  /** Development only (local): map layers unfiltered (key X). The server never sets this. */
   revealAll?: boolean;
 }
 
-/** Ergebnis eines Befehls oder einer Rundenauswertung, wie es ein Spieler erfahren darf. */
+/** Result of a command or a turn processing, as far as a player may learn about it. */
 export interface Outcome {
   moves: MoveEvent[];
   events: TurnEvent[];
   combats: CombatEvent[];
 }
 
-/** Fremde Stadt im Nebel, wie zuletzt gesehen. */
+/** A foreign city in the fog, as last seen. */
 function seenCityView(s: GameState, tile: number, c: SeenCity): CityView {
   return {
     id: c.id, owner: c.owner, name: c.name, tile, size: c.size, capital: c.capital, defense: c.defense,
@@ -49,7 +49,7 @@ function seenCityView(s: GameState, tile: number, c: SeenCity): CityView {
   };
 }
 
-/** Städte aus Sicht von `viewer`: eigene mit allen Einzelheiten, fremde sichtbare aktuell, fremde im Nebel wie zuletzt gesehen. */
+/** Cities from `viewer`'s point of view: own ones with all details, visible foreign ones current, foreign ones in the fog as last seen. */
 function citiesFor(s: GameState, viewer: number, revealAll: boolean): CityView[] {
   const p = s.players[viewer];
   const mem = p.memory;
@@ -63,7 +63,7 @@ function citiesFor(s: GameState, viewer: number, revealAll: boolean): CityView[]
   return out;
 }
 
-/** Stadt aus Sicht von `viewer` mit aktuellem Stand: eigene mit allen Einzelheiten, fremde nur auf erkundeten Feldern. */
+/** A city from `viewer`'s point of view with its current state: own ones with all details, foreign ones only on explored tiles. */
 export function cityView(s: GameState, c: City, viewer: number): CityView | null {
   const explored = s.players[viewer].explored;
   if (c.owner !== viewer && !explored[c.tile]) return null;
@@ -113,13 +113,13 @@ export function cityView(s: GameState, c: City, viewer: number): CityView | null
   };
 }
 
-/** Flussbits, die am Feld selbst liegen (O, SW, SO – siehe sim/map.ts). */
+/** River bits that belong to the tile itself (E, SW, SE – see sim/map.ts). */
 const OWNED_RIVER_DIRS = [Dir.E, Dir.SW, Dir.SE];
 
 /**
- * Kartenebenen aus Sicht von `viewer`: sichtbare Felder mit aktuellem Stand, erkundete mit dem zuletzt gesehenen
- * (sim/memory.ts), unbekannte sind 0. Flüsse auf unbekannten Feldern bleiben nur auf Kanten zu erkundeten Feldern
- * erhalten (die sieht man vom Rand aus).
+ * Map layers from `viewer`'s point of view: visible tiles with their current state, explored ones with the last seen
+ * state (sim/memory.ts), unknown ones are 0. Rivers on unknown tiles are only kept on edges to explored tiles
+ * (those can be seen from the border).
  */
 export function maskedLayers(s: GameState, viewer: number, revealAll = false): MapLayers {
   const m = s.map;
@@ -150,32 +150,32 @@ export function maskedLayers(s: GameState, viewer: number, revealAll = false): M
   return out;
 }
 
-/** Karte für den Hauptthread: nur Erkundetes; `seed` ersetzt den Weltseed (nur für Darstellungsrauschen). */
+/** Map for the main thread: only what is explored; `seed` replaces the world seed (only for rendering noise). */
 export function maskedMap(s: GameState, viewer: number, seed: number, revealAll = false): GameMap {
   const m = s.map;
   return { width: m.width, height: m.height, wrapX: m.wrapX, seed, ...maskedLayers(s, viewer, revealAll) };
 }
 
-/** Spieloptionen für den Hauptthread; ohne Seed, wenn die Karte geheim bleiben muss (Server). */
+/** Game options for the main thread; without the seed if the map must stay secret (server). */
 export function publicOptions(options: GameState['options'], hideSeed: boolean): NewGameOptions {
   const o = { ...options } as NewGameOptions;
   if (hideSeed) o.seed = 0;
   return o;
 }
 
-/** Spieler aus Sicht von `viewer`: Unbekannte Völker ohne Namen, Herrscher und Wappen (Farbe bleibt – Grenzen sind sichtbar). */
+/** Players from `viewer`'s point of view: unknown civilizations without name, leader and emblem (the color stays – borders are visible). */
 function playerView(s: GameState, viewer: number, pl: GameState['players'][number]): PlayerView {
   const known = pl.id === viewer || !!pl.barbarian || relation(s, viewer, pl.id).met;
   const color = pl.color ?? pl.slot;
-  if (!known) return { id: pl.id, name: 'Unbekanntes Volk', human: false, barbarian: false, alive: pl.alive, color };
+  if (!known) return { id: pl.id, name: 'Unknown civilization', human: false, barbarian: false, alive: pl.alive, color };
   return {
     id: pl.id, name: pl.name, human: pl.human, barbarian: !!pl.barbarian, alive: pl.alive,
-    leader: pl.leaderName ?? pl.persona?.leader ?? (pl.human && pl.slot !== undefined ? PERSONAS[pl.slot]?.leader : undefined),
-    slot: pl.slot, color,
+    leader: pl.leaderName ?? pl.persona?.leader ?? (pl.human ? leaderOf(pl)?.name : undefined),
+    slot: pl.slot, ruler: pl.ruler, color,
   };
 }
 
-/** Alles, was `viewer` vom Spielzustand sehen darf (Nebel des Krieges). Typisierte Arrays sind frisch angelegt. */
+/** Everything `viewer` may see of the game state (fog of war). Typed arrays are freshly created. */
 export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameView {
   const p = s.players[viewer];
   const n = s.map.width * s.map.height;
@@ -185,7 +185,7 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
   const mem = ctx.revealAll ? undefined : p.memory;
   for (let i = 0; i < n; i++) tileOwner[i] = !p.explored[i] ? -1 : mem && !p.visible[i] ? mem.owner[i] : s.tileOwner[i];
   const econ = economy(s, viewer);
-  // Kartenebenen: nur auf erkundeten Feldern den echten Stand zeigen.
+  // Map layers: show the real state only on explored tiles.
   const layers = maskedLayers(s, viewer, ctx.revealAll);
   return {
     turn: s.turn,
@@ -243,7 +243,7 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
       foundBlocker: foundBlocker(s, viewer),
       state: religionById(s, stateReligion(s, viewer))?.name ?? null,
       religions: s.religions.map((r) => ({
-        id: r.id, name: r.name, founder: r.founder === viewer ? 'du' : relation(s, viewer, r.founder).met ? s.players[r.founder].name : 'ein unbekanntes Volk', tenet: `${tenetOf(r).name}: ${tenetOf(r).description}`,
+        id: r.id, name: r.name, founder: r.founder === viewer ? 'you' : relation(s, viewer, r.founder).met ? s.players[r.founder].name : 'an unknown civilization', tenet: `${tenetOf(r).name}: ${tenetOf(r).description}`,
         cities: s.cities.filter((c) => c.religion === r.id).length, own: r.founder === viewer,
       })),
     },
@@ -269,24 +269,24 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
       winner: s.winner,
       humanAlive: p.alive,
       ranking: s.players.filter((o) => !o.barbarian && o.alive && (o.id === viewer || relation(s, viewer, o.id).met))
-        .map((o) => ({ id: o.id, name: o.id === viewer ? 'Du' : o.name, score: score(s, o.id) }))
+        .map((o) => ({ id: o.id, name: o.id === viewer ? 'You' : o.name, score: score(s, o.id) }))
         .sort((a, b) => b.score - a.score),
       turnLimit: s.options.turnLimit ?? DEFAULT_TURN_LIMIT,
     },
   };
 }
 
-/** Transferable-Puffer einer Sicht (für postMessage zwischen Worker und Hauptthread). */
+/** Transferable buffers of a view (for postMessage between worker and main thread). */
 export function viewTransferables(v: GameView): ArrayBuffer[] {
   const out = [v.fog.buffer, v.tileOwner.buffer, ...Object.values(v.layers).map((a) => a.buffer)] as ArrayBuffer[];
   return out;
 }
 
-/** Was `viewer` von Bewegungen, Ereignissen und Kämpfen erfahren darf. */
+/** What `viewer` may learn about moves, events and combats. */
 export function filterOutcome(s: GameState, viewer: number, o: Partial<Outcome>): Outcome {
   const visible = s.players[viewer].visible;
   return {
-    // Fremde Bewegungen nur zeigen, soweit sie im Sichtbereich liegen (Schritte im Nebel verraten sonst den Weg).
+    // Show foreign moves only as far as they are within sight (otherwise steps in the fog reveal the route).
     moves: (o.moves ?? []).flatMap((m) => {
       if (m.owner === viewer) return [m];
       const steps = m.steps.filter((t) => visible[t]);
@@ -297,20 +297,20 @@ export function filterOutcome(s: GameState, viewer: number, o: Partial<Outcome>)
   };
 }
 
-export const itemText = (i: TradeItem) => (i.kind === 'gold' ? `${i.amount} Gold` : TECHS[i.tech].name);
+export const itemText = (i: TradeItem) => (i.kind === 'gold' ? `${i.amount} gold` : TECHS[i.tech].name);
 
-/** Lesbarer Inhalt eines Angebots (aus Sicht des Empfängers). */
+/** Readable content of an offer (from the recipient's point of view). */
 export function proposalText(p: Proposal): string {
   switch (p.kind) {
     case 'peace':
-      return 'bietet Frieden an.';
+      return 'offers peace.';
     case 'openBorders':
-      return 'bietet offene Grenzen an.';
+      return 'offers open borders.';
     case 'alliance':
-      return 'bietet ein Verteidigungsbündnis an (gemeinsame Sicht, Beistand bei Angriffen).';
+      return 'offers a defensive alliance (shared vision, assistance against attacks).';
     case 'demand':
-      return `fordert ${p.get.map(itemText).join(' und ')} – ohne Gegenleistung.`;
+      return `demands ${p.get.map(itemText).join(' and ')} – with nothing in return.`;
     case 'trade':
-      return `bietet ${p.give.map(itemText).join(' und ') || 'nichts'} für ${p.get.map(itemText).join(' und ') || 'nichts'}.`;
+      return `offers ${p.give.map(itemText).join(' and ') || 'nothing'} for ${p.get.map(itemText).join(' and ') || 'nothing'}.`;
   }
 }

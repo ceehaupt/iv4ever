@@ -1,26 +1,26 @@
 import { TECHS } from './techs';
 
 /**
- * Zeitalter eines Volks – abgeleitet aus der höchsten erforschten Technologiestufe.
- * Bisher nur für die Darstellung (Aussehen der Städte in der Detailansicht).
+ * A civilization's era – derived from the highest researched technology tier.
+ * So far used only for rendering (city appearance in the detailed view).
  */
 export interface EraType {
   key: string;
   name: string;
-  /** Ab dieser Technologiestufe (tier) beginnt das Zeitalter. */
+  /** The era starts at this technology tier. */
   minTier: number;
 }
 
 export const ERAS: readonly EraType[] = [
-  { key: 'antiquity', name: 'Antike', minTier: 1 },
-  { key: 'middle_ages', name: 'Mittelalter', minTier: 6 },
-  { key: 'enlightenment', name: 'Aufklärung', minTier: 8 },
-  { key: 'industrial', name: 'Industrialisierung', minTier: 10 },
-  { key: 'modern', name: 'Moderne', minTier: 12 },
-  { key: 'robotics', name: 'Robotikzeitalter', minTier: 14 },
+  { key: 'antiquity', name: 'Antiquity', minTier: 1 },
+  { key: 'middle_ages', name: 'Middle Ages', minTier: 6 },
+  { key: 'enlightenment', name: 'Enlightenment', minTier: 8 },
+  { key: 'industrial', name: 'Industrial Age', minTier: 10 },
+  { key: 'modern', name: 'Modern Age', minTier: 12 },
+  { key: 'robotics', name: 'Robotics Age', minTier: 14 },
 ];
 
-/** Index des Zeitalters zu den bekannten Technologien (techs[id] = 1 bekannt). */
+/** Era index for the known technologies (techs[id] = 1 means known). */
 export function eraOfTechs(techs: ArrayLike<number>): number {
   let tier = 0;
   for (let id = 0; id < TECHS.length; id++) if (techs[id] && TECHS[id].tier > tier) tier = TECHS[id].tier;

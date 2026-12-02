@@ -9,14 +9,14 @@ import { MAP_SIZES } from '../src/sim/mapSizes';
 import type { GameMeta, GameStore } from './store';
 import { validAction, validName, validOptions, validSeatChoice, validTurnSeconds } from './validate';
 
-/** Eine Verbindung aus Sicht eines Raums (Transport kümmert sich um das WebSocket). */
+/** A connection from a room's point of view (the transport takes care of the WebSocket). */
 export interface Conn {
   readonly id: number;
   send(msg: ServerMsg): void;
-  /** Sitz im aktuellen Raum (-1 = keiner). */
+  /** Seat in the current room (-1 = none). */
   seat: number;
   room: GameRoom | null;
-  /** Zuletzt geschickte Sicht – Grundlage für den nächsten Unterschied. */
+  /** Last view sent – basis for the next difference. */
   lastView: GameView | null;
 }
 
@@ -24,24 +24,24 @@ export interface RoomDeps {
   store: GameStore;
   now(): number;
   log(text: string): void;
-  /** Interner Fehler: Raum verwerfen, beim nächsten Öffnen vom letzten gespeicherten Stand neu laden. */
+  /** Internal error: discard the room, reload it from the last saved state when next opened. */
   onBroken(room: GameRoom): void;
 }
 
-/** Nach Befehlen höchstens so lange warten, bis gespeichert wird (Ruhe bzw. spätestens). */
+/** After commands, wait at most this long before saving (quiet time, latest). */
 const SAVE_QUIET_MS = 3000;
 const SAVE_MAX_MS = 15_000;
 const CHAT_KEEP = 100;
 const CHAT_MAX = 300;
 
 /**
- * Ein Server-Spiel: Lobby (Sitze, Völker, Einstellungen) oder laufende Partie. Nimmt Nachrichten der Sitze entgegen,
- * führt sie auf der maßgeblichen Simulation aus und schickt jedem Sitz nur seine Sicht.
+ * One server game: lobby (seats, civilizations, settings) or a running game. Receives the seats' messages,
+ * executes them on the authoritative simulation and sends each seat only its own view.
  */
 export class GameRoom {
   readonly conns = new Set<Conn>();
   session: GameSession | null = null;
-  /** Letzte Verbindung getrennt (für das Entladen ruhender Spiele). */
+  /** Last connection closed (for unloading idle games). */
   idleSince: number;
   private deadlineTimer: ReturnType<typeof setTimeout> | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -58,16 +58,16 @@ export class GameRoom {
     return this.meta.gameId;
   }
 
-  // --- Sitze ---------------------------------------------------------------------------------------------------
+  // --- Seats ---------------------------------------------------------------------------------------------------
 
-  /** Höchstzahl Sitze: Völker auf dieser Kartengröße. */
+  /** Maximum number of seats: civilizations on this map size. */
   private maxSeats(): number {
     return MAP_SIZES.find((s) => s.width === this.meta.options.width && s.height === this.meta.options.height)?.players ?? 2;
   }
 
   canJoin(): string | null {
-    if (this.meta.status !== 'lobby') return 'Das Spiel läuft schon – Beitreten nur vor dem Start';
-    if (this.meta.seats.length >= this.maxSeats()) return 'Alle Plätze sind besetzt';
+    if (this.meta.status !== 'lobby') return 'The game is already running – joining only before the start';
+    if (this.meta.seats.length >= this.maxSeats()) return 'All seats are taken';
     return null;
   }
 
@@ -87,7 +87,7 @@ export class GameRoom {
     }));
   }
 
-  /** Verbindung an einen Sitz binden und mit dem aktuellen Stand versorgen. */
+  /** Bind a connection to a seat and supply it with the current state. */
   attach(conn: Conn, seat: number): void {
     conn.room = this;
     conn.seat = seat;
@@ -99,7 +99,7 @@ export class GameRoom {
       this.broadcastLobby();
       return;
     }
-    // Vom Ersteller der KI übergeben – wer zurückkommt, spielt wieder selbst.
+    // Handed to the AI by the creator – whoever comes back plays again themselves.
     const stored = this.meta.seats[seat];
     if (stored?.handedOver && !stored.resigned) {
       s.handBack(seat);
@@ -129,7 +129,7 @@ export class GameRoom {
     conn.send({ t: 'chatLog', lines: this.meta.chat });
   }
 
-  // --- Nachrichten -----------------------------------------------------------------------------------------------
+  // --- Messages --------------------------------------------------------------------------------------------------
 
   handle(conn: Conn, msg: ClientMsg): void {
     if (this.broken) return;
@@ -144,25 +144,25 @@ export class GameRoom {
     const error = (text: string, code: 'invalid' | 'state' = 'invalid') => conn.send({ t: 'error', code, text });
     switch (msg.t) {
       case 'seat': {
-        if (this.meta.status !== 'lobby') return error('Nur vor dem Start', 'state');
+        if (this.meta.status !== 'lobby') return error('Only before the start', 'state');
         const choice = validSeatChoice(msg.choice);
         const name = msg.name === undefined ? this.meta.seats[conn.seat].name : validName(msg.name);
-        if (!choice || !name) return error('Ungültige Angaben');
+        if (!choice || !name) return error('Invalid input');
         const taken = this.meta.seats.some((x, i) => i !== conn.seat &&
           ((choice.leader !== undefined && x.choice.leader === choice.leader) || (choice.color !== undefined && x.choice.color === choice.color)));
-        if (taken) return error('Volk oder Farbe hat schon ein anderer Spieler gewählt');
+        if (taken) return error('Another player has already chosen this civilization or color');
         this.meta.seats[conn.seat] = { ...this.meta.seats[conn.seat], name, choice };
         this.saveMeta();
         this.broadcastLobby();
         return;
       }
       case 'settings': {
-        if (this.meta.status !== 'lobby') return error('Nur vor dem Start', 'state');
-        if (conn.seat !== 0) return error('Nur der Ersteller ändert die Einstellungen', 'state');
+        if (this.meta.status !== 'lobby') return error('Only before the start', 'state');
+        if (conn.seat !== 0) return error('Only the creator changes the settings', 'state');
         const options = validOptions(msg.options);
         const turnSeconds = validTurnSeconds(msg.turnSeconds);
-        if (!options || turnSeconds === null) return error('Ungültige Einstellungen');
-        if (options.players < this.meta.seats.length) return error('Weniger Völker als Spieler');
+        if (!options || turnSeconds === null) return error('Invalid settings');
+        if (options.players < this.meta.seats.length) return error('Fewer civilizations than players');
         this.meta.options = { ...options, seed: this.meta.options.seed };
         this.meta.turnSeconds = turnSeconds;
         this.saveMeta();
@@ -170,8 +170,8 @@ export class GameRoom {
         return;
       }
       case 'start':
-        if (this.meta.status !== 'lobby') return error('Das Spiel läuft schon', 'state');
-        if (conn.seat !== 0) return error('Nur der Ersteller startet das Spiel', 'state');
+        if (this.meta.status !== 'lobby') return error('The game is already running', 'state');
+        if (conn.seat !== 0) return error('Only the creator starts the game', 'state');
         this.start();
         return;
       case 'act':
@@ -188,12 +188,12 @@ export class GameRoom {
       }
       case 'resign': {
         const s = this.session;
-        if (!s) return error('Das Spiel läuft noch nicht', 'state');
+        if (!s) return error('The game has not started yet', 'state');
         this.meta.seats[conn.seat].resigned = true;
         const seat = conn.seat;
         for (const c of [...this.conns]) {
           if (c.seat !== seat) continue;
-          c.send({ t: 'closed', reason: 'Du hast aufgegeben – die KI führt dein Volk weiter.' });
+          c.send({ t: 'closed', reason: 'You resigned – the AI continues to lead your civilization.' });
           this.detach(c);
         }
         this.seatToAi(seat);
@@ -201,19 +201,19 @@ export class GameRoom {
       }
       case 'handOver': {
         const s = this.session;
-        if (!s) return error('Das Spiel läuft noch nicht', 'state');
-        if (conn.seat !== 0) return error('Nur der Ersteller kann Plätze übergeben', 'state');
+        if (!s) return error('The game has not started yet', 'state');
+        if (conn.seat !== 0) return error('Only the creator can hand over seats', 'state');
         const seat = msg.seat;
         const stored = Number.isInteger(seat) ? this.meta.seats[seat] : undefined;
         if (!stored || seat === 0 || this.seatConnected(seat) || !s.state.players[seat]?.human) {
-          return error('Nur Plätze abwesender Mitspieler lassen sich übergeben', 'state');
+          return error('Only seats of absent players can be handed over', 'state');
         }
         stored.handedOver = true;
         this.seatToAi(seat);
         return;
       }
       default:
-        error('Unbekannte Nachricht');
+        error('Unknown message');
     }
   }
 
@@ -246,7 +246,7 @@ export class GameRoom {
     this.meta.status = 'running';
     this.meta.options = options;
     this.newRoundDeadline();
-    this.deps.log(`Spiel ${this.gameId} gestartet (${seats.length} Menschen, ${options.width}×${options.height})`);
+    this.deps.log(`Game ${this.gameId} started (${seats.length} humans, ${options.width}×${options.height})`);
     for (const c of this.conns) this.sendGame(c);
     this.broadcastSession();
     this.saveNow(false);
@@ -254,15 +254,15 @@ export class GameRoom {
 
   private act(conn: Conn, raw: unknown): void {
     const s = this.session;
-    if (!s) return conn.send({ t: 'error', code: 'state', text: 'Das Spiel läuft noch nicht' });
+    if (!s) return conn.send({ t: 'error', code: 'state', text: 'The game has not started yet' });
     const seat = conn.seat;
     const map = s.state.map;
     const action = validAction(raw, map.width * map.height, s.state.players.length);
-    if (!action) return conn.send({ t: 'error', code: 'invalid', text: 'Ungültige Aktion' });
-    if (!s.state.players[seat]?.human) return conn.send({ t: 'notice', text: 'Dein Volk wird von der KI geführt', level: 'error' });
+    if (!action) return conn.send({ t: 'error', code: 'invalid', text: 'Invalid action' });
+    if (!s.state.players[seat]?.human) return conn.send({ t: 'notice', text: 'Your civilization is led by the AI', level: 'error' });
     this.touch();
     if (action.type === 'command') {
-      if (s.ended.has(seat)) return conn.send({ t: 'notice', text: 'Runde schon beendet – erst zurücknehmen', level: 'error' });
+      if (s.ended.has(seat)) return conn.send({ t: 'notice', text: 'Turn already ended – take it back first', level: 'error' });
       let res;
       try {
         res = s.command(seat, action.command);
@@ -294,7 +294,7 @@ export class GameRoom {
     this.saveMeta();
   }
 
-  /** Runde ausgewertet: neue Zugzeit, Sichten an alle, sofort speichern (mit Rückfallstand). */
+  /** Turn processed: new turn time, views to everyone, save immediately (with fallback state). */
   private afterRound(res: RoundResult): void {
     const s = this.session!;
     this.newRoundDeadline();
@@ -304,7 +304,7 @@ export class GameRoom {
     this.saveNow(true);
   }
 
-  // --- Zugzeit -----------------------------------------------------------------------------------------------
+  // --- Turn time -----------------------------------------------------------------------------------------------
 
   private newRoundDeadline(): void {
     const s = this.session!;
@@ -317,13 +317,13 @@ export class GameRoom {
     this.deadlineTimer = null;
     const s = this.session;
     if (!s || !s.deadline || this.meta.status !== 'running') return;
-    // setTimeout verträgt höchstens ~24 Tage; längere Fristen prüft die Registry regelmäßig (checkDeadline).
+    // setTimeout handles at most ~24 days; the registry checks longer deadlines periodically (checkDeadline).
     const ms = Math.min(2 ** 31 - 1, Math.max(0, s.deadline - this.deps.now()));
     this.deadlineTimer = setTimeout(() => this.checkDeadline(), ms);
     this.deadlineTimer.unref?.();
   }
 
-  /** Zugzeit abgelaufen → Runde für alle beenden, die noch ziehen. */
+  /** Turn time expired → end the turn for everyone still moving. */
   checkDeadline(): void {
     const s = this.session;
     if (this.broken || !s || !s.deadline || this.meta.status !== 'running') return;
@@ -339,7 +339,7 @@ export class GameRoom {
     }
   }
 
-  // --- Versand -------------------------------------------------------------------------------------------------
+  // --- Sending -------------------------------------------------------------------------------------------------
 
   private viewContext() {
     const s = this.session!;
@@ -356,8 +356,8 @@ export class GameRoom {
   }
 
   /**
-   * Allen Sitzen ihre neue Sicht schicken. `actor` bekommt seinen Befehl als 'command' (mit foundedCity), die anderen
-   * `reason`; `skipActor` = der Handelnde ist schon versorgt.
+   * Send every seat its new view. `actor` gets its command as 'command' (with foundedCity), the others
+   * `reason`; `skipActor` = the actor has already been supplied.
    */
   private broadcastViews(outcome: Partial<Outcome>, reason: ViewReason, actor = -1, foundedCity?: number, skipActor = false): void {
     for (const c of this.conns) {
@@ -386,7 +386,7 @@ export class GameRoom {
     }
   }
 
-  // --- Speichern -----------------------------------------------------------------------------------------------
+  // --- Saving --------------------------------------------------------------------------------------------------
 
   private touch(): void {
     this.meta.lastActivity = this.deps.now();
@@ -404,10 +404,10 @@ export class GameRoom {
 
   private saveMeta(): void {
     this.updateSummary();
-    void this.deps.store.writeMeta(this.meta).catch((e) => this.deps.log(`Speichern fehlgeschlagen (${this.gameId}): ${String(e)}`));
+    void this.deps.store.writeMeta(this.meta).catch((e) => this.deps.log(`Saving failed (${this.gameId}): ${String(e)}`));
   }
 
-  /** Nach Befehlen: gebündelt speichern (nach Ruhe, spätestens nach SAVE_MAX_MS). */
+  /** After commands: save batched (after a quiet time, at the latest after SAVE_MAX_MS). */
   private saveSoon(): void {
     const now = this.deps.now();
     if (!this.dirtySince) this.dirtySince = now;
@@ -417,7 +417,7 @@ export class GameRoom {
     this.saveTimer.unref?.();
   }
 
-  /** Sofort speichern; `rotate` = bisherigen Stand als Rückfall behalten (Rundenende). */
+  /** Save immediately; `rotate` = keep the previous state as a fallback (end of turn). */
   saveNow(rotate: boolean): Promise<void> {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
@@ -426,22 +426,22 @@ export class GameRoom {
     const s = this.session;
     const jobs = [this.deps.store.writeMeta(this.meta)];
     if (s && !this.broken) jobs.unshift(this.deps.store.writeState(this.gameId, s.state, rotate));
-    return Promise.all(jobs).then(() => undefined, (e) => this.deps.log(`Speichern fehlgeschlagen (${this.gameId}): ${String(e)}`));
+    return Promise.all(jobs).then(() => undefined, (e) => this.deps.log(`Saving failed (${this.gameId}): ${String(e)}`));
   }
 
-  /** Ungespeicherte Änderungen? (vor dem Entladen) */
+  /** Unsaved changes? (before unloading) */
   get dirty(): boolean {
     return this.dirtySince > 0;
   }
 
-  /** Unerwarteter Fehler in der Simulation: Stand verwerfen (nicht speichern), Bericht schreiben, Raum schließen. */
+  /** Unexpected error in the simulation: discard the state (do not save), write a report, close the room. */
   private fail(e: unknown): void {
     this.broken = true;
-    this.deps.log(`Interner Fehler in Spiel ${this.gameId}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+    this.deps.log(`Internal error in game ${this.gameId}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
     void this.deps.store.writeCrash(this.gameId, this.session?.state ?? null, e);
     this.dispose();
     for (const c of [...this.conns]) {
-      c.send({ t: 'closed', reason: 'Interner Fehler – das Spiel wurde auf den letzten gespeicherten Stand zurückgesetzt. Bitte erneut öffnen.' });
+      c.send({ t: 'closed', reason: 'Internal error – the game was reset to the last saved state. Please open it again.' });
       this.conns.delete(c);
       c.room = null;
       c.seat = -1;
@@ -450,7 +450,7 @@ export class GameRoom {
     this.deps.onBroken(this);
   }
 
-  /** Zeitgeber anhalten (Entladen, Herunterfahren). */
+  /** Stop the timers (unloading, shutdown). */
   dispose(): void {
     if (this.deadlineTimer) clearTimeout(this.deadlineTimer);
     if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -458,7 +458,7 @@ export class GameRoom {
     this.saveTimer = null;
   }
 
-  /** Neuer Weltseed für ein Server-Spiel (geheim, nie an Browser). */
+  /** New world seed for a server game (secret, never sent to browsers). */
   static newSeed(): number {
     return randomInt(1, 2 ** 31 - 1);
   }

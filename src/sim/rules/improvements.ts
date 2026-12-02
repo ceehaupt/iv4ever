@@ -2,8 +2,8 @@ import { Feature, Relief, Terrain, type Yields } from './terrain';
 import { TechId } from './techs';
 
 /**
- * Geländeverbesserungen durch Arbeiter. Ein Feld hat höchstens eine Verbesserung;
- * Straßen liegen auf einer eigenen Ebene und kommen zusätzlich dazu.
+ * Terrain improvements built by workers. A tile has at most one improvement;
+ * roads live on a separate layer and come on top.
  */
 export const Improvement = {
   None: 0,
@@ -16,7 +16,7 @@ export const Improvement = {
   Quarry: 7,
 } as const;
 
-/** Arbeiteraufträge: Verbesserungen plus Straße und Roden. */
+/** Worker jobs: improvements plus road and clearing. */
 export type JobKind = 'farm' | 'mine' | 'pasture' | 'camp' | 'plantation' | 'lumbermill' | 'quarry' | 'road' | 'clear' | 'cleanup';
 
 export interface ImprovementType {
@@ -25,10 +25,10 @@ export interface ImprovementType {
   name: string;
   icon: string;
   tech: number;
-  /** Arbeiter-Runden. */
+  /** Worker turns. */
   turns: number;
   delta: Yields;
-  /** Erlaubt auf diesem Gelände (Ressourcen-Bedarf siehe resourceImprovement). */
+  /** Allowed on this terrain (resource requirement: see resourceImprovement). */
   allowed: (terrain: number, relief: number, feature: number, resourceKey: string | null) => boolean;
 }
 
@@ -37,7 +37,7 @@ const T = Terrain;
 const flatOpen = (t: number, r: number, f: number) =>
   r === Relief.Flat && (f === Feature.None || f === Feature.Floodplain) && t !== T.Snow;
 
-/** Ressourcen, deren Bonus eine bestimmte Verbesserung braucht. Wasser-Ressourcen brauchen „Fischerei“. */
+/** Resources whose bonus needs a specific improvement. Water resources need "Fishing". */
 export const RESOURCE_IMPROVEMENT: Record<string, number> = {
   wheat: Improvement.Farm,
   rice: Improvement.Farm,
@@ -58,7 +58,7 @@ export const RESOURCE_IMPROVEMENT: Record<string, number> = {
   silk: Improvement.Plantation,
 };
 
-/** Index = Improvement-ID; 0 = keine. */
+/** Index = improvement ID; 0 = none. */
 export const IMPROVEMENTS: readonly (ImprovementType | null)[] = [
   null,
   {
@@ -70,23 +70,23 @@ export const IMPROVEMENTS: readonly (ImprovementType | null)[] = [
     allowed: (_t, r, f, res) => (r === Relief.Hill && f !== Feature.Jungle) || (res !== null && RESOURCE_IMPROVEMENT[res] === Improvement.Mine),
   },
   {
-    key: 'pasture', job: 'pasture', name: 'Weide', icon: '🐂', tech: TechId.AnimalHusbandry, turns: 4, delta: y(0, 1, 0),
+    key: 'pasture', job: 'pasture', name: 'Pasture', icon: '🐂', tech: TechId.AnimalHusbandry, turns: 4, delta: y(0, 1, 0),
     allowed: (_t, _r, _f, res) => res !== null && RESOURCE_IMPROVEMENT[res] === Improvement.Pasture,
   },
   {
-    key: 'camp', job: 'camp', name: 'Jagdlager', icon: '🏕️', tech: TechId.Hunting, turns: 4, delta: y(0, 0, 1),
+    key: 'camp', job: 'camp', name: 'Hunting Camp', icon: '🏕️', tech: TechId.Hunting, turns: 4, delta: y(0, 0, 1),
     allowed: (_t, _r, _f, res) => res !== null && RESOURCE_IMPROVEMENT[res] === Improvement.Camp,
   },
   {
-    key: 'plantation', job: 'plantation', name: 'Plantage', icon: '🌿', tech: TechId.Calendar, turns: 5, delta: y(0, 0, 1),
+    key: 'plantation', job: 'plantation', name: 'Plantation', icon: '🌿', tech: TechId.Calendar, turns: 5, delta: y(0, 0, 1),
     allowed: (_t, _r, _f, res) => res !== null && RESOURCE_IMPROVEMENT[res] === Improvement.Plantation,
   },
   {
-    key: 'lumbermill', job: 'lumbermill', name: 'Sägewerk', icon: '🪵', tech: TechId.Woodworking, turns: 5, delta: y(0, 1, 1),
+    key: 'lumbermill', job: 'lumbermill', name: 'Lumber Mill', icon: '🪵', tech: TechId.Woodworking, turns: 5, delta: y(0, 1, 1),
     allowed: (_t, _r, f, res) => f === Feature.Forest && (res === null || RESOURCE_IMPROVEMENT[res] !== Improvement.Camp),
   },
   {
-    key: 'quarry', job: 'quarry', name: 'Steinbruch', icon: '🧱', tech: TechId.Masonry, turns: 5, delta: y(0, 1, 0),
+    key: 'quarry', job: 'quarry', name: 'Quarry', icon: '🧱', tech: TechId.Masonry, turns: 5, delta: y(0, 1, 0),
     allowed: (_t, _r, _f, res) => res !== null && RESOURCE_IMPROVEMENT[res] === Improvement.Quarry,
   },
 ];
@@ -95,7 +95,7 @@ export const ROAD_TECH = TechId.Wheel;
 export const ROAD_TURNS = 2;
 export const CLEAR_TECH = TechId.BronzeWorking;
 export const CLEAR_TURNS = 4;
-/** Säubern verschmutzter Felder. */
+/** Cleaning up polluted tiles. */
 export const CLEANUP_TECH = TechId.Industrialization;
 export const CLEANUP_TURNS = 4;
 
@@ -104,8 +104,8 @@ export function improvementForJob(job: JobKind): number {
 }
 
 export const JOB_NAMES: Record<JobKind, string> = {
-  farm: 'Farm', mine: 'Mine', pasture: 'Weide', camp: 'Jagdlager', plantation: 'Plantage',
-  lumbermill: 'Sägewerk', quarry: 'Steinbruch', road: 'Straße', clear: 'Roden', cleanup: 'Säubern',
+  farm: 'Farm', mine: 'Mine', pasture: 'Pasture', camp: 'Hunting Camp', plantation: 'Plantation',
+  lumbermill: 'Lumber Mill', quarry: 'Quarry', road: 'Road', clear: 'Clear', cleanup: 'Clean Up',
 };
 
 export const JOB_ICONS: Record<JobKind, string> = {

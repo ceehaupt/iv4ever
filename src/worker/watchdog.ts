@@ -2,21 +2,21 @@ import { Trail } from '../diag/trail';
 import type { Crumb, DiagInfo } from '../protocol';
 
 /**
- * Wachhund für das Absturzprotokoll. Läuft im Worker, weil ein hängender Hauptthread selbst nichts
- * mehr aufschreiben kann: Der Hauptthread schickt jede Sekunde ein Lebenszeichen und vor jeder größeren
- * Arbeit einen Schritt seiner Spur. Bleibt das Lebenszeichen aus, schreibt der Worker einen Bericht
- * (Spur, Spielstand, Darstellung) an den Dev-Server (vite.config.ts → logs/ABSTURZ.md).
+ * Watchdog for the crash log. Runs in the worker because a hung main thread can't write
+ * anything down itself: the main thread sends a heartbeat every second and, before every larger
+ * piece of work, a step of its trail. If the heartbeat stops, the worker sends a report
+ * (trail, save game, rendering) to the dev server (vite.config.ts → logs/CRASH.md).
  */
 
-/** Ab so langer Stille gilt der Hauptthread als hängend. */
+/** After this much silence the main thread counts as hung. */
 const HANG_MS = 8000;
-/** War der Worker selbst beschäftigt, kommen die Lebenszeichen verspätet an – so lange danach nicht urteilen. */
+/** If the worker itself was busy, heartbeats arrive late – don't judge for this long afterwards. */
 const GRACE_MS = 3000;
 
 export interface WatchdogContext {
-  /** Kurzbeschreibung des Spiels (Runde, Karte, Einheiten …) als Markdown-Zeilen. */
+  /** Short description of the game (turn, map, units …) as Markdown lines. */
   summary(): string;
-  /** Aktueller Spielstand als Text (zum Nachstellen), null = kein Spiel. */
+  /** Current save game as text (for reproducing), null = no game. */
   save(): string | null;
 }
 
@@ -43,13 +43,13 @@ export function onBeat(at: number, i: DiagInfo): void {
   info = i;
   if (hangReported) {
     const secs = ((lastBeat - hangReported) / 1000 + HANG_MS / 1000).toFixed(0);
-    send('Erholung', `Hauptthread reagiert wieder (nach etwa ${secs} s)`, `Der Hänger von eben hat sich nach etwa ${secs} s von selbst gelöst.`, false);
+    send('Recovery', `Main thread responds again (after about ${secs} s)`, `The hang just now resolved itself after about ${secs} s.`, false);
     hangReported = 0;
   }
   void at;
 }
 
-/** Der Worker beginnt bzw. beendet eine Arbeit (für die Kulanzzeit und seine eigene Spur). */
+/** The worker begins or ends a piece of work (for the grace period and its own trail). */
 export function workerBegin(name: string): Crumb {
   busy++;
   const c: Crumb = { at: Date.now(), name, phase: 'begin' };
@@ -65,22 +65,22 @@ export function workerEnd(name: string, ms: number): Crumb {
   return c;
 }
 
-/** Bericht über einen Fehler im Worker. */
+/** Report about an error in the worker. */
 export function reportWorkerError(err: unknown): void {
   const e = err instanceof Error ? err : new Error(String(err));
-  send('Fehler im Worker', `Fehler in der Simulation: ${e.message}`,
-    `**Fehler:** ${e.message}\n\n\`\`\`\n${e.stack ?? '(kein Stack)'}\n\`\`\`\n\n${context()}`, true);
+  send('Worker error', `Error in the simulation: ${e.message}`,
+    `**Error:** ${e.message}\n\n\`\`\`\n${e.stack ?? '(no stack)'}\n\`\`\`\n\n${context()}`, true);
 }
 
-/** Bericht, den der Hauptthread anstößt (z. B. Fehler dort) – der Worker legt Spur und Spielstand dazu. */
+/** Report triggered by the main thread (e.g. an error there) – the worker adds trail and save game. */
 export function reportFromMain(kind: string, title: string, details: string): void {
   send(kind, title, `${details}\n\n${context()}`, true);
 }
 
 function check(): void {
-  // Tab im Hintergrund: Lebenszeichen kommen gedrosselt (etwa minütlich) – das ist kein Hänger.
+  // Tab in the background: heartbeats arrive throttled (about once a minute) – that's not a hang.
   if (!lastBeat || hangReported || busy || info?.hidden) return;
-  // Ein offener Bestätigungsdialog wartet auf den Spieler – das ist kein Hänger.
+  // An open confirmation dialog is waiting for the player – that's not a hang.
   if (mainTrail.openStep()?.startsWith('Dialog')) return;
   const now = Date.now();
   if (now - idleSince < GRACE_MS) return;
@@ -89,21 +89,21 @@ function check(): void {
   hangReported = now;
   const open = mainTrail.openStep();
   const where = open
-    ? `**Vermutlich hängt er hier:** „${open}“ (begonnen, nicht beendet).`
-    : '**Kein offener Schritt** – vermutlich beim Zeichnen (Pixi), in einer Eingabe ohne Spur oder in einer Schleife zwischen zwei Schritten.';
-  send('Hänger', `Hauptthread reagiert nicht (seit ${(silent / 1000).toFixed(0)} s)`,
-    `**Was passiert ist:** Der Hauptthread hat seit ${(silent / 1000).toFixed(0)} s kein Lebenszeichen gesendet – der Browser meldet dann „Seite reagiert nicht“.\n\n${where}\n\n${context()}`, true);
+    ? `**Probably hanging here:** "${open}" (begun, not finished).`
+    : '**No open step** – probably while drawing (Pixi), in an input without a trail, or in a loop between two steps.';
+  send('Hang', `Main thread not responding (for ${(silent / 1000).toFixed(0)} s)`,
+    `**What happened:** The main thread has not sent a heartbeat for ${(silent / 1000).toFixed(0)} s – the browser then reports "Page unresponsive".\n\n${where}\n\n${context()}`, true);
 }
 
 function context(): string {
   const now = Date.now();
   const i = info;
   const view = i
-    ? `- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}, ${i.fps} Bilder/s\n- Grafik: ${i.gpu}\n- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n- Ausgewählte Einheit: ${i.selectedUnit >= 0 ? i.selectedUnit : 'keine'}`
-    : '- (noch kein Lebenszeichen erhalten)';
-  return `### Spiel\n\n- Spielversion: ${__APP_VERSION__} (Git-Stand, mit dem der Dev-Server lief)\n${ctx?.summary() ?? '- kein Spiel'}\n\n### Darstellung (letztes Lebenszeichen)\n\n${view}\n\n` +
-    `### Letzte Schritte des Hauptthreads (neueste unten)\n\n${mainTrail.markdown(now)}\n\n` +
-    `### Letzte Schritte des Workers (neueste unten)\n\n${workerTrail.markdown(now, 20)}\n`;
+    ? `- Map view: ${i.graphics}, zoom ${i.zoom.toFixed(2)}, ${i.fps} fps\n- Graphics: ${i.gpu}\n- Memory (JS heap): ${i.memoryMb === null ? 'unknown' : `${i.memoryMb} MB`}\n- Open panels: ${i.openPanels || 'none'}\n- Selected unit: ${i.selectedUnit >= 0 ? i.selectedUnit : 'none'}`
+    : '- (no heartbeat received yet)';
+  return `### Game\n\n- Game version: ${__APP_VERSION__} (git revision the dev server was running)\n${ctx?.summary() ?? '- no game'}\n\n### Rendering (last heartbeat)\n\n${view}\n\n` +
+    `### Last steps of the main thread (newest at the bottom)\n\n${mainTrail.markdown(now)}\n\n` +
+    `### Last steps of the worker (newest at the bottom)\n\n${workerTrail.markdown(now, 20)}\n`;
 }
 
 function send(kind: string, title: string, markdown: string, withSave: boolean): void {
@@ -112,7 +112,7 @@ function send(kind: string, title: string, markdown: string, withSave: boolean):
     try {
       save = ctx?.save() ?? undefined;
     } catch {
-      // Spielstand nicht verfügbar – Bericht trotzdem schicken
+      // Save game not available – send the report anyway
     }
   }
   fetch('/__diag/report', {
@@ -120,7 +120,7 @@ function send(kind: string, title: string, markdown: string, withSave: boolean):
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ kind, title, markdown, save }),
   }).catch(() => {
-    // Kein Dev-Server (z. B. veröffentlichte Fassung) – dann nur in der Konsole.
-    console.warn(`[Absturzprotokoll] ${title}\n${markdown}`);
+    // No dev server (e.g. published build) – then only in the console.
+    console.warn(`[Crash log] ${title}\n${markdown}`);
   });
 }

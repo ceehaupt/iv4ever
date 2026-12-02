@@ -6,7 +6,7 @@ import { UnitTypeId } from './rules/units';
 import { generateWorld } from './mapgen';
 import { relation } from './diplomacy';
 
-/** Kleine Testwelt: Land links (Spalten 0–3), Küste (4–5), Ozean (6–9), Land rechts ab Spalte 10. */
+/** Small test world: land on the left (columns 0–3), coast (4–5), ocean (6–9), land on the right from column 10. */
 function seaWorld(): GameState {
   const opts = { width: 64, height: 40, seed: 321, players: 2, script: 'continents' as const };
   const s = createGame(generateWorld(opts), opts);
@@ -28,14 +28,14 @@ function seaWorld(): GameState {
   }
   s.units = [];
   s.cities = [];
-  // Ein Siedler hält den Menschen im Spiel (ohne Stadt und Siedler schiede er am Rundenende aus).
+  // A settler keeps the human in the game (without a city and settler they would be eliminated at the end of the turn).
   addUnit(s, HUMAN, UnitTypeId.Settler, 3 * 14 + 2);
   return s;
 }
 const T = (c: number, r: number) => r * 14 + c;
 
-describe('Seefahrt', () => {
-  it('Galeere fährt auf Küste, nicht auf Ozean; Karavelle auch auf Ozean', () => {
+describe('seafaring', () => {
+  it('galley sails on coast, not on ocean; caravel on ocean too', () => {
     const s = seaWorld();
     const g = addUnit(s, HUMAN, UnitTypeId.Galley, T(4, 3));
     refreshVision(s, HUMAN);
@@ -47,7 +47,7 @@ describe('Seefahrt', () => {
     expect(c.tile).toBe(T(8, 4));
   });
 
-  it('Landeinheit steigt ein, fährt mit und geht an Land', () => {
+  it('land unit boards, sails along and goes ashore', () => {
     const s = seaWorld();
     const ship = addUnit(s, HUMAN, UnitTypeId.Caravel, T(4, 3));
     const w = addUnit(s, HUMAN, UnitTypeId.Warrior, T(3, 3));
@@ -61,10 +61,10 @@ describe('Seefahrt', () => {
     applyCommand(s, HUMAN, { type: 'move', unit: w.id, target: T(11, 3) });
     expect(w.tile).toBe(T(11, 3));
     expect(w.carriedBy).toBeNull();
-    expect(w.moves).toBe(0); // Landung beendet den Zug
+    expect(w.moves).toBe(0); // landing ends the move
   });
 
-  it('Seekampf: versenktes Transportschiff reißt die Ladung mit, Land greift keine Schiffe an', () => {
+  it('naval combat: a sunk transport takes its cargo down, land units do not attack ships', () => {
     const s = seaWorld();
     const ship = addUnit(s, 1, UnitTypeId.Galley, T(5, 3));
     const cargo = addUnit(s, 1, UnitTypeId.Warrior, T(5, 3));

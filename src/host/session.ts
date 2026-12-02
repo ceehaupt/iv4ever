@@ -3,37 +3,37 @@ import { applyCommand, type Command, type CommandResult, endTurn, type GameState
 import type { GameMode } from '../protocol';
 
 /**
- * Rundenablauf eines Spiels mit mehreren Menschen – gemeinsam für den Worker (Einzelspiel, Hotseat) und den Server.
- * Synchron und ohne Ein-/Ausgabe: Speichern, Zeitgeber und Versand übernimmt der Gastgeber.
+ * Turn flow of a game with several humans – shared by the worker (single player, hotseat) and the server.
+ * Synchronous and without I/O: saving, timers and sending are up to the host.
  *
- * Menschen ziehen innerhalb einer Runde gleichzeitig; haben alle lebenden Menschen die Runde beendet, wird sie
- * ausgewertet (KI, Wirtschaft, Plünderer … – `endTurn` in sim/game.ts).
+ * Humans move simultaneously within a turn; once all living humans have ended the turn, it is
+ * processed (AI, economy, raiders … – `endTurn` in sim/game.ts).
  */
 
 export type RoundResult = ReturnType<typeof endTurn>;
 
 export type SessionOutcome =
   | { kind: 'command'; player: number; res: CommandResult }
-  /** Spieler hat die Runde beendet, andere fehlen noch. */
+  /** Player has ended the turn, others are still missing. */
   | { kind: 'ended'; player: number }
-  /** Runde ausgewertet. */
+  /** Turn processed. */
   | { kind: 'round'; res: RoundResult }
-  /** Platz an die KI übergeben bzw. zurück an den Menschen. */
+  /** Seat handed to the AI or back to the human. */
   | { kind: 'seat'; player: number; ai: boolean };
 
-/** Was über die Spielzustandsdatei hinaus gespeichert werden muss. */
+/** What has to be saved beyond the game state file. */
 export interface SessionMeta {
   ended: number[];
   lastRoundEvents: TurnEvent[];
-  /** Zugzeit in Sekunden (0 = keine Begrenzung). */
+  /** Turn time in seconds (0 = no limit). */
   turnSeconds: number;
-  /** Ende der Zugzeit (ms seit 1970, 0 = keines). */
+  /** End of the turn time (ms since 1970, 0 = none). */
   deadline: number;
 }
 
 export class GameSession {
   readonly ended = new Set<number>();
-  /** Ereignisse der letzten Rundenauswertung (für Übergabe im Hotseat und „Was geschah“ beim Wiedereinstieg). */
+  /** Events of the last turn processing (for the handoff in hotseat and "what happened" when rejoining). */
   lastRoundEvents: TurnEvent[] = [];
   turnSeconds = 0;
   deadline = 0;
@@ -47,7 +47,7 @@ export class GameSession {
     }
   }
 
-  /** Menschliche Spieler (auch ausgeschiedene). */
+  /** Human players (including eliminated ones). */
   humans(): number[] {
     return this.state.players.filter((p) => p.human).map((p) => p.id);
   }
@@ -56,36 +56,36 @@ export class GameSession {
     return this.state.players.filter((p) => p.human && p.alive).map((p) => p.id);
   }
 
-  /** Lebende Menschen, die die Runde noch nicht beendet haben. */
+  /** Living humans who have not ended the turn yet. */
   waitingFor(): number[] {
     return this.aliveHumans().filter((h) => !this.ended.has(h));
   }
 
-  /** Befehl eines Spielers; wirft `CommandError` bei ungültigen Befehlen (Zustand bleibt dann unverändert). */
+  /** A player's command; throws `CommandError` for invalid commands (the state then stays unchanged). */
   command(player: number, cmd: Command): SessionOutcome {
     return { kind: 'command', player, res: applyCommand(this.state, player, cmd) };
   }
 
-  /** Spieler beendet die Runde; sind alle fertig, wird sie ausgewertet. */
+  /** Player ends the turn; once everyone is done, it is processed. */
   endTurn(player: number): SessionOutcome {
     this.ended.add(player);
     if (this.waitingFor().length > 0) return { kind: 'ended', player };
     return this.finishRound();
   }
 
-  /** „Runde beenden“ zurücknehmen, solange die Runde noch nicht ausgewertet ist. */
+  /** Take back "End turn" as long as the turn has not been processed yet. */
   unendTurn(player: number): boolean {
     return this.ended.delete(player);
   }
 
-  /** Runde sofort auswerten (Zugzeit abgelaufen). */
+  /** Process the turn immediately (turn time expired). */
   forceEndRound(): SessionOutcome {
     return this.finishRound();
   }
 
   /**
-   * Platz an die KI übergeben. Haben alle übrigen Menschen die Runde schon beendet, wird sie gleich ausgewertet
-   * (dann zwei Ergebnisse).
+   * Hand the seat to the AI. If all remaining humans have already ended the turn, it is processed right away
+   * (then two results).
    */
   handOver(player: number): SessionOutcome[] {
     handOverToAi(this.state, player);

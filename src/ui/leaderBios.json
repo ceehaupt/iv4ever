@@ -1,0 +1,632 @@
+{
+  "Augustus": {
+    "article": "Augustus",
+    "url": "https://en.wikipedia.org/wiki/Augustus",
+    "text": "Augustus, also known as Octavian, was the founder of the Roman Empire and the first Roman emperor from 27 BC until his death in AD 14. The reign of Augustus initiated an imperial cult and an era of imperial peace when the Roman world was largely free of armed conflict.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/augustus.jpg",
+      "title": "File:Augustus_of_Prima_Porta.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Augustus_of_Prima_Porta.jpg",
+      "artist": "Justin Benttinen",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "Hadrian": {
+    "article": "Hadrian",
+    "url": "https://en.wikipedia.org/wiki/Hadrian",
+    "text": "Hadrian was the Roman emperor from 117 to 138. His form of address as Roman emperor was Imperator Caesar Traianus Hadrianus Augustus.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/hadrian.jpg",
+      "title": "File:München_SMAEK_2019-03-23n.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:M%C3%BCnchen_SMAEK_2019-03-23n.jpg",
+      "artist": "Djehouty",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "Pericles": {
+    "article": "Pericles",
+    "url": "https://en.wikipedia.org/wiki/Pericles",
+    "text": "Pericles was a Greek statesman and general during the Golden Age of Athens. He was prominent and influential in Ancient Athenian politics, particularly between the Greco-Persian Wars and the Peloponnesian War, and was acclaimed by Thucydides, a contemporary historian, as \"the first citizen of Athens\".",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/perikles.jpg",
+      "title": "File:Pericles_Pio-Clementino_Inv269_n2.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Pericles_Pio-Clementino_Inv269_n2.jpg",
+      "artist": "Copy of Kresilas",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Themistocles": {
+    "article": "Themistocles",
+    "url": "https://en.wikipedia.org/wiki/Themistocles",
+    "text": "Themistocles was an Athenian politician and general. He was one of a new breed of non-aristocratic politicians who rose to prominence in the early years of the Athenian democracy.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/themistokles.png",
+      "title": "File:Illustrerad_Verldshistoria_band_I_Ill_116.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Illustrerad_Verldshistoria_band_I_Ill_116.png",
+      "artist": "Evald Hansen",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Hatshepsut": {
+    "article": "Hatshepsut",
+    "url": "https://en.wikipedia.org/wiki/Hatshepsut",
+    "text": "Hatshepsut was the sixth pharaoh of the Eighteenth Dynasty of Egypt, ruling first as regent, then as queen regnant from c. 1479 BC until c. 1458 BC and the Great Royal Wife of Pharaoh Thutmose II.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/hatschepsut.jpg",
+      "title": "File:Seated_Statue_of_Hatshepsut_MET_Hatshepsut2012_(cropped).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Seated_Statue_of_Hatshepsut_MET_Hatshepsut2012_(cropped).jpg",
+      "artist": "unknown",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "Thutmose III": {
+    "article": "Thutmose III",
+    "url": "https://en.wikipedia.org/wiki/Thutmose_III",
+    "text": "Thutmose III, sometimes called Thutmose the Great, was the fifth pharaoh of the 18th Dynasty of Egypt. He is regarded as one of the greatest warriors, military commanders, and military strategists of his time; as Egypt's preeminent warrior pharaoh and conqueror; and as a dominant figure in the New Kingdom period.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/thutmosis-iii.jpg",
+      "title": "File:Luxor_Museum,_Egypt_49_(trim).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Luxor_Museum,_Egypt_49_(trim).jpg",
+      "artist": "ولاء",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Cyrus II": {
+    "article": "Cyrus the Great",
+    "url": "https://en.wikipedia.org/wiki/Cyrus_the_Great",
+    "text": "Cyrus II of Persia, commonly known as Cyrus the Great, was the founder of the Achaemenid Empire.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/kyros-ii.jpg",
+      "title": "File:Cyrus_II_(The_Great)_(cropped).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Cyrus_II_(The_Great)_(cropped).jpg",
+      "artist": "Surenae",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "Shapur I": {
+    "article": "Shapur I",
+    "url": "https://en.wikipedia.org/wiki/Shapur_I",
+    "text": "Shapur I also known as Shapur I the Great was the second Sasanian King of Kings of Iran. The precise dating of his reign is disputed, but it is generally agreed that he ruled from 240 to 270, with his father Ardashir I as co-regent until the death of the latter in 242.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/schapur-i.jpg",
+      "title": "File:Shapour_I_statue.gif",
+      "source": "https://commons.wikimedia.org/wiki/File:Shapour_I_statue.gif",
+      "artist": "Unknown after Rawlinson, George, 1812-1902",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Itzcóatl": {
+    "article": "Itzcoatl",
+    "url": "https://en.wikipedia.org/wiki/Itzcoatl",
+    "text": "Itzcoatl was the fourth king of Tenochtitlan, and the founder of the Aztec Empire, ruling from 1427 to 1440. Under Itzcoatl, the Mexica of Tenochtitlan broke free from Tepanec domination and established the Triple Alliance with the city-states of Tetzcoco and Tlacopan.",
+    "shortened": false,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/itzcoatl.jpg",
+      "title": "File:Itzcoatl.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Itzcoatl.jpg",
+      "artist": "unknown",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Ahuitzotl": {
+    "article": "Ahuitzotl",
+    "url": "https://en.wikipedia.org/wiki/Ahuitzotl",
+    "text": "Ahuitzotl was the eighth Aztec ruler, the Huey Tlatoani of the city of Tenochtitlan, son of princess Atotoztli II. His name literally means \"Water Thorny\" and was also applied to the otter.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/ahuitzotl.jpg",
+      "title": "File:Ahuitzotl.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ahuitzotl.jpg",
+      "artist": "unknown",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Chandragupta": {
+    "article": "Chandragupta Maurya",
+    "url": "https://en.wikipedia.org/wiki/Chandragupta_Maurya",
+    "text": "Chandragupta Maurya was the founder and the first emperor of the Maurya Empire, based in Magadha in the Indian subcontinent.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/chandragupta.jpg",
+      "title": "File:Chandragupt_maurya_Birla_mandir_6_dec_2009_(31)_(cropped).JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Chandragupt_maurya_Birla_mandir_6_dec_2009_(31)_(cropped).JPG",
+      "artist": "आशीष भटनागर at Hindi Wikipedia",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Harsha": {
+    "article": "Harsha",
+    "url": "https://en.wikipedia.org/wiki/Harsha",
+    "text": "Harshavardhana was the emperor of Kannauj from April 606 until his death in 647. He was the king of Thanesar who had defeated the Alchon Huns, and the younger brother of Rajyavardhana, son of Prabhakaravardhana and last king of Thanesar.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/harsha.jpg",
+      "title": "File:Harshavardhana_Circa_AD_606-647.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Harshavardhana_Circa_AD_606-647.jpg",
+      "artist": "CNG Coins",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "Mehmed II": {
+    "article": "Mehmed II",
+    "url": "https://en.wikipedia.org/wiki/Mehmed_II",
+    "text": "Mehmed II, commonly known as Mehmed the Conqueror, was the sultan of the Ottoman Empire twice, from August 1444 to September 1446 and again from February 1451 to May 1481.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/mehmed-ii.jpg",
+      "title": "File:Bellini,_Gentile_-_Sultan_Mehmet_II.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bellini,_Gentile_-_Sultan_Mehmet_II.jpg",
+      "artist": "Gentile Bellini",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Murad II": {
+    "article": "Murad II",
+    "url": "https://en.wikipedia.org/wiki/Murad_II",
+    "text": "Murad II was twice the sultan of the Ottoman Empire, from 1421 to 1444 and from 1446 to 1451. He succeeded his father, Mehmed I, and spent much of his reign suppressing rebellions and expanding Ottoman territory.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/murad-ii.jpg",
+      "title": "File:Murad_II._Hünername,_folio_143b._TSMK_Hazine_1523_(created_1584-1588).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Murad_II._H%C3%BCnername,_folio_143b._TSMK_Hazine_1523_(created_1584-1588).jpg",
+      "artist": "1584-1588 artist",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Túpac Yupanqui": {
+    "article": "Topa Inca Yupanqui",
+    "url": "https://en.wikipedia.org/wiki/Topa_Inca_Yupanqui",
+    "text": "Topa Inca Yupanqui or Túpac Inca Yupanqui, also Topa Inga Yupangui, erroneously translated as \"noble Inca accountant\" was the tenth Sapa Inca of the Inca Empire, fifth of the Hanan dynasty.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/tupac-yupanqui.png",
+      "title": "File:Tupac-inca-yupanqui-small.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Tupac-inca-yupanqui-small.png",
+      "artist": "Felipe Huaman Puma de Ayala",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Viracocha Inca": {
+    "article": "Viracocha Inca",
+    "url": "https://en.wikipedia.org/wiki/Viracocha_Inca",
+    "text": "Wiraqucha Inka or Viracocha was the eighth Sapa Inka of the Kingdom of Cuzco and the third of the Hanan dynasty.",
+    "shortened": false,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/viracocha-inca.jpg",
+      "title": "File:Brooklyn_Museum_-_Viracocha,_Eighth_Inca,_1_of_14_Portraits_of_Inca_Kings_-_overall.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Brooklyn_Museum_-_Viracocha,_Eighth_Inca,_1_of_14_Portraits_of_Inca_Kings_-_overall.jpg",
+      "artist": "unknown",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Tokugawa Ieyasu": {
+    "article": "Tokugawa Ieyasu",
+    "url": "https://en.wikipedia.org/wiki/Tokugawa_Ieyasu",
+    "text": "Tokugawa Ieyasu was a Japanese samurai, daimyo and the founder and first shogun of the Tokugawa shogunate of Japan, which ruled from 1603 until the Meiji Restoration in 1868.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/tokugawa-ieyasu.jpg",
+      "title": "File:Tokugawa_Ieyasu2.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Tokugawa_Ieyasu2.JPG",
+      "artist": "Kanō Tan'yū",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Toyotomi Hideyoshi": {
+    "article": "Toyotomi Hideyoshi",
+    "url": "https://en.wikipedia.org/wiki/Toyotomi_Hideyoshi",
+    "text": "Toyotomi Hideyoshi, otherwise known as Kinoshita Tōkichirō and Hashiba Hideyoshi, was a Japanese samurai and daimyō of the late Sengoku and Azuchi–Momoyama periods, regarded as the second \"Great Unifier\" of Japan.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/toyotomi-hideyoshi.png",
+      "title": "File:Toyotomi_Hideyoshi_c1598_Kodai-ji_Temple.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Toyotomi_Hideyoshi_c1598_Kodai-ji_Temple.png",
+      "artist": "Kanō Mitsunobu (狩野 光信, 1565–1608)",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Kublai Khan": {
+    "article": "Kublai Khan",
+    "url": "https://en.wikipedia.org/wiki/Kublai_Khan",
+    "text": "Kublai Khan, also known by his temple name as the Emperor Shizu of Yuan and his regnal name Setsen Khan, was the founder and first emperor of the Mongol-led Yuan dynasty of China.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/kublai-khan.jpg",
+      "title": "File:YuanEmperorAlbumKhubilaiPortrait.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:YuanEmperorAlbumKhubilaiPortrait.jpg",
+      "artist": "Araniko",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Möngke Khan": {
+    "article": "Möngke Khan",
+    "url": "https://en.wikipedia.org/wiki/M%C3%B6ngke_Khan",
+    "text": "Möngke Khan was the fourth khagan of the Mongol Empire, ruling from 1 July 1251 to 11 August 1259. He was the first Khagan from the Toluid line, and made significant reforms to improve the administration of the Empire during his reign.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/mongke-khan.jpg",
+      "title": "File:Möngke_enthroned._Tarikh-i_Jahangushay-i_Juvaini,_1438,_Shiraz.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:M%C3%B6ngke_enthroned._Tarikh-i_Jahangushay-i_Juvaini,_1438,_Shiraz.jpg",
+      "artist": "1438 artist, Shiraz",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Kangxi": {
+    "article": "Kangxi Emperor",
+    "url": "https://en.wikipedia.org/wiki/Kangxi_Emperor",
+    "text": "The Kangxi Emperor, also known by his temple name Emperor Shengzu of Qing, personal name Xuanye, was the third emperor of the Qing dynasty, and the second Qing emperor to rule over China proper.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/kangxi.jpg",
+      "title": "File:清圣祖康熙皇帝朝服像.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:%E6%B8%85%E5%9C%A3%E7%A5%96%E5%BA%B7%E7%86%99%E7%9A%87%E5%B8%9D%E6%9C%9D%E6%9C%8D%E5%83%8F.jpg",
+      "artist": "AnonymousUnknown author Qing Dynasty Court Painter",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Tang Taizong": {
+    "article": "Emperor Taizong of Tang",
+    "url": "https://en.wikipedia.org/wiki/Emperor_Taizong_of_Tang",
+    "text": "Emperor Taizong of Tang, previously Prince of Qin, personal name Li Shimin, was the second emperor of the Tang dynasty of China from 626 until his death in 649. He is traditionally regarded as a co-founder of the dynasty for his role in encouraging his father Li Yuan to rebel against the Sui dynasty at Jinyang in 617.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/tang-taizong.png",
+      "title": "File:Emperor_Taizong_Receiving_the_Tibetan_Envoy_crop.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Emperor_Taizong_Receiving_the_Tibetan_Envoy_crop.png",
+      "artist": "Yan Liben",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Harald Fairhair": {
+    "article": "Harald Fairhair",
+    "url": "https://en.wikipedia.org/wiki/Harald_Fairhair",
+    "text": "Harald Fairhair was a Norwegian king. According to traditions current in Norway and Iceland in the eleventh and twelfth centuries, he reigned from c. 872 to 930 and was the first King of Norway.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/harald-schonhaar.jpg",
+      "title": "File:Flateyjarbok_Haraldr_Halfdan_2.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Flateyjarbok_Haraldr_Halfdan_2.jpg",
+      "artist": "Jón Þórðarson and Magnús Þórhallsson",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Cnut the Great": {
+    "article": "Cnut",
+    "url": "https://en.wikipedia.org/wiki/Cnut",
+    "text": "Cnut, also known as Canute and with the epithet the Great, was King of England from 1016, King of Denmark from 1018, and King of Norway from 1028 until his death in 1035.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/knut-der-gro-e.jpg",
+      "title": "File:Canute_and_Ælfgifu_cropped_(Canute).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Canute_and_%C3%86lfgifu_cropped_(Canute).jpg",
+      "artist": "See Description (unknown)",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Henry IV": {
+    "article": "Henry IV of France",
+    "url": "https://en.wikipedia.org/wiki/Henry_IV_of_France",
+    "text": "Henry IV, also known by the epithets Good King Henry or Henry the Great, was King of Navarre from 1572 and King of France from 1589 to 1610. He was the first monarch of France from the House of Bourbon, a cadet branch of the Capetian dynasty.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/heinrich-iv.jpg",
+      "title": "File:Frans_Pourbus_the_Younger_(Antwerp_1569_-_Paris_1622)_-_Henri_IV,_King_of_France_(1553-1610)_-_RCIN_402972_-_Royal_Collection.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Frans_Pourbus_the_Younger_(Antwerp_1569_-_Paris_1622)_-_Henri_IV,_King_of_France_(1553-1610)_-_RCIN_402972_-_Royal_Collection.jpg",
+      "artist": "Frans Pourbus the Younger",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Louis IX": {
+    "article": "Louis IX of France",
+    "url": "https://en.wikipedia.org/wiki/Louis_IX_of_France",
+    "text": "Louis IX, also known as Saint Louis, was King of France from 1226 until his death in 1270. He is widely recognized as the most distinguished of the Direct Capetians, is the sole king of France to be canonised as a saint of the Catholic Church, and is also the direct ancestor of all subsequent French kings.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/ludwig-ix.jpg",
+      "title": "File:Saintlouis_(cropped).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Saintlouis_(cropped).jpg",
+      "artist": "AnonymousUnknown author",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Otto I": {
+    "article": "Otto the Great",
+    "url": "https://en.wikipedia.org/wiki/Otto_the_Great",
+    "text": "Otto I, known as Otto the Great or Otto of Saxony, was an East Frankish king from 936 and Holy Roman Emperor from 962 until his death in 973. He was the eldest son of Henry the Fowler and Matilda of Ringelheim.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/otto-i.jpg",
+      "title": "File:Siegel_Otto_I_Posse.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Siegel_Otto_I_Posse.JPG",
+      "artist": "Otto Posse",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Charles IV": {
+    "article": "Charles IV, Holy Roman Emperor",
+    "url": "https://en.wikipedia.org/wiki/Charles_IV,_Holy_Roman_Emperor",
+    "text": "Charles IV was Holy Roman Emperor from 1355 until his death in 1378. He was elected King of Germany in 1346 and became King of Bohemia that same year.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/karl-iv.jpg",
+      "title": "File:Charles_IV-John_Ocko_votive_picture-fragment.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Charles_IV-John_Ocko_votive_picture-fragment.jpg",
+      "artist": "Circle of Theodoric of Prague",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Alfred the Great": {
+    "article": "Alfred the Great",
+    "url": "https://en.wikipedia.org/wiki/Alfred_the_Great",
+    "text": "Alfred the Great was King of the West Saxons from 871 to 886, and King of the Anglo-Saxons from 886 until his death in 899. He was the youngest son of King Æthelwulf and Æthelwulf's first wife Osburh, who both died when Alfred was young.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/alfred-der-gro-e.png",
+      "title": "File:Alfred_the_Great,_silver_penny;_struck_875–880_(obverse).png",
+      "source": "https://commons.wikimedia.org/wiki/File:Alfred_the_Great,_silver_penny;_struck_875%E2%80%93880_(obverse).png",
+      "artist": "CNG - Classical Numismatic Group",
+      "license": "CC BY-SA 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5"
+    }
+  },
+  "Henry II": {
+    "article": "Henry II of England",
+    "url": "https://en.wikipedia.org/wiki/Henry_II_of_England",
+    "text": "Henry II was King of England from 1154 until his death in 1189. During his reign, he controlled England, limited parts of Wales and Ireland, and much of France, an area that was later called the Angevin Empire, and also held power over Scotland for a time and the Duchy of Brittany.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/heinrich-ii.jpg",
+      "title": "File:Henry_II_Illumination.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Henry_II_Illumination.jpg",
+      "artist": "Gerald of Wales",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Charles V": {
+    "article": "Charles V, Holy Roman Emperor",
+    "url": "https://en.wikipedia.org/wiki/Charles_V,_Holy_Roman_Emperor",
+    "text": "Charles V was Holy Roman Emperor and Archduke of Austria from 1519 to 1556, King of Spain from 1516 to 1556, King of Sicily and Naples from 1516 to 1554, and also Lord of the Netherlands and titular Duke of Burgundy from 1506 to 1555.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/karl-v.jpg",
+      "title": "File:Portrait_of_Charles_V,_Holy_Roman_Emperor,_seated_(1500–1558),_formerly_attributed_to_Titian_(Alte_Pinakothek,_Munich).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Portrait_of_Charles_V,_Holy_Roman_Emperor,_seated_(1500%E2%80%931558),_formerly_attributed_to_Titian_(Alte_Pinakothek,_Munich).jpg",
+      "artist": "Attributed to Titian",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Ferdinand III": {
+    "article": "Ferdinand III of Castile",
+    "url": "https://en.wikipedia.org/wiki/Ferdinand_III_of_Castile",
+    "text": "Ferdinand III, called the Saint, was King of Castile from 1217 and King of León from 1230 as well as King of Galicia from 1231. He was the son of Alfonso IX of León and Berengaria of Castile.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/ferdinand-iii.jpg",
+      "title": "File:Fernando_III_de_Castilla_02.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fernando_III_de_Castilla_02.jpg",
+      "artist": "AnonymousUnknown author",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Manuel I": {
+    "article": "Manuel I of Portugal",
+    "url": "https://en.wikipedia.org/wiki/Manuel_I_of_Portugal",
+    "text": "Manuel I, known as the Fortunate, was King of Portugal from 1495 to 1521. A member of the House of Aviz, Manuel was Duke of Beja and Viseu prior to succeeding his cousin, John II of Portugal, as monarch.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/manuel-i.jpg",
+      "title": "File:Statue_of_King_Manuel_I_of_Portugal_by_Nicolau_Chanterene.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Statue_of_King_Manuel_I_of_Portugal_by_Nicolau_Chanterene.jpg",
+      "artist": "Gilles Messian from Paris, France",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  "John II": {
+    "article": "John II of Portugal",
+    "url": "https://en.wikipedia.org/wiki/John_II_of_Portugal",
+    "text": "John II, also known as the Perfect Prince, was King of Portugal from 1481 until his death in 1495, and also for a brief time in 1477. He is known for reestablishing the power of the Portuguese monarchy, reinvigorating the economy of Portugal, and renewing the Portuguese exploration of Africa and Asia.",
+    "shortened": false,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/johann-ii.png",
+      "title": "File:IOANNES_QVARTVS_PORTVGALIAE_REX_(Kunsthistorisches_Museum).png",
+      "source": "https://commons.wikimedia.org/wiki/File:IOANNES_QVARTVS_PORTVGALIAE_REX_(Kunsthistorisches_Museum).png",
+      "artist": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "Shaka": {
+    "article": "Shaka",
+    "url": "https://en.wikipedia.org/wiki/Shaka",
+    "text": "Shaka kaSenzangakhona, also known as Shaka Zulu, Shaka the Zulu, and Sigidi kaSenzangakhona, was the king of the Zulu Kingdom from 1816 to 1828. One of the most influential monarchs of the Zulu, he ordered wide-reaching reforms that reorganized the military into a formidable force.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "leaders/shaka.jpg",
+      "title": "File:KingShaka.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:KingShaka.jpg",
+      "artist": "James King",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  }
+}

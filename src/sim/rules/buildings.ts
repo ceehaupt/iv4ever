@@ -1,9 +1,9 @@
 import { TechId } from './techs';
 
 /**
- * Gebäude und Weltwunder – eigene Auswahl und Werte.
- * Weltwunder (wonder: true) kann es nur einmal auf der ganzen Welt geben.
- * Neue Einträge nur hinten anhängen: Die Indizes stehen in Speicherständen.
+ * Buildings and world wonders – our own selection and values.
+ * A world wonder (wonder: true) can exist only once in the whole world.
+ * Only append new entries at the end: the indices are stored in save games.
  */
 export const BuildingId = {
   Palace: 0,
@@ -52,40 +52,40 @@ export interface BuildingType {
   name: string;
   icon: string;
   cost: number;
-  /** false = kann nicht gebaut werden (z. B. Palast entsteht mit der ersten Stadt). */
+  /** false = cannot be built (e.g. the palace comes with the first city). */
   buildable: boolean;
-  /** Benötigte Technologie (null = keine). */
+  /** Required technology (null = none). */
   tech: number | null;
-  /** Benötigtes Gebäude in derselben Stadt. */
+  /** Required building in the same city. */
   requires?: number;
-  /** Nur in Städten am Meer. */
+  /** Only in cities by the sea. */
   coastal?: boolean;
   wonder?: boolean;
   culture: number;
-  /** Zusätzliche zufriedene Bürger in dieser Stadt. */
+  /** Additional content citizens in this city. */
   mood: number;
-  /** Zusätzliche versorgte Bürger in dieser Stadt. */
+  /** Additional supplied citizens in this city. */
   supply: number;
-  /** Anteil des Nahrungsspeichers, der nach dem Wachstum erhalten bleibt. */
+  /** Share of the food store that is kept after growth. */
   keepFood: number;
-  /** Verteidigungsbonus in Prozent (wirkt ab M5). */
+  /** Defense bonus in percent (effective from M5 on). */
   defense: number;
-  /** Prozentuale Boni dieser Stadt. */
+  /** Percentage bonuses of this city. */
   researchPct?: number;
   goldPct?: number;
   prodPct?: number;
-  /** Fester Handels-/Forschungsbonus dieser Stadt. */
+  /** Flat trade/research bonus of this city. */
   trade?: number;
   research?: number;
-  /** +Nahrung auf bewirtschafteten Wasserfeldern. */
+  /** +food on worked water tiles. */
   waterFood?: number;
-  /** Stadt zählt nicht für den Städte-Unterhalt. */
+  /** City does not count towards city upkeep. */
   noUpkeep?: boolean;
-  /** Teil des Großprojekts (je Spieler einmal; alle Teile = Projektsieg). */
+  /** Part of the grand project (once per player; all parts = project victory). */
   project?: boolean;
-  /** Verschmutzung je Runde (negativ = Entlastung). */
+  /** Pollution per turn (negative = relief). */
   pollution?: number;
-  /** Wirkt in allen eigenen Städten (Wunder). */
+  /** Applies in all of the owner's cities (wonders). */
   all?: { mood?: number; supply?: number; specialistTrade?: number; coastalTrade?: number; defense?: number };
   description: string;
 }
@@ -104,85 +104,85 @@ const B = (b: Omit<BuildingType, 'buildable' | 'culture' | 'mood' | 'supply' | '
 const T = TechId;
 
 export const BUILDINGS: readonly BuildingType[] = [
-  B({ key: 'palace', name: 'Palast', icon: '🏛️', cost: 0, buildable: false, tech: null, culture: 2, mood: 1, research: 3,
-    description: 'Regierungssitz. +3 Forschung, +2 Kultur, +1 Stimmung. Andere Städte werden über das Handelsnetz an ihn angebunden.' }),
-  B({ key: 'monument', name: 'Denkmal', icon: '🗿', cost: 25, tech: null, culture: 2,
-    description: '+2 Kultur – die Grenzen wachsen schneller.' }),
-  B({ key: 'shrine', name: 'Schrein', icon: '⛩️', cost: 35, tech: T.Mysticism, culture: 1, mood: 2,
-    description: '+2 Stimmung, +1 Kultur.' }),
-  B({ key: 'granary', name: 'Kornspeicher', icon: '🌾', cost: 45, tech: T.Pottery, keepFood: 0.4,
-    description: 'Nach dem Wachstum bleiben 40 % der Nahrung im Speicher.' }),
-  B({ key: 'well', name: 'Brunnen', icon: '⛲', cost: 30, tech: null, supply: 2,
-    description: '+2 Versorgung.' }),
+  B({ key: 'palace', name: 'Palace', icon: '🏛️', cost: 0, buildable: false, tech: null, culture: 2, mood: 1, research: 3,
+    description: 'Seat of government. +3 research, +2 culture, +1 mood. Other cities connect to it via the trade network.' }),
+  B({ key: 'monument', name: 'Monument', icon: '🗿', cost: 25, tech: null, culture: 2,
+    description: '+2 culture – borders grow faster.' }),
+  B({ key: 'shrine', name: 'Shrine', icon: '⛩️', cost: 35, tech: T.Mysticism, culture: 1, mood: 2,
+    description: '+2 mood, +1 culture.' }),
+  B({ key: 'granary', name: 'Granary', icon: '🌾', cost: 45, tech: T.Pottery, keepFood: 0.4,
+    description: 'After growth, 40% of the food stays in store.' }),
+  B({ key: 'well', name: 'Well', icon: '⛲', cost: 30, tech: null, supply: 2,
+    description: '+2 supply.' }),
   B({ key: 'palisade', name: 'Palisade', icon: '🪵', cost: 40, tech: null, defense: 50,
-    description: '+50 % Verteidigung der Stadt (wirkt mit dem Kampfsystem).' }),
-  B({ key: 'library', name: 'Bibliothek', icon: '📚', cost: 60, tech: T.Writing, culture: 1, researchPct: 50,
-    description: '+50 % Forschung dieser Stadt, +1 Kultur.' }),
-  B({ key: 'market', name: 'Markt', icon: '🏪', cost: 60, tech: T.Currency, goldPct: 50, mood: 1,
-    description: '+50 % Gold dieser Stadt, +1 Stimmung.' }),
-  B({ key: 'harbor', name: 'Hafen', icon: '⚓', cost: 55, tech: T.Sailing, coastal: true, waterFood: 1,
-    description: '+1 Nahrung auf bewirtschafteten Wasserfeldern.' }),
-  B({ key: 'barracks', name: 'Kaserne', icon: '🛡️', cost: 40, tech: T.BronzeWorking,
-    description: 'Neue Einheiten starten mit Erfahrung (wirkt mit dem Kampfsystem).' }),
-  B({ key: 'forge', name: 'Schmiede', icon: '⚒️', cost: 80, tech: T.IronWorking, prodPct: 25,
-    description: '+25 % Produktion.' }),
-  B({ key: 'aqueduct', name: 'Aquädukt', icon: '🚰', cost: 90, tech: T.Engineering, supply: 4,
-    description: '+4 Versorgung.' }),
+    description: '+50% city defense.' }),
+  B({ key: 'library', name: 'Library', icon: '📚', cost: 60, tech: T.Writing, culture: 1, researchPct: 50,
+    description: '+50% research in this city, +1 culture.' }),
+  B({ key: 'market', name: 'Market', icon: '🏪', cost: 60, tech: T.Currency, goldPct: 50, mood: 1,
+    description: '+50% gold in this city, +1 mood.' }),
+  B({ key: 'harbor', name: 'Harbor', icon: '⚓', cost: 55, tech: T.Sailing, coastal: true, waterFood: 1,
+    description: '+1 food on worked water tiles.' }),
+  B({ key: 'barracks', name: 'Barracks', icon: '🛡️', cost: 40, tech: T.BronzeWorking,
+    description: 'New units start with experience.' }),
+  B({ key: 'forge', name: 'Forge', icon: '⚒️', cost: 80, tech: T.IronWorking, prodPct: 25,
+    description: '+25% production.' }),
+  B({ key: 'aqueduct', name: 'Aqueduct', icon: '🚰', cost: 90, tech: T.Engineering, supply: 4,
+    description: '+4 supply.' }),
   B({ key: 'theater', name: 'Theater', icon: '🎭', cost: 70, tech: T.Drama, culture: 2, mood: 2,
-    description: '+2 Stimmung, +2 Kultur.' }),
-  B({ key: 'courthouse', name: 'Gerichtsgebäude', icon: '⚖️', cost: 60, tech: T.Law, noUpkeep: true, mood: 1,
-    description: 'Stadt kostet keinen Unterhalt, +1 Stimmung.' }),
-  B({ key: 'university', name: 'Universität', icon: '🎓', cost: 130, tech: T.Scholarship, requires: 6, culture: 1, researchPct: 50,
-    description: '+50 % Forschung (zusätzlich zur Bibliothek), +1 Kultur.' }),
-  B({ key: 'castle', name: 'Burg', icon: '🏰', cost: 100, tech: T.Fortification, requires: 5, defense: 100,
-    description: '+100 % Verteidigung (wirkt mit dem Kampfsystem).' }),
-  B({ key: 'cathedral', name: 'Kathedrale', icon: '⛪', cost: 120, tech: T.Theology, culture: 3, mood: 3,
-    description: '+3 Stimmung, +3 Kultur.' }),
+    description: '+2 mood, +2 culture.' }),
+  B({ key: 'courthouse', name: 'Courthouse', icon: '⚖️', cost: 60, tech: T.Law, noUpkeep: true, mood: 1,
+    description: 'City costs no upkeep, +1 mood.' }),
+  B({ key: 'university', name: 'University', icon: '🎓', cost: 130, tech: T.Scholarship, requires: 6, culture: 1, researchPct: 50,
+    description: '+50% research (on top of the library), +1 culture.' }),
+  B({ key: 'castle', name: 'Castle', icon: '🏰', cost: 100, tech: T.Fortification, requires: 5, defense: 100,
+    description: '+100% defense.' }),
+  B({ key: 'cathedral', name: 'Cathedral', icon: '⛪', cost: 120, tech: T.Theology, culture: 3, mood: 3,
+    description: '+3 mood, +3 culture.' }),
   B({ key: 'bank', name: 'Bank', icon: '🏦', cost: 110, tech: T.Banking, requires: 7, goldPct: 50,
-    description: '+50 % Gold (zusätzlich zum Markt).' }),
-  // --- Weltwunder ---
-  B({ key: 'eternal_flame', name: 'Ewige Flamme', icon: '🔥', cost: 90, tech: T.Mysticism, wonder: true, culture: 3, all: { mood: 1 },
-    description: 'Weltwunder: +3 Kultur, +1 Stimmung in allen eigenen Städten.' }),
-  B({ key: 'terrace_gardens', name: 'Terrassengärten', icon: '🪴', cost: 120, tech: T.Irrigation, wonder: true, culture: 2, all: { supply: 2 },
-    description: 'Weltwunder: +2 Versorgung in allen eigenen Städten, +2 Kultur.' }),
-  B({ key: 'sky_watch', name: 'Himmelswarte', icon: '🔭', cost: 150, tech: T.Astronomy, wonder: true, culture: 2, research: 3, researchPct: 50,
-    description: 'Weltwunder: +3 Forschung und +50 % Forschung in dieser Stadt, +2 Kultur.' }),
-  B({ key: 'great_amphitheater', name: 'Großes Amphitheater', icon: '🏟️', cost: 140, tech: T.Drama, wonder: true, culture: 3, all: { mood: 1 }, mood: 2,
-    description: 'Weltwunder: +1 Stimmung in allen eigenen Städten, +2 hier, +3 Kultur.' }),
-  B({ key: 'traders_harbor', name: 'Hafen der Händler', icon: '⛵', cost: 130, tech: T.Seafaring, wonder: true, coastal: true, culture: 2, trade: 4, all: { coastalTrade: 1 },
-    description: 'Weltwunder: +4 Handel hier, +1 Handel in allen eigenen Küstenstädten.' }),
-  B({ key: 'ancestors_wall', name: 'Wall der Ahnen', icon: '🧱', cost: 170, tech: T.Fortification, wonder: true, culture: 2, all: { defense: 50 },
-    description: 'Weltwunder: +50 % Verteidigung in allen eigenen Städten (wirkt mit dem Kampfsystem).' }),
-  B({ key: 'sages_academy', name: 'Akademie der Weisen', icon: '🦉', cost: 180, tech: T.Philosophy, wonder: true, culture: 3, all: { specialistTrade: 1 },
-    description: 'Weltwunder: Spezialisten in allen eigenen Städten +1 Handel, +3 Kultur.' }),
-  // --- Neuzeit und Moderne (M8) ---
-  B({ key: 'printing_house', name: 'Druckerei', icon: '🖨️', cost: 110, tech: T.Printing, culture: 2, researchPct: 15,
-    description: '+2 Kultur, +15 % Forschung.' }),
-  B({ key: 'laboratory', name: 'Labor', icon: '🧪', cost: 220, tech: T.Computers, requires: 14, researchPct: 50,
-    description: '+50 % Forschung (braucht Universität).' }),
-  B({ key: 'factory', name: 'Fabrik', icon: '🏭', cost: 200, tech: T.Industrialization, requires: 10, prodPct: 50, supply: -1, pollution: 2,
-    description: '+50 % Produktion, −1 Versorgung (braucht Schmiede).' }),
-  B({ key: 'power_plant', name: 'Kraftwerk', icon: '⚡', cost: 220, tech: T.Electricity, requires: 27, prodPct: 25, pollution: 3,
-    description: '+25 % Produktion (braucht Fabrik).' }),
-  B({ key: 'hospital', name: 'Krankenhaus', icon: '🏥', cost: 160, tech: T.Medicine, supply: 4, keepFood: 0.25,
-    description: '+4 Versorgung, 25 % Nahrung bleibt nach dem Wachstum.' }),
-  B({ key: 'stock_exchange', name: 'Börse', icon: '📈', cost: 200, tech: T.Economics, requires: 17, goldPct: 50,
-    description: '+50 % Gold (braucht Bank).' }),
-  B({ key: 'stadium', name: 'Stadion', icon: '🏟', cost: 180, tech: T.Ideologies, mood: 4,
-    description: '+4 Stimmung.' }),
-  B({ key: 'radio_tower', name: 'Sendeturm', icon: '📡', cost: 160, tech: T.Radio, culture: 4, mood: 1,
-    description: '+4 Kultur, +1 Stimmung.' }),
-  B({ key: 'launch_pad', name: 'Startrampe', icon: '🚀', cost: 700, tech: T.Rocketry, project: true,
-    description: 'Großprojekt „Aufbruch“, Teil 1 von 3. Alle drei Teile = Projektsieg.' }),
-  B({ key: 'star_drive', name: 'Sternenantrieb', icon: '☄️', cost: 900, tech: T.Computers, project: true,
-    description: 'Großprojekt „Aufbruch“, Teil 2 von 3.' }),
-  B({ key: 'habitat', name: 'Habitatmodul', icon: '🛰️', cost: 1100, tech: T.Spaceflight, project: true,
-    description: 'Großprojekt „Aufbruch“, Teil 3 von 3.' }),
-  B({ key: 'world_fair', name: 'Weltausstellung', icon: '🎡', cost: 380, tech: T.Industrialization, wonder: true, culture: 6, all: { mood: 1 },
-    description: 'Weltwunder: +6 Kultur, +1 Stimmung in allen eigenen Städten.' }),
-  B({ key: 'beacon', name: 'Leuchtfeuer des Wissens', icon: '💡', cost: 420, tech: T.Education, wonder: true, culture: 4, researchPct: 100,
-    description: 'Weltwunder: +100 % Forschung in dieser Stadt, +4 Kultur.' }),
-  // Nachträglich angehängt (Indizes stehen in Speicherständen).
-  B({ key: 'recycling', name: 'Recyclinghof', icon: '♻️', cost: 160, tech: T.Ecology, pollution: -3, mood: 1,
-    description: '−3 Verschmutzung, +1 Stimmung.' }),
+    description: '+50% gold (on top of the market).' }),
+  // --- World wonders ---
+  B({ key: 'eternal_flame', name: 'Eternal Flame', icon: '🔥', cost: 90, tech: T.Mysticism, wonder: true, culture: 3, all: { mood: 1 },
+    description: 'World wonder: +3 culture, +1 mood in all your cities.' }),
+  B({ key: 'terrace_gardens', name: 'Terrace Gardens', icon: '🪴', cost: 120, tech: T.Irrigation, wonder: true, culture: 2, all: { supply: 2 },
+    description: 'World wonder: +2 supply in all your cities, +2 culture.' }),
+  B({ key: 'sky_watch', name: 'Sky Watch', icon: '🔭', cost: 150, tech: T.Astronomy, wonder: true, culture: 2, research: 3, researchPct: 50,
+    description: 'World wonder: +3 research and +50% research in this city, +2 culture.' }),
+  B({ key: 'great_amphitheater', name: 'Great Amphitheater', icon: '🏟️', cost: 140, tech: T.Drama, wonder: true, culture: 3, all: { mood: 1 }, mood: 2,
+    description: 'World wonder: +1 mood in all your cities, +2 here, +3 culture.' }),
+  B({ key: 'traders_harbor', name: 'Traders\' Harbor', icon: '⛵', cost: 130, tech: T.Seafaring, wonder: true, coastal: true, culture: 2, trade: 4, all: { coastalTrade: 1 },
+    description: 'World wonder: +4 trade here, +1 trade in all your coastal cities.' }),
+  B({ key: 'ancestors_wall', name: 'Wall of the Ancestors', icon: '🧱', cost: 170, tech: T.Fortification, wonder: true, culture: 2, all: { defense: 50 },
+    description: 'World wonder: +50% defense in all your cities.' }),
+  B({ key: 'sages_academy', name: 'Academy of Sages', icon: '🦉', cost: 180, tech: T.Philosophy, wonder: true, culture: 3, all: { specialistTrade: 1 },
+    description: 'World wonder: specialists in all your cities +1 trade, +3 culture.' }),
+  // --- Early modern and modern era (M8) ---
+  B({ key: 'printing_house', name: 'Printing House', icon: '🖨️', cost: 110, tech: T.Printing, culture: 2, researchPct: 15,
+    description: '+2 culture, +15% research.' }),
+  B({ key: 'laboratory', name: 'Laboratory', icon: '🧪', cost: 220, tech: T.Computers, requires: 14, researchPct: 50,
+    description: '+50% research (requires University).' }),
+  B({ key: 'factory', name: 'Factory', icon: '🏭', cost: 200, tech: T.Industrialization, requires: 10, prodPct: 50, supply: -1, pollution: 2,
+    description: '+50% production, −1 supply (requires Forge).' }),
+  B({ key: 'power_plant', name: 'Power Plant', icon: '⚡', cost: 220, tech: T.Electricity, requires: 27, prodPct: 25, pollution: 3,
+    description: '+25% production (requires Factory).' }),
+  B({ key: 'hospital', name: 'Hospital', icon: '🏥', cost: 160, tech: T.Medicine, supply: 4, keepFood: 0.25,
+    description: '+4 supply, 25% of food is kept after growth.' }),
+  B({ key: 'stock_exchange', name: 'Stock Exchange', icon: '📈', cost: 200, tech: T.Economics, requires: 17, goldPct: 50,
+    description: '+50% gold (requires Bank).' }),
+  B({ key: 'stadium', name: 'Stadium', icon: '🏟', cost: 180, tech: T.Ideologies, mood: 4,
+    description: '+4 mood.' }),
+  B({ key: 'radio_tower', name: 'Radio Tower', icon: '📡', cost: 160, tech: T.Radio, culture: 4, mood: 1,
+    description: '+4 culture, +1 mood.' }),
+  B({ key: 'launch_pad', name: 'Launch Pad', icon: '🚀', cost: 700, tech: T.Rocketry, project: true,
+    description: 'Grand project "Departure", part 1 of 3. All three parts = project victory.' }),
+  B({ key: 'star_drive', name: 'Star Drive', icon: '☄️', cost: 900, tech: T.Computers, project: true,
+    description: 'Grand project "Departure", part 2 of 3.' }),
+  B({ key: 'habitat', name: 'Habitat Module', icon: '🛰️', cost: 1100, tech: T.Spaceflight, project: true,
+    description: 'Grand project "Departure", part 3 of 3.' }),
+  B({ key: 'world_fair', name: 'World Fair', icon: '🎡', cost: 380, tech: T.Industrialization, wonder: true, culture: 6, all: { mood: 1 },
+    description: 'World wonder: +6 culture, +1 mood in all your cities.' }),
+  B({ key: 'beacon', name: 'Beacon of Knowledge', icon: '💡', cost: 420, tech: T.Education, wonder: true, culture: 4, researchPct: 100,
+    description: 'World wonder: +100% research in this city, +4 culture.' }),
+  // Appended later (indices are stored in save games).
+  B({ key: 'recycling', name: 'Recycling Center', icon: '♻️', cost: 160, tech: T.Ecology, pollution: -3, mood: 1,
+    description: '−3 pollution, +1 mood.' }),
 ];

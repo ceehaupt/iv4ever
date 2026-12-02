@@ -3,7 +3,7 @@ import { saveButton } from './saveEntry';
 
 export interface TitleHandlers {
   onNew: () => void;
-  /** Online-Spiele (Spielserver): Meine Spiele, neues Spiel, Beitreten. */
+  /** Online games (game server): my games, new game, joining. */
   onOnline: () => void;
   onLoad: (slot: string) => void;
   onImport: (text: string) => void;
@@ -16,7 +16,7 @@ export interface TitleBackdrop {
   stop(): void;
 }
 
-/** Startbildschirm beim Öffnen der App: Weiterspielen, neues Spiel, laden, Editor. */
+/** Title screen when the app opens: continue, new game, load, editor. */
 export class TitleScreen {
   private readonly el = document.getElementById('title')!;
   private readonly continueBtn = this.el.querySelector<HTMLButtonElement>('[data-act="continue"]')!;
@@ -78,14 +78,14 @@ export class TitleScreen {
     this.backdrop?.stop();
   }
 
-  /** Kulisse hinter dem Menü (Planet); läuft nur, solange der Startbildschirm sichtbar ist. */
+  /** Backdrop behind the menu (planet); runs only while the title screen is visible. */
   setBackdrop(b: TitleBackdrop | null): void {
     if (this.backdrop !== b) this.backdrop?.stop();
     this.backdrop = b;
     if (b && this.visible) b.start();
   }
 
-  /** Spielstände aus dem Worker: neuester zuerst; „Weiterspielen“ lädt ihn. */
+  /** Save games from the worker: newest first; "Continue" loads it. */
   setSaves(saves: SaveMeta[]): void {
     this.saves = saves.slice().sort((a, b) => b.savedAt - a.savedAt);
     this.render();
@@ -94,10 +94,10 @@ export class TitleScreen {
   private render(): void {
     const latest = this.saves[0];
     this.continueBtn.hidden = !latest;
-    if (latest) this.continueBtn.querySelector('small')!.textContent = `${latest.label} · Runde ${latest.turn}`;
+    if (latest) this.continueBtn.querySelector('small')!.textContent = `${latest.label} · Turn ${latest.turn}`;
     this.savesEl.innerHTML = `${this.saves.length
       ? this.saves.map(saveButton).join('')
-      : '<p>Keine Speicherstände vorhanden.</p>'}
-      <label class="filebtn">📂 Spielstand oder Szenario aus Datei laden <input type="file" accept=".json,application/json" /></label>`;
+      : '<p>No save games yet.</p>'}
+      <label class="filebtn">📂 Load save game or scenario from file <input type="file" accept=".json,application/json" /></label>`;
   }
 }

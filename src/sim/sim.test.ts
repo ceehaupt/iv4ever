@@ -9,7 +9,7 @@ const grid = { width: 20, height: 20, wrapX: false };
 const wrapGrid = { width: 20, height: 20, wrapX: true };
 
 describe('hex', () => {
-  it('Nachbarn haben Abstand 1, in beiden Zeilenparitäten', () => {
+  it('neighbors are at distance 1, in both row parities', () => {
     for (const r of [4, 5]) {
       for (let dir = 0; dir < 6; dir++) {
         const n = neighbor(grid, 5, r, dir);
@@ -18,19 +18,19 @@ describe('hex', () => {
     }
   });
 
-  it('Radius 2 enthält 19 Felder', () => {
+  it('radius 2 contains 19 tiles', () => {
     expect(tilesInRadius(grid, 10, 10, 2)).toHaveLength(19);
     expect(new Set(tilesInRadius(grid, 10, 11, 2)).size).toBe(19);
   });
 
-  it('Weltumrundung: Ost-Nachbar des letzten Feldes ist das erste, Distanz über die Naht', () => {
+  it('world wrap: the east neighbor of the last tile is the first, distance across the seam', () => {
     expect(neighbor(wrapGrid, 19, 4, Dir.E)).toBe(4 * 20 + 0);
     expect(neighbor(grid, 19, 4, Dir.E)).toBe(-1);
     expect(hexDistance(wrapGrid, 0, 4, 19, 4)).toBe(1);
     expect(tilesInRadius(wrapGrid, 0, 10, 2)).toHaveLength(19);
   });
 
-  it('Nachbarschaft ist symmetrisch (auch an der Naht)', () => {
+  it('neighborhood is symmetric (also at the seam)', () => {
     for (let i = 0; i < 400; i++) {
       for (let d = 0; d < 6; d++) {
         const n = neighborOf(wrapGrid, i, d);
@@ -40,10 +40,10 @@ describe('hex', () => {
   });
 });
 
-describe('Weltgenerierung', () => {
+describe('world generation', () => {
   const opts = { width: 84, height: 52, seed: 7, players: 6 };
 
-  it('ist deterministisch', () => {
+  it('is deterministic', () => {
     const a = generateWorld(opts);
     const b = generateWorld(opts);
     expect(a.map.terrain).toEqual(b.map.terrain);
@@ -52,14 +52,14 @@ describe('Weltgenerierung', () => {
     expect(a.starts).toEqual(b.starts);
   });
 
-  it('trifft den Landanteil ungefähr', () => {
+  it('roughly hits the land share', () => {
     const m = generateMap({ width: 84, height: 52, seed: 7, seaLevel: 'normal' });
     const land = Array.from(m.terrain).filter((t) => !isWater(t)).length;
     expect(land / m.terrain.length).toBeGreaterThan(0.33);
     expect(land / m.terrain.length).toBeLessThan(0.39);
   });
 
-  it('Flüsse liegen nur zwischen Landfeldern und sind beidseitig sichtbar', () => {
+  it('rivers only lie between land tiles and are visible from both sides', () => {
     const { map } = generateWorld(opts);
     let edges = 0;
     for (let i = 0; i < map.terrain.length; i++) {
@@ -75,7 +75,7 @@ describe('Weltgenerierung', () => {
     expect(edges).toBeGreaterThan(20);
   });
 
-  it('Ressourcen passen zum Gelände', () => {
+  it('resources match the terrain', () => {
     const { map } = generateWorld(opts);
     let count = 0;
     for (let i = 0; i < map.terrain.length; i++) {
@@ -87,7 +87,7 @@ describe('Weltgenerierung', () => {
     expect(count).toBeGreaterThan(50);
   });
 
-  it('liefert Startpositionen an Land mit Abstand', () => {
+  it('returns start positions on land with spacing', () => {
     for (const script of ['continents', 'pangaea', 'archipelago'] as const) {
       const { map, starts } = generateWorld({ ...opts, script });
       expect(starts).toHaveLength(6);
@@ -103,14 +103,14 @@ describe('Weltgenerierung', () => {
     }
   });
 
-  it('Schwemmland liegt am Fluss', () => {
+  it('floodplains lie along rivers', () => {
     const { map } = generateWorld({ ...opts, seed: 99, climate: 'warm' });
     for (let i = 0; i < map.feature.length; i++) {
       if (map.feature[i] === 4) expect(touchesRiver(map, i)).toBe(true);
     }
   });
 
-  it('Flüsse fließen nie bergauf (Ebene < Hügel < Gebirge, Wasser am tiefsten)', () => {
+  it('rivers never flow uphill (flat < hills < mountains, water lowest)', () => {
     for (const script of ['continents', 'pangaea', 'archipelago'] as const) {
       for (const seed of [3, 11, 42]) {
         const { map, rivers } = generateWorld({ ...opts, seed, script });
@@ -124,7 +124,7 @@ describe('Weltgenerierung', () => {
     }
   });
 
-  it('Gebirge bilden Ketten (Plattentektonik) und behalten ihre Flächenanteile', () => {
+  it('mountains form ranges (plate tectonics) and keep their area shares', () => {
     let mountains = 0;
     let inChains = 0;
     let land = 0;
@@ -164,7 +164,7 @@ describe('Weltgenerierung', () => {
         if (sizes[comp[i]] >= 6) inChains++;
       }
     }
-    expect(inChains / mountains).toBeGreaterThan(0.75); // früher (nur Rauschen) etwa 40 %
+    expect(inChains / mountains).toBeGreaterThan(0.75); // previously (noise only) about 40%
     expect(mountains / land).toBeGreaterThan(0.06);
     expect(mountains / land).toBeLessThan(0.1);
     expect(hills / land).toBeGreaterThan(0.16);

@@ -3,22 +3,22 @@ import type { GameMap } from '../sim/map';
 import type { HeightField } from './heightfield';
 
 /**
- * 2.5D-Projektion: Die Hex-Ebene wird vertikal gestaucht (Kippung). Gezeichnet wird zeilenweise von hinten
- * (oben) nach vorn (unten), dadurch verdecken nähere Felder die weiter entfernten (Maleralgorithmus).
- * Einfache Ansicht: flache Ebene (Höhe 0). Detailansicht: durchgehendes Höhenfeld (heightfield.ts);
- * alles, was auf der Karte liegt, fragt seine Höhe hier ab (liftOf, groundHeight, tileOutline, pickTile).
+ * 2.5D projection: the hex plane is compressed vertically (tilt). Drawing goes row by row from the back
+ * (top) to the front (bottom), so nearer tiles cover those further away (painter's algorithm).
+ * Simple view: flat plane (height 0). Detailed view: continuous heightfield (heightfield.ts);
+ * everything lying on the map queries its height here (liftOf, groundHeight, tileOutline, pickTile).
  */
 
-/** Hex-Radius (Mittelpunkt → Ecke) in Weltpixeln. */
+/** Hex radius (center → corner) in world pixels. */
 export const HEX = 32;
-/** Vertikale Stauchung: 1 = Draufsicht, kleiner = flacherer Blickwinkel. */
+/** Vertical compression: 1 = top-down, smaller = flatter viewing angle. */
 export const TILT = 0.62;
 export const COL_W = SQRT3 * HEX;
 export const ROW_H = 1.5 * HEX;
-/** Wie weit Gebirge (Höhenfeld) bzw. Berg- und Baumsymbole über die Feldoberkante ragen. */
+/** How far mountains (heightfield) or mountain and tree symbols rise above the top edge of the tile. */
 export const MAX_OVERHANG = 64;
 
-/** Aktuelles Höhenfeld (null = flache Ebene, einfache Ansicht). */
+/** Current heightfield (null = flat plane, simple view). */
 let field: HeightField | null = null;
 
 export function setHeightField(f: HeightField | null): void {
@@ -30,8 +30,8 @@ export function heightField(): HeightField | null {
 }
 
 /**
- * Eckpunkte relativ zum Mittelpunkt, Winkel 30° + 60°·i (y nach unten):
- * 0 rechts unten, 1 unten, 2 links unten, 3 links oben, 4 oben, 5 rechts oben.
+ * Corner points relative to the center, angle 30° + 60°·i (y pointing down):
+ * 0 bottom right, 1 bottom, 2 bottom left, 3 top left, 4 top, 5 top right.
  */
 export const CORNER_X = new Float64Array(6);
 export const CORNER_Y = new Float64Array(6);
@@ -45,27 +45,27 @@ export function centerX(c: number, r: number): number {
   return COL_W * (c + 0.5 * (r & 1));
 }
 
-/** y der Grundebene (ohne Anhebung). */
+/** y of the ground plane (without lift). */
 export function centerY(r: number): number {
   return ROW_H * r * TILT;
 }
 
-/** Höhe des Feldmittelpunkts über der Grundebene. */
+/** Height of the tile center above the ground plane. */
 export function liftOf(_map: GameMap, i: number): number {
   return field ? field.center(i) : 0;
 }
 
-/** Höhe an einer Stelle der Grundebene (Weltkoordinaten ohne Anhebung). */
+/** Height at a point of the ground plane (world coordinates without lift). */
 export function groundHeight(wx: number, wy: number): number {
   return field ? field.at(wx, wy / TILT) : 0;
 }
 
-/** Wie viele Stützpunkte je Feldkante Linien bekommen, die dem Gelände folgen. */
+/** How many support points per tile edge lines following the terrain get. */
 const EDGE_STEPS = 4;
 
 /**
- * Feldumriss, der dem Gelände folgt (geschlossenes Polygon in Weltkoordinaten).
- * cx/cy0: Mittelpunkt in der Grundebene (ohne Anhebung); inset < 1 zieht den Umriss zur Mitte.
+ * Tile outline following the terrain (closed polygon in world coordinates).
+ * cx/cy0: center in the ground plane (without lift); inset < 1 pulls the outline towards the center.
  */
 export function tileOutline(cx: number, cy0: number, inset = 1): number[] {
   const steps = field ? EDGE_STEPS : 1;
@@ -82,7 +82,7 @@ export function tileOutline(cx: number, cy0: number, inset = 1): number[] {
   return p;
 }
 
-/** Linie zwischen zwei Punkten der Grundebene, die dem Gelände folgt (flache Ebene: Anfang und Ende). */
+/** Line between two points of the ground plane that follows the terrain (flat plane: start and end). */
 export function groundLine(ax: number, ay: number, bx: number, by: number, steps = EDGE_STEPS): number[] {
   const n = field ? steps : 1;
   const p: number[] = [];
@@ -95,7 +95,7 @@ export function groundLine(ax: number, ay: number, bx: number, by: number, steps
   return p;
 }
 
-/** Oberseite eines Feldes als Polygon (cy bereits angehoben). */
+/** Top side of a tile as a polygon (cy already lifted). */
 export function topPoly(cx: number, cy: number): number[] {
   const p = new Array<number>(12);
   for (let k = 0; k < 6; k++) {
@@ -106,9 +106,9 @@ export function topPoly(cx: number, cy: number): number[] {
 }
 
 
-/** Liegt der Punkt in einem Dreieck aus Mittelpunkt und zwei benachbarten Umrisspunkten? */
+/** Is the point inside a triangle of the center and two adjacent outline points? */
 function inFan(x: number, y: number, cx: number, cy: number, out: number[]): boolean {
-  // Direkt auf dem Gipfel (Spitze aller Dreiecke) versagt der Dreieckstest – dort zählt die Nähe.
+  // Right on the peak (apex of all triangles) the triangle test fails – there proximity counts.
   if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < 4) return true;
   const n = out.length / 2;
   for (let k = 0; k < n; k++) {
@@ -131,32 +131,32 @@ function pointInPoly(x: number, y: number, p: number[]): boolean {
 }
 
 /**
- * Feld unter einem Weltpunkt; berücksichtigt angehobene Felder davor. -1 = keins.
- * wx darf beliebig sein – bei Weltumrundung wird die Spalte normiert.
+ * Tile under a world point; takes lifted tiles in front into account. -1 = none.
+ * wx may be anything – with world wrap the column is normalized.
  */
 export function pickTile(map: GameMap, wx: number, wy: number): number {
   const fy = wy / TILT;
   const [q, r0] = axialRound(((SQRT3 / 3) * wx - fy / 3) / HEX, ((2 / 3) * fy) / HEX);
   const c0 = axialToOffsetCol(q, r0);
   if (!field) return tileAt(map, c0, r0);
-  // Gelände: Zeilen weiter vorn (größeres r) können mit ihren Bergen den Punkt überdecken.
-  // Geprüft wird der Feldumriss samt Mittelpunkt (Fächer) – das deckt Gipfel über dem Umriss ab.
+  // Terrain: rows further to the front (larger r) can cover the point with their mountains.
+  // The tile outline including the center is tested (fan) – that covers peaks above the outline.
   for (let r = r0 + 2; r >= r0 - 1; r--) {
     for (let c = c0 - 2; c <= c0 + 2; c++) {
       const i = tileAt(map, c, r);
       if (i < 0) continue;
-      const cx = centerX(c, r); // ungewrappte Spalte → Geometrie passt zum Punkt
+      const cx = centerX(c, r); // unwrapped column → geometry matches the point
       if (Math.abs(wx - cx) > HEX) continue;
       const out = tileOutline(cx, centerY(r));
       const top = centerY(r) - liftOf(map, i);
       if (pointInPoly(wx, wy, out) || inFan(wx, wy, cx, top, out)) return i;
     }
   }
-  // Nichts getroffen (z. B. hoch über einem Gipfel): das Feld in der Grundebene
+  // Nothing hit (e.g. high above a peak): the tile in the ground plane
   return tileAt(map, c0, r0);
 }
 
-/** Weltgröße; bei Umrundung ist width genau eine Periode. */
+/** World size; with world wrap width is exactly one period. */
 export function worldSize(map: GameMap): { width: number; height: number } {
   return {
     width: COL_W * (map.wrapX ? map.width : map.width + 0.5),

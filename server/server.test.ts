@@ -43,7 +43,7 @@ interface Client {
   ws: WebSocket;
   send(m: ClientMsg): void;
   next<T extends ServerMsg['t']>(t: T, pred?: (m: Of<T>) => boolean, timeout?: number): Promise<Of<T>>;
-  /** Aktuelle Sicht (aus vollständigen Sichten und Unterschieden zusammengesetzt). */
+  /** Current view (assembled from full views and differences). */
   view: GameView | null;
   closed: Promise<void>;
 }
@@ -61,7 +61,7 @@ async function client(hello = true): Promise<Client> {
       for (;;) {
         const i = inbox.findIndex((m) => m.t === t && (!pred || pred(m as never)));
         if (i >= 0) return inbox.splice(i, 1)[0] as never;
-        if (Date.now() > until) throw new Error(`Keine Nachricht „${t}“ (vorhanden: ${inbox.map((m) => m.t).join(', ')})`);
+        if (Date.now() > until) throw new Error(`No message "${t}" (present: ${inbox.map((m) => m.t).join(', ')})`);
         await Promise.race([new Promise<void>((r) => waiters.push(r)), new Promise((r) => setTimeout(r, 50))]);
       }
     },
@@ -84,7 +84,7 @@ async function client(hello = true): Promise<Client> {
 
 const seatKey = ({ gameId, seat, token }: Of<'joined'>): SeatKey => ({ gameId, seat, token });
 
-/** Zwei Spieler in einer Lobby, Spiel gestartet. */
+/** Two players in a lobby, game started. */
 async function twoPlayers(turnSeconds = 0) {
   const a = await client();
   a.send({ t: 'create', name: 'Ada', options: OPTIONS, turnSeconds, choice: { leader: 3, color: 2 } });
@@ -103,8 +103,8 @@ async function twoPlayers(turnSeconds = 0) {
   return { a, b, keyA, keyB };
 }
 
-describe('Spielserver', () => {
-  it('Lobby: Beitreten, Wahl je Sitz, nur der Ersteller startet', async () => {
+describe('game server', () => {
+  it('lobby: joining, choice per seat, only the creator starts', async () => {
     const a = await client();
     a.send({ t: 'create', name: 'Ada', options: OPTIONS, turnSeconds: 0, choice: { leader: 3 } });
     const key = await a.next('joined');
@@ -113,7 +113,7 @@ describe('Spielserver', () => {
     b.send({ t: 'join', gameId: key.gameId.toLowerCase(), name: 'Bo' });
     expect((await b.next('joined')).seat).toBe(1);
     b.send({ t: 'seat', choice: { leader: 3 } });
-    expect((await b.next('error')).text).toContain('schon');
+    expect((await b.next('error')).text).toContain('already');
     b.send({ t: 'seat', choice: { leader: 5 } });
     const lobby = await a.next('lobby', (m) => m.lobby.seats[1]?.choice.leader === 5);
     expect(lobby.lobby.options.seed).toBe(0);
@@ -124,12 +124,12 @@ describe('Spielserver', () => {
     expect((await c.next('error')).code).toBe('full');
   });
 
-  it('jeder Spieler bekommt nur seine Sicht; Befehle und Rundenende', async () => {
+  it('every player only gets their own view; commands and end of turn', async () => {
     const { a, b } = await twoPlayers();
     for (const c of [a, b]) {
       const v = c.view!;
       expect(v.mode).toBe('online');
-      // Unbekannte Felder sind in den Kartenebenen leer.
+      // Unknown tiles are empty in the map layers.
       for (let i = 0; i < v.fog.length; i++) {
         if (v.fog[i]) continue;
         for (const f of MAP_FIELDS) if (f !== 'river') expect(v.layers[f][i]).toBe(0);
@@ -147,14 +147,14 @@ describe('Spielserver', () => {
     const other = await b.next('view', (m) => m.reason === 'update');
     expect(other.foundedCity).toBeUndefined();
     expect(a.view!.cities.some((c) => c.owner === 0 && c.own)).toBe(true);
-    // B sieht A's Stadt nur, wenn das Feld für B erkundet ist.
+    // B only sees A's city if the tile is explored for B.
     for (const c of b.view!.cities) if (c.owner === 0) expect(b.view!.fog[c.tile]).toBeGreaterThan(0);
 
     a.send({ t: 'act', action: { type: 'endTurn' } });
     await a.next('view', (m) => m.reason === 'waiting');
     const session = await b.next('session', (m) => m.info.seats[0].ended === true);
     expect(session.info.seats[1].ended).toBe(false);
-    // Zurücknehmen und erneut beenden
+    // Take back and end again
     a.send({ t: 'act', action: { type: 'unendTurn' } });
     await b.next('session', (m) => m.info.seats[0].ended === false);
     a.send({ t: 'act', action: { type: 'endTurn' } });
@@ -165,9 +165,9 @@ describe('Spielserver', () => {
     expect(b.view!.turn).toBe(2);
   });
 
-  it('weist falsche Version, falschen Schlüssel und ungültige Aktionen ab', async () => {
+  it('rejects a wrong version, a wrong key and invalid actions', async () => {
     const old = await client(false);
-    old.send({ t: 'hello', protocol: 1, version: 'alt' });
+    old.send({ t: 'hello', protocol: 1, version: 'old' });
     expect((await old.next('error')).code).toBe('version');
     await old.closed;
 
@@ -181,15 +181,15 @@ describe('Spielserver', () => {
     expect((await a.next('notice')).level).toBe('error');
   });
 
-  it('begrenzt die Nachrichtenrate', async () => {
+  it('limits the message rate', async () => {
     const a = await client();
     for (let i = 0; i < 60; i++) a.send({ t: 'games', seats: [] });
     expect((await a.next('error')).code).toBe('rate');
   });
 
-  it('Spiele überstehen einen Neustart des Servers (Runde, beendete Züge, Chat)', async () => {
+  it('games survive a server restart (turn, ended turns, chat)', async () => {
     const { a, b, keyA, keyB } = await twoPlayers();
-    a.send({ t: 'chat', text: 'Hallo Bo' });
+    a.send({ t: 'chat', text: 'Hello Bo' });
     await b.next('chat');
     a.send({ t: 'act', action: { type: 'endTurn' } });
     b.send({ t: 'act', action: { type: 'endTurn' } });
@@ -208,14 +208,14 @@ describe('Spielserver', () => {
     expect(v.reason).toBe('waiting');
     expect(a2.view!.turn).toBe(2);
     const log = await a2.next('chatLog');
-    expect(log.lines.map((l) => l.text)).toEqual(['Hallo Bo']);
-    // „Meine Spiele“: B ist am Zug, A wartet.
+    expect(log.lines.map((l) => l.text)).toEqual(['Hello Bo']);
+    // "My games": it is B's turn, A is waiting.
     a2.send({ t: 'games', seats: [keyA, keyB, { ...keyB, token: 'f'.repeat(32) }] });
     const list = await a2.next('gameList');
     expect(list.games.map((g) => [g.seat, g.yourTurn, g.turn])).toEqual([[1, true, 2], [0, false, 2]]);
   });
 
-  it('Zugzeit: abgelaufene Runden werden ausgewertet – auch für ruhende Spiele', async () => {
+  it('turn time: expired turns are processed – also for idle games', async () => {
     await server.close();
     await boot({ limits: { idleUnloadMs: 0 } });
     const { a, b, keyA } = await twoPlayers(60);
@@ -223,7 +223,7 @@ describe('Spielserver', () => {
     await server.tick();
     await a.next('view', (m) => m.reason === 'turn');
     expect(a.view!.turn).toBe(2);
-    // Alle gehen; das Spiel wird entladen, die Frist läuft trotzdem ab.
+    // Everyone leaves; the game is unloaded, the deadline still expires.
     for (const c of [a, b]) c.ws.close();
     await Promise.all([a.closed, b.closed]);
     await new Promise((r) => setTimeout(r, 50));
@@ -237,14 +237,14 @@ describe('Spielserver', () => {
     expect(a2.view!.turn).toBe(3);
   });
 
-  it('Aufgeben: Die KI übernimmt, die Runde läuft ohne den Spieler weiter', async () => {
+  it('resigning: the AI takes over, the turn continues without the player', async () => {
     const { a, b, keyB } = await twoPlayers();
     b.send({ t: 'resign' });
     await b.next('closed');
     await a.next('session', (m) => m.info.seats[1].ai === true);
     a.send({ t: 'act', action: { type: 'endTurn' } });
     await a.next('view', (m) => m.reason === 'turn');
-    // Mit dem alten Schlüssel kommt man nicht mehr hinein.
+    // With the old key there is no way back in.
     const b2 = await client();
     b2.send({ t: 'open', ...keyB });
     expect((await b2.next('error')).code).toBe('auth');

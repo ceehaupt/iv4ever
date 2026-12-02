@@ -8,7 +8,7 @@ import { BuildingId } from '../sim/rules/buildings';
 import { TECHS } from '../sim/rules/techs';
 import { UNIT_TYPES, UnitTypeId } from '../sim/rules/units';
 
-// Beispieldaten für Stories – Namen und IDs aus den echten Regeltabellen, Zahlen frei gewählt.
+// Sample data for stories – names and IDs from the real rule tables, numbers chosen freely.
 
 export const unit = (id: number): BuildItem => ({ kind: 'unit', id });
 export const building = (id: number): BuildItem => ({ kind: 'building', id });
@@ -38,7 +38,7 @@ export function cityReport(over: Partial<CityReport> = {}): CityReport {
 
 type Own = NonNullable<CityView['own']>;
 
-/** Eigene Stadt mit sinnvollen Standardwerten; `own` wird flach überschrieben. */
+/** Own city with sensible defaults; `own` is shallowly overridden. */
 export function ownCity(over: Partial<Omit<CityView, 'own'>> = {}, own: Partial<Own> = {}): CityView {
   return {
     id: 1,
@@ -67,21 +67,21 @@ export function ownCity(over: Partial<Omit<CityView, 'own'>> = {}, own: Partial<
         unit(UnitTypeId.Settler), unit(UnitTypeId.Worker), unit(UnitTypeId.Warrior), unit(UnitTypeId.Archer),
         building(BuildingId.Monument), building(BuildingId.Granary), building(BuildingId.Palisade),
       ],
-      lockedUnits: [{ id: UnitTypeId.Horseman, reason: 'braucht Pferde' }],
+      lockedUnits: [{ id: UnitTypeId.Horseman, reason: 'needs Horses' }],
       report: cityReport(),
       turnsToGrow: 8,
       turnsToBuild: 5,
-      producing: { name: 'Siedler', cost: 35 },
+      producing: { name: 'Settler', cost: 35 },
       routes: [],
       ...own,
     },
   };
 }
 
-/** Technologie-Index über den Schlüssel (robust gegen neue Einträge). */
+/** Technology index by key (robust against new entries). */
 export function tech(key: string): number {
   const i = TECHS.findIndex((t) => t.key === key);
-  if (i < 0) throw new Error(`Technologie ${key} unbekannt`);
+  if (i < 0) throw new Error(`Technology ${key} unknown`);
   return i;
 }
 
@@ -89,7 +89,7 @@ export function research(over: Partial<ResearchView> = {}): ResearchView {
   return { known: [], goal: -1, current: -1, progress: 0, perTurn: 4, ...over };
 }
 
-/** Kleine erzeugte Welt (feste Saat) für Pixi-Stories – einmal je Saat berechnet. */
+/** Small generated world (fixed seed) for Pixi stories – computed once per seed. */
 const worlds = new Map<number, { map: GameMap; starts: number[] }>();
 export function world(seed = 7): { map: GameMap; starts: number[] } {
   let w = worlds.get(seed);
@@ -100,7 +100,7 @@ export function world(seed = 7): { map: GameMap; starts: number[] } {
   return w;
 }
 
-/** Besitzfelder rund um Städte (Radius 2) für Grenzen. */
+/** Owned tiles around cities (radius 2) for borders. */
 export function ownership(map: GameMap, cities: readonly CityView[]): Int16Array {
   const owner = new Int16Array(map.width * map.height).fill(-1);
   for (const c of cities) for (const t of tilesAround(map, c.tile, 2)) owner[t] = c.owner;
@@ -108,14 +108,14 @@ export function ownership(map: GameMap, cities: readonly CityView[]): Int16Array
 }
 
 const SAVE_SAMPLES: readonly Omit<SaveMeta, 'slot' | 'savedAt'>[] = [
-  { label: 'Ägypter', turn: 87, mapLabel: 'Kontinente · Standard', people: 0, color: 0 },
-  { label: 'Autosave', turn: 142, mapLabel: 'Inselwelt · Groß', people: 3, color: 5 },
-  { label: 'Hotseat mit Lea', turn: 23, mapLabel: 'Pangäa · Klein', people: 6, color: 2 },
-  { label: 'Szenario: Mittelmeer', turn: 1, mapLabel: 'Mittelmeer' },
-  { label: 'Babylonier', turn: 210, mapLabel: 'Kontinente · Riesig', people: 1, color: 1 },
+  { label: 'Egyptians', turn: 87, mapLabel: 'Continents · Standard', people: 0, color: 0 },
+  { label: 'Autosave', turn: 142, mapLabel: 'Island world · Large', people: 3, color: 5 },
+  { label: 'Hotseat with Lea', turn: 23, mapLabel: 'Pangaea · Small', people: 6, color: 2 },
+  { label: 'Scenario: Mediterranean', turn: 1, mapLabel: 'Mediterranean' },
+  { label: 'Babylonians', turn: 210, mapLabel: 'Continents · Huge', people: 1, color: 1 },
 ];
 
-/** `count` Speicherstände, der erste ist der neueste (feste Zeitpunkte, damit Stories stabil bleiben). */
+/** `count` save games, the first is the newest (fixed timestamps so stories stay stable). */
 export function saveList(count: number): SaveMeta[] {
   const base = Date.UTC(2026, 10, 30, 18, 0);
   return Array.from({ length: count }, (_, i) => ({
@@ -125,10 +125,10 @@ export function saveList(count: number): SaveMeta[] {
   }));
 }
 
-/** Einheit für Karten-Stories; Typ per Schlüssel aus den Regeltabellen. */
+/** Unit for map stories; type by key from the rule tables. */
 export function unitView(key: string, over: Partial<UnitView> = {}): UnitView {
   const type = UNIT_TYPES.findIndex((t) => t.key === key);
-  if (type < 0) throw new Error(`Einheitentyp ${key} unbekannt`);
+  if (type < 0) throw new Error(`Unit type ${key} unknown`);
   return {
     id: 1, type, owner: 0, tile: 0, moves: UNIT_TYPES[type].moves, maxMoves: UNIT_TYPES[type].moves, orders: 0,
     path: null, job: null, hp: 100, xp: 0, rank: 0, awards: [], xpNext: 10, awardChoices: [], picks: 0, progress: [],

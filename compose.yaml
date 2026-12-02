@@ -1,4 +1,4 @@
-# docker compose up -d --build   (APP_VERSION=$(git rev-parse --short HEAD) davor setzen, sonst „dev“)
+# docker compose up -d --build   (set APP_VERSION=$(git rev-parse --short HEAD) beforehand, otherwise "dev")
 # TLS/Domain: Reverse Proxy davor (docs/SERVER.md), dann TRUST_PROXY=1.
 services:
   iv4ever:
@@ -13,7 +13,7 @@ services:
     environment:
       TRUST_PROXY: "0"
     restart: unless-stopped
-    # Beim Stoppen speichert der Server alle offenen Spiele.
+    # On stop the server saves all open games.
     stop_grace_period: 15s
 
 volumes:

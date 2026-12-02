@@ -1,4 +1,4 @@
-# Aus den Regeltabellen erzeugt (npm run docs); ein Test vergleicht sie Zeichen für Zeichen mit der
-# erzeugten Fassung (LF). Ohne diese Regel checkt Git sie unter Windows (core.autocrlf) mit CRLF aus,
-# und der Test schlägt fehl, obwohl der Inhalt stimmt.
-docs/REGELN-DATEN.md text eol=lf
+# Generated from the rule tables (npm run docs); a test compares it character by character with the
+# generated version (LF). Without this rule git checks it out with CRLF on Windows (core.autocrlf),
+# and the test fails even though the content is correct.
+docs/RULES-DATA.md text eol=lf

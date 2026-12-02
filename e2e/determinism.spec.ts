@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { simRun } from './simrun';
 
-// Die Simulation rechnet überall gleich (Server in Node, Einzelspiel in jedem Browser) – wichtig, damit Absturzberichte
-// und Testpartien nachstellbar sind. Referenz: dieselbe Partie in Node; jede Browser-Engine muss dieselben Prüfsummen liefern.
-test('gleiche Partie ergibt in jeder Browser-Engine dieselben Prüfsummen', async ({ page }) => {
+// The simulation computes the same everywhere (server in Node, single player in every browser) – important so that crash
+// reports and test games can be reproduced. Reference: the same game in Node; every browser engine must produce the same checksums.
+test('the same game yields the same checksums in every browser engine', async ({ page }) => {
   test.setTimeout(120_000);
   const expected = simRun();
   await page.goto('/e2e/determinism.html');

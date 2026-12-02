@@ -13,7 +13,7 @@ function fresh(): GameState {
   return createGame(generateWorld(opts), opts);
 }
 
-/** Gleiche Befehlsfolge auf zwei getrennten Zuständen (Determinismus: Absturzberichte und Spielstände nachstellbar). */
+/** Same command sequence on two separate states (determinism: crash reports and save games reproducible). */
 function replay(actions: (s: GameState) => [number, Command][], turns: number): [GameState, GameState] {
   const a = fresh();
   const b = fresh();
@@ -32,14 +32,14 @@ function replay(actions: (s: GameState) => [number, Command][], turns: number): 
   return [a, b];
 }
 
-describe('Mehrspieler', () => {
-  it('legt mehrere menschliche Spieler an', () => {
+describe('multiplayer', () => {
+  it('creates several human players', () => {
     const s = fresh();
     expect(s.players.filter((p) => p.human).map((p) => p.id)).toEqual([0, 1]);
-    expect(s.players[0].name).toBe(`Spieler 1 (${PERSONAS[s.players[0].slot!].people})`);
+    expect(s.players[0].name).toBe(`Player 1 (${PERSONAS[s.players[0].slot!].people})`);
   });
 
-  it('Determinismus: gleiche Befehle ergeben denselben Zustand', () => {
+  it('determinism: the same commands yield the same state', () => {
     const actions = (s: GameState): [number, Command][] => {
       const out: [number, Command][] = [];
       for (const h of [0, 1]) {
@@ -62,7 +62,7 @@ describe('Mehrspieler', () => {
     expect(a.cities.some((c) => c.owner === 1)).toBe(true);
   });
 
-  it('Angebote zwischen Menschen warten auf Antwort', () => {
+  it('offers between humans wait for an answer', () => {
     const s = fresh();
     relation(s, 0, 1).met = true;
     s.players[0].gold = 50;
@@ -74,7 +74,7 @@ describe('Mehrspieler', () => {
     expect(s.players[1].gold).toBe(30);
   });
 
-  it('Ereignistexte sprechen nur den jeweiligen Empfänger mit „Du“ an', () => {
+  it('event texts address only the respective recipient as "You"', () => {
     const s = fresh();
     const [a, b] = [s.players[0], s.players[1]];
     relation(s, 0, 1).met = true;
@@ -82,11 +82,11 @@ describe('Mehrspieler', () => {
     declareWar(s, 0, 1, events);
     makePeace(s, 0, 1, events);
     const textFor = (p: number) => events.filter((e) => e.player === p).map((e) => e.text);
-    expect(textFor(0)).toEqual([`Du erklärst ${b.name} den Krieg!`, `Frieden zwischen dir und ${b.name}`]);
-    expect(textFor(1)).toEqual([`${a.name} erklärt dir den Krieg!`, `Frieden zwischen ${a.name} und dir`]);
+    expect(textFor(0)).toEqual([`You declare war on ${b.name}!`, `Peace between you and ${b.name}`]);
+    expect(textFor(1)).toEqual([`${a.name} declares war on you!`, `Peace between ${a.name} and you`]);
   });
 
-  it('Gibt ein Mensch seinen Platz ab, übernimmt die KI – deterministisch', () => {
+  it('if a human leaves the game, the AI takes over – deterministically', () => {
     const run = () => {
       const s = fresh();
       for (let t = 0; t < 5; t++) endTurn(s);
@@ -98,7 +98,7 @@ describe('Mehrspieler', () => {
     const b = run();
     expect(a.players[1].human).toBe(false);
     expect(a.players[1].persona).toBeDefined();
-    // Die KI hat mit dem Volk weitergespielt (z. B. eine Stadt gegründet).
+    // The AI has kept playing with the civilization (e.g. founded a city).
     expect(a.cities.some((c) => c.owner === 1)).toBe(true);
     expect(toSaveData(a).units).toEqual(toSaveData(b).units);
     expect(a.rng.getState()).toBe(b.rng.getState());

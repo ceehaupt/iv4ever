@@ -1,6 +1,6 @@
-// Seefahrt der Computerspieler: Siedler auf andere Landmassen bringen, Invasionen übers Meer, Seekampf.
-// Zustandslos geplant (jede Runde neu aus dem Spielstand), Ziele stehen nur in Unit.aiTarget – damit übersteht
-// ein Plan auch Speichern/Laden und bleibt deterministisch.
+// Computer players' seafaring: bringing settlers to other landmasses, invasions across the sea, naval combat.
+// Planned statelessly (anew each turn from the game state), targets live only in Unit.aiTarget – so a plan
+// survives saving/loading and stays deterministic.
 import { predictCombat } from './combat';
 import { cargoOf, type GameState, Orders, pathFor, type Player, type Unit } from './game';
 import { forEachNeighbor, tileDistance } from './hex';
@@ -18,15 +18,15 @@ const isSea = (t: number) => t === Terrain.Coast || t === Terrain.Ocean;
 const cargoCap = (type: number) => UNIT_TYPES[type].cargo ?? 0;
 const isWarship = (type: number) => isNaval(type) && cargoCap(type) === 0 && UNIT_TYPES[type].strength > 0;
 
-/** Kontext einer Runde für einen Spieler. */
+/** Context of one turn for one player. */
 interface NavalCtx {
   state: GameState;
   p: Player;
   out: Out;
   mass: Int32Array;
-  /** Landmassen mit eigener Stadt. */
+  /** Landmasses with an own city. */
   home: Set<number>;
-  /** Einheiten, die diese Runde schon einen Auftrag haben (für militaryTurn tabu). */
+  /** Units that already have an order this turn (off-limits for militaryTurn). */
   reserved: Set<number>;
 }
 
@@ -42,7 +42,7 @@ function coastalCities(state: GameState, pid: number) {
   return state.cities.filter((c) => c.owner === pid && seaNeighbors(state, c.tile).length > 0);
 }
 
-/** Ein Wasserfeld neben `land`, das das Schiff erreicht (nächstes zuerst). */
+/** A water tile next to `land` that the ship can reach (nearest first). */
 function reachableSeaNear(state: GameState, ship: Unit, land: number): number {
   const cand = seaNeighbors(state, land)
     .filter((t) => !state.units.some((o) => o.tile === t && o.owner !== ship.owner))
@@ -51,7 +51,7 @@ function reachableSeaNear(state: GameState, ship: Unit, land: number): number {
   return -1;
 }
 
-/** Erreichbares Wasserfeld an der Küste der Ziel-Landmasse, möglichst nahe am Ziel (das Ziel selbst muss nicht an der Küste liegen). */
+/** Reachable water tile on the coast of the target landmass, as close to the target as possible (the target itself need not be coastal). */
 function seaNearGoal(ctx: NavalCtx, ship: Unit, goal: number): number {
   const { state } = ctx;
   const shores: number[] = [];
@@ -68,7 +68,7 @@ function seaNearGoal(ctx: NavalCtx, ship: Unit, goal: number): number {
   return -1;
 }
 
-/** Freies Landfeld neben dem Schiff, möglichst nahe am Ziel. */
+/** Free land tile next to the ship, as close to the target as possible. */
 function landingTile(state: GameState, from: number, goal: number, pid: number): number {
   const opts: number[] = [];
   forEachNeighbor(state.map, from, (n) => {
@@ -82,13 +82,13 @@ function landingTile(state: GameState, from: number, goal: number, pid: number):
   return opts[0] ?? -1;
 }
 
-/** Schiff fährt zum Zielwasserfeld, Ladung geht dort an Land. Liefert true, wenn gelandet wurde. */
+/** Ship sails to the target water tile, cargo goes ashore there. Returns true if a landing happened. */
 function ferry(ctx: NavalCtx, ship: Unit, goal: number): boolean {
   const { state, out } = ctx;
   ctx.reserved.add(ship.id);
   const cargo = cargoOf(state, ship);
   for (const c of cargo) ctx.reserved.add(c.id);
-  // Schon an der Küste des Ziels? Dann aussteigen.
+  // Already at the target's coast? Then disembark.
   const land = landingTile(state, ship.tile, goal, ship.owner);
   if (land >= 0 && ctx.mass[land] === ctx.mass[goal]) {
     let landed = false;
@@ -110,12 +110,12 @@ function ferry(ctx: NavalCtx, ship: Unit, goal: number): boolean {
   return false;
 }
 
-/** Leere Transporter holen Einheiten ab: Schiff wartet neben der Stadt, Einheiten steigen einzeln zu. */
+/** Empty transports pick up units: the ship waits next to the city, units board one by one. */
 function pickUp(ctx: NavalCtx, ship: Unit, riders: Unit[]): void {
   const { state, out } = ctx;
   ctx.reserved.add(ship.id);
   const meet = riders[0];
-  // Wasserfeld neben dem ersten Passagier (der in einer Küstenstadt oder an der Küste steht).
+  // Water tile next to the first passenger (standing in a coastal city or on the coast).
   const sea = reachableSeaNear(state, ship, meet.tile);
   if (sea < 0) return;
   if (ship.tile !== sea) {
@@ -130,7 +130,7 @@ function pickUp(ctx: NavalCtx, ship: Unit, riders: Unit[]): void {
   }
 }
 
-/** Bestes Siedlungsfeld auf einer fremden (noch nicht besiedelten) Landmasse, nahe an einer eigenen Küstenstadt. */
+/** Best settling tile on a foreign (not yet settled) landmass, close to an own coastal city. */
 function overseasSite(ctx: NavalCtx, from: number): number {
   const { state, p } = ctx;
   let best = -1;
@@ -139,7 +139,7 @@ function overseasSite(ctx: NavalCtx, from: number): number {
   for (let t = 0; t < n; t++) {
     if (!p.explored[t] || ctx.mass[t] < 0 || ctx.home.has(ctx.mass[t])) continue;
     if (state.tileOwner[t] >= 0 || foundingBlocker(state, p.id, t)) continue;
-    // Landeplatz in der Nähe nötig: Feld an der Küste oder ein Feld dahinter.
+    // A landing spot nearby is required: a coastal tile or a tile behind it.
     let coastal = seaNeighbors(state, t).length > 0;
     if (!coastal) forEachNeighbor(state.map, t, (nb) => {
       if (seaNeighbors(state, nb).length) coastal = true;
@@ -154,7 +154,7 @@ function overseasSite(ctx: NavalCtx, from: number): number {
   return best;
 }
 
-/** Kann der Spieler Siedler übers Meer bringen (Transportschiff vorhanden oder in einer Küstenstadt baubar)? */
+/** Can the player bring settlers across the sea (transport available or buildable in a coastal city)? */
 export function canShipSettlers(state: GameState, pid: number): boolean {
   if (state.units.some((u) => u.owner === pid && cargoCap(u.type) > 0)) return true;
   const cities = coastalCities(state, pid);
@@ -164,8 +164,8 @@ export function canShipSettlers(state: GameState, pid: number): boolean {
 }
 
 /**
- * Bester bekannter Bauplatz auf einer anderen, noch unbesiedelten Landmasse (Wert nach `freeSiteScore`, ohne Entfernung);
- * −Infinity, wenn es keinen gibt. Grundlage dafür, ob sich die Fahrt übers Meer lohnt.
+ * Best known building site on another, still unsettled landmass (value by `freeSiteScore`, without distance);
+ * −Infinity if there is none. Basis for deciding whether the sea voyage is worthwhile.
  */
 export function bestOverseasScore(state: GameState, p: Player, mass: Int32Array): number {
   const home = new Set(state.cities.filter((c) => c.owner === p.id).map((c) => mass[c.tile]));
@@ -185,7 +185,7 @@ function queueShip(ctx: NavalCtx, want: (type: number) => number, near: number):
   const cities = coastalCities(state, p.id);
   if (!cities.length) return;
   const pctx = playerContext(state, p.id);
-  // Schon in Bau?
+  // Already being built?
   const wanted = (i: BuildItem) => i.kind === 'unit' && want(i.id) > 0;
   if (cities.some((c) => c.queue.some(wanted))) return;
   const city = cities.slice().sort((a, b) => tileDistance(state.map, a.tile, near) - tileDistance(state.map, b.tile, near))[0];
@@ -205,13 +205,13 @@ function queueShip(ctx: NavalCtx, want: (type: number) => number, near: number):
 const transportValue = (type: number) => (cargoCap(type) ? cargoCap(type) * 10 + (UNIT_TYPES[type].ocean ? 5 : 0) - UNIT_TYPES[type].cost / 20 : 0);
 const warshipValue = (type: number) => (isWarship(type) ? UNIT_TYPES[type].strength * 3 - UNIT_TYPES[type].cost / 20 : 0);
 
-// --- 0. Erkundung zur See ----------------------------------------------------------------------
-// Ohne sie kennt die KI keine anderen Landmassen – und plant weder Siedlungen noch Invasionen in Übersee.
+// --- 0. Naval exploration ----------------------------------------------------------------------
+// Without it the AI knows no other landmasses – and plans neither overseas settlements nor invasions.
 
-/** Ab dieser Runde (und mit mindestens zwei Städten) schickt die KI ein Schiff auf Erkundung. */
+/** From this turn on (and with at least two cities) the AI sends a ship to explore. */
 export const SEA_SCOUT_TURN = 30;
 
-/** Gibt es bekanntes, befahrbares Wasser neben Unerforschtem? */
+/** Is there known navigable water next to unexplored tiles? */
 function seaFrontier(state: GameState, p: Player, ocean: boolean): boolean {
   const m = state.map;
   for (let t = 0; t < m.width * m.height; t++) {
@@ -235,7 +235,7 @@ function exploreSea(ctx: NavalCtx): void {
   const scouts = ships.filter((u) => u.orders === Orders.Explore);
   for (const u of scouts) ctx.reserved.add(u.id);
   if (scouts.length || state.turn < SEA_SCOUT_TURN || state.cities.filter((c) => c.owner === p.id).length < 2) return;
-  // Nur alle paar Runden prüfen – ein Schiff, das nichts mehr findet, soll nicht jede Runde neu starten.
+  // Only check every few turns – a ship that finds nothing more should not restart every turn.
   if (state.turn % 5 !== 0) return;
   const ocean = p.techs[TechId.Navigation] === 1 || ships.some((u) => UNIT_TYPES[u.type].ocean);
   if (!seaFrontier(state, p, ocean)) return;
@@ -245,19 +245,19 @@ function exploreSea(ctx: NavalCtx): void {
     if (run(state, p.id, { type: 'explore', unit: idle.id }, out)) ctx.reserved.add(idle.id);
     return;
   }
-  // Noch gar kein Schiff: eines bauen (das schnellste mit guter Sicht).
+  // No ship at all yet: build one (the fastest with good sight).
   if (!ships.length) {
     const capital = state.cities.find((c) => c.owner === p.id && c.buildings.includes(BuildingId.Palace)) ?? state.cities.find((c) => c.owner === p.id)!;
     queueShip(ctx, scoutValue, capital.tile);
   }
 }
 
-// --- 1. Siedler übers Meer --------------------------------------------------------------------
+// --- 1. Settlers across the sea --------------------------------------------------------------------
 
 function expandOverseas(ctx: NavalCtx, stranded: Unit[]): void {
   const { state, p } = ctx;
   const transports = state.units.filter((u) => u.owner === p.id && cargoCap(u.type) > 0);
-  // Siedler an Bord: zum Ziel fahren.
+  // Settler on board: sail to the target.
   for (const ship of transports) {
     const settler = cargoOf(state, ship).find((c) => c.type === UnitTypeId.Settler);
     if (!settler) continue;
@@ -275,7 +275,7 @@ function expandOverseas(ctx: NavalCtx, stranded: Unit[]): void {
     queueShip(ctx, transportValue, waiting[0].tile);
     return;
   }
-  // Siedler zur nächsten Küstenstadt, Schiff holt ihn dort ab; ein freier Krieger fährt als Begleitschutz mit.
+  // Settler to the nearest coastal city, the ship picks it up there; a free warrior goes along as escort.
   const settler = waiting[0];
   settler.aiTarget = goal;
   ctx.reserved.add(settler.id);
@@ -290,9 +290,9 @@ function expandOverseas(ctx: NavalCtx, stranded: Unit[]): void {
   pickUp(ctx, free[0], escort ? [settler, escort] : [settler]);
 }
 
-// --- 2. Invasion übers Meer --------------------------------------------------------------------
+// --- 2. Invasion across the sea --------------------------------------------------------------------
 
-/** Feindliche Stadt auf einer anderen Landmasse, die die KI kennt (die nächste zur eigenen Hauptstadt). */
+/** Enemy city on another landmass that the AI knows (the closest to the own capital). */
 function overseasTarget(ctx: NavalCtx): number {
   const { state, p } = ctx;
   const capital = state.cities.find((c) => c.owner === p.id && c.buildings.includes(BuildingId.Palace));
@@ -308,7 +308,7 @@ function invade(ctx: NavalCtx, garrison: Set<number>): void {
   const target = overseasTarget(ctx);
   if (target < 0) return;
   const transports = state.units.filter((u) => u.owner === p.id && cargoCap(u.type) > 0 && !ctx.reserved.has(u.id));
-  // Beladene Schiffe: Kurs aufs Ziel; gelandet wird ein Feld vor der Stadt.
+  // Loaded ships: head for the target; landing happens one tile in front of the city.
   for (const ship of transports) {
     const cargo = cargoOf(state, ship);
     if (!cargo.length || !cargo.every((c) => isMilitary(c.type))) continue;
@@ -322,7 +322,7 @@ function invade(ctx: NavalCtx, garrison: Set<number>): void {
     queueShip(ctx, transportValue, army[0].tile);
     return;
   }
-  // Truppen sammeln sich in der Küstenstadt, die dem Ziel am nächsten liegt.
+  // Troops gather in the coastal city closest to the target.
   const port = coastalCities(state, p.id).sort((a, b) => tileDistance(state.map, a.tile, target) - tileDistance(state.map, b.tile, target))[0];
   if (!port) return;
   const ship = free[0];
@@ -330,7 +330,7 @@ function invade(ctx: NavalCtx, garrison: Set<number>): void {
   for (const r of riders) ctx.reserved.add(r.id);
   const atPort = riders.filter((r) => r.tile === port.tile);
   for (const r of riders) if (r.tile !== port.tile && r.orders !== Orders.Goto) moveTo(state, r, port.tile, ctx.out);
-  // Erst ablegen, wenn mindestens zwei Einheiten bereitstehen.
+  // Only set sail once at least two units are ready.
   if (atPort.length >= Math.min(2, cargoCap(ship.type))) pickUp(ctx, ship, atPort);
   else {
     ctx.reserved.add(ship.id);
@@ -339,7 +339,7 @@ function invade(ctx: NavalCtx, garrison: Set<number>): void {
   }
 }
 
-// --- 3. Kriegsschiffe ---------------------------------------------------------------------------
+// --- 3. Warships ---------------------------------------------------------------------------
 
 function seaOdds(state: GameState, u: Unit, target: Unit): number {
   const bf = { map: state.map, attackerTile: u.tile, defenderTile: target.tile, cityDefense: cityDefenseAt(state, target.tile) };
@@ -360,7 +360,7 @@ function warships(ctx: NavalCtx): void {
       run(state, p.id, { type: 'attack', unit: s.id, target: prey.tile }, out);
       continue;
     }
-    // Feind in Reichweite: näher heran, sonst im Hafen befestigen.
+    // Enemy in range: move closer, otherwise fortify in port.
     const near = enemies.filter((e) => state.units.includes(e) && tileDistance(state.map, s.tile, e.tile) <= 6)
       .sort((a, b) => tileDistance(state.map, s.tile, a.tile) - tileDistance(state.map, s.tile, b.tile))[0];
     if (near && seaOdds(state, s, near) >= 0.6) {
@@ -372,12 +372,12 @@ function warships(ctx: NavalCtx): void {
     }
     if (s.orders === Orders.None) run(state, p.id, { type: 'fortify', unit: s.id }, out);
   }
-  // Feindliche Schiffe nahe den eigenen Küsten → eigene Kriegsschiffe bauen.
+  // Enemy ships near own coasts → build own warships.
   const threatened = coastalCities(state, p.id).find((c) => enemies.some((e) => tileDistance(state.map, e.tile, c.tile) <= 6));
   if (threatened && ships.length < Math.ceil(coastalCities(state, p.id).length / 2) + 1) queueShip(ctx, warshipValue, threatened.tile);
 }
 
-/** Untätige Transporter warten befestigt im nächsten eigenen Hafen. */
+/** Idle transports wait fortified in the nearest own port. */
 function parkIdle(ctx: NavalCtx): void {
   const { state, p, out } = ctx;
   for (const s of state.units.filter((u) => u.owner === p.id && cargoCap(u.type) > 0 && !ctx.reserved.has(u.id))) {
@@ -389,8 +389,8 @@ function parkIdle(ctx: NavalCtx): void {
 }
 
 /**
- * Seezug eines Computerspielers. `stranded` = Siedler ohne erreichbaren Bauplatz an Land.
- * Liefert die Einheiten, die einen Seeauftrag haben (militaryTurn lässt sie in Ruhe).
+ * A computer player's naval move. `stranded` = settlers without a reachable site on land.
+ * Returns the units that have a naval order (militaryTurn leaves them alone).
  */
 export function navalTurn(state: GameState, p: Player, out: Out, stranded: Unit[], garrison: Set<number>, offensive: boolean): Set<number> {
   const mass = landmasses(state.map);

@@ -2,7 +2,7 @@ import type { SoundSettings } from '../audio/sound';
 import { KEY_ACTIONS, type KeyAction, keyLabel, type Keymap, keyOf } from './keymap';
 
 /**
- * Einstellungen – im Browser gespeichert (localStorage, mit Fallback, falls nicht verfügbar).
+ * Settings – stored in the browser (localStorage, with a fallback if unavailable).
  */
 export interface Settings extends SoundSettings {
   animations: 'fast' | 'normal' | 'off';
@@ -10,13 +10,13 @@ export interface Settings extends SoundSettings {
   colorblind: boolean;
   largeText: boolean;
   tutorial: boolean;
-  /** Runde automatisch beenden, sobald nach einem Befehl keine Einheit mehr auf Befehle wartet. */
+  /** End the turn automatically as soon as no unit is waiting for orders after a command. */
   autoEndTurn: boolean;
-  /** Kartendarstellung: einfach (schnell) oder detailliert (Satellitenbild-Anmutung, braucht mehr Grafikleistung). */
+  /** Map rendering: simple (fast) or detailed (satellite look, needs more graphics power). */
   graphics: 'simple' | 'detailed';
-  /** Einheiten als Plaketten mit Symbol oder als Pixelfiguren. */
-  unitStyle: 'badge' | 'pixel';
-  /** Sich drehende Erde hinter dem Hauptmenü abschalten (schlichter dunkler Hintergrund, spart Grafikleistung). */
+  /** Units as low-poly figures (default) or as badges with a symbol. */
+  unitStyle: 'badge' | 'lowpoly';
+  /** Turn off the rotating globe behind the main menu (plain dark background, saves graphics power). */
   titleGlobeOff: boolean;
 }
 
@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tutorial: true,
   autoEndTurn: false,
   graphics: 'simple',
-  unitStyle: 'badge',
+  unitStyle: 'lowpoly',
   titleGlobeOff: false,
 };
 
@@ -43,7 +43,10 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const base = { ...DEFAULT_SETTINGS, animations: reduced ? 'off' : DEFAULT_SETTINGS.animations } as Settings;
-    return raw ? { ...base, ...(JSON.parse(raw) as Partial<Settings>) } : base;
+    const s = raw ? { ...base, ...(JSON.parse(raw) as Partial<Settings>) } : base;
+    // The pixel figures no longer exist – switch a stored choice to low-poly.
+    if ((s.unitStyle as string) === 'pixel') s.unitStyle = 'lowpoly';
+    return s;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -53,23 +56,23 @@ export function saveSettings(s: Settings): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
-    // Speichern nicht möglich (z. B. privater Modus) – Einstellungen gelten nur für diese Sitzung.
+    // Saving not possible (e.g. private mode) – settings apply to this session only.
   }
 }
 
 export type SettingsTab = 'sound' | 'game' | 'display' | 'keys';
 
 const TABS: readonly [SettingsTab, string][] = [
-  ['sound', 'Klang'], ['game', 'Spiel'], ['display', 'Darstellung'], ['keys', 'Tastenbelegung'],
+  ['sound', 'Sound'], ['game', 'Game'], ['display', 'Display'], ['keys', 'Key bindings'],
 ];
 
-/** Einstellungsdialog (⚙): Bereiche als Reiter, links die Navigation. */
+/** Settings dialog (⚙): sections as tabs, navigation on the left. */
 export class SettingsPanel {
   private readonly el = document.getElementById('settingspanel')!;
-  /** Zuletzt gewählter Reiter – bleibt beim erneuten Öffnen erhalten. */
+  /** Last selected tab – kept when reopening. */
   private tab: SettingsTab = 'sound';
 
-  /** Aktion, für die gerade eine neue Taste erwartet wird. */
+  /** Action for which a new key is currently expected. */
   private capturing: KeyAction | null = null;
   private keyNote = '';
 
@@ -92,12 +95,12 @@ export class SettingsPanel {
       if (bind) this.startCapture(bind.dataset.bind as KeyAction);
       if (t.closest('[data-act="keys-reset"]')) {
         this.keymap.reset();
-        this.keyNote = 'Standardbelegung wiederhergestellt.';
+        this.keyNote = 'Default bindings restored.';
         this.onCapture(false);
         this.show();
       }
     });
-    // Neue Taste abgreifen, bevor das Spiel sie sieht (Capture-Phase).
+    // Grab the new key before the game sees it (capture phase).
     window.addEventListener('keydown', (e) => {
       if (!this.capturing) return;
       if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
@@ -109,13 +112,13 @@ export class SettingsPanel {
         const key = keyOf(e);
         const lost = this.keymap.assign(action, key);
         const label = (a: KeyAction) => KEY_ACTIONS.find((x) => x.id === a)!.label;
-        this.keyNote = `${label(action)}: ${keyLabel(key)}${lost ? ` (vorher ${label(lost)})` : ''}`;
-      } else this.keyNote = 'Abgebrochen.';
+        this.keyNote = `${label(action)}: ${keyLabel(key)}${lost ? ` (previously ${label(lost)})` : ''}`;
+      } else this.keyNote = 'Cancelled.';
       this.onCapture(false);
       this.show();
       (this.el.querySelector(`[data-bind="${action}"]`) as HTMLElement | null)?.focus();
     }, true);
-    // Pfeiltasten in der Reiterleiste (wie bei Tabs üblich); Pos1/Ende springen an den Rand.
+    // Arrow keys in the tab bar (as usual for tabs); Home/End jump to the edge.
     this.el.addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement).getAttribute('role') !== 'tab') return;
       const at = TABS.findIndex(([t]) => t === this.tab);
@@ -166,9 +169,9 @@ export class SettingsPanel {
     this.capturing = a;
     this.onCapture(true);
     const btn = this.el.querySelector<HTMLElement>(`[data-bind="${a}"]`);
-    if (btn) btn.textContent = 'Taste drücken … (Esc bricht ab)';
+    if (btn) btn.textContent = 'Press a key … (Esc cancels)';
     const note = this.el.querySelector('#keynote');
-    if (note) note.textContent = 'Neue Taste drücken …';
+    if (note) note.textContent = 'Press the new key …';
   }
 
   show(): void {
@@ -179,47 +182,47 @@ export class SettingsPanel {
       `<label class="check"><input type="checkbox" name="${name}" ${s[name] ? 'checked' : ''} /> ${label}</label>`;
     const tab = (t: SettingsTab, body: string) =>
       `<section id="settings-${t}" role="tabpanel" aria-labelledby="settings-tab-${t}" ${t === this.tab ? '' : 'hidden'}>${body}</section>`;
-    this.el.innerHTML = `<div class="panel settings-box settings-tabs" role="dialog" aria-label="Einstellungen">
-      <header><h2>Einstellungen</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></header>
+    this.el.innerHTML = `<div class="panel settings-box settings-tabs" role="dialog" aria-label="Settings">
+      <header><h2>Settings</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
       <div class="settings-body">
-      <nav role="tablist" aria-label="Bereiche" aria-orientation="vertical">${TABS.map(([t, label]) => `<button type="button" role="tab"
+      <nav role="tablist" aria-label="Sections" aria-orientation="vertical">${TABS.map(([t, label]) => `<button type="button" role="tab"
         id="settings-tab-${t}" data-tab="${t}" aria-controls="settings-${t}" aria-selected="${t === this.tab}"
         tabindex="${t === this.tab ? 0 : -1}">${label}</button>`).join('')}</nav>
       <div class="settings-pages">
-      ${tab('sound', `<h3>Klang</h3>
-        ${range('master', 'Gesamt')} ${range('sfx', 'Effekte')} ${range('music', 'Musik')} ${check('musicOn', 'Musik an')}`)}
-      ${tab('game', `<h3>Spiel</h3>
-        ${check('autoEndTurn', 'Runde automatisch beenden')}
-        <p class="hint">Ist nichts mehr zu tun, endet die Runde von selbst – nach dem letzten Befehl und auch zu Rundenbeginn, sobald die Züge der automatischen Einheiten (nacheinander) zu sehen waren. Angehalten wird bei wartender Einheit, Stadt ohne Bauauftrag, fehlendem Forschungsziel oder offenem Angebot; offene Fenster schieben das Rundenende auf.</p>
-        <div><button type="button" data-act="tutorial">Tutorial erneut zeigen</button></div>`)}
-      ${tab('display', `<h3>Darstellung</h3>
-        <label>Karte <select name="graphics">
-          <option value="simple" ${s.graphics === 'simple' ? 'selected' : ''}>einfach (schnell)</option>
-          <option value="detailed" ${s.graphics === 'detailed' ? 'selected' : ''}>detailliert (Satellit)</option>
+      ${tab('sound', `<h3>Sound</h3>
+        ${range('master', 'Master')} ${range('sfx', 'Effects')} ${range('music', 'Music')} ${check('musicOn', 'Music on')}`)}
+      ${tab('game', `<h3>Game</h3>
+        ${check('autoEndTurn', 'End turn automatically')}
+        <p class="hint">When there is nothing left to do, the turn ends by itself – after the last command and also at the start of a turn, once the moves of the automated units have been shown (one after another). It stops for a waiting unit, a city with nothing to build, a missing research goal or an open offer; open windows postpone the end of the turn.</p>
+        <div><button type="button" data-act="tutorial">Show tutorial again</button></div>`)}
+      ${tab('display', `<h3>Display</h3>
+        <label>Map <select name="graphics">
+          <option value="simple" ${s.graphics === 'simple' ? 'selected' : ''}>simple (fast)</option>
+          <option value="detailed" ${s.graphics === 'detailed' ? 'selected' : ''}>detailed (satellite)</option>
         </select></label>
-        <label>Einheiten <select name="unitStyle">
-          <option value="badge" ${s.unitStyle === 'badge' ? 'selected' : ''}>Plaketten mit Symbol</option>
-          <option value="pixel" ${s.unitStyle === 'pixel' ? 'selected' : ''}>Pixelfiguren</option>
+        <label>Units <select name="unitStyle">
+          <option value="lowpoly" ${s.unitStyle === 'lowpoly' ? 'selected' : ''}>3D figures (low-poly)</option>
+          <option value="badge" ${s.unitStyle === 'badge' ? 'selected' : ''}>Badges with symbol</option>
         </select></label>
-        <label>Animationen <select name="animations">
-          <option value="fast" ${s.animations === 'fast' ? 'selected' : ''}>schnell</option>
+        <label>Animations <select name="animations">
+          <option value="fast" ${s.animations === 'fast' ? 'selected' : ''}>fast</option>
           <option value="normal" ${s.animations === 'normal' ? 'selected' : ''}>normal</option>
-          <option value="off" ${s.animations === 'off' ? 'selected' : ''}>aus (reduzierte Bewegung)</option>
+          <option value="off" ${s.animations === 'off' ? 'selected' : ''}>off (reduced motion)</option>
         </select></label>
-        ${check('titleGlobeOff', '3D-Erde im Hauptmenü ausschalten')}
-        ${check('highContrast', 'Hoher Kontrast')} ${check('largeText', 'Große Schrift')} ${check('colorblind', 'Farben für Farbsehschwäche')}`)}
-      ${tab('keys', `<h3>Tastenbelegung</h3>
-        <p class="hint">Aktion anklicken, dann die neue Taste drücken. Eine schon belegte Taste wird der anderen Aktion entzogen.</p>
+        ${check('titleGlobeOff', 'Turn off the 3D earth in the main menu')}
+        ${check('highContrast', 'High contrast')} ${check('largeText', 'Large text')} ${check('colorblind', 'Colors for color vision deficiency')}`)}
+      ${tab('keys', `<h3>Key bindings</h3>
+        <p class="hint">Click an action, then press the new key. A key that is already in use is taken away from the other action.</p>
         <table class="keys">${KEY_ACTIONS.map((a) => `<tr><th scope="row">${a.label}</th><td><button type="button" data-bind="${a.id}"
-          aria-label="${a.label}: ${this.keymap.keysOf(a.id).map(keyLabel).join(' oder ') || 'keine Taste'} – ändern">${this.keymap.keysOf(a.id).map(keyLabel).join(' / ') || '–'}</button></td></tr>`).join('')}</table>
+          aria-label="${a.label}: ${this.keymap.keysOf(a.id).map(keyLabel).join(' or ') || 'no key'} – change">${this.keymap.keysOf(a.id).map(keyLabel).join(' / ') || '–'}</button></td></tr>`).join('')}</table>
         <p id="keynote" class="hint" role="status">${this.keyNote}</p>
-        <div><button type="button" data-act="keys-reset">Standardbelegung</button></div>`)}
+        <div><button type="button" data-act="keys-reset">Default bindings</button></div>`)}
       </div></div>
     </div>`;
     this.el.hidden = false;
   }
 
-  /** Reiter wechseln, ohne neu aufzubauen (Fokus und Eingaben bleiben erhalten). */
+  /** Switch tabs without rebuilding (focus and input are kept). */
   selectTab(t: SettingsTab, focus = false): void {
     this.tab = t;
     for (const b of this.el.querySelectorAll<HTMLElement>('[role="tab"]')) {

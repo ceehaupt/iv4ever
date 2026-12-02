@@ -1,4 +1,4 @@
-# Spielserver mit Browser-Teil: ein Container, ein Port (HTTP + WebSocket unter /ws), Spiele unter /data.
+# Game server with the browser part: one container, one port (HTTP + WebSocket at /ws), games in /data.
 #   docker build --build-arg APP_VERSION=$(git rev-parse --short HEAD) -t iv4ever .
 #   docker run -p 8080:8080 -v iv4ever-data:/data iv4ever
 
@@ -7,7 +7,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# Version für Browser und Server (ohne .git im Build); stale Tabs werden nach einem Update zum Neuladen aufgefordert.
+# Version for browser and server (no .git in the build); stale tabs are asked to reload after an update.
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 RUN npm run build

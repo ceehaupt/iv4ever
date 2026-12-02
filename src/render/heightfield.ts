@@ -3,25 +3,25 @@ import type { GameMap } from '../sim/map';
 import { Feature, isWater, Relief, Terrain } from '../sim/rules/terrain';
 
 /**
- * Durchgehendes Höhenfeld für die Detailansicht (nur Darstellung, nicht Teil der Simulation).
+ * Continuous heightfield for the detailed view (rendering only, not part of the simulation).
  *
- * Bodenkoordinaten: gx = Welt-x, gy = Welt-y der Grundebene / TILT (also ohne Stauchung).
- * Jedes Feld trägt eine Grundhöhe bei (Meer unter 0, Flachland knapp darüber, Hügel, Berge),
- * gewichtet mit einem glatten Kern um seinen Mittelpunkt, der genau beim Nachbarmittelpunkt auf 0 fällt.
- * Dadurch ist die Höhe überall stetig: Gemeinsame Kanten zweier Felder bekommen dieselbe Höhe.
- * Dazu kommen Grate (Gebirge), Kuppen (Hügel) und feine Unebenheiten; Wasser bleibt flach (Höhe 0).
- * Das Rauschen ist in x periodisch, damit die Umrundungsnaht keinen Sprung hat.
+ * Ground coordinates: gx = world x, gy = world y of the ground plane / TILT (i.e. without compression).
+ * Every tile contributes a base height (sea below 0, flat land just above, hills, mountains),
+ * weighted with a smooth kernel around its center that falls to 0 exactly at the neighbor's center.
+ * That makes the height continuous everywhere: shared edges of two tiles get the same height.
+ * On top come ridges (mountains), knolls (hills) and fine bumps; water stays flat (height 0).
+ * The noise is periodic in x so the wrap seam has no jump.
  */
 
 const HEX = 32;
 const COL_W = SQRT3 * HEX;
 const ROW_H = 1.5 * HEX;
-/** Kernradius = Abstand benachbarter Feldmittelpunkte. */
+/** Kernel radius = distance between neighboring tile centers. */
 const KERNEL_R2 = COL_W * COL_W;
 
 /**
- * Grundhöhe je Feld (Weltpixel). Das Verhältnis Flachland : Flachwasser legt fest, wie viel ein Landfeld ans Meer
- * abgibt: höchstens ein Viertel (Insel aus einem Feld), an einer geraden Küste nur einen schmalen Saum (siehe Test).
+ * Base height per tile (world pixels). The ratio flat land : shallow water determines how much a land tile
+ * cedes to the sea: at most a quarter (single-tile island), on a straight coast only a narrow fringe (see test).
  */
 function elevation(map: GameMap, i: number): number {
   const t = map.terrain[i];
@@ -32,7 +32,7 @@ function elevation(map: GameMap, i: number): number {
   return map.feature[i] === Feature.Ice ? 1 : 4;
 }
 
-// --- periodisches Wertrauschen (nur Darstellung, Math.* erlaubt) -----------------
+// --- periodic value noise (rendering only, Math.* allowed) -----------------
 
 function hash(ix: number, iy: number): number {
   let h = (ix * 374761393 + iy * 668265263) | 0;
@@ -40,7 +40,7 @@ function hash(ix: number, iy: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Wertrauschen; px > 0: Gitter in x mit Periode px (ganzzahlig). */
+/** Value noise; px > 0: grid periodic in x with period px (integer). */
 function noise(x: number, y: number, px: number): number {
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
@@ -61,7 +61,7 @@ function noise(x: number, y: number, px: number): number {
 export class HeightField {
   private readonly worldW: number;
   private readonly wrap: boolean;
-  /** Grundfrequenzen so gewählt, dass eine Weltbreite eine ganze Zahl von Rauschzellen ist. */
+  /** Base frequencies chosen so that one world width is an integer number of noise cells. */
   private readonly fRidge: number;
   private readonly fHill: number;
   private readonly fFine: number;
@@ -70,14 +70,14 @@ export class HeightField {
   private readonly pFine: number;
   private readonly elev: Float32Array;
   private readonly centers = new Map<number, number>();
-  /** Zwischenspeicher für at() (Umrisse und Linien fragen dieselben Punkte immer wieder ab), Raster 1/8 Pixel. */
+  /** Cache for at() (outlines and lines query the same points again and again), grid 1/8 pixel. */
   private readonly memo = new Map<number, number>();
   /**
-   * Bekannte Felder (1) – unbekannte tragen nichts zur Höhe bei: Der Hauptthread kennt dort nur leere Werte (Gelände 0
-   * = Ozean), sonst fiele der Rand des Erkundeten zum Meer ab. null = alles bekannt (Editor, Debug-Aufdecken).
+   * Known tiles (1) – unknown ones contribute nothing to the height: the main thread only has empty values there (terrain 0
+   * = ocean), otherwise the edge of the explored area would drop towards the sea. null = everything known (editor, debug reveal).
    */
   private known: Uint8Array | null = null;
-  /** Zählt jede Änderung der Höhen – abgeleitete Zwischenspeicher (satellite.ts) verwerfen sich daran. */
+  /** Counts every change of the heights – derived caches (satellite.ts) discard themselves by it. */
   generation = 0;
 
   constructor(private readonly map: GameMap) {
@@ -96,8 +96,8 @@ export class HeightField {
   }
 
   /**
-   * Nebel übernehmen (fog > 0 = bekannt). Felder, die bekannt geworden sind, werden neu bewertet; die Zeilen neu zu
-   * zeichnen ist Sache des Aufrufers (changedRows).
+   * Take over the fog (fog > 0 = known). Tiles that became known are re-evaluated; redrawing the rows is up to
+   * the caller (changedRows).
    */
   setKnown(fog: Uint8Array | null): void {
     const prev = this.known;
@@ -116,7 +116,7 @@ export class HeightField {
     if (changed.length) this.invalidate(changed);
   }
 
-  /** Felder haben sich geändert (neu erkundet, Klimawandel): Grundhöhe neu, Zwischenspeicher leeren. */
+  /** Tiles have changed (newly explored, climate change): new base height, clear caches. */
   invalidate(tiles: readonly number[]): void {
     for (const t of tiles) this.elev[t] = elevation(this.map, t);
     this.memo.clear();
@@ -124,7 +124,7 @@ export class HeightField {
     this.generation++;
   }
 
-  /** Höhe am Feldmittelpunkt (für Einheiten, Städte, Markierungen). */
+  /** Height at the tile center (for units, cities, markers). */
   center(i: number): number {
     let h = this.centers.get(i);
     if (h === undefined) {
@@ -136,15 +136,15 @@ export class HeightField {
     return h;
   }
 
-  /** Höhe der Oberfläche an einer Bodenstelle (Weltpixel, ≥ 0; Wasser liegt auf 0). */
+  /** Surface height at a ground point (world pixels, ≥ 0; water lies at 0). */
   at(gx: number, gy: number): number {
     const h = this.raw(gx, gy);
     return h > 0 ? h : 0;
   }
 
   /**
-   * Geländehöhe ohne Wasserspiegel: unter 0 liegt Meeresgrund. Die Nulllinie ist die Küste – sie verläuft
-   * weich durch die Felder statt an den Sechseckkanten (flaches Land gibt einen Streifen ans Meer ab).
+   * Terrain height without the water level: below 0 is seabed. The zero line is the coast – it runs
+   * smoothly through the tiles instead of along the hexagon edges (flat land cedes a strip to the sea).
    */
   raw(gx: number, gy: number): number {
     const key = Math.round(gx * 8) * 200003 + Math.round(gy * 8);
@@ -202,12 +202,12 @@ export class HeightField {
     return h;
   }
 
-  /** Lichtwert (0–1, Licht von links oben) und Steilheit (0 flach – 1 senkrecht) an einer Bodenstelle. */
+  /** Light value (0–1, light from top left) and steepness (0 flat – 1 vertical) at a ground point. */
   shape(gx: number, gy: number, h: number): { light: number; slope: number } {
     const e = 2;
     const hx = this.at(gx + e, gy) - h;
     const hy = this.at(gx, gy + e) - h;
-    // Normale der Fläche (−∂h/∂x, −∂h/∂y, 1), normiert
+    // Surface normal (−∂h/∂x, −∂h/∂y, 1), normalized
     const nx = -hx / e;
     const ny = -hy / e;
     const len = Math.sqrt(nx * nx + ny * ny + 1);

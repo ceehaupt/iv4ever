@@ -3,16 +3,16 @@ import type { Unit } from './game';
 import { AWARD_OFFER, AwardId, AWARDS, type AwardType, levelForXp, RANKS, rankOfLevel } from './rules/veterancy';
 import { UNIT_TYPES } from './rules/units';
 
-/** Lebenspunkte, die ein Stufenaufstieg heilt. */
+/** Hit points healed by a level-up. */
 export const LEVEL_HEAL = 25;
-/** Unter dieser LP-Zahl gilt ein überlebter Kampf als „schwer verwundet“. */
+/** Below this HP a survived fight counts as "badly wounded". */
 const WOUNDED_HP = 35;
 
 export function rankOf(u: Pick<Unit, 'level'>): number {
   return rankOfLevel(u.level);
 }
 
-/** Taten-Zähler (je Auszeichnung) – ältere Einheiten/Stände haben eventuell zu kurze Listen. */
+/** Deed counters (per award) – older units/saves may have lists that are too short. */
 function deeds(u: Unit): number[] {
   while (u.deeds.length < AWARDS.length) u.deeds.push(0);
   return u.deeds;
@@ -28,8 +28,8 @@ export function awardFits(type: number, a: AwardType): boolean {
 }
 
 /**
- * Wählbare Auszeichnungen: nur mit freier Wahl (Stufenaufstieg) und nur verdiente,
- * die am weitesten übererfüllten zuerst (höchstens AWARD_OFFER).
+ * Selectable awards: only with a free pick (level-up) and only earned ones,
+ * the most over-fulfilled first (at most AWARD_OFFER).
  */
 export function awardChoices(u: Unit): number[] {
   if (u.picks <= 0 || UNIT_TYPES[u.type].strength <= 0) return [];
@@ -41,7 +41,7 @@ export function awardChoices(u: Unit): number[] {
     .map(({ id }) => id);
 }
 
-/** Fortschritt zu noch nicht erhaltenen, passenden Auszeichnungen (für die Anzeige). */
+/** Progress towards matching awards not yet received (for display). */
 export function awardProgress(u: Unit): { award: number; have: number; need: number }[] {
   if (UNIT_TYPES[u.type].strength <= 0) return [];
   const d = deeds(u);
@@ -50,7 +50,7 @@ export function awardProgress(u: Unit): { award: number; have: number; need: num
     .map(({ a, id }) => ({ award: id, have: Math.min(d[id], a.need), need: a.need }));
 }
 
-/** Erfahrung gutschreiben; Stufenaufstieg heilt, gibt eine Wahl und meldet einen neuen Rang. */
+/** Grant experience; a level-up heals, grants a pick and reports a new rank. */
 export function gainXp(u: Unit, xp: number, events?: TurnEvent[], playerIsBarbarian = false): void {
   u.xp += xp;
   const level = levelForXp(u.xp);
@@ -62,24 +62,24 @@ export function gainXp(u: Unit, xp: number, events?: TurnEvent[], playerIsBarbar
   const rank = rankOf(u);
   if (events && !playerIsBarbarian) {
     const name = UNIT_TYPES[u.type].name;
-    const text = rank > oldRank ? `${name} ist jetzt ${RANKS[rank].name} ${RANKS[rank].icon}` : `${name} kann eine weitere Auszeichnung erhalten`;
+    const text = rank > oldRank ? `${name} is now ${RANKS[rank].name} ${RANKS[rank].icon}` : `${name} can receive another award`;
     events.push({ player: u.owner, text, tile: u.tile });
   }
 }
 
 export interface CombatFacts {
   ranged: boolean;
-  /** Zielfeld ist eine Stadt. */
+  /** Target tile is a city. */
   city: boolean;
-  /** Zielfeld ist Hügel, Wald oder Dschungel. */
+  /** Target tile is hills, forest or jungle. */
   rough: boolean;
-  /** Verteidiger war verschanzt. */
+  /** Defender was fortified. */
   fortified: boolean;
   attackerDied: boolean;
   defenderDied: boolean;
 }
 
-/** Taten aus einem Kampf verbuchen (nach dem Abzug der Lebenspunkte aufrufen). */
+/** Record deeds from a fight (call after hit points have been deducted). */
 export function recordCombat(att: Unit, def: Unit, f: CombatFacts): void {
   const attMounted = UNIT_TYPES[att.type].cls === 'mounted';
   const defMounted = UNIT_TYPES[def.type].cls === 'mounted';
@@ -90,7 +90,7 @@ export function recordCombat(att: Unit, def: Unit, f: CombatFacts): void {
     if (defMounted && f.defenderDied) addDeed(att, AwardId.HorseBane);
     if (att.hp < WOUNDED_HP) addDeed(att, AwardId.Tenacious);
   }
-  // Verteidiger: zählt nur gegen Nahangriffe – Beschuss auszusitzen ist keine Tat.
+  // Defender: counts only against melee attacks – sitting out bombardment is no deed.
   if (!f.defenderDied && !f.ranged) {
     if (f.city) addDeed(def, AwardId.Warden);
     else if (f.fortified) addDeed(def, AwardId.Bulwark);
@@ -100,23 +100,23 @@ export function recordCombat(att: Unit, def: Unit, f: CombatFacts): void {
   }
 }
 
-/** Summe eines Auszeichnungswerts. */
+/** Sum of an award value. */
 export function awardSum(awards: readonly number[], key: keyof AwardType): number {
   let sum = 0;
   for (const a of awards) sum += (AWARDS[a][key] as number | undefined) ?? 0;
   return sum;
 }
 
-/** Neue Einheit: Stufe aus der Starterfahrung, je Stufe eine freie Wahl. */
+/** New unit: level from starting experience, one free pick per level. */
 export function initVeterancy(u: Unit): void {
   u.level = levelForXp(u.xp);
   u.picks = u.level;
   deeds(u);
 }
 
-/** Für Speicherstände bis Format 8: alte Beförderungen grob auf Auszeichnungen abbilden. */
+/** For save games up to format 8: roughly map old promotions to awards. */
 const LEGACY_PROMOTION_AWARD: readonly (number | null)[] = [
-  null, null, null, // Kampferprobt I–III → steckt im Rang
+  null, null, null, // Combat I–III → covered by rank
   AwardId.Woodsman, AwardId.Breacher, null, AwardId.Warden, null, AwardId.HorseBane, AwardId.ForcedMarch, AwardId.Tenacious,
 ];
 
@@ -126,6 +126,6 @@ export function migrateLegacyUnit(u: Unit & { promotions?: number[] }): void {
   u.awards = [...new Set(old.map((p) => LEGACY_PROMOTION_AWARD[p] ?? null).filter((a): a is number => a !== null))];
   u.deeds = AWARDS.map(() => 0);
   u.level = levelForXp(u.xp ?? 0);
-  // Freie Wahlen: was die Stufe hergibt, abzüglich der übernommenen Auszeichnungen.
+  // Free picks: what the level allows, minus the awards carried over.
   u.picks = Math.max(0, u.level - u.awards.length);
 }

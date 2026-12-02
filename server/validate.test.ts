@@ -11,8 +11,8 @@ const TYPES = ['move', 'fortify', 'skip', 'sentry', 'wake', 'explore', 'automate
   'toggleTile', 'setRate', 'work', 'research', 'attack', 'award', 'load', 'declareWar', 'propose', 'respond',
   'cancelAlliance', 'airStrike', 'spreadReligion', 'foundReligion', 'rebase', 'setDoctrine', 'establishRoute', 'bogus'];
 
-describe('Prüfung der Eingaben', () => {
-  it('Zufallsbefehle: nur gültig geformte erreichen die Simulation, die wirft höchstens CommandError', () => {
+describe('input validation', () => {
+  it('random commands: only well-formed ones reach the simulation, which throws at most CommandError', () => {
     const s = createGame(generateWorld(opts), opts);
     for (let t = 0; t < 5; t++) endTurn(s);
     const rng = new Rng(4242);
@@ -49,14 +49,14 @@ describe('Prüfung der Eingaben', () => {
         applyCommand(s, player, cmd);
       } catch (e) {
         if (!(e instanceof CommandError)) throw new Error(`${JSON.stringify(cmd)}: ${String(e)}`);
-        // Abgelehnte Befehle lassen den Zustand unverändert.
+        // Rejected commands leave the state unchanged.
         expect(stateHash(s), JSON.stringify(cmd)).toBe(before);
       }
     }
     expect(accepted).toBeGreaterThan(200);
   });
 
-  it('Spieleinstellungen: nur bekannte Kartengrößen, Seed und Modus legt der Server fest', () => {
+  it('game settings: only known map sizes, the server sets seed and mode', () => {
     const ok = { width: 64, height: 40, seed: 5, players: 4, script: 'pangaea', seaLevel: 'low', climate: 'warm', difficulty: 'hard' };
     expect(validOptions(ok)).toMatchObject({ width: 64, height: 40, seed: 0, players: 4, mode: 'online', elimination: 'cities' });
     expect(validOptions({ ...ok, width: 999 })).toBeNull();

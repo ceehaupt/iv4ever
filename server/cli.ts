@@ -2,8 +2,8 @@ import { resolve } from 'node:path';
 import { startServer } from './server';
 
 /**
- * Einstieg des Spielservers (gebaut nach dist-server/server.mjs, siehe vite.server.config.ts).
- * Umgebung: PORT, DATA_DIR, STATIC_DIR, TRUST_PROXY, MAX_GAMES, MAX_LOADED, MAX_GAMES_PER_IP_HOUR, IDLE_UNLOAD_MS.
+ * Entry point of the game server (built into dist-server/server.mjs, see vite.server.config.ts).
+ * Environment: PORT, DATA_DIR, STATIC_DIR, TRUST_PROXY, MAX_GAMES, MAX_LOADED, MAX_GAMES_PER_IP_HOUR, IDLE_UNLOAD_MS.
  */
 const env = process.env;
 const num = (v: string | undefined) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -21,7 +21,7 @@ const server = await startServer({
   }).filter(([, v]) => v !== undefined)),
 });
 
-// Herunterfahren (docker stop): alles speichern, Verbindungen mit „Neustart“ schließen.
+// Shutdown (docker stop): save everything, close connections with "restart".
 let stopping = false;
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
   process.on(sig, () => {

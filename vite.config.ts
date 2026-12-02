@@ -3,12 +3,12 @@ import { defineConfig, type Plugin } from 'vite';
 import { appVersion } from './scripts/version.mjs';
 
 /**
- * Absturzprotokoll (nur Dev-Server): Das Spiel schickt Berichte über Hänger und Fehler an /__diag/report,
- * hier landen sie in logs/ABSTURZ.md (neueste unten), ein mitgeschickter Spielstand daneben als .iv4save.
+ * Crash log (dev server only): the game sends reports about hangs and errors to /__diag/report,
+ * here they end up in logs/CRASH.md (newest at the bottom), an attached save game next to it as .iv4save.
  */
 function diagPlugin(): Plugin {
   const dir = new URL('./logs/', import.meta.url);
-  const file = new URL('ABSTURZ.md', dir);
+  const file = new URL('CRASH.md', dir);
   return {
     name: 'iv4ever-diag',
     apply: 'serve',
@@ -29,16 +29,16 @@ function diagPlugin(): Plugin {
             const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
             let saveNote = '';
             if (r.save) {
-              const name = `absturz-${stamp}.iv4save`;
+              const name = `crash-${stamp}.iv4save`;
               writeFileSync(new URL(name, dir), r.save);
-              saveNote = `\n**Spielstand:** \`logs/${name}\` (im Spiel über „Laden → Datei importieren“)\n`;
+              saveNote = `\n**Save game:** \`logs/${name}\` (in the game via "Load → Import file")\n`;
             }
             if (!existsSync(file)) {
-              writeFileSync(file, '# Absturzprotokoll\n\nVom Dev-Server geschrieben (vite.config.ts → diagPlugin). Neueste Einträge unten.\n');
+              writeFileSync(file, '# Crash log\n\nWritten by the dev server (vite.config.ts → diagPlugin). Newest entries at the bottom.\n');
             }
-            const when = new Date().toLocaleString('de-DE');
-            appendFileSync(file, `\n---\n\n## ${when} – ${r.title}\n\nArt: ${r.kind}\n${saveNote}\n${r.markdown}\n`);
-            server.config.logger.warn(`[Absturzprotokoll] ${r.title} → logs/ABSTURZ.md`);
+            const when = new Date().toLocaleString('en-GB');
+            appendFileSync(file, `\n---\n\n## ${when} – ${r.title}\n\nKind: ${r.kind}\n${saveNote}\n${r.markdown}\n`);
+            server.config.logger.warn(`[Crash log] ${r.title} → logs/CRASH.md`);
             res.statusCode = 204;
           } catch {
             res.statusCode = 400;
@@ -54,13 +54,13 @@ export default defineConfig({
   plugins: [diagPlugin()],
   worker: { format: 'es' },
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
-  // Dev: WebSocket des Spielservers (npm run server) über denselben Ursprung wie im Betrieb.
+  // Dev: WebSocket of the game server (npm run server) via the same origin as in production.
   server: { proxy: { '/ws': { target: `ws://localhost:${process.env.GAME_SERVER_PORT ?? 8787}`, ws: true } } },
-  // Standard-Aufteilung beibehalten: Pixi lädt WebGPU-/Canvas-Renderer nur bei Bedarf nach,
-  // das Handbuch ist ein eigener, erst beim Öffnen geladener Chunk.
+  // Keep the default chunking: Pixi loads the WebGPU/canvas renderers only when needed,
+  // the handbook is a separate chunk loaded only when opened.
   build: {
     target: 'es2022',
-    // Zwei Seiten: Spiel und Karteneditor.
+    // Two pages: game and map editor.
     rollupOptions: { input: { main: 'index.html', editor: 'editor.html' } },
   },
 });

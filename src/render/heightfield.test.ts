@@ -9,11 +9,11 @@ const opts = { width: 40, height: 26, seed: 77, players: 3, script: 'continents'
 
 afterEach(() => setHeightField(null));
 
-describe('Höhenfeld der Detailansicht', () => {
+describe('heightfield of the detailed view', () => {
   const map = generateWorld(opts).map;
   const field = new HeightField(map);
 
-  it('ist an gemeinsamen Feldecken stetig und beim Umrunden periodisch', () => {
+  it('is continuous at shared tile corners and periodic when wrapping', () => {
     const w = COL_W * map.width;
     for (let i = 0; i < map.width * map.height; i += 7) {
       const c = i % map.width;
@@ -23,15 +23,15 @@ describe('Höhenfeld der Detailansicht', () => {
         const gy = (centerY(r) + CORNER_Y[k]) / TILT;
         const h = field.at(gx, gy);
         expect(h).toBeGreaterThanOrEqual(0);
-        // Ein winziger Versatz ändert die Höhe kaum (keine Sprünge an Kanten) …
+        // A tiny offset barely changes the height (no jumps at edges) …
         expect(Math.abs(field.at(gx + 0.01, gy + 0.01) - h)).toBeLessThan(0.5);
-        // … und eine Weltbreite weiter ist es dieselbe Stelle.
+        // … and one world width further it is the same spot.
         expect(field.at(gx + w, gy)).toBeCloseTo(h, 3);
       }
     }
   });
 
-  it('Berge stehen höher als Hügel, Hügel höher als Flachland, Wasser liegt auf 0', () => {
+  it('mountains stand higher than hills, hills higher than flat land, water lies at 0', () => {
     const avg = (pred: (i: number) => boolean) => {
       let s = 0;
       let n = 0;
@@ -47,7 +47,7 @@ describe('Höhenfeld der Detailansicht', () => {
     expect(avg((i) => isWater(map.terrain[i]))).toBeLessThan(1);
   });
 
-  it('Mausauswahl trifft das Feld unter seinem (angehobenen) Mittelpunkt', () => {
+  it('mouse picking hits the tile under its (lifted) center', () => {
     setHeightField(field);
     let checked = 0;
     for (let i = 0; i < map.width * map.height; i += 5) {
@@ -56,7 +56,7 @@ describe('Höhenfeld der Detailansicht', () => {
       if (r === 0 || r === map.height - 1) continue;
       const x = centerX(c, r);
       const y = centerY(r) - liftOf(map, i);
-      // Vor einem Gipfel kann ein Feld der nächsten Zeile liegen – dann ist es dessen Berg, der verdeckt.
+      // In front of a peak there may be a tile of the next row – then it is its mountain that covers.
       const hit = pickTile(map, x, y);
       if (hit !== i) {
         expect((hit / map.width) | 0).toBeGreaterThan(r);
@@ -67,7 +67,7 @@ describe('Höhenfeld der Detailansicht', () => {
     expect(checked).toBeGreaterThan(100);
   });
 
-  it('Küste: ein Landfeld gibt höchstens ein Viertel seiner Fläche ans Meer ab', () => {
+  it('coast: a land tile cedes at most a quarter of its area to the sea', () => {
     const share = (m: ReturnType<typeof createMap>, i: number) => {
       const f = new HeightField(m);
       const c = i % m.width;
@@ -90,19 +90,19 @@ describe('Höhenfeld der Detailansicht', () => {
     const coast = createMap(9, 9, 1, false);
     coast.terrain.fill(Terrain.Grassland);
     for (let i = 0; i < 36; i++) coast.terrain[i] = Terrain.Coast;
-    // Insel aus einem Feld: verliert am meisten, aber nicht mehr als ein Viertel – und doch etwas (weiche Küste)
+    // Single-tile island: loses the most, but not more than a quarter – and yet some (soft coast)
     expect(share(island, 40)).toBeGreaterThanOrEqual(0.75);
     expect(share(island, 40)).toBeLessThan(0.95);
-    // Gerade Küste: nur ein schmaler Saum
+    // Straight coast: only a narrow fringe
     expect(share(coast, 40)).toBeGreaterThanOrEqual(0.9);
   });
 
-  it('Nebel: unbekannte Felder verschieben die Höhe nicht; nach dem Aufdecken wie neu berechnet', () => {
+  it('fog: unknown tiles do not shift the height; after revealing as if computed anew', () => {
     const real = generateWorld(opts).map;
     const known = new Uint8Array(real.terrain.length);
     const land = real.terrain.findIndex((t, i) => !isWater(t) && i > real.width * 3);
     known[land] = 1;
-    // Hauptthread kennt nur das eine Feld: Rest leer (Ozean), wie bei maskedMap.
+    // The main thread only knows the one tile: the rest is empty (ocean), as with maskedMap.
     const masked = createMap(real.width, real.height, real.seed, real.wrapX);
     masked.terrain.fill(0);
     masked.terrain[land] = real.terrain[land];
@@ -112,9 +112,9 @@ describe('Höhenfeld der Detailansicht', () => {
     f.setKnown(known);
     const c = land % real.width;
     const r = (land / real.width) | 0;
-    // Ohne bekannte Nachbarn bleibt der Mittelpunkt auf Landhöhe (fällt nicht zum „Meer“ ab).
+    // Without known neighbors the center stays at land height (does not drop towards the "sea").
     expect(f.raw(centerX(c, r), centerY(r) / TILT)).toBeGreaterThan(0);
-    // Alles aufdecken: gleiche Höhen wie ein frisch gebautes Feld auf der echten Karte.
+    // Reveal everything: the same heights as a freshly built field on the real map.
     for (const k of ['terrain', 'relief', 'feature'] as const) masked[k].set(real[k]);
     const g0 = f.generation;
     f.setKnown(null);

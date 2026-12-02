@@ -16,22 +16,22 @@ import { buildView, filterOutcome, maskedMap, publicOptions, viewTransferables }
 import { GameSession, type RoundResult } from '../host/session';
 
 /**
- * Die Simulation läuft vollständig hier. Der Hauptthread rendert nur und schickt Befehle,
- * damit KI-Züge und Rundenberechnung nie die Darstellung blockieren.
+ * The simulation runs entirely here. The main thread only renders and sends commands,
+ * so AI moves and turn processing never block rendering.
  */
 let session: GameSession | null = null;
 
-/** Sicht, die gerade gezeigt wird (Hotseat: wechselt). */
+/** View currently shown (hotseat: changes). */
 let viewer = 0;
 
-/** Neues Spiel bzw. geladener Stand: Sitzung anlegen, Sicht auf den ersten Menschen. */
+/** New game or loaded state: create the session, view of the first human. */
 function begin(s: GameState, mode: GameSession['mode']): GameSession {
   session = new GameSession(s, mode);
   viewer = session.humans()[0] ?? 0;
   return session;
 }
 
-/** Rundenauswertung verschicken (Hotseat: Übergabe an den ersten Menschen) und automatisch speichern. */
+/** Send the turn result (hotseat: handoff to the first human) and autosave. */
 async function roundDone(ses: GameSession, res: RoundResult): Promise<void> {
   const s = ses.state;
   const alive = ses.aliveHumans();
@@ -40,12 +40,12 @@ async function roundDone(ses: GameSession, res: RoundResult): Promise<void> {
   try {
     await putSave(saveMeta(ses, 'auto', 'Autosave'), toSaveData(s));
   } catch {
-    notice('Autosave fehlgeschlagen', 'error');
+    notice('Autosave failed', 'error');
   }
 }
 
 function post(msg: FromWorker, transfer: Transferable[] = []): void {
-  // Im Worker hat postMessage dieselbe Options-Signatur wie window.postMessage.
+  // In the worker postMessage has the same options signature as window.postMessage.
   self.postMessage(msg, { transfer });
 }
 
@@ -53,16 +53,16 @@ function notice(text: string, level: 'info' | 'error' = 'info'): void {
   post({ type: 'notice', text, level });
 }
 
-/** Karte an den Hauptthread – nur das, was der Betrachter erkundet hat (Rest kommt mit den Sichten nach). */
+/** Map to the main thread – only what the viewer has explored (the rest follows with the views). */
 function sendMap(s: GameState, genMs: number): void {
   const map = maskedMap(s, viewer, s.map.seed, revealAll);
   post({ type: 'mapReady', map, options: publicOptions(s.options, false), genMs }, mapTransferables(map));
 }
 
-/** Nur Entwicklung: Kartenebenen ohne Nebel schicken (Taste X). */
+/** Development only: send map layers without fog (key X). */
 let revealAll = false;
 
-/** Sicht von `viewer` mit dem, was er vom Ergebnis erfahren darf, an den Hauptthread. */
+/** View of `viewer`, with what they may learn of the outcome, to the main thread. */
 function sendView(
   ses: GameSession, reason: ViewReason,
   outcome: { moves?: MoveEvent[]; events?: TurnEvent[]; combats?: CombatEvent[] } = {}, foundedCity?: number,
@@ -84,11 +84,11 @@ function saveMeta(ses: GameSession, slot: string, label: string): SaveMeta {
     turn: s.turn,
     savedAt: Date.now(),
     mapLabel: `${s.map.width}×${s.map.height}, Seed ${s.options.seed}`,
-    ...(me?.slot !== undefined ? { people: me.slot, color: me.color ?? me.slot } : {}),
+    ...(me?.slot !== undefined ? { people: me.slot, color: me.color ?? me.slot, ...(me.ruler !== undefined ? { ruler: me.ruler } : {}) } : {}),
   };
 }
 
-/** Lokales Spiel: Einzelspiel oder Hotseat (Online-Spiele laufen auf dem Spielserver). */
+/** Local game: single player or hotseat (online games run on the game server). */
 function localMode(mode: GameState['options']['mode']): GameSession['mode'] {
   return mode === 'hotseat' ? 'hotseat' : 'single';
 }
@@ -105,9 +105,9 @@ async function handle(msg: ToWorker): Promise<void> {
         const ses = begin(createGame(scenarioWorld(sc), options), localMode(options.mode));
         sendMap(ses.state, 0);
         sendView(ses, ses.mode === 'hotseat' ? 'handoff' : 'new');
-        notice(`Szenario „${sc.name}“ gestartet`, 'info');
+        notice(`Scenario "${sc.name}" started`, 'info');
       } catch (e) {
-        notice(e instanceof ScenarioError ? `Szenario: ${e.message}` : 'Szenario konnte nicht geladen werden', 'error');
+        notice(e instanceof ScenarioError ? `Scenario: ${e.message}` : 'Scenario could not be loaded', 'error');
       }
       break;
     }
@@ -136,7 +136,7 @@ async function handle(msg: ToWorker): Promise<void> {
       if (out.kind === 'round') {
         await roundDone(session, out.res);
       } else {
-        // Hotseat: nächster Mensch ist dran (gleiche Runde).
+        // Hotseat: the next human's turn (same turn).
         viewer = session.waitingFor()[0] ?? viewer;
         sendView(session, 'handoff', { events: session.lastRoundEvents });
       }
@@ -149,7 +149,7 @@ async function handle(msg: ToWorker): Promise<void> {
         sendMap(loaded, 0);
         sendView(ses, ses.mode === 'hotseat' ? 'handoff' : 'load');
       } catch (e) {
-        notice(e instanceof SaveError || e instanceof Error ? `Laden fehlgeschlagen: ${e.message}` : 'Laden fehlgeschlagen', 'error');
+        notice(e instanceof SaveError || e instanceof Error ? `Loading failed: ${e.message}` : 'Loading failed', 'error');
       }
       break;
     }
@@ -158,7 +158,7 @@ async function handle(msg: ToWorker): Promise<void> {
       if (msg.slot) data = await getSave(msg.slot);
       else if (session) data = toSaveData(session.state);
       if (!data) {
-        notice('Kein Spielstand vorhanden', 'error');
+        notice('No game in progress', 'error');
         return;
       }
       post({ type: 'snapshot', purpose: msg.purpose, data: encodeSave(data), turn: data.turn });
@@ -167,24 +167,24 @@ async function handle(msg: ToWorker): Promise<void> {
     case 'save': {
       if (!session) return;
       await putSave(saveMeta(session, msg.slot, msg.label), toSaveData(session.state));
-      notice(`Gespeichert: ${msg.label} (Runde ${session.state.turn})`);
+      notice(`Saved: ${msg.label} (turn ${session.state.turn})`);
       break;
     }
     case 'load': {
       const data = await getSave(msg.slot);
       if (!data) {
-        notice('Kein Speicherstand gefunden', 'error');
+        notice('No save game found', 'error');
         return;
       }
       try {
-        // Sicht ist abgeleitet und wird neu berechnet.
+        // Vision is derived and recomputed.
         const loaded = fromSaveData(data);
         const ses = begin(loaded, localMode(loaded.options.mode));
         sendMap(loaded, 0);
         sendView(ses, ses.mode === 'hotseat' ? 'handoff' : 'load');
-        notice(`Geladen: Runde ${loaded.turn}`);
+        notice(`Loaded: turn ${loaded.turn}`);
       } catch (e) {
-        notice(e instanceof SaveError ? e.message : 'Laden fehlgeschlagen', 'error');
+        notice(e instanceof SaveError ? e.message : 'Loading failed', 'error');
       }
       break;
     }
@@ -195,7 +195,7 @@ async function handle(msg: ToWorker): Promise<void> {
         (t) => t !== msg.tile && !isWater(s.map.terrain[t]) && s.map.relief[t] !== Relief.Mountain && !s.units.some((u) => u.tile === t),
       );
       if (free === undefined) {
-        notice('Kein freies Feld daneben', 'error');
+        notice('No free tile next to it', 'error');
         return;
       }
       addUnit(s, s.barbarian, UnitTypeId.Warrior, free);
@@ -213,26 +213,26 @@ async function handle(msg: ToWorker): Promise<void> {
   }
 }
 
-// Absturzprotokoll: Wachhund für den Hauptthread (watchdog.ts); Bericht mit Spielstand zum Nachstellen.
+// Crash log: watchdog for the main thread (watchdog.ts); report with save game for reproduction.
 startWatchdog({
   summary: () => {
     const s = session?.state;
-    if (!s) return '- kein Spiel geladen';
+    if (!s) return '- no game loaded';
     const p = s.players[viewer];
     const alive = s.players.filter((x) => x.alive && !x.barbarian).length;
-    return `- Runde ${s.turn}, Karte ${s.map.width}×${s.map.height} (${s.options.script ?? '?'}), Seed ${s.options.seed}\n` +
-      `- Spieler: ${p ? p.name : '?'} · ${alive} Völker am Leben\n` +
-      `- Einheiten: ${s.units.length} (eigene ${s.units.filter((u) => u.owner === viewer).length}) · Städte: ${s.cities.length} (eigene ${s.cities.filter((c) => c.owner === viewer).length})`;
+    return `- Turn ${s.turn}, map ${s.map.width}×${s.map.height} (${s.options.script ?? '?'}), Seed ${s.options.seed}\n` +
+      `- Player: ${p ? p.name : '?'} · ${alive} civilizations alive\n` +
+      `- Units: ${s.units.length} (own ${s.units.filter((u) => u.owner === viewer).length}) · Cities: ${s.cities.length} (own ${s.cities.filter((c) => c.owner === viewer).length})`;
   },
   save: () => (session ? encodeSave(toSaveData(session.state)) : null),
 });
 
-/** Name eines Auftrags für die Spur (Befehle mit ihrer Art). */
+/** Name of a task for the trail (commands with their kind). */
 const taskName = (m: ToWorker) => `Worker: ${m.type}${m.type === 'command' ? ` ${m.command.type}` : ''}`;
 
 self.onmessage = (e: MessageEvent<ToWorker>) => {
   const msg = e.data;
-  // Absturzprotokoll-Nachrichten des Hauptthreads laufen am Spielablauf vorbei.
+  // Crash log messages from the main thread bypass the game flow.
   if (msg.type === 'diagCrumb') return onMainCrumb(msg.crumb);
   if (msg.type === 'diagBeat') return onBeat(msg.at, msg.info);
   if (msg.type === 'diagReport') return reportFromMain(msg.kind, msg.title, msg.details);
@@ -243,7 +243,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     .catch((err: unknown) => {
       console.error(err);
       reportWorkerError(err);
-      notice(`Interner Fehler: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      notice(`Internal error: ${err instanceof Error ? err.message : String(err)}`, 'error');
     })
     .finally(() => post({ type: 'diagCrumb', crumb: workerEnd(name, performance.now() - t0) }));
 };

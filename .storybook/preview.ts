@@ -3,7 +3,7 @@ import '../src/style.css';
 
 const preview: Preview = {
   parameters: {
-    // Die Panels sind wie im Spiel fest positioniert – volle Fläche, Spielhintergrund.
+    // The panels are fixed-positioned as in the game – full area, game background.
     layout: 'fullscreen',
     backgrounds: { disable: true },
     controls: { expanded: true },

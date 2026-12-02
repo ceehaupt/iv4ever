@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { appVersion } from './scripts/version.mjs';
 
-// Spielserver (server/cli.ts) als ein Node-Modul: dist-server/server.mjs. Pakete (ws) bleiben extern.
+// Game server (server/cli.ts) as one Node module: dist-server/server.mjs. Packages (ws) stay external.
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   build: {

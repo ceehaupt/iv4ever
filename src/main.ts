@@ -8,9 +8,11 @@ import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { PERSONAS } from './sim/rules/leaders';
-import { TRAITS } from './sim/rules/traits';
+import { leaderOf } from './sim/rules/leaders';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
+import { showCivBadge } from './ui/civBadge';
+import { leaderBio, leaderImageUrl } from './ui/leaderBios';
+import { installTooltips, setTooltipUnitLook } from './ui/tooltip';
 import { type GameMap, MAP_FIELDS } from './sim/map';
 import { findPath, roadStepCost } from './sim/path';
 import { unitCost } from './sim/naval';
@@ -34,7 +36,6 @@ import { Hud } from './ui/hud';
 import { TitleScreen } from './ui/titleScreen';
 import type { TitleGlobe } from './render/globe';
 import { hexTopoUrl } from './render/titleBackground';
-import { emblemUrl } from './render/emblems';
 import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
@@ -42,11 +43,11 @@ import { tileAt } from './sim/hex';
 import { confirmDialog, initDiag, memoryMb, note, onWorkerCrumb, track, workerAnswered, workerRequested } from './diag/diag';
 
 /**
- * Steuerung auf dem Hauptthread: Auswahl, Eingaben, Wegvorschau. Der Spielzustand selbst
- * liegt im Worker; hier gibt es nur die Sicht des menschlichen Spielers (GameView).
+ * Control on the main thread: selection, input, path preview. The game state itself
+ * lives in the worker; here there is only the human player's view (GameView).
  */
 const worker = new Worker(new URL('./worker/sim.worker.ts', import.meta.url), { type: 'module' });
-// Absturzprotokoll (src/diag): Spur und Lebenszeichen an den Wachhund im Worker → logs/ABSTURZ.md
+// Crash log (src/diag): trail and heartbeat to the watchdog in the worker → logs/CRASH.md
 let diagFrames = 0;
 let diagGpu = '';
 initDiag(worker, () => {
@@ -61,36 +62,36 @@ initDiag(worker, () => {
     zoom: renderer?.camera.zoom ?? 1,
     memoryMb: memoryMb(),
     openPanels: [
-      cityPanel?.openCityId >= 0 ? 'Stadt' : '', techPanel?.open ? 'Technologien' : '', diploPanel?.open ? 'Diplomatie' : '',
-      settingsPanel?.open ? 'Einstellungen' : '',
+      cityPanel?.openCityId >= 0 ? 'City' : '', techPanel?.open ? 'Technologies' : '', diploPanel?.open ? 'Diplomacy' : '',
+      settingsPanel?.open ? 'Settings' : '',
     ].filter(Boolean).join(', '),
     selectedUnit: selected,
   };
 });
-/** Spiel auf dem Spielserver aktiv? Dann gehen Spielaktionen dorthin, nicht an den lokalen Worker. */
+/** Game on the game server active? Then game actions go there, not to the local worker. */
 let serverGame = false;
 const local = new LocalBackend(worker);
 let active: GameBackend = local;
 const send = (msg: ToWorker) => {
-  note(`Auftrag ${msg.type}${msg.type === 'command' ? ` ${msg.command.type}` : ''}`);
+  note(`Task ${msg.type}${msg.type === 'command' ? ` ${msg.command.type}` : ''}`);
   if (msg.type === 'command' || msg.type === 'endTurn') {
     if (active.kind === 'local') workerRequested();
     active.act(msg.type === 'command' ? { type: 'command', command: msg.command } : { type: 'endTurn' });
     return;
   }
-  // Alles andere (Speichern, Laden, neues Spiel …) ist lokal: ein laufendes Server-Spiel dafür verlassen.
+  // Everything else (saving, loading, new game …) is local: leave a running server game for it.
   if (msg.type === 'newGame' || msg.type === 'newScenario' || msg.type === 'load' || msg.type === 'loadData') leaveServerGame();
   worker.postMessage(msg);
 };
 
-// --- Online (Spielserver) ---------------------------------------------------------------------
-/** Ende der Zugzeit (ms seit 1970), 0 = keine. */
+// --- Online (game server) ---------------------------------------------------------------------
+/** End of the turn time (ms since 1970), 0 = none. */
 let turnDeadline = 0;
-/** Eigener Sitz im geöffneten Server-Spiel. */
+/** Own seat in the opened server game. */
 let mySeat = -1;
-/** Runde beendet, andere ziehen noch (Server-Spiel). */
+/** Turn ended, others are still moving (server game). */
 let waitingForOthers = false;
-/** Verbindungsstand der Mitspieler (für Hinweise beim Kommen und Gehen). */
+/** Connection state of the other players (for notices when they come and go). */
 let presence = new Map<number, boolean>();
 
 const onlinePanel = new OnlinePanel({
@@ -104,15 +105,15 @@ const onlinePanel = new OnlinePanel({
     const name = onlineName();
     if (!name) return;
     const o = hud.currentOptions();
-    const choice = { leader: o.leader, color: o.color, leaderName: o.leaderName, peopleName: o.peopleName };
-    onlinePanel.setStatus('Spiel wird erstellt …');
+    const choice = { leader: o.leader, ruler: o.ruler, color: o.color, leaderName: o.leaderName, peopleName: o.peopleName };
+    onlinePanel.setStatus('Creating game …');
     server.send({ t: 'create', name, options: { ...o, mode: 'online' }, turnSeconds, choice });
   },
   onJoin: (code) => {
     const name = onlineName();
     if (!name) return;
     if (!/^[A-Z2-9]{8}$/.test(code)) {
-      onlinePanel.setStatus('Der Code hat 8 Zeichen');
+      onlinePanel.setStatus('The code has 8 characters');
       return;
     }
     server.send({ t: 'join', gameId: code, name });
@@ -120,20 +121,20 @@ const onlinePanel = new OnlinePanel({
   onOpen: (gameId) => {
     const key = seatOf(gameId);
     if (!key) return;
-    onlinePanel.setStatus('Spiel wird geöffnet …');
+    onlinePanel.setStatus('Opening game …');
     server.open(key);
   },
   onForget: (gameId) => {
-    if (!window.confirm('Spiel aus der Liste entfernen? Ohne den Sitz-Link kommst du dann nicht mehr hinein.')) return;
+    if (!window.confirm('Remove the game from the list? Without the seat link you can no longer get back in.')) return;
     forgetGame(gameId);
     onlinePanel.games = onlinePanel.games.filter((g) => g.gameId !== gameId);
     onlinePanel.render();
   },
   onCopySeatLink: (gameId) => {
     const key = seatOf(gameId);
-    if (key) copyText(seatLink(key), 'Sitz-Link kopiert – nur für dich (anderes Gerät), nicht weitergeben');
+    if (key) copyText(seatLink(key), 'Seat link copied – only for you (another device), do not pass it on');
   },
-  onCopyInvite: (gameId) => copyText(inviteLink(gameId), 'Einladungslink kopiert – an die Mitspieler schicken'),
+  onCopyInvite: (gameId) => copyText(inviteLink(gameId), 'Invite link copied – send it to the other players'),
   onSeat: (choice) => server.send({ t: 'seat', choice }),
   onTurnTime: (turnSeconds) => {
     if (onlinePanel.lobby) server.send({ t: 'settings', options: onlinePanel.lobby.options, turnSeconds });
@@ -146,7 +147,7 @@ const onlinePanel = new OnlinePanel({
     onlinePanel.show();
   },
   onResign: () => {
-    if (window.confirm('Wirklich aufgeben? Die KI führt dein Volk weiter, du kannst nicht zurück.')) server.send({ t: 'resign' });
+    if (window.confirm('Really resign? The AI continues your civilization, you cannot come back.')) server.send({ t: 'resign' });
   },
   onHandOver: (seat) => server.send({ t: 'handOver', seat }),
 });
@@ -155,14 +156,14 @@ onlinePanel.name = loadIdentity().name;
 
 const server = new ServerBackend(ServerBackend.defaultUrl(), {
   onHost: (msg) => {
-    // Karte eines Server-Spiels: ab jetzt ist der Server der Gastgeber.
+    // Map of a server game: from now on the server is the host.
     if (msg.type === 'mapReady') enterServerGame();
     if (!serverGame) return;
     onHostMessage(msg);
   },
   onGameList: (games) => {
     onlinePanel.games = games;
-    onlinePanel.setStatus(games.some((g) => g.yourTurn) ? 'Du bist in mindestens einem Spiel am Zug.' : '');
+    onlinePanel.setStatus(games.some((g) => g.yourTurn) ? 'It is your turn in at least one game.' : '');
   },
   onJoined: (key) => {
     rememberSeat(key);
@@ -198,15 +199,15 @@ const server = new ServerBackend(ServerBackend.defaultUrl(), {
     onlinePanel.connected = state === 'open';
     if (onlinePanel.open) onlinePanel.render();
     if (!serverGame) return;
-    if (state === 'lost') ui.toast('Verbindung zum Server verloren – verbinde neu …', 'error');
-    else ui.toast('Wieder verbunden');
+    if (state === 'lost') ui.toast('Connection to the server lost – reconnecting …', 'error');
+    else ui.toast('Reconnected');
   },
 }, __APP_VERSION__);
 
 function onlineName(): string | null {
   const name = onlinePanel.name.trim();
   if (!name) {
-    onlinePanel.setStatus('Bitte zuerst deinen Namen eingeben');
+    onlinePanel.setStatus('Please enter your name first');
     (document.getElementById('onlinename') as HTMLInputElement | null)?.focus();
     return null;
   }
@@ -214,10 +215,10 @@ function onlineName(): string | null {
 }
 
 function copyText(text: string, done: string): void {
-  void navigator.clipboard?.writeText(text).then(() => ui.toast(done), () => window.prompt('Link kopieren:', text));
+  void navigator.clipboard?.writeText(text).then(() => ui.toast(done), () => window.prompt('Copy link:', text));
 }
 
-/** Server-Spiel übernimmt die Anzeige (Karte und Sichten kommen vom Server). */
+/** The server game takes over the display (map and views come from the server). */
 function enterServerGame(): void {
   serverGame = true;
   active = server;
@@ -229,7 +230,7 @@ function enterServerGame(): void {
   chat.show();
 }
 
-/** Server-Spiel verlassen (lokales Spiel, Übersicht, geschlossen). Das Spiel selbst läuft auf dem Server weiter. */
+/** Leave the server game (local game, overview, closed). The game itself continues on the server. */
 function leaveServerGame(): void {
   if (!serverGame) {
     if (server.current) server.leave();
@@ -251,7 +252,7 @@ function leaveServerGame(): void {
   title.show();
 }
 
-/** Laufendes Server-Spiel: Sitze, Zugzeit, Kommen und Gehen der Mitspieler. */
+/** Running server game: seats, turn time, other players coming and going. */
 function onSession(info: SessionInfo): void {
   onlinePanel.session = info;
   mySeat = info.seat;
@@ -260,14 +261,14 @@ function onSession(info: SessionInfo): void {
   for (const s of info.seats) {
     const before = presence.get(s.seat);
     if (before !== undefined && before !== s.connected && s.seat !== info.seat && !s.ai) {
-      ui.toast(s.connected ? `${s.name} ist wieder da` : `${s.name} hat das Spiel verlassen (spielt später weiter)`);
+      ui.toast(s.connected ? `${s.name} is back` : `${s.name} has left the game (will continue later)`);
     }
     presence.set(s.seat, s.connected);
   }
   if (onlinePanel.open) onlinePanel.render();
 }
 
-/** Restzeit der Runde (Zeitlimit) neben der Rundenanzeige. */
+/** Remaining time of the turn (time limit) next to the turn display. */
 const timerEl = document.getElementById('turntimer')!;
 function updateTimer(): void {
   const left = turnDeadline - Date.now();
@@ -277,7 +278,7 @@ function updateTimer(): void {
 }
 setInterval(updateTimer, 1000);
 
-/** Chat im Online-Spiel. */
+/** Chat in the online game. */
 const chat = {
   el: document.getElementById('chat')!,
   log: document.getElementById('chatlog')!,
@@ -290,7 +291,7 @@ const chat = {
   add(name: string, text: string, own: boolean, quiet = false) {
     const li = document.createElement('li');
     const who = document.createElement('b');
-    who.textContent = own ? 'Du' : name;
+    who.textContent = own ? 'You' : name;
     li.append(who, `: ${text}`);
     this.log.append(li);
     while (this.log.children.length > 50) this.log.firstElementChild?.remove();
@@ -306,13 +307,13 @@ document.getElementById('chatform')!.addEventListener('submit', (e) => {
   input.value = '';
 });
 
-// --- Hotseat-Übergabe ------------------------------------------------------------------
+// --- Hotseat handoff ------------------------------------------------------------------
 const handoffEl = document.getElementById('handoff')!;
 handoffEl.addEventListener('click', () => (handoffEl.hidden = true));
 function showHandoff(v: GameView): void {
-  const name = v.players.find((p) => p.id === v.human)?.name ?? 'Nächster Spieler';
-  handoffEl.innerHTML = `<div class="panel victory-box"><h2>${name} ist am Zug</h2>
-    <p>Runde ${v.turn}. Gerät weitergeben – die anderen bitte wegsehen.</p><button type="button">Weiter</button></div>`;
+  const name = v.players.find((p) => p.id === v.human)?.name ?? 'Next player';
+  handoffEl.innerHTML = `<div class="panel victory-box"><h2>${name}'s turn</h2>
+    <p>Turn ${v.turn}. Pass the device on – everyone else, please look away.</p><button type="button">Continue</button></div>`;
   handoffEl.hidden = false;
 }
 
@@ -337,8 +338,8 @@ const ui = new GameUi({
     if (confirmDiscard()) send({ type: 'load', slot });
   },
   onExport: () => {
-    // Server-Spiele liegen nur auf dem Server (der Browser kennt nicht das ganze Spiel).
-    if (serverGame) ui.toast('Online-Spiele lassen sich nicht exportieren – der Server speichert sie', 'error');
+    // Server games live only on the server (the browser doesn't know the whole game).
+    if (serverGame) ui.toast('Online games cannot be exported – the server saves them', 'error');
     else if (view) worker.postMessage({ type: 'snapshot', purpose: 'export' });
   },
   onImport: importText,
@@ -354,6 +355,7 @@ const ui = new GameUi({
   },
   onOpenTech: () => techPanel.toggle(),
   onOpenDiplomacy: () => diploPanel.toggle(),
+  onIdleCity: openNextIdleCity,
 });
 const techPanel = new TechPanel((tech) => send({ type: 'command', command: { type: 'research', tech } }));
 const diploPanel = new DiploPanel({
@@ -362,10 +364,18 @@ const diploPanel = new DiploPanel({
   onRespond: (id, accept) => command({ type: 'command', command: { type: 'respond', proposal: id, accept } }),
   onCancelAlliance: (civ) => command({ type: 'command', command: { type: 'cancelAlliance', target: civ } }),
 });
-// Wappen im Diplomatiefenster: Volksplatz aus der Spielansicht (Plünderer ohne Wappen)
+// Emblems in the diplomacy window: civilization slot from the game view (raiders without an emblem)
 diploPanel.slotOf = (id) => {
   const p = view?.players.find((x) => x.id === id);
   return p && !p.barbarian ? p.slot : undefined;
+};
+// Leader portrait in the diplomacy window, image credit in the title
+diploPanel.faceOf = (id) => {
+  const p = view?.players.find((x) => x.id === id);
+  const ruler = p && !p.barbarian ? leaderOf(p) : undefined;
+  const url = ruler ? leaderImageUrl(ruler.name) : undefined;
+  const img = ruler ? leaderBio(ruler.name)?.image : undefined;
+  return url && img ? { url, credit: `${ruler!.name} – image: ${img.artist}, ${img.license}` } : undefined;
 };
 const doctrinePanel = new DoctrinePanel(
   (doctrine) => command({ type: 'command', command: { type: 'setDoctrine', doctrine } }),
@@ -378,7 +388,7 @@ victoryEl.addEventListener('click', (e) => {
   if (act === 'continue') victoryEl.hidden = true;
   else if (act === 'new') {
     victoryEl.hidden = true;
-    hud.openDialog(); // Einstellungen fürs nächste Spiel wählen
+    hud.openDialog(); // choose settings for the next game
   }
 });
 
@@ -390,10 +400,10 @@ function showVictory(v: GameView['victory']): void {
   const won = v.winner && v.winner.player === view.human;
   const winnerName = v.winner ? (view.players.find((p) => p.id === v.winner!.player)?.name ?? '?') : '';
   victoryEl.innerHTML = `<div class="panel victory-box">
-    <h2>${won ? '🏆 Sieg!' : '⚑ Niederlage'}</h2>
-    <p>${won ? `${VICTORY_NAMES[v.winner!.type]} in Runde ${v.winner!.turn}.` : lost ? 'Dein Volk wurde vernichtet.' : `${winnerName} gewinnt durch ${VICTORY_NAMES[v.winner!.type]}.`}</p>
-    <ol>${v.ranking.map((r) => `<li>${r.name} – ${r.score} Punkte</li>`).join('')}</ol>
-    <div><button type="button" data-act="continue">Weiterspielen</button> <button type="button" data-act="new">Neues Spiel</button></div>
+    <h2>${won ? '🏆 Victory!' : '⚑ Defeat'}</h2>
+    <p>${won ? `${VICTORY_NAMES[v.winner!.type]} in turn ${v.winner!.turn}.` : lost ? 'Your civilization has been destroyed.' : `${winnerName} wins by ${VICTORY_NAMES[v.winner!.type]}.`}</p>
+    <ol>${v.ranking.map((r) => `<li>${r.name} – ${r.score} points</li>`).join('')}</ol>
+    <div><button type="button" data-act="continue">Keep playing</button> <button type="button" data-act="new">New game</button></div>
   </div>`;
   victoryEl.hidden = false;
 }
@@ -416,28 +426,28 @@ const renderer = new GameRenderer(document.getElementById('game')!, {
   onHover: (i, x, y) => {
     if (i !== hoverTile) {
       hoverTile = i;
-      // Während der Stadtansicht belegt das Stadtpanel die linke Seite.
-      track('Maus über Feld (Wegvorschau)', () => {
+      // While the city view is open, the city panel occupies the left side.
+      track('Mouse over tile (path preview)', () => {
         if (cityPanel.openCityId < 0) hud.hoverTile(map, fogForUi(), i);
         updatePathPreview();
       });
     }
-    track('Kampfvorschau', () => updateCombatTooltip(x, y));
+    track('Combat preview', () => updateCombatTooltip(x, y));
   },
-  onClick: (tile) => track('Klick auf Feld', () => handleClick(tile)),
-  onRightClick: (tile) => track('Rechtsklick auf Feld', () => {
+  onClick: (tile) => track('Click on tile', () => handleClick(tile)),
+  onRightClick: (tile) => track('Right-click on tile', () => {
     const u = selectedUnit();
     if (u && isOwn(u)) moveOrAttack(u, tile);
   }),
   onFrame: () => {
-    if (renderer.lastRenderMs > 200) note(`⚠ langsames Bild ${Math.round(renderer.lastRenderMs)} ms`);
+    if (renderer.lastRenderMs > 200) note(`⚠ slow frame ${Math.round(renderer.lastRenderMs)} ms`);
     minimap.draw(renderer.viewRect());
     hud.setStats(`${mapStats} · Frame ${renderer.lastRenderMs.toFixed(1)} ms`);
   },
 });
 await renderer.init();
 
-// --- Klang, Einstellungen, Tutorial, Handbuch (M9) ------------------------------------
+// --- Sound, settings, tutorial, handbook (M9) ------------------------------------
 const sound = new SoundEngine();
 let settings = loadSettings();
 function applySettings(s: Settings): void {
@@ -456,55 +466,55 @@ function applySettings(s: Settings): void {
   if (view) {
     renderer.redrawColors(view.units, view.human, view.cities, view.tileOwner, view.camps);
     minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
-    showCivName(view); // Wappen und Farbpunkt folgen dem Farbschema (Farbsehschwäche)
+    showCivName(view); // emblem and color dot follow the color scheme (color vision setting)
   }
   if (s.tutorial && view && tutorialIdle) {
     tutorialIdle = false;
     tutorial.begin(view);
   }
 }
-/** Erde hinter dem Startbildschirm (nur bis zum ersten Spiel, dann freigegeben). */
+/** Earth behind the title screen (only until the first game, then released). */
 let globe: TitleGlobe | null = null;
-/** Erde wird gerade geladen (nicht doppelt anlegen, wenn die Einstellung schnell umgeschaltet wird). */
+/** Earth is currently loading (don't create it twice if the setting is toggled quickly). */
 let globeLoading = false;
 
 /**
- * Startbildschirm: die Erde aus dem Orbit zeigen (abschaltbar: Einstellung „3D-Erde im Hauptmenü ausschalten“).
- * Erst nach dem ersten Bild laden, damit das Menü sofort steht.
+ * Title screen: show the earth from orbit (can be turned off: setting "Turn off the 3D earth in the main menu").
+ * Load only after the first frame so the menu appears immediately.
  */
 function showTitleBackdrop(): void {
-  if (globe || globeLoading || view || settings.titleGlobeOff) return;
+  if (globe || globeLoading || !title.visible || settings.titleGlobeOff) return;
   globeLoading = true;
   requestAnimationFrame(() => setTimeout(() => void (async () => {
     try {
       const { TitleGlobe } = await import('./render/globe');
       const g = await TitleGlobe.create(document.getElementById('globe') as HTMLCanvasElement);
-      // Spiel hat inzwischen begonnen oder die Erde wurde abgeschaltet
-      if (view || settings.titleGlobeOff) return g.destroy();
+      // the game has started in the meantime or the globe was turned off
+      if (!title.visible || settings.titleGlobeOff) return g.destroy();
       globe = g;
       g.setAnimate(settings.animations !== 'off');
       title.setBackdrop(g);
     } catch (e) {
-      note(`Startbildschirm-Kulisse fehlt: ${String(e)}`); // rein dekorativ – Menü funktioniert trotzdem
+      note(`Title screen backdrop missing: ${String(e)}`); // purely decorative – the menu works anyway
     } finally {
       globeLoading = false;
     }
   })(), 0));
 }
 
-/** Erde abschalten und GPU-Speicher freigeben. */
+/** Turn off the earth and free GPU memory. */
 function hideTitleBackdrop(): void {
   title.setBackdrop(null);
   globe?.destroy();
   globe = null;
 }
 
-/** Hexraster mit Höhenlinien schon gezeichnet? (einmal je Sitzung genügt) */
+/** Hex grid with contour lines already drawn? (once per session is enough) */
 let topoDrawn = false;
 
-/** Hintergrund des sichtbaren Startbildschirms: 3D-Erde oder, wenn abgeschaltet, Hexraster mit Höhenlinien. */
+/** Background of the visible title screen: 3D earth or, if turned off, hex grid with contour lines. */
 function updateTitleBackground(): void {
-  if (view || !title.visible) return;
+  if (!title.visible) return;
   if (!settings.titleGlobeOff) {
     showTitleBackdrop();
     return;
@@ -512,10 +522,10 @@ function updateTitleBackground(): void {
   if (topoDrawn) return;
   topoDrawn = true;
   const scale = Math.min(window.devicePixelRatio || 1, 2);
-  // Für die größte Fenstergröße zeichnen (CSS skaliert per „cover“), damit Vergrößern nichts aufdeckt.
+  // Draw for the largest window size (CSS scales via "cover") so enlarging reveals nothing.
   const w = Math.min(Math.round(Math.max(screen.width, innerWidth) * scale), 3840);
   const h = Math.min(Math.round(Math.max(screen.height, innerHeight) * scale), 2400);
-  const url = track('Menühintergrund zeichnen', () => hexTopoUrl(w, h, scale));
+  const url = track('Draw menu background', () => hexTopoUrl(w, h, scale));
   if (url) document.getElementById('title')!.style.backgroundImage = `url(${url})`;
 }
 
@@ -526,7 +536,7 @@ const tutorial = new Tutorial(() => {
   saveSettings(settings);
 });
 const keymap = new Keymap();
-/** Einstellungsdialog wartet auf eine neue Taste – dann keine Spielaktionen. */
+/** Settings dialog is waiting for a new key – then no game actions. */
 let keyCapture = false;
 const settingsPanel = new SettingsPanel(settings, applySettings, keymap, (capturing) => {
   keyCapture = capturing;
@@ -542,7 +552,7 @@ const title = new TitleScreen({
   onHandbook: () => void toggleHandbook(),
   onSettings: () => settingsPanel.toggle(),
 });
-// Einrichtung ohne Start verlassen: zurück zum Startbildschirm, solange noch kein Spiel läuft.
+// Leaving setup without starting: back to the title screen as long as no game is running.
 hud.onDialogClosed = () => {
   if (!view && !onlinePanel.open) title.show();
 };
@@ -552,11 +562,33 @@ async function toggleHandbook(): Promise<void> {
     return;
   }
   const { openHandbook } = await import('./ui/handbook');
-  // Einheitenbilder wie auf der Karte: eingestellter Stil, im Spiel in der eigenen Farbe.
+  // Unit images as on the map: selected style, in your own color in the game.
   openHandbook(handbookEl, { unitStyle: settings.unitStyle, ...(view ? { color: playerColor(view.human) } : {}) });
 }
 document.getElementById('handbookbtn')!.addEventListener('click', () => void toggleHandbook());
-// Audio darf erst nach einer Nutzereingabe starten; Klicks auf Knöpfe klingen leise.
+document.getElementById('mainmenubtn')!.addEventListener('click', toMainMenu);
+
+/**
+ * To the main menu: single-player and hotseat games are saved first (autosave), "Continue" resumes exactly here.
+ * A server game keeps running on the server ("Online games" → "My games"). The local game stays in the worker until
+ * another one is loaded or started.
+ */
+function toMainMenu(): void {
+  if (serverGame) leaveServerGame();
+  else if (view) worker.postMessage({ type: 'save', slot: 'auto', label: 'Autosave' });
+  closeCity();
+  selectUnit(-1, false);
+  ui.hideEvents();
+  techPanel.hide();
+  diploPanel.hide();
+  doctrinePanel.hide();
+  handbookEl.hidden = true;
+  title.show();
+  updateTitleBackground();
+  // List only after saving so that "Continue" shows the new state (the worker works in order).
+  worker.postMessage({ type: 'listSaves' });
+}
+// Audio may only start after user input; clicks on buttons sound quietly.
 const unlockAudio = () => sound.unlock();
 window.addEventListener('pointerdown', unlockAudio, { once: true });
 window.addEventListener('keydown', unlockAudio, { once: true });
@@ -564,8 +596,10 @@ document.addEventListener('click', (e) => {
   if ((e.target as HTMLElement).closest('button')) sound.play('click');
 });
 applySettings(settings);
+// Nested tooltips everywhere (technology tree, civilization choice, handbook …)
+installTooltips();
 
-// --- Hilfen ------------------------------------------------------------------
+// --- Helpers ------------------------------------------------------------------
 
 function fogForUi(): Uint8Array | null {
   return revealAll ? null : (view?.fog ?? null);
@@ -599,7 +633,7 @@ function knows(tech: number): boolean {
   return !!view && view.research.known.includes(tech);
 }
 
-/** Arbeiteraufträge, deren Technologie bekannt ist, mit Blockade-Grund (dieselben Regeln wie im Worker). */
+/** Worker jobs whose technology is known, with a blocking reason (same rules as in the worker). */
 function jobOptions(u: UnitView): JobOption[] {
   if (!map || !view || !UNIT_TYPES[u.type].canWork) return [];
   return ALL_JOBS.filter((j) => knows(jobTech(j))).map((job) => ({
@@ -610,8 +644,8 @@ function jobOptions(u: UnitView): JobOption[] {
 }
 
 /**
- * Kartenebenen der Sicht in die lokale Karte übernehmen (neu erkundete Felder, Verbesserungen, Klimawandel …);
- * liefert die geänderten Felder.
+ * Apply the view's map layers to the local map (newly explored tiles, improvements, climate change …);
+ * returns the changed tiles.
  */
 function applyLayers(layers: GameView['layers']): number[] {
   if (!map) return [];
@@ -630,13 +664,13 @@ function applyLayers(layers: GameView['layers']): number[] {
   return changed;
 }
 
-/** null = Stadtgründung möglich, sonst Begründung (dieselbe Prüfung wie im Worker). */
+/** null = founding a city possible, otherwise the reason (same check as in the worker). */
 function foundBlocker(u: UnitView): string | null {
-  if (!map || !view || !UNIT_TYPES[u.type].canFound) return 'Diese Einheit kann keine Stadt gründen';
+  if (!map || !view || !UNIT_TYPES[u.type].canFound) return 'This unit cannot found a city';
   return foundingBlockerAt(map, view.cities.map((c) => c.tile), view.tileOwner, u.owner, u.tile);
 }
 
-// --- Stadtansicht ------------------------------------------------------------------
+// --- City view ------------------------------------------------------------------
 
 function openCity(id: number): void {
   const c = view?.cities.find((x) => x.id === id);
@@ -656,9 +690,9 @@ function closeCity(): void {
 }
 
 /**
- * Automatisches Rundenende (Einstellung). Nach jedem Befehl und zu Rundenbeginn wird geprüft, ob noch etwas zu tun ist.
- * Echte Gründe zum Anhalten (wartende Einheit, Stadt ohne Bauauftrag, kein Forschungsziel, Angebot, Sieg) entschärfen;
- * offene Fenster, laufende Befehle und Animationen nur aufschieben.
+ * Automatic end of turn (setting). After every command and at the start of a turn it checks whether anything is left to do.
+ * Real reasons to stop (waiting unit, city without anything to build, no research goal, offer, victory) are announced;
+ * open windows, running commands and animations only postpone it.
  */
 let autoEndTimer = 0;
 function scheduleAutoEnd(delayMs: number): void {
@@ -666,29 +700,45 @@ function scheduleAutoEnd(delayMs: number): void {
   if (!settings.autoEndTurn || !view) return;
   autoEndTimer = window.setTimeout(tryAutoEndTurn, delayMs);
 }
-/** Grund, warum die Runde nicht von selbst enden darf, oder null. */
+/** Reason why the turn may not end by itself, or null. */
 function autoEndBlocker(v: GameView): string | null {
-  if (readyUnits().length) return 'Einheit wartet';
-  if (v.victory.winner) return 'Sieg';
-  if (v.diplomacy.pending.length) return 'offenes Angebot';
-  if (researchMissing(v)) return 'kein Forschungsziel gewählt';
-  const idle = v.cities.find((c) => c.owner === v.human && c.own && !c.own.queue.length);
-  return idle ? `${idle.name} baut nichts` : null;
+  if (readyUnits().length) return 'unit waiting';
+  if (v.victory.winner) return 'victory';
+  if (v.diplomacy.pending.length) return 'open offer';
+  if (researchMissing(v)) return 'no research goal chosen';
+  const idle = idleCities(v)[0];
+  return idle ? `${idle.name} builds nothing` : null;
 }
-/** Zuletzt gemeldeter Grund (je Runde nur einmal melden). */
+
+/** Own cities without a build order (in a fixed order). */
+function idleCities(v: GameView): CityView[] {
+  return v.cities.filter((c) => c.owner === v.human && c.own && !c.own.queue.length);
+}
+
+/** Cycle to the next city without a build order (after the one currently open), move the map there, open the city window. */
+function openNextIdleCity(): void {
+  if (!view) return;
+  const idle = idleCities(view);
+  if (!idle.length) return;
+  const at = idle.findIndex((c) => c.id === cityPanel.openCityId);
+  const next = idle[(at + 1) % idle.length];
+  renderer.centerOnTile(next.tile);
+  openCity(next.id);
+}
+/** Last reported reason (report only once per turn). */
 let autoEndNotice = '';
 function tryAutoEndTurn(): void {
   if (!settings.autoEndTurn || !view) return;
   const blocker = autoEndBlocker(view);
   if (blocker) {
     const key = `${view.turn}:${blocker}`;
-    if (blocker !== 'Einheit wartet' && blocker !== 'Sieg' && key !== autoEndNotice) {
+    if (blocker !== 'unit waiting' && blocker !== 'victory' && key !== autoEndNotice) {
       autoEndNotice = key;
-      ui.toast(`Runde endet nicht automatisch: ${blocker}`);
+      ui.toast(`Turn does not end automatically: ${blocker}`);
     }
     return;
   }
-  // Spieler ist noch beschäftigt oder es läuft etwas: später erneut prüfen.
+  // The player is still busy or something is running: check again later.
   const uiOpen = cityPanel.openCityId >= 0 || techPanel.open || diploPanel.open || doctrinePanel.open || settingsPanel.open ||
     !handoffEl.hidden || !victoryEl.hidden || !handbookEl.hidden;
   if (busy || uiOpen || renderer.animating) {
@@ -708,29 +758,13 @@ function refreshCityPanel(): void {
   } else closeCity();
 }
 
-/** Eigenes Volk (Herrscher, Name, Farbe) oben im Rundenfeld. */
+/** Own civilization (leader, name, color) at the top of the turn panel. */
 function showCivName(v: GameView): void {
-  const el = document.getElementById('civname')!;
   const me = v.players.find((p) => p.id === v.human);
-  el.hidden = !me;
-  if (!me) return;
-  (el.firstElementChild as HTMLElement).style.background = `#${playerColor(me.id).toString(16).padStart(6, '0')}`;
-  el.lastElementChild!.textContent = me.leader ? `${me.leader} · ${me.name}` : me.name;
-  const people = me.slot !== undefined ? PERSONAS[me.slot] : undefined;
-  // Wappen oben links in der Kopfleiste – in der eigenen Spielerfarbe
-  const emblem = document.getElementById('civemblem') as HTMLImageElement;
-  emblem.hidden = !people;
-  if (people && me.slot !== undefined) {
-    emblem.src = emblemUrl(me.slot, playerColor(me.id), 80);
-    emblem.alt = `Wappen: ${me.name}`;
-    emblem.title = me.leader ? `${me.leader} · ${me.name}` : me.name;
-  }
-  el.title = people
-    ? `${people.traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].description}`).join('\n')}\nSpezialeinheit: ${UNIT_TYPES[people.unique].name}`
-    : '';
+  showCivBadge(me && { name: me.name, leader: me.leader, slot: me.slot, ruler: me.ruler, color: playerColor(me.id) });
 }
 
-/** Spielstand oder Szenario aus einer Datei laden – am Dateikennzeichen erkennen. */
+/** Load a save game or scenario from a file – recognized by the file marker. */
 function importText(text: string): void {
   if (!confirmDiscard()) return;
   if (text.includes('"iv4ever-scenario"')) startScenario(text);
@@ -738,10 +772,11 @@ function importText(text: string): void {
 }
 
 function confirmDiscard(): boolean {
-  return !view || view.turn <= 1 || confirmDialog('Das laufende Spiel wird verworfen. Fortfahren?');
+  // From the main menu the game is already saved (see toMainMenu).
+  return !view || view.turn <= 1 || title.visible || confirmDialog('The current game will be discarded. Continue?');
 }
 
-// --- Auswahl -------------------------------------------------------------------
+// --- Selection -------------------------------------------------------------------
 
 function selectUnit(id: number, center: boolean): void {
   selected = id;
@@ -763,7 +798,7 @@ function selectUnit(id: number, center: boolean): void {
   updatePathPreview();
 }
 
-/** Nächste Einheit, die einen Befehl braucht (nach der aktuellen, zyklisch). */
+/** Next unit that needs an order (after the current one, cyclic). */
 function selectNext(): void {
   const ready = readyUnits();
   if (!ready.length) {
@@ -781,7 +816,7 @@ function handleClick(tile: number): void {
     moveOrAttack(u, tile);
     return;
   }
-  // Stadtansicht offen: Klick auf eigenes Feld der Stadt legt die Bewirtschaftung fest.
+  // City view open: a click on one of the city's own tiles locks it as worked.
   const open = view.cities.find((c) => c.id === cityPanel.openCityId);
   if (open?.own && open.own.workable.includes(tile)) {
     command({ type: 'command', command: { type: 'toggleTile', city: open.id, tile } });
@@ -789,7 +824,7 @@ function handleClick(tile: number): void {
   }
   const city = cityAtTile(tile);
   const visibleStack = (revealAll || view.fog[tile] === 2) ? stackAt(tile) : [];
-  // Eigene Stadt: Klick öffnet die Stadt; erneute Klicks wechseln durch die Einheiten darin und dann zurück zur Stadt.
+  // Own city: a click opens the city; further clicks cycle through the units in it and then back to the city.
   if (city?.own) {
     const ownHere = visibleStack.filter(isOwn);
     const idx = u && u.tile === tile ? ownHere.findIndex((x) => x.id === u.id) : -1;
@@ -803,15 +838,15 @@ function handleClick(tile: number): void {
     return;
   }
   if (cityPanel.openCityId >= 0) closeCity();
-  // Ausgewählte eigene Einheit: Klick auf ein erreichbares freies Feld bewegt sie dorthin (wie Rechtsklick).
-  // Angriffe bleiben beim Rechtsklick bzw. Bewegen-Modus, damit ein Klick nie versehentlich einen Kampf auslöst.
+  // Selected own unit: a click on a reachable free tile moves it there (like a right click).
+  // Attacks stay with the right click or move mode so a click never starts a fight by accident.
   if (u && isOwn(u) && u.moves > 0 && !UNIT_TYPES[u.type].air && !visibleStack.length && !city && !hasEnemyTarget(u, tile) &&
       tile !== u.tile && previewPath(u, tile)) {
     moveOrAttack(u, tile);
     return;
   }
   if (visibleStack.length) {
-    // Erneuter Klick auf denselben Stapel wechselt durch die Einheiten.
+    // Another click on the same stack cycles through the units.
     const idx = visibleStack.findIndex((x) => x.id === selected);
     const pick = idx >= 0 ? visibleStack[(idx + 1) % visibleStack.length] : (visibleStack.find(isReady) ?? visibleStack[0]);
     selectUnit(pick.id, false);
@@ -824,7 +859,7 @@ function handleClick(tile: number): void {
 
 function updatePathPreview(): void {
   const u = selectedUnit();
-  // Flugzeuge haben keinen Weg: Einsatz bzw. Verlegen zeigt der Hinweis am Mauszeiger.
+  // Aircraft have no path: mission or rebase is shown by the hint at the mouse pointer.
   if (!u || !isOwn(u) || !map || !view || hoverTile < 0 || hoverTile === u.tile || UNIT_TYPES[u.type].air) {
     renderer.setPath(-1, null, null);
     return;
@@ -833,15 +868,15 @@ function updatePathPreview(): void {
   renderer.setPath(u.tile, res?.tiles ?? null, res?.turns ?? null);
 }
 
-/** Weg einer eigenen Einheit zum Feld aus Sicht der Oberfläche (Vorschau und Klick-Bewegung). */
+/** Path of an own unit to the tile from the UI's point of view (preview and click-to-move). */
 function previewPath(u: UnitView, target: number): ReturnType<typeof findPath> {
   if (!map || !view) return null;
   const fog = view.fog;
   const foreign = new Set(view.units.filter((x) => x.owner !== view!.human).map((x) => x.tile));
   for (const c of view.cities) if (c.owner !== view.human) foreign.add(c.tile);
-  // Im Frieden ohne offene Grenzen ist fremdes Gebiet gesperrt.
+  // In peace without open borders foreign territory is closed.
   const closedBorders = new Set(view.diplomacy.civs.filter((c) => !c.war && !c.openBorders).map((c) => c.id));
-  // Eigene Transportschiffe auf Wasser mit freiem Platz (zum Einsteigen).
+  // Own transports on water with a free slot (for boarding).
   const transports = new Set<number>();
   for (const s of view.units) {
     const cap = UNIT_TYPES[s.type].cargo ?? 0;
@@ -868,7 +903,7 @@ function previewPath(u: UnitView, target: number): ReturnType<typeof findPath> {
   });
 }
 
-// --- Befehle ---------------------------------------------------------------------
+// --- Commands ---------------------------------------------------------------------
 
 function command(cmd: Parameters<typeof send>[0]): void {
   if (busy) return;
@@ -877,7 +912,7 @@ function command(cmd: Parameters<typeof send>[0]): void {
   send(cmd);
 }
 
-// --- Kampf ------------------------------------------------------------------------------
+// --- Combat ------------------------------------------------------------------------------
 
 const combatEl = document.getElementById('combat')!;
 
@@ -885,7 +920,7 @@ function fighter(u: UnitView): Fighter {
   return { type: u.type, hp: u.hp, rank: u.rank, awards: u.awards, fortified: u.orders === Orders.Fortify || u.orders === Orders.Sentry };
 }
 
-/** Sichtbares feindliches Ziel auf dem Feld? (Einheiten, Stadt oder Lager) */
+/** Visible enemy target on the tile? (units, city or camp) */
 function hasEnemyTarget(u: UnitView, tile: number): boolean {
   if (!view || view.fog[tile] !== 2) return false;
   if (view.units.some((x) => x.tile === tile && x.owner !== u.owner)) return true;
@@ -893,41 +928,41 @@ function hasEnemyTarget(u: UnitView, tile: number): boolean {
   return (!!c && c.owner !== u.owner) || view.camps.includes(tile);
 }
 
-/** Gleiche Regeln wie attackBlocker im Worker, aus Sicht der Oberfläche. */
+/** Same rules as attackBlocker in the worker, from the UI's point of view. */
 function attackProblem(u: UnitView, tile: number): string | null {
-  if (!map) return 'Keine Karte';
+  if (!map) return 'No map';
   const t = UNIT_TYPES[u.type];
-  if (t.strength <= 0 && t.ranged <= 0) return 'Diese Einheit kann nicht angreifen';
-  if (u.moves <= 0) return 'Keine Bewegung mehr übrig';
+  if (t.strength <= 0 && t.ranged <= 0) return 'This unit cannot attack';
+  if (u.moves <= 0) return 'No movement left';
   const dist0 = tileDistance(map, u.tile, tile);
   if (t.air) {
-    if (u.moves <= 0) return 'Dieses Flugzeug war in dieser Runde schon im Einsatz';
-    if (dist0 > t.range) return `Außer Reichweite (Einsatzradius ${t.range} Felder)`;
+    if (u.moves <= 0) return 'This aircraft has already flown a mission this turn';
+    if (dist0 > t.range) return `Out of range (operational radius ${t.range} tiles)`;
     if (!view!.units.some((x) => x.tile === tile && x.owner !== u.owner && UNIT_TYPES[x.type].strength > 0 && !UNIT_TYPES[x.type].air)) {
-      return 'Kein Ziel – Luftangriffe treffen Einheiten';
+      return 'No target – air strikes hit units';
     }
     return null;
   }
-  if (u.carriedBy) return 'Von Bord aus kann nicht angegriffen werden';
+  if (u.carriedBy) return 'Cannot attack from aboard a ship';
   const water = isWater(map.terrain[tile]);
-  if (t.naval && !water) return 'Schiffe greifen nur Schiffe auf See an';
-  if (!t.naval && water) return 'Schiffe auf See können nur Schiffe angreifen';
+  if (t.naval && !water) return 'Ships only attack ships at sea';
+  if (!t.naval && water) return 'Ships at sea can only attack ships';
   const dist = tileDistance(map, u.tile, tile);
   if (t.ranged > 0) {
-    if (dist > t.range) return `Außer Reichweite (${t.range} Felder)`;
+    if (dist > t.range) return `Out of range (${t.range} tiles)`;
     if (!view!.units.some((x) => x.tile === tile && x.owner !== u.owner && UNIT_TYPES[x.type].strength > 0)) {
-      return 'Kein Ziel für Fernkampf';
+      return 'No target for a ranged attack';
     }
     return null;
   }
-  return dist === 1 ? null : 'Erst neben das Ziel ziehen';
+  return dist === 1 ? null : 'Move next to the target first';
 }
 
 function predictionFor(u: UnitView, tile: number) {
   if (!map || !view) return null;
   const t = UNIT_TYPES[u.type];
   const ranged = t.ranged > 0;
-  // Flugzeuge am Boden verteidigen nie; Luftangriffe treffen Land- und Seeeinheiten.
+  // Aircraft on the ground never defend; air strikes hit land and naval units.
   const defenders = view.units.filter(
     (x) => x.tile === tile && x.owner !== u.owner && !x.carriedBy && !UNIT_TYPES[x.type].air && (t.air || !!UNIT_TYPES[x.type].naval === !!t.naval),
   );
@@ -946,27 +981,27 @@ function updateCombatTooltip(x: number, y: number): void {
     return;
   }
   const problem = attackProblem(u, hoverTile);
-  // Einheiten ohne Kampfkraft (Arbeiter, Siedler …) können nicht angreifen – keine Siegchance berechnen.
+  // Units without combat strength (workers, settlers …) cannot attack – don't compute a chance of victory.
   const ut = UNIT_TYPES[u.type];
   const p = ut.strength > 0 || ut.ranged > 0 ? predictionFor(u, hoverTile) : null;
   let html: string;
   if (ut.strength <= 0 && ut.ranged <= 0) {
-    // Der Hinweis „kann nicht angreifen“ folgt unten aus attackProblem.
-    html = `<div class="odds bad">Kein Angriff möglich</div>`;
+    // The hint "cannot attack" follows below from attackProblem.
+    html = `<div class="odds bad">No attack possible</div>`;
   } else if (p && p.prediction && p.defender) {
     const pr = p.prediction;
     const pct = Math.round(pr.win * 100);
     const cls = pr.win >= 0.7 ? 'good' : pr.win >= 0.4 ? 'mid' : 'bad';
-    html = `<div class="odds ${cls}">${pct} % Sieg</div>
-      <small>${UNIT_TYPES[u.type].name} ${pr.attack.toFixed(1)} gegen ${UNIT_TYPES[p.defender.type].name} ${pr.defense.toFixed(1)}</small>
-      <small>Schaden: Gegner −${pr.dmgDef[0]}–${pr.dmgDef[1]}${pr.dmgAtt[1] ? ` · eigene −${pr.dmgAtt[0]}–${pr.dmgAtt[1]}` : ' · kein Gegenschaden'}</small>
-      ${pr.loss > 0 ? `<small>Risiko zu fallen: ${Math.round(pr.loss * 100)} %</small>` : ''}`;
+    html = `<div class="odds ${cls}">${pct}% victory</div>
+      <small>${UNIT_TYPES[u.type].name} ${pr.attack.toFixed(1)} vs. ${UNIT_TYPES[p.defender.type].name} ${pr.defense.toFixed(1)}</small>
+      <small>Damage: enemy −${pr.dmgDef[0]}–${pr.dmgDef[1]}${pr.dmgAtt[1] ? ` · own −${pr.dmgAtt[0]}–${pr.dmgAtt[1]}` : ' · no return damage'}</small>
+      ${pr.loss > 0 ? `<small>Risk of falling: ${Math.round(pr.loss * 100)}%</small>` : ''}`;
   } else {
-    html = `<div class="odds good">Kein Verteidiger</div><small>${cityAtTile(hoverTile) ? 'Stadt wird erobert' : view!.camps.includes(hoverTile) ? 'Lager wird ausgehoben' : 'Einheiten werden gefangen'}</small>`;
+    html = `<div class="odds good">No defender</div><small>${cityAtTile(hoverTile) ? 'city will be captured' : view!.camps.includes(hoverTile) ? 'camp will be destroyed' : 'units will be captured'}</small>`;
   }
   if (UNIT_TYPES[u.type].air) {
     const threats = airThreats(u, hoverTile);
-    html += threats ? `<small class="bad">Abfanggefahr: ${threats}</small>` : '<small>Keine bekannte Abwehr</small>';
+    html += threats ? `<small class="bad">Interception risk: ${threats}</small>` : '<small>No known defenses</small>';
   }
   if (problem) html += `<small class="bad">${problem}</small>`;
   combatEl.innerHTML = html;
@@ -975,7 +1010,7 @@ function updateCombatTooltip(x: number, y: number): void {
   combatEl.style.top = `${Math.min(window.innerHeight - 120, y + 16)}px`;
 }
 
-/** Besitzer auf dem Ziel, mit dem kein Krieg herrscht (für die Kriegsrückfrage), sonst -1. */
+/** Owner on the target with whom there is no war (for the war confirmation), otherwise -1. */
 function peacefulOwnerAt(u: UnitView, tile: number): number {
   if (!view) return -1;
   const owners = new Set(view.units.filter((x) => x.tile === tile && x.owner !== u.owner).map((x) => x.owner));
@@ -989,7 +1024,7 @@ function peacefulOwnerAt(u: UnitView, tile: number): number {
   return -1;
 }
 
-/** Sichtbare feindliche Luftabwehr gegen einen Angriff auf `tile` (Text) – Jäger im Radius, Flugabwehr im Umkreis. */
+/** Visible enemy air defense against an attack on `tile` (text) – fighters within radius, anti-air nearby. */
 function airThreats(u: UnitView, tile: number): string {
   if (!map || !view) return '';
   const hostile = new Set([view.barbarian, ...view.diplomacy.civs.filter((c) => c.war).map((c) => c.id)]);
@@ -1002,14 +1037,14 @@ function airThreats(u: UnitView, tile: number): string {
     if (t.interceptor && d <= t.range) jets++;
     else if (t.antiAir && d <= t.antiAir) flak++;
   }
-  return [jets ? `${jets} Jäger` : '', flak ? `${flak} Flugabwehr` : ''].filter(Boolean).join(', ');
+  return [jets ? `${jets} fighter${jets > 1 ? 's' : ''}` : '', flak ? `${flak} anti-air` : ''].filter(Boolean).join(', ');
 }
 
 function moveOrAttack(u: UnitView, tile: number): void {
   if (UNIT_TYPES[u.type].air) {
     moveMode = false;
     if (!hasEnemyTarget(u, tile)) {
-      // Verlegen in eigene Stadt oder auf eigenen Träger (Regeln prüft der Worker).
+      // Rebase into an own city or onto an own carrier (the worker checks the rules).
       command({ type: 'command', command: { type: 'rebase', unit: u.id, target: tile } });
       return;
     }
@@ -1020,8 +1055,8 @@ function moveOrAttack(u: UnitView, tile: number): void {
     }
     const peaceful = peacefulOwnerAt(u, tile);
     if (peaceful >= 0) {
-      const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'diesem Volk';
-      if (!confirmDialog(`Mit ${civ} herrscht Frieden. Krieg erklären und angreifen?`)) return;
+      const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'this civilization';
+      if (!confirmDialog(`You are at peace with ${civ}. Declare war and attack?`)) return;
       send({ type: 'command', command: { type: 'declareWar', target: peaceful } });
     }
     combatEl.hidden = true;
@@ -1037,8 +1072,8 @@ function moveOrAttack(u: UnitView, tile: number): void {
     }
     const peaceful = peacefulOwnerAt(u, tile);
     if (peaceful >= 0) {
-      const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'diesem Volk';
-      if (!confirmDialog(`Mit ${civ} herrscht Frieden. Krieg erklären und angreifen?`)) return;
+      const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'this civilization';
+      if (!confirmDialog(`You are at peace with ${civ}. Declare war and attack?`)) return;
       send({ type: 'command', command: { type: 'declareWar', target: peaceful } });
     }
     combatEl.hidden = true;
@@ -1061,7 +1096,7 @@ function runAction(action: UnitAction, unitId: number): void {
     case 'moveMode':
       if (selected !== u.id) selectUnit(u.id, false);
       moveMode = !moveMode;
-      if (moveMode) ui.toast('Ziel anklicken (Esc bricht ab)');
+      if (moveMode) ui.toast('Click the target (Esc cancels)');
       break;
     case 'fortify':
       command({ type: 'command', command: { type: 'fortify', unit: u.id } });
@@ -1082,7 +1117,7 @@ function runAction(action: UnitAction, unitId: number): void {
       command({ type: 'command', command: { type: 'sentry', unit: u.id } });
       break;
     case 'disband':
-      if (confirmDialog('Einheit wirklich auflösen?')) command({ type: 'command', command: { type: 'disband', unit: u.id } });
+      if (confirmDialog('Really disband this unit?')) command({ type: 'command', command: { type: 'disband', unit: u.id } });
       break;
     default: {
       if (action.startsWith('award:')) {
@@ -1118,25 +1153,25 @@ function endTurn(): void {
   command({ type: 'endTurn' });
 }
 
-/** Kein Forschungsziel gewählt (und noch etwas zu erforschen)? */
+/** No research goal chosen (and still something to research)? */
 function researchMissing(v: GameView): boolean {
   return v.research.current < 0 && v.research.known.length < TECHS.length;
 }
 
-/** Rundenknopf/-taste: ohne Forschungsziel zuerst zum Technologiebaum, sonst Runde beenden. */
+/** Turn button/key: without a research goal go to the technology tree first, otherwise end the turn. */
 function endTurnOrChooseResearch(): void {
-  // Online nach dem Beenden: Der Rundenknopf nimmt es zurück, solange die anderen noch ziehen.
+  // Online after ending the turn: the turn button takes it back while the others are still moving.
   if (serverGame && waitingForOthers) server.act({ type: 'unendTurn' });
   else if (view && researchMissing(view)) techPanel.show();
   else endTurn();
 }
 
-/** Spielstand als Datei anbieten (Export). */
+/** Offer the save game as a file (export). */
 function downloadSave(data: string, turn: number): void {
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `iv4ever-runde-${turn}.json`;
+  a.download = `iv4ever-turn-${turn}.json`;
   document.body.append(a);
   a.click();
   a.remove();
@@ -1145,28 +1180,28 @@ function downloadSave(data: string, turn: number): void {
 
 function save(): void {
   if (serverGame) {
-    ui.toast('Online-Spiele speichert der Server automatisch – später einfach über „Online-Spiele“ weiterspielen');
+    ui.toast('The server saves online games automatically – simply continue later via "Online games"');
     return;
   }
-  if (view) send({ type: 'save', slot: 'quick', label: 'Schnellspeicherung' });
+  if (view) send({ type: 'save', slot: 'quick', label: 'Quicksave' });
 }
 
-// --- Nachrichten vom Worker ------------------------------------------------------
+// --- Messages from the worker ------------------------------------------------------
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
-  // Absturzprotokoll: Spur des Workers mitschreiben; jede andere Nachricht ist eine Antwort.
+  // Crash log: record the worker's trail; every other message is an answer.
   if (msg.type === 'diagCrumb') return onWorkerCrumb(msg.crumb);
   workerAnswered();
-  // Während eines Server-Spiels gehört die Anzeige dem Server (späte Antworten des Workers verwerfen).
+  // During a server game the display belongs to the server (discard late answers of the worker).
   if (serverGame && (msg.type === 'mapReady' || msg.type === 'view')) return;
   onHostMessage(msg);
 };
 
-/** Nachricht des Gastgebers (lokaler Worker oder Spielserver, siehe src/net/backend.ts). */
+/** Message of the host (local worker or game server, see src/net/backend.ts). */
 function onHostMessage(msg: FromWorker): void {
   const reason = msg.type === 'view' ? ` (${msg.reason})` : '';
-  track(`Nachricht ${msg.type}${reason}`, () => handleHostMessage(msg));
+  track(`Message ${msg.type}${reason}`, () => handleHostMessage(msg));
 }
 
 function handleHostMessage(msg: FromWorker): void {
@@ -1182,7 +1217,7 @@ function handleHostMessage(msg: FromWorker): void {
       renderer.setMap(map);
       minimap.setMap(map);
       hud.showOptions(msg.options);
-      mapStats = `${map.width}×${map.height} · Generierung ${msg.genMs.toFixed(0)} ms · Aufbau ${(performance.now() - t0).toFixed(0)} ms`;
+      mapStats = `${map.width}×${map.height} · generation ${msg.genMs.toFixed(0)} ms · build ${(performance.now() - t0).toFixed(0)} ms`;
       break;
     }
     case 'view': {
@@ -1190,14 +1225,17 @@ function handleHostMessage(msg: FromWorker): void {
       view = msg.view;
       title.hide();
       hideTitleBackdrop();
-      // Farben vor allem Zeichnen setzen (Grenzen, Städte, Einheiten).
+      // Set colors before any drawing (borders, cities, units).
       setPlayerSlots(view.players.map((p) => p.color ?? p.slot));
       showCivName(view);
-      setCityPanelPeople(view.players.find((p) => p.id === view!.human)?.slot);
+      const me = view.players.find((p) => p.id === view!.human);
+      setCityPanelPeople(me?.slot, me?.ruler);
+      // Unit images in tooltips: configured style, own color.
+      setTooltipUnitLook(settings.unitStyle, playerColor(view.human));
       setBarbarianId(view.barbarian);
-      // Online: Wer die Runde beendet hat, wartet auf die anderen (Rundenknopf nimmt das Beenden zurück).
+      // Online: whoever has ended the turn waits for the others (the turn button takes back the end of turn).
       const waiting = view.mode === 'online' && view.victory.humanAlive && !view.waitingFor.includes(view.human) && msg.reason !== 'turn';
-      // Sichten wegen fremder Züge ('update') lösen keinen eigenen, noch offenen Befehl.
+      // Views because of other players' moves ('update') don't resolve an own, still open command.
       if (msg.reason !== 'update' || waiting !== waitingForOthers) {
         busy = waiting;
         ui.setBusy(waiting);
@@ -1214,12 +1252,12 @@ function handleHostMessage(msg: FromWorker): void {
       ui.setDiplomacy(view.diplomacy.pending.length);
       if (view.victory.winner && !victoryShown) sound.play('victory');
       showVictory(view.victory);
-      // Klang und Effekte zur Rückmeldung
+      // Sound and effects as feedback
       if (msg.combats.length) {
         sound.play('hit');
         for (const c of msg.combats) renderer.showCombat(c.from, c.tile, c.dmgAtt, c.dmgDef);
       } else if (msg.foundedCity !== undefined) sound.play('found');
-      else if (msg.reason === 'turn') sound.play(msg.events.some((e) => e.text.startsWith('Erforscht')) ? 'tech' : 'turn');
+      else if (msg.reason === 'turn') sound.play(msg.events.some((e) => e.text.startsWith('Researched')) ? 'tech' : 'turn');
       else if (msg.moves.some((m) => m.owner === view!.human)) sound.play('move');
       if (msg.reason === 'new' && settings.tutorial && tutorialIdle) {
         tutorialIdle = false;
@@ -1228,22 +1266,22 @@ function handleHostMessage(msg: FromWorker): void {
       if (msg.reason === 'command' && msg.events.length) ui.toast(msg.events[msg.events.length - 1].text);
       ui.setResearch(TechPanel.summary(view.research), researchMissing(view));
       renderer.setCities(view.cities, view.tileOwner, view.camps);
-      // Eigene Angriffe: Ergebnis kurz einblenden.
+      // Own attacks: briefly show the result.
       for (const c of msg.combats) {
         if (c.attackerOwner !== view.human || msg.reason !== 'command') continue;
         const text = c.capturedCity
-          ? `${c.capturedCity} erobert!`
+          ? `${c.capturedCity} captured!`
           : c.destroyedCamp
-            ? 'Lager ausgehoben!'
+            ? 'Camp destroyed!'
             : c.defenderDied
-              ? `Sieg! ${c.defenderType !== null ? UNIT_TYPES[c.defenderType].name : 'Gegner'} besiegt`
+              ? `Victory! ${c.defenderType !== null ? UNIT_TYPES[c.defenderType].name : 'Enemy'} defeated`
               : c.attackerDied
-                ? `Niederlage – ${UNIT_TYPES[c.attackerType].name} gefallen`
-                : `Gegner −${c.dmgDef} LP${c.dmgAtt ? `, eigene −${c.dmgAtt} LP` : ''}`;
+                ? `Defeat – ${UNIT_TYPES[c.attackerType].name} fell`
+                : `Enemy −${c.dmgDef} HP${c.dmgAtt ? `, own −${c.dmgAtt} HP` : ''}`;
         ui.toast(text, c.attackerDied ? 'error' : 'info');
       }
       const animMs = renderer.setUnits(view.units, view.human, msg.moves, msg.reason === 'turn' || msg.reason === 'handoff');
-      // Fremde Züge: nur auffrischen – Auswahl, offene Fenster und Rundenende bleiben, wie sie sind.
+      // Other players' moves: only refresh – selection, open windows and end of turn stay as they are.
       if (msg.reason === 'update') {
         minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
         ui.setTurn(view.turn, readyUnits().length);
@@ -1252,10 +1290,11 @@ function handleHostMessage(msg: FromWorker): void {
         else if (selected >= 0) selectUnit(view.units.some((x) => x.id === selected) ? selected : -1, false);
         break;
       }
-      // Nach Befehlen und zu Rundenbeginn (nicht nach Laden/Neustart): ggf. automatisch weiter, wenn die Animationen durch sind.
+      // After commands and at the start of a turn (not after loading/restarting): continue automatically if appropriate once the animations are done.
       if (msg.reason === 'command' || msg.reason === 'turn' || msg.reason === 'handoff') scheduleAutoEnd(animMs + 500);
       minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
       ui.setTurn(view.turn, readyUnits().length);
+      ui.setIdleCities(idleCities(view).length);
       ui.setEconomy(view.economy);
       if (msg.reason === 'turn' || msg.reason === 'new' || msg.reason === 'load') ui.showEvents(msg.events);
       if (msg.foundedCity !== undefined) {
@@ -1269,7 +1308,7 @@ function handleHostMessage(msg: FromWorker): void {
 
       if (msg.reason === 'waiting') {
         const names = view.waitingFor.map((h) => view!.players[h]?.name ?? '?').join(', ');
-        ui.toast(`Runde beendet – warte auf ${names || 'die Mitspieler'} …`);
+        ui.toast(`Turn ended – waiting for ${names || 'the other players'} …`);
         break;
       }
       if (msg.reason === 'handoff') {
@@ -1289,7 +1328,7 @@ function handleHostMessage(msg: FromWorker): void {
       if (msg.reason === 'command' && u && isReady(u)) {
         selectUnit(u.id, false);
       } else {
-        // Ausgewählte Einheit ist fertig – nach der Animation zur nächsten wechseln.
+        // The selected unit is done – switch to the next one after the animation.
         if (u) selectUnit(u.id, false);
         else selectUnit(-1, false);
         window.setTimeout(() => {
@@ -1324,28 +1363,28 @@ hud.confirmDiscard = confirmDiscard;
 function startScenario(text: string): void {
   const options = hud.currentOptions();
   if (options.mode === 'online') {
-    ui.toast('Szenarien gibt es (noch) nicht online – bitte Einzelspieler oder Hotseat wählen', 'error');
+    ui.toast('Scenarios are not available online (yet) – please choose single player or hotseat', 'error');
     return;
   }
   send({ type: 'newScenario', data: text, options });
 }
 hud.onNewMap = (options) => {
   if (options.mode === 'online') {
-    // Server-Spiel: Einstellungen aus dem Dialog, Zugzeit und Mitspieler im Online-Fenster.
-    onlinePanel.setStatus('Zugzeit wählen und „Spiel erstellen“ – danach Mitspieler einladen.');
+    // Server game: settings from the dialog, turn time and other players in the online window.
+    onlinePanel.setStatus('Choose the turn time and "Create game" – then invite the other players.');
     onlinePanel.show();
     return;
   }
   send({ type: 'newGame', options });
 };
 
-// --- Tastatur ---------------------------------------------------------------------
+// --- Keyboard ---------------------------------------------------------------------
 
-// --- Kartencursor (Tastatur und Screenreader) -----------------------------------------
+// --- Map cursor (keyboard and screen readers) -----------------------------------------
 let cursorTile = -1;
 const announcer = document.getElementById('announcer')!;
 function announce(text: string): void {
-  // Gleicher Text zweimal hintereinander soll erneut vorgelesen werden.
+  // The same text twice in a row should be read out again.
   announcer.textContent = '';
   requestAnimationFrame(() => (announcer.textContent = text));
 }
@@ -1359,15 +1398,15 @@ function moveCursor(tile: number): void {
 function toggleCursor(): void {
   if (cursorTile >= 0) {
     cursorTile = -1;
-    announce('Kartencursor aus');
+    announce('Map cursor off');
     return;
   }
   const u = selectedUnit();
   const start = u?.tile ?? view?.cities.find((c) => c.owner === view?.human)?.tile ?? view?.units.find(isOwn)?.tile ?? 0;
-  announce('Kartencursor an: Pfeiltasten bewegen, Enter wählt oder zieht die ausgewählte Einheit, Escape beendet.');
+  announce('Map cursor on: arrow keys move, Enter selects or moves the selected unit, Escape exits.');
   setTimeout(() => moveCursor(start), 600);
 }
-/** Pfeiltasten im Cursor-Modus: Zeile hoch/runter, Spalte links/rechts (Weltumrundung beachtet). */
+/** Arrow keys in cursor mode: row up/down, column left/right (world wrap respected). */
 function cursorStep(key: string): boolean {
   if (cursorTile < 0 || !map) return false;
   const c = cursorTile % map.width;
@@ -1382,20 +1421,20 @@ function cursorEnter(): void {
   if (cursorTile < 0 || !view) return;
   const u = selectedUnit();
   if (u && isOwn(u) && u.tile !== cursorTile) {
-    // Ausgewählte Einheit zum Feld schicken (bzw. angreifen) – wie Rechtsklick.
+    // Send the selected unit to the tile (or attack) – like a right click.
     moveOrAttack(u, cursorTile);
     return;
   }
   handleClick(cursorTile);
   const sel = selectedUnit();
-  if (sel) announce(`${UNIT_TYPES[sel.type].name} ausgewählt. Cursor bewegen und Enter drücken, um sie dorthin zu schicken.`);
+  if (sel) announce(`${UNIT_TYPES[sel.type].name} selected. Move the cursor and press Enter to send it there.`);
 }
 
-window.addEventListener('keydown', (e) => track(`Taste ${e.key}`, () => onKeyDown(e)));
+window.addEventListener('keydown', (e) => track(`Key ${e.key}`, () => onKeyDown(e)));
 
 function onKeyDown(e: KeyboardEvent): void {
   if (keyCapture) return;
-  if (title.visible || !view) return; // Startbildschirm: keine Spieltasten
+  if (title.visible || !view) return; // title screen: no game keys
   if (isTyping(e)) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
@@ -1408,7 +1447,7 @@ function onKeyDown(e: KeyboardEvent): void {
     send({ type: 'debugRaider', tile: u.tile });
     return;
   }
-  // Kartencursor fängt Pfeiltasten, Enter und Escape ab.
+  // The map cursor captures arrow keys, Enter and Escape.
   if (cursorTile >= 0) {
     if (cursorStep(e.key)) {
       e.preventDefault();
@@ -1437,13 +1476,13 @@ function onKeyDown(e: KeyboardEvent): void {
     }
     return;
   }
-  // Debug nur auf dem Dev-Server und nie im Online-Spiel (dort wäre es ein Blick hinter den Nebel).
+  // Debug only on the dev server and never in online games (there it would be a peek behind the fog).
   if (e.key.toLowerCase() === 'x' && !e.shiftKey && import.meta.env.DEV && view?.mode !== 'online') {
     revealAll = renderer.toggleRevealAll();
-    // Der Worker schickt nur Erkundetes – für den Blick hinter den Nebel braucht es die ganze Karte.
+    // The worker only sends what is explored – looking behind the fog needs the whole map.
     worker.postMessage({ type: 'debugReveal', on: revealAll } satisfies ToWorker);
     if (view) minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
-    ui.toast(revealAll ? 'Debug: Karte aufgedeckt' : 'Debug: Nebel wieder an');
+    ui.toast(revealAll ? 'Debug: map revealed' : 'Debug: fog back on');
     return;
   }
   const action = keymap.action(e);
@@ -1525,7 +1564,7 @@ function onKeyDown(e: KeyboardEvent): void {
   }
 }
 
-/** Tastenbelegung: Kamera folgt der Belegung (außer im Cursor-Modus), Hilfezeile und Tooltips zeigen die aktuellen Tasten. */
+/** Key bindings: the camera follows the bindings (except in cursor mode), the help line and tooltips show the current keys. */
 renderer.panKey = (e) => {
   if (cursorTile >= 0 || e.altKey) return null;
   const a = keymap.action(e);
@@ -1534,21 +1573,21 @@ renderer.panKey = (e) => {
 function renderKeyHints(): void {
   const k = (a: KeyAction) => keymap.label(a);
   document.getElementById('help')!.textContent =
-    `Ziehen / ${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}: Karte · Rad: Zoom · Klick: wählen bzw. ausgewählte Einheit bewegen · Rechtsklick oder ${k('moveMode')}: bewegen/angreifen · ` +
-    `${k('skip')}: überspringen · ${k('fortify')}: befestigen · ${k('explore')}: erkunden · ${k('found')}: Stadt gründen · ${k('nextUnit')}: nächste Einheit · ${k('endTurn')}: Runde beenden · ` +
-    `${k('techs')}: Technologien · ${k('diplomacy')}: Diplomatie · ${k('doctrines')}: Leitbilder · ${k('handbook')}: Handbuch · ${k('cursorMode')}: Kartencursor · Tasten ändern: ⚙`;
-  document.getElementById('diplobtn')!.title = `Diplomatie und Siegbedingungen (${k('diplomacy')})`;
-  document.getElementById('research')!.title = `Technologien (${k('techs')})`;
+    `Drag / ${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}: map · wheel: zoom · click: select or move the selected unit · right-click or ${k('moveMode')}: move/attack · ` +
+    `${k('skip')}: skip · ${k('fortify')}: fortify · ${k('explore')}: explore · ${k('found')}: found city · ${k('nextUnit')}: next unit · ${k('endTurn')}: end turn · ` +
+    `${k('techs')}: technologies · ${k('diplomacy')}: diplomacy · ${k('doctrines')}: doctrines · ${k('handbook')}: handbook · ${k('cursorMode')}: map cursor · change keys: ⚙`;
+  document.getElementById('diplobtn')!.title = `Diplomacy and victory conditions (${k('diplomacy')})`;
+  document.getElementById('research')!.title = `Technologies (${k('techs')})`;
 }
 renderKeyHints();
 
-// Aus dem Karteneditor „Spielen“: Szenario liegt in der Sitzung bereit.
+// From the map editor "Play": the scenario is waiting in the session.
 const pendingScenario = new URLSearchParams(location.search).has('scenario') ? sessionStorage.getItem(SCENARIO_STORAGE) : null;
 if (pendingScenario) {
   history.replaceState(null, '', location.pathname);
   startScenario(pendingScenario);
 } else if (new URLSearchParams(location.search).has('quickstart')) {
-  // Direkt ins Spiel (Entwicklung, automatische Tests).
+  // Straight into the game (development, automated tests).
   hud.requestNewMap(false, false);
 } else {
   title.show();
@@ -1557,12 +1596,12 @@ if (pendingScenario) {
   openLinkFromUrl();
 }
 
-/** Einladung (#join=CODE) oder eigener Sitz-Link (#seat=…) in der Adresse: Online-Fenster bzw. Spiel öffnen. */
+/** Invitation (#join=CODE) or own seat link (#seat=…) in the address: open the online window or the game. */
 function openLinkFromUrl(): void {
   const link = takeLinkFromUrl();
   if (link.seat) {
     rememberSeat(link.seat);
-    onlinePanel.setStatus('Spiel wird geöffnet …');
+    onlinePanel.setStatus('Opening game …');
     onlinePanel.show();
     server.open(link.seat);
   } else if (link.join) {
@@ -1572,7 +1611,11 @@ function openLinkFromUrl(): void {
     else if (onlinePanel.name) server.send({ t: 'join', gameId: link.join, name: onlinePanel.name });
     else {
       onlinePanel.code = link.join;
-      onlinePanel.setStatus(`Einladung zu Spiel ${link.join}: Namen eingeben, dann „Beitreten“.`);
+      onlinePanel.setStatus(`Invitation to game ${link.join}: enter your name, then "Join".`);
     }
   }
 }
+
+// Hide the loading screen (index.html): stylesheet and UI are ready now; remove it afterwards.
+document.body.classList.add('ready');
+setTimeout(() => document.getElementById('boot')?.remove(), 500);

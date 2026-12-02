@@ -8,8 +8,8 @@ import { MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
 import { attackBlocker, type CombatEvent, cityDefenseAt, fighterOf, performAttack } from './war';
 
 /**
- * Plünderer: neutrale Fraktion, die ab Runde 15 Lager in unbewohnten, unbeobachteten Gegenden errichtet.
- * Lager bringen regelmäßig Einheiten hervor, die nahe Ziele angreifen. Ein ausgehobenes Lager bringt Gold.
+ * Raiders: neutral faction that sets up camps in uninhabited, unobserved areas from turn 15 on.
+ * Camps regularly spawn units that attack nearby targets. A destroyed camp yields gold.
  */
 export interface Camp {
   tile: number;
@@ -21,7 +21,7 @@ const CAMP_EVERY = 4;
 const SPAWN_EVERY = 7;
 const MAX_UNITS_PER_CAMP = 3;
 const AGGRO_RANGE = 7;
-/** Plünderer greifen an, wenn sie im Schnitt mindestens so viel Schaden austeilen wie einstecken (× Faktor). */
+/** Raiders attack if on average they deal at least as much damage as they take (× factor). */
 const TRADE_FACTOR = 0.9;
 const UNITS_PER_CAMP_TOTAL = 3;
 
@@ -31,7 +31,7 @@ function campLimit(state: GameState): number {
   return Math.max(2, Math.floor(land / 160));
 }
 
-/** Einheitentyp je nach Spielfortschritt. */
+/** Unit type depending on game progress. */
 function spawnType(state: GameState): number {
   const r = state.rng.next();
   if (state.turn < 50) return r < 0.75 ? UnitTypeId.Warrior : UnitTypeId.Archer;
@@ -53,7 +53,7 @@ function trySpawnCamp(state: GameState): void {
     if (state.units.some((u) => tileDistance(m, u.tile, t) < 4)) continue;
     if (state.camps.some((c) => tileDistance(m, c.tile, t) < 6)) continue;
     state.camps.push({ tile: t, timer: SPAWN_EVERY - 2 });
-    // Jedes Lager hat einen Wächter.
+    // Every camp has a guard.
     const guard = addUnit(state, state.barbarian, UnitTypeId.Warrior, t);
     guard.orders = Orders.Fortify;
     return;
@@ -71,7 +71,7 @@ function spawnFromCamps(state: GameState): void {
     if (near >= MAX_UNITS_PER_CAMP) continue;
     camp.timer = 0;
     const free: number[] = [];
-    // Nicht in fremde Städte oder auf fremde Einheiten setzen (auch nicht aufs Lager selbst).
+    // Don't place into foreign cities or onto foreign units (nor onto the camp itself).
     const blocked = (t: number) => state.units.some((u) => u.tile === t && u.owner !== state.barbarian) ||
       state.cities.some((c) => c.tile === t && c.owner !== state.barbarian);
     forEachNeighbor(m, camp.tile, (nb) => {
@@ -83,7 +83,7 @@ function spawnFromCamps(state: GameState): void {
   }
 }
 
-/** Ziele in Reichweite: fremde Einheiten und Städte. */
+/** Targets in range: foreign units and cities. */
 function targetsNear(state: GameState, u: Unit): number[] {
   const out = new Set<number>();
   for (const o of state.units) if (o.owner !== u.owner && tileDistance(state.map, u.tile, o.tile) <= AGGRO_RANGE) out.add(o.tile);
@@ -92,8 +92,8 @@ function targetsNear(state: GameState, u: Unit): number[] {
 }
 
 /**
- * Lohnt sich der Angriff? Zivilisten und leere Städte immer; sonst gegen den stärksten Verteidiger,
- * wenn der Schadenstausch günstig ist (Plünderer sind draufgängerisch, aber nicht selbstmörderisch).
+ * Is the attack worthwhile? Civilians and empty cities always; otherwise against the strongest defender
+ * if the damage trade is favorable (raiders are daring, but not suicidal).
  */
 function worthAttacking(state: GameState, u: Unit, target: number): boolean {
   const defenders = state.units.filter((o) => o.tile === target && o.owner !== u.owner && UNIT_TYPES[o.type].strength > 0);
@@ -110,16 +110,16 @@ function worthAttacking(state: GameState, u: Unit, target: number): boolean {
 }
 
 function act(state: GameState, u: Unit, events: TurnEvent[], combats: CombatEvent[], moves: MoveEvent[]): void {
-  if (u.orders === Orders.Fortify && state.camps.some((c) => c.tile === u.tile)) return; // Lagerwache
+  if (u.orders === Orders.Fortify && state.camps.some((c) => c.tile === u.tile)) return; // camp guard
   const targets = targetsNear(state, u).sort((a, b) => tileDistance(state.map, u.tile, a) - tileDistance(state.map, u.tile, b));
-  // 1. Direkt angreifen, wenn möglich und lohnend
+  // 1. Attack directly if possible and worthwhile
   for (const t of targets) {
     if (attackBlocker(state, u, t) === null && worthAttacking(state, u, t)) {
       combats.push(performAttack(state, u, t, events));
       return;
     }
   }
-  // 2. Auf das nächste lohnende Ziel zugehen
+  // 2. Move towards the next worthwhile target
   const m = state.map;
   const occupied = new Set<number>();
   for (const o of state.units) if (o.owner !== u.owner) occupied.add(o.tile);
@@ -146,7 +146,7 @@ function act(state: GameState, u: Unit, events: TurnEvent[], combats: CombatEven
       }
     }
   } else if (state.rng.next() < 0.5) {
-    // 3. Umherstreifen in der Nähe
+    // 3. Roam nearby
     const options = tilesAround(m, u.tile, 1).filter(
       (t) => t !== u.tile && !isWater(m.terrain[t]) && m.relief[t] !== Relief.Mountain && !occupied.has(t),
     );
@@ -165,7 +165,7 @@ export function barbarianTurn(state: GameState, events: TurnEvent[], combats: Co
   if (state.turn % CAMP_EVERY === 0) trySpawnCamp(state);
   spawnFromCamps(state);
   for (const u of state.units.filter((x) => x.owner === state.barbarian)) {
-    if (!state.units.includes(u)) continue; // inzwischen gefallen
+    if (!state.units.includes(u)) continue; // fallen in the meantime
     act(state, u, events, combats, moves);
   }
   refreshVision(state, state.barbarian);

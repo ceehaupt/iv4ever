@@ -14,9 +14,9 @@ import { MAP_SIZES } from '../src/sim/mapSizes';
 import type { Climate, Elimination, MapScript, SeaLevel } from '../src/sim/mapgen';
 
 /**
- * Prüfung aller Eingaben aus dem Netz. Der Server ist maßgeblich: Ein falsch geformter Befehl darf die Simulation nie
- * erreichen (sie prüft Spielregeln, nicht Datentypen). Geliefert wird jeweils ein frisch aufgebautes Objekt ohne
- * fremde Felder – oder null.
+ * Validation of all input from the network. The server is authoritative: a malformed command must never reach the
+ * simulation (it checks game rules, not data types). Each function returns a freshly built object without
+ * foreign fields – or null.
  */
 
 type Obj = Record<string, unknown>;
@@ -86,7 +86,7 @@ function proposal(x: unknown): Proposal | null {
   }
 }
 
-/** Befehl prüfen; `tiles` = Felder der Karte, `players` = Anzahl Spieler (inkl. Plünderer). */
+/** Validate a command; `tiles` = tiles of the map, `players` = number of players (including raiders). */
 export function validCommand(x: unknown, tiles: number, players: number): Command | null {
   if (!isObj(x) || typeof x.type !== 'string') return null;
   const unit = id(x.unit);
@@ -171,7 +171,7 @@ export function validAction(x: unknown, tiles: number, players: number): GameAct
   return command ? { type: 'command', command } : null;
 }
 
-/** Name eines Spielers (Lobby, Chat): gesäubert, nie leer. */
+/** Name of a player (lobby, chat): sanitized, never empty. */
 export function validName(x: unknown): string | null {
   return cleanName(str(x, 200) ?? undefined) ?? null;
 }
@@ -183,6 +183,11 @@ export function validSeatChoice(x: unknown): SeatChoice | null {
     const v = int(x.leader, 0, PERSONAS.length - 1);
     if (v === null) return null;
     out.leader = v;
+  }
+  if (x.ruler !== undefined) {
+    const v = int(x.ruler, 0, 15);
+    if (v === null) return null;
+    out.ruler = v;
   }
   if (x.color !== undefined) {
     const v = int(x.color, 0, PLAYER_COLOR_COUNT - 1);
@@ -205,7 +210,7 @@ const CLIMATES: readonly Climate[] = ['cool', 'temperate', 'warm'];
 const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard', 'expert'];
 const ELIMINATION: readonly Elimination[] = ['cities', 'units'];
 
-/** Einstellungen eines neuen Server-Spiels. Seed, Modus und Sitze legt der Server selbst fest. */
+/** Settings of a new server game. The server sets seed, mode and seats itself. */
 export function validOptions(x: unknown): NewGameOptions | null {
   if (!isObj(x)) return null;
   const size = MAP_SIZES.find((s) => s.width === x.width && s.height === x.height);
@@ -224,7 +229,7 @@ export function validTurnSeconds(x: unknown): number | null {
   return typeof x === 'number' && TURN_TIMES.some(([s]) => s === x) ? x : null;
 }
 
-/** Spielkennung (8 Zeichen aus dem Code-Alphabet). */
+/** Game ID (8 characters from the code alphabet). */
 export function validGameId(x: unknown): string | null {
   return typeof x === 'string' && /^[A-HJ-NP-Z2-9]{8}$/.test(x) ? x : null;
 }

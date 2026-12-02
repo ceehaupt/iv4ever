@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { fn } from 'storybook/test';
+import { slotColor } from '../render/palette';
+import { PERSONAS } from '../sim/rules/leaders';
+import { showCivBadge } from '../ui/civBadge';
 import { GameUi } from '../ui/gameUi';
 import { saveList } from './fixtures';
 import { fromIndex, stage } from './helpers';
@@ -13,11 +16,11 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-  title: 'Menüs/Spielstände',
+  title: 'Menus/Save games',
   args: { saves: 4, onSave: fn(), onLoad: fn(), onExport: fn(), onImport: fn() },
   argTypes: { saves: { control: { type: 'range', min: 0, max: 12 } } },
   render: (a, ctx) => {
-    // Speicherliste im laufenden Spiel (💾 in der Kopfleiste) – GameUi braucht dafür auch die übrigen Felder.
+    // Save list in a running game (💾 in the header bar) – GameUi needs the other elements for it as well.
     const root = stage(ctx, fromIndex('topbar', 'saves', 'unitpanel', 'turnpanel', 'log', 'toast'));
     const ui = new GameUi({
       onEndTurn: fn(),
@@ -32,8 +35,11 @@ const meta: Meta<Args> = {
       onExport: a.onExport,
       onImport: a.onImport,
       onEventClick: fn(),
+      onIdleCity: fn(),
     });
     ui.showSaves(saveList(a.saves));
+    // Top bar and turn panel as in a running game (empire badge, leader line).
+    showCivBadge({ name: PERSONAS[0].people, slot: 0, ruler: 0, color: slotColor(0) });
     return root;
   },
 };
@@ -42,5 +48,5 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Standard: Story = {};
-export const Leer: Story = { args: { saves: 0 } };
-export const VieleSpielstaende: Story = { name: 'Viele Spielstände', args: { saves: 12 } };
+export const Empty: Story = { args: { saves: 0 } };
+export const ManySaves: Story = { name: 'Many save games', args: { saves: 12 } };

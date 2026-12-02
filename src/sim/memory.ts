@@ -4,9 +4,9 @@ import { eraOfTechs } from './rules/eras';
 import { cityDefenseAt } from './war';
 
 /**
- * Letzter gesehener Stand je Spieler: Was auf erkundeten, aber gerade nicht sichtbaren Feldern liegt, zeigt die Sicht
- * so, wie der Spieler es zuletzt gesehen hat (fremde Städte wachsen im Nebel nicht sichtbar, neue Straßen bleiben
- * unbekannt). Nur für Menschen – Computerspieler bekommen keine Sicht; die Simulation selbst liest das nie.
+ * Last seen state per player: what lies on explored but currently not visible tiles is shown in the view
+ * the way the player last saw it (foreign cities do not visibly grow in the fog, new roads stay
+ * unknown). Only for humans – computer players get no view; the simulation itself never reads this.
  */
 export interface PlayerMemory {
   terrain: Uint8Array;
@@ -14,15 +14,15 @@ export interface PlayerMemory {
   improvement: Uint8Array;
   road: Uint8Array;
   pollution: Uint8Array;
-  /** Feldbesitzer (-1 = niemand). */
+  /** Tile owner (-1 = nobody). */
   owner: Int16Array;
-  /** Fremde Städte nach Feld. */
+  /** Foreign cities by tile. */
   cities: Record<number, SeenCity>;
-  /** Plündererlager (Felder). */
+  /** Raider camps (tiles). */
   camps: number[];
 }
 
-/** Fremde Stadt, wie sie zuletzt gesehen wurde. */
+/** A foreign city as last seen. */
 export interface SeenCity {
   id: number;
   owner: number;
@@ -35,7 +35,7 @@ export interface SeenCity {
   era: number;
 }
 
-/** Felder, deren Stand die Erinnerung festhält (Rest der Karte ändert sich nie). */
+/** Tiles whose state the memory keeps (the rest of the map never changes). */
 export const MEMORY_FIELDS = ['terrain', 'feature', 'improvement', 'road', 'pollution'] as const;
 
 function seeCity(state: GameState, c: GameState['cities'][number]): SeenCity {
@@ -46,7 +46,7 @@ function seeCity(state: GameState, c: GameState['cities'][number]): SeenCity {
   };
 }
 
-/** Neue Erinnerung: alles Erkundete mit dem aktuellen Stand (neues Spiel, ältere Spielstände, Rückkehr von der KI). */
+/** New memory: everything explored with its current state (new game, older save games, return from the AI). */
 export function createMemory(state: GameState, p: Player): PlayerMemory {
   const n = state.map.width * state.map.height;
   const mem: PlayerMemory = {
@@ -57,7 +57,7 @@ export function createMemory(state: GameState, p: Player): PlayerMemory {
   return mem;
 }
 
-/** Stand aller Felder mit mask[i] = 1 festhalten (Städte und Lager dort eingeschlossen). */
+/** Record the state of all tiles with mask[i] = 1 (including cities and camps there). */
 export function rememberTiles(state: GameState, p: Player, mem: PlayerMemory, mask: Uint8Array): void {
   const m = state.map;
   const owner = state.tileOwner;
@@ -71,7 +71,7 @@ export function rememberTiles(state: GameState, p: Player, mem: PlayerMemory, ma
     mem.road[i] = m.road[i];
     mem.pollution[i] = m.pollution[i];
     mem.owner[i] = owner[i];
-    // Verschwundenes (zerstörte Stadt, geräumtes Lager) sieht man, wenn das Feld wieder in Sicht ist.
+    // What disappeared (destroyed city, cleared camp) is noticed when the tile is in sight again.
     if (mem.cities[i]) delete mem.cities[i];
   }
   if (!any) return;

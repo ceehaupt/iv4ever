@@ -10,8 +10,8 @@ import { AI_TACTICS } from './rules/leaders';
 
 const PROJECT = BUILDINGS.map((b, id) => (b.project ? id : -1)).filter((id) => id >= 0);
 
-describe('KI-Strategie', () => {
-  it('erkennt einen Spieler kurz vor dem Projektsieg und erklärt ihm den Krieg – auch als friedlicher Herrscher', () => {
+describe('AI strategy', () => {
+  it('recognizes a player close to a project victory and declares war on them – even as a peaceful leader', () => {
     const s = islands();
     s.turn = 120;
     const ai = s.players[1];
@@ -30,12 +30,12 @@ describe('KI-Strategie', () => {
     expect(relation(s, HUMAN, 1).war).toBe(true);
   });
 
-  it('forschungsorientierte KI steuert ab dem mittleren Spiel die Raumfahrt an', () => {
+  it('research-oriented AI heads for spaceflight from the mid game on', () => {
     const s = islands();
     const ai = s.players[1];
     ai.persona = { ...ai.persona!, science: 0.9 };
     aiCity(s, T(10, 1));
-    // Gut die Hälfte des Baums ist bekannt (die ersten Stufen).
+    // Just over half of the tree is known (the first tiers).
     TECHS.map((t, id) => ({ t, id })).sort((a, b) => a.t.tier - b.t.tier).slice(0, Math.ceil(TECHS.length * 0.6))
       .forEach(({ id }) => (ai.techs[id] = 1));
     ai.goal = -1;
@@ -43,7 +43,7 @@ describe('KI-Strategie', () => {
     expect(ai.goal).toBe(TechId.Spaceflight);
   });
 
-  it('Feldzug: kriegerische KI sammelt ihre Armee und zieht vor die feindliche Stadt', () => {
+  it('campaign: warlike AI gathers its army and marches in front of the enemy city', () => {
     const s = islands();
     s.turn = 60;
     const ai = s.players[1];
@@ -64,7 +64,7 @@ describe('KI-Strategie', () => {
       endTurn(s);
       best = Math.max(best, near());
     }
-    // Mehrere Einheiten standen gleichzeitig vor der Stadt (kein Einzelangriff).
+    // Several units stood in front of the city at the same time (no single attack).
     expect(best).toBeGreaterThanOrEqual(AI_TACTICS.normal.armySize - 1);
   });
 });

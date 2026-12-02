@@ -1,4 +1,4 @@
-// Gemeinsame Bausteine der Computerspieler (ai.ts, aiNaval.ts).
+// Shared building blocks of the computer players (ai.ts, aiNaval.ts).
 import type { TurnEvent } from './city';
 import { applyCommand, type Command, CommandError, type CommandResult, type GameState, type MoveEvent, type Unit } from './game';
 import { forEachNeighbor, tilesAround } from './hex';
@@ -14,7 +14,7 @@ export interface Out {
   moves: MoveEvent[];
 }
 
-/** Befehl ausführen wie ein Mensch; ungültige Befehle sind für die KI kein Fehler. */
+/** Execute an order like a human; invalid orders are not an error for the AI. */
 export function run(state: GameState, pid: number, c: Command, out: Out): CommandResult | null {
   try {
     const r = applyCommand(state, pid, c);
@@ -33,13 +33,13 @@ export function moveTo(state: GameState, u: Unit, target: number, out: Out): boo
   return run(state, u.owner, { type: 'move', unit: u.id, target }, out) !== null;
 }
 
-/** Landstreitkräfte (ohne Späher, Schiffe und Flugzeuge). */
+/** Land forces (excluding scouts, ships and aircraft). */
 export const isMilitary = (type: number) => UNIT_TYPES[type].strength > 0 && UNIT_TYPES[type].cls !== 'recon' && !isNaval(type) && !UNIT_TYPES[type].air;
 export const power = (type: number) => UNIT_TYPES[type].strength + UNIT_TYPES[type].ranged * 0.8;
 
 /**
- * Standortwert für eine neue Stadt: wie `siteScore`, aber Felder im Umkreis 2, die schon einer Stadt gehören, zählen kaum
- * (eine Lücke zwischen bestehenden Städten bringt wenig neues Land).
+ * Site value for a new city: like `siteScore`, but tiles within radius 2 already owned by a city barely count
+ * (a gap between existing cities brings little new land).
  */
 export function freeSiteScore(state: GameState, t: number): number {
   const base = siteScore(state.map, t);
@@ -54,7 +54,7 @@ export function freeSiteScore(state: GameState, t: number): number {
   return base * (1 - (0.7 * owned) / Math.max(1, total));
 }
 
-/** Landmassen-Kennung je Feld (−1 = Wasser); zusammenhängendes Land gehört zu einer Landmasse. */
+/** Landmass ID per tile (−1 = water); connected land belongs to one landmass. */
 export function landmasses(m: GameMap): Int32Array {
   const n = m.width * m.height;
   const comp = new Int32Array(n).fill(-1);

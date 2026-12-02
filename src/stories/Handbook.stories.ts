@@ -7,23 +7,23 @@ const TABS = ['basics', 'peoples', 'terrain', 'resources', 'units', 'veterancy',
 
 interface Args {
   tab: (typeof TABS)[number];
-  unitStyle: 'badge' | 'pixel';
+  unitStyle: 'badge' | 'lowpoly';
   color: string;
 }
 
 const meta: Meta<Args> = {
-  title: 'Menüs/Handbuch',
+  title: 'Menus/Handbook',
   args: { tab: 'basics', unitStyle: 'badge', color: PLAYER_COLOR_NAMES[0] },
   argTypes: {
     tab: { control: 'select', options: TABS },
-    unitStyle: { control: 'inline-radio', options: ['badge', 'pixel'] },
+    unitStyle: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
     color: { control: 'select', options: PLAYER_COLOR_NAMES },
   },
   render: (a, ctx) => {
     const root = stage(ctx, fromIndex('handbook'));
     const el = root.querySelector<HTMLElement>('#handbook')!;
     openHandbook(el, { unitStyle: a.unitStyle, color: PLAYER_COLORS[Math.max(0, PLAYER_COLOR_NAMES.indexOf(a.color))] });
-    // Reiter wie per Klick wählen (die Auswahl merkt sich das Handbuch selbst).
+    // Select the tab as if clicked (the handbook remembers the selection itself).
     el.querySelector<HTMLElement>(`[data-tab="${a.tab}"]`)?.click();
     return root;
   },
@@ -32,7 +32,7 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const Grundlagen: Story = {};
-export const Einheiten: Story = { args: { tab: 'units' } };
-export const EinheitenPixel: Story = { name: 'Einheiten (Pixelfiguren)', args: { tab: 'units', unitStyle: 'pixel', color: PLAYER_COLOR_NAMES[1] } };
-export const Technologien: Story = { args: { tab: 'techs' } };
+export const Basics: Story = {};
+export const Units: Story = { args: { tab: 'units' } };
+export const UnitsLowPoly: Story = { name: 'Units (low-poly)', args: { tab: 'units', unitStyle: 'lowpoly', color: PLAYER_COLOR_NAMES[2] } };
+export const Technologies: Story = { args: { tab: 'techs' } };

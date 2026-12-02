@@ -1,5 +1,5 @@
-// Tastenbelegung: Aktionen ⇄ Tasten, im Browser gespeichert und im Einstellungsdialog änderbar.
-// Eine Taste ist z. B. "b", "Shift+R", "Enter", "ArrowUp" (KeyboardEvent.key, Buchstaben klein; Umschalt als Präfix).
+// Key bindings: actions ⇄ keys, stored in the browser and changeable in the settings dialog.
+// A key is e.g. "b", "Shift+R", "Enter", "ArrowUp" (KeyboardEvent.key, letters lowercase; Shift as a prefix).
 
 export type KeyAction =
   | 'endTurn' | 'skip' | 'nextUnit' | 'disband' | 'fortify' | 'sentry' | 'moveMode' | 'found' | 'load' | 'route' | 'spread' | 'explore' | 'automate' | 'center'
@@ -7,35 +7,35 @@ export type KeyAction =
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight' | 'cursorMode';
 
 export const KEY_ACTIONS: { id: KeyAction; label: string; group: string }[] = [
-  { id: 'endTurn', label: 'Runde beenden', group: 'Allgemein' },
-  { id: 'nextUnit', label: 'Nächste Einheit', group: 'Allgemein' },
-  { id: 'center', label: 'Zur ausgewählten Einheit', group: 'Allgemein' },
-  { id: 'techs', label: 'Technologien', group: 'Allgemein' },
-  { id: 'diplomacy', label: 'Diplomatie', group: 'Allgemein' },
-  { id: 'doctrines', label: 'Leitbilder', group: 'Allgemein' },
-  { id: 'handbook', label: 'Handbuch', group: 'Allgemein' },
-  { id: 'newMap', label: 'Neues Spiel …', group: 'Allgemein' },
-  { id: 'skip', label: 'Einheit überspringen', group: 'Einheiten' },
-  { id: 'fortify', label: 'Befestigen / Aufwecken', group: 'Einheiten' },
-  { id: 'sentry', label: 'Wache halten (weckt bei Gegnern in Sicht)', group: 'Einheiten' },
-  { id: 'moveMode', label: 'Bewegen (dann Feld wählen)', group: 'Einheiten' },
-  { id: 'explore', label: 'Automatisch erkunden', group: 'Einheiten' },
-  { id: 'automate', label: 'Arbeiter automatisch arbeiten lassen', group: 'Einheiten' },
-  { id: 'found', label: 'Stadt gründen', group: 'Einheiten' },
-  { id: 'load', label: 'Auf Schiff laden', group: 'Einheiten' },
-  { id: 'route', label: 'Handelsroute', group: 'Einheiten' },
-  { id: 'spread', label: 'Religion verbreiten', group: 'Einheiten' },
-  { id: 'disband', label: 'Einheit auflösen', group: 'Einheiten' },
-  { id: 'grid', label: 'Gitter ein/aus', group: 'Karte' },
-  { id: 'resources', label: 'Ressourcen ein/aus', group: 'Karte' },
-  { id: 'panUp', label: 'Karte nach oben', group: 'Karte' },
-  { id: 'panDown', label: 'Karte nach unten', group: 'Karte' },
-  { id: 'panLeft', label: 'Karte nach links', group: 'Karte' },
-  { id: 'panRight', label: 'Karte nach rechts', group: 'Karte' },
-  { id: 'cursorMode', label: 'Kartencursor (Tastatur/Screenreader)', group: 'Karte' },
+  { id: 'endTurn', label: 'End turn', group: 'General' },
+  { id: 'nextUnit', label: 'Next unit', group: 'General' },
+  { id: 'center', label: 'Center on selected unit', group: 'General' },
+  { id: 'techs', label: 'Technologies', group: 'General' },
+  { id: 'diplomacy', label: 'Diplomacy', group: 'General' },
+  { id: 'doctrines', label: 'Doctrines', group: 'General' },
+  { id: 'handbook', label: 'Handbook', group: 'General' },
+  { id: 'newMap', label: 'New game …', group: 'General' },
+  { id: 'skip', label: 'Skip unit', group: 'Units' },
+  { id: 'fortify', label: 'Fortify / wake up', group: 'Units' },
+  { id: 'sentry', label: 'Sentry (wakes when enemies come into sight)', group: 'Units' },
+  { id: 'moveMode', label: 'Move (then choose a tile)', group: 'Units' },
+  { id: 'explore', label: 'Explore automatically', group: 'Units' },
+  { id: 'automate', label: 'Automate worker', group: 'Units' },
+  { id: 'found', label: 'Found city', group: 'Units' },
+  { id: 'load', label: 'Load onto ship', group: 'Units' },
+  { id: 'route', label: 'Trade route', group: 'Units' },
+  { id: 'spread', label: 'Spread religion', group: 'Units' },
+  { id: 'disband', label: 'Disband unit', group: 'Units' },
+  { id: 'grid', label: 'Grid on/off', group: 'Map' },
+  { id: 'resources', label: 'Resources on/off', group: 'Map' },
+  { id: 'panUp', label: 'Scroll map up', group: 'Map' },
+  { id: 'panDown', label: 'Scroll map down', group: 'Map' },
+  { id: 'panLeft', label: 'Scroll map left', group: 'Map' },
+  { id: 'panRight', label: 'Scroll map right', group: 'Map' },
+  { id: 'cursorMode', label: 'Map cursor (keyboard/screen reader)', group: 'Map' },
 ];
 
-/** Standardbelegung. Mehrere Tasten je Aktion möglich. */
+/** Default bindings. Several keys per action are possible. */
 export const DEFAULT_KEYS: Record<KeyAction, string[]> = {
   endTurn: ['Enter'],
   skip: [' '],
@@ -54,7 +54,7 @@ export const DEFAULT_KEYS: Record<KeyAction, string[]> = {
   grid: ['g'],
   resources: ['Shift+R'],
   techs: ['t'],
-  // Vorher „D“ – kollidierte mit der Kamerataste D (WASD).
+  // Previously "D" – collided with the camera key D (WASD).
   diplomacy: ['k'],
   doctrines: ['p'],
   newMap: ['n'],
@@ -68,16 +68,16 @@ export const DEFAULT_KEYS: Record<KeyAction, string[]> = {
 
 const STORAGE = 'iv4ever.keys';
 
-/** Normalisierte Bezeichnung eines Tastendrucks ("Shift+R", "b", "ArrowUp"). */
+/** Normalized name of a key press ("Shift+R", "b", "ArrowUp"). */
 export function keyOf(e: Pick<KeyboardEvent, 'key' | 'shiftKey'>): string {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  // Umschalt nur bei Buchstaben/Ziffern als eigene Taste werten; bei '?' u. ä. steckt es schon im Zeichen.
+  // Count Shift as its own key only for letters/digits; for '?' and the like it's already in the character.
   return e.shiftKey && /^[a-z0-9]$/.test(k) ? `Shift+${k.toUpperCase()}` : k;
 }
 
-/** Anzeigeform einer Taste für Menschen. */
+/** Display form of a key for humans. */
 export function keyLabel(k: string): string {
-  const names: Record<string, string> = { ' ': 'Leertaste', Enter: '⏎', Tab: 'Tab', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Delete: 'Entf', Backspace: '⌫', Escape: 'Esc' };
+  const names: Record<string, string> = { ' ': 'Space', Enter: '⏎', Tab: 'Tab', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Delete: 'Del', Backspace: '⌫', Escape: 'Esc' };
   return names[k] ?? (k.length === 1 ? k.toUpperCase() : k);
 }
 
@@ -90,7 +90,7 @@ export class Keymap {
     try {
       stored = JSON.parse(localStorage.getItem(STORAGE) ?? '{}') as Partial<Record<KeyAction, string[]>>;
     } catch {
-      // ungültig oder nicht verfügbar → Standard
+      // invalid or not available → default
     }
     this.keys = { ...DEFAULT_KEYS, ...stored };
     this.rebuild();
@@ -105,11 +105,11 @@ export class Keymap {
     try {
       localStorage.setItem(STORAGE, JSON.stringify(this.keys));
     } catch {
-      // nur für diese Sitzung
+      // for this session only
     }
   }
 
-  /** Welche Aktion gehört zu diesem Tastendruck? */
+  /** Which action belongs to this key press? */
   action(e: Pick<KeyboardEvent, 'key' | 'shiftKey'>): KeyAction | undefined {
     return this.reverse.get(keyOf(e));
   }
@@ -118,12 +118,12 @@ export class Keymap {
     return this.keys[a];
   }
 
-  /** Erste Taste einer Aktion für Hinweise (z. B. im Tooltip). */
+  /** First key of an action for hints (e.g. in the tooltip). */
   label(a: KeyAction): string {
     return this.keys[a][0] !== undefined ? keyLabel(this.keys[a][0]) : '–';
   }
 
-  /** Aktion auf eine Taste legen; eine andere Aktion verliert sie dabei. Liefert die verdrängte Aktion. */
+  /** Assign an action to a key; another action loses it. Returns the displaced action. */
   assign(a: KeyAction, key: string): KeyAction | undefined {
     const previous = this.reverse.get(key);
     if (previous && previous !== a) this.keys[previous] = this.keys[previous].filter((k) => k !== key);

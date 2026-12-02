@@ -7,20 +7,20 @@ import { unitView, world } from './fixtures';
 import { pixiStage } from './helpers';
 
 interface Args {
-  style: 'badge' | 'pixel';
+  style: 'badge' | 'lowpoly';
   detailed: boolean;
   seed: number;
 }
 
-const LAND = ['settler', 'warrior', 'spearman', 'archer', 'horseman', 'knight', 'catapult', 'musketeer', 'cannon', 'rifleman', 'tank', 'war_elephant'];
+const LAND = ['settler', 'warrior', 'spearman', 'archer', 'horseman', 'knight', 'catapult', 'musketeer', 'cannon', 'rifleman', 'tank', 'war_elephant', 'fighter'];
 const SEA = ['galley', 'caravel', 'frigate', 'ironclad', 'destroyer', 'carrier'];
 
-/** Einheiten auf der Karte – gezeichnet vom echten Spielrenderer, als Plaketten oder Pixelfiguren. */
+/** Units on the map – drawn by the real game renderer, as low-poly figures or badges. */
 const meta: Meta<Args> = {
-  title: 'Karte/Einheiten',
-  args: { style: 'pixel', detailed: false, seed: 7 },
+  title: 'Map/Units',
+  args: { style: 'lowpoly', detailed: false, seed: 7 },
   argTypes: {
-    style: { control: 'inline-radio', options: ['badge', 'pixel'] },
+    style: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
     seed: { control: { type: 'number' } },
   },
   render: (a, ctx) => {
@@ -29,7 +29,7 @@ const meta: Meta<Args> = {
     const land = around.filter((t) => !isWater(map.terrain[t]));
     const sea = around.filter((t) => isWater(map.terrain[t]));
     const units: UnitView[] = [];
-    // Zustände zum Prüfen der Zusatzanzeigen: befestigt, Wache, verwundet, Stapel, fremder Besitzer.
+    // States for checking the extra indicators: fortified, sentry, wounded, stack, foreign owner.
     LAND.forEach((key, k) => {
       if (k >= land.length) return;
       units.push(unitView(key, {
@@ -52,6 +52,6 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const Pixelfiguren: Story = {};
-export const PixelDetailansicht: Story = { name: 'Pixelfiguren (Detailansicht)', args: { detailed: true } };
-export const Plaketten: Story = { args: { style: 'badge' } };
+export const LowPoly: Story = { name: 'Low-poly' };
+export const LowPolyDetailed: Story = { name: 'Low-poly (detailed view)', args: { detailed: true } };
+export const Badges: Story = { args: { style: 'badge' } };

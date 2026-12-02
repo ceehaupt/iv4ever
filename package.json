@@ -11,6 +11,7 @@
     "test": "vitest run",
     "server": "vite build --config vite.server.config.ts && node dist-server/server.mjs",
     "docs": "vitest run src/sim/rules/catalog.test.ts --mode docs",
+    "leaders": "node scripts/fetch-leaders.mjs",
     "test:e2e": "playwright test",
     "autoplay": "vitest run src/tools/autoplay.test.ts --mode autoplay",
     "storybook": "storybook dev -p 6006",

@@ -21,8 +21,8 @@ function gameWithCity(): { s: GameState; cityId: number } {
 
 const city = (s: GameState, id: number) => s.cities.find((c) => c.id === id)!;
 
-describe('Stadtgründung', () => {
-  it('verbraucht den Siedler, erste Stadt bekommt den Palast und Radius-1-Gebiet', () => {
+describe('city founding', () => {
+  it('consumes the settler, the first city gets the palace and radius-1 territory', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     expect(s.units.some((u) => u.owner === HUMAN && u.type === UnitTypeId.Settler)).toBe(false);
@@ -34,18 +34,18 @@ describe('Stadtgründung', () => {
     expect(s.players[HUMAN].visible[c.tile]).toBe(1);
   });
 
-  it('verbietet Städte zu dicht beieinander', () => {
+  it('forbids cities too close together', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     const warrior = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Warrior)!;
-    // Ein zweiter Siedler direkt neben der Stadt
+    // A second settler right next to the city
     s.units.push({ ...warrior, id: 999, type: UnitTypeId.Settler, tile: tilesAround(s.map, c.tile, 1).find((t) => t !== c.tile)! });
     expect(() => applyCommand(s, HUMAN, { type: 'found', unit: 999 })).toThrow(CommandError);
   });
 });
 
-describe('Stadtentwicklung', () => {
-  it('wächst durch Nahrungsüberschuss', () => {
+describe('city development', () => {
+  it('grows through food surplus', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     const rep = cityReport(s, c);
@@ -56,7 +56,7 @@ describe('Stadtentwicklung', () => {
     expect(c.worked).toHaveLength(2);
   });
 
-  it('baut Einheiten und Gebäude aus der Bauliste', () => {
+  it('builds units and buildings from the build queue', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     applyCommand(s, HUMAN, { type: 'build', city: c.id, item: { kind: 'unit', id: UnitTypeId.Warrior }, append: false });
@@ -69,11 +69,11 @@ describe('Stadtentwicklung', () => {
     expect(c.queue).toHaveLength(0);
   });
 
-  it('Siedler braucht Größe 2 und kostet einen Bürger', () => {
+  it('settler requires size 2 and costs a citizen', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     applyCommand(s, HUMAN, { type: 'build', city: c.id, item: { kind: 'unit', id: UnitTypeId.Settler }, append: false });
-    c.prodStored = 100; // Produktion ist fertig, aber Stadt hat Größe 1
+    c.prodStored = 100; // production is done, but the city has size 1
     endTurn(s);
     expect(c.queue).toHaveLength(1);
     c.size = 3;
@@ -83,7 +83,7 @@ describe('Stadtentwicklung', () => {
     expect(s.units.filter((u) => u.owner === HUMAN && u.type === UnitTypeId.Settler)).toHaveLength(1);
   });
 
-  it('Grenzen wachsen mit Kultur auf Radius 2', () => {
+  it('borders grow with culture to radius 2', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     for (let k = 0; k < 10; k++) endTurn(s);
@@ -94,7 +94,7 @@ describe('Stadtentwicklung', () => {
     expect(workableTiles(s, c).every((t) => tileDistance(s.map, c.tile, t) <= 2)).toBe(true);
   });
 
-  it('festgelegte Felder bleiben bewirtschaftet', () => {
+  it('locked tiles stay worked', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     const other = workableTiles(s, c).find((t) => !c.worked.includes(t))!;
@@ -104,7 +104,7 @@ describe('Stadtentwicklung', () => {
     expect(c.worked).toContain(other);
   });
 
-  it('Unzufriedenheit senkt Produktion, Unruhe stoppt sie', () => {
+  it('unhappiness lowers production, unrest stops it', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     const limit = cityReport(s, c).moodLimit;
@@ -117,7 +117,7 @@ describe('Stadtentwicklung', () => {
     expect(cityReport(s, c).yields.prod).toBe(0);
   });
 
-  it('Handel wird nach Steuersatz in Forschung und Gold geteilt', () => {
+  it('trade is split into research and gold by the tax rate', () => {
     const { s } = gameWithCity();
     applyCommand(s, HUMAN, { type: 'setRate', rate: 100 });
     endTurn(s);
@@ -129,8 +129,8 @@ describe('Stadtentwicklung', () => {
   });
 });
 
-describe('Speichern mit Städten', () => {
-  it('Runde-Trip erhält Städte und Feldbesitz', () => {
+describe('saving with cities', () => {
+  it('round trip keeps cities and tile ownership', () => {
     const { s } = gameWithCity();
     for (let k = 0; k < 3; k++) endTurn(s);
     const loaded = fromSaveData(structuredClone(toSaveData(s)));
@@ -139,7 +139,7 @@ describe('Speichern mit Städten', () => {
     expect(loaded.players[0].gold).toBe(s.players[0].gold);
   });
 
-  it('migriert Speicherstände der Version 1', () => {
+  it('migrates version 1 save games', () => {
     const { s } = gameWithCity();
     const v2 = structuredClone(toSaveData(s));
     const v1 = { ...v2, version: 1, cities: undefined, nextCityId: undefined,
@@ -150,8 +150,8 @@ describe('Speichern mit Städten', () => {
   });
 });
 
-describe('Bauliste: fehlende Ressourcen', () => {
-  it('zeigt Speerkämpfer ohne Kupfer ausgegraut mit passendem Hinweis', () => {
+describe('build queue: missing resources', () => {
+  it('shows spearmen without copper greyed out with a matching hint', () => {
     const { s, cityId } = gameWithCity();
     const c = city(s, cityId);
     const copper = RESOURCES.findIndex((r) => r?.key === 'copper');
@@ -159,11 +159,11 @@ describe('Bauliste: fehlende Ressourcen', () => {
     p.techs[TechId.BronzeWorking] = 1;
     for (let i = 0; i < s.map.resource.length; i++) if (s.map.resource[i] === copper) s.map.resource[i] = 0;
     const spear = (l: { id: number; reason: string }[]) => l.find((x) => x.id === UnitTypeId.Spearman);
-    expect(spear(lockedUnits(s, c))?.reason).toContain('kein Vorkommen');
+    expect(spear(lockedUnits(s, c))?.reason).toContain('no deposit');
 
     const t = tilesAround(s.map, c.tile, 1).find((x) => x !== c.tile && s.tileOwner[x] === HUMAN)!;
     s.map.resource[t] = copper;
-    expect(spear(lockedUnits(s, c))?.reason).toContain('Mine auf dem Vorkommen bauen (erst Bergbau erforschen)');
+    expect(spear(lockedUnits(s, c))?.reason).toContain('build a Mine on the deposit (research Mining first)');
 
     p.techs[TechId.Mining] = 1;
     s.map.improvement[t] = Improvement.Mine;

@@ -5,7 +5,7 @@
   --text: #e8edf5;
   --muted: #9aa7bb;
   --accent: #ffd54a;
-  /* Native Popups (Dropdown-Listen), Scrollbalken und Formularfelder dunkel zeichnen */
+  /* Draw native popups (dropdown lists), scrollbars and form fields dark */
   color-scheme: dark;
   font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
@@ -15,7 +15,7 @@
   box-sizing: border-box;
 }
 
-/* hidden muss auch gegen display:flex/grid gewinnen */
+/* hidden must also win against display:flex/grid */
 [hidden] {
   display: none !important;
 }
@@ -57,12 +57,83 @@ body {
   padding: 8px 12px;
 }
 
-/* Wappen des eigenen Volks ganz links in der Kopfleiste (laufende Partie) */
+/*
+ * Empire badge on the far left (running game): the leader portrait framed in the player color reaches below the top bar,
+ * the emblem sits as a seal on the lower corner; next to it the empire title and leader.
+ */
+.civ-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -8px 0;
+}
+
+.civ-badge[hidden] {
+  display: none;
+}
+
+/* In game the badge replaces the logo */
+.civ-badge:not([hidden]) ~ .brand {
+  display: none;
+}
+
+.civ-portrait {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 46px; /* height in the bar; the image reaches below it */
+}
+
+/* Portrait of the own leader (Wikimedia Commons, see docs/SOURCES.md) */
+.civ-leader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 58px;
+  height: 72px;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 8px;
+  border: 3px solid var(--civ-color, var(--accent));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.6);
+  background: #0b1220;
+}
+
+/* Emblem as a seal on the lower corner (without a leader portrait: in its place) */
 .civ-emblem {
+  position: absolute;
+  left: 38px;
+  top: 46px;
   width: 34px;
   height: 34px;
-  margin: -6px -6px -6px -4px;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.7));
+}
+
+.civ-leader[hidden] + .civ-emblem {
+  left: 4px;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+}
+
+.civ-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  padding-left: 6px;
+}
+
+.civ-text strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.civ-text small {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .brand {
@@ -88,7 +159,7 @@ button {
   padding: 3px 8px;
 }
 
-/* Aufgeklappte Liste ist ein natives Popup: deckender Grund, sonst helle Schrift auf hellem Grund */
+/* An opened list is a native popup: opaque background, otherwise light text on a light background */
 option {
   color: var(--text);
   background: var(--bg);
@@ -100,6 +171,13 @@ button {
 
 button:hover {
   background: rgb(255 255 255 / 0.14);
+}
+
+.topbar-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
 
 #stats {
@@ -191,7 +269,7 @@ button:hover {
   }
 }
 
-/* --- M2: Einheiten, Runden, Speicherstände ----------------------------- */
+/* --- M2: units, turns, save games ----------------------------- */
 
 kbd {
   font: 11px/1 ui-monospace, monospace;
@@ -309,7 +387,7 @@ button:disabled {
   gap: 4px;
   padding: 8px;
   min-width: 280px;
-  /* Viele Spielstände: scrollen statt über den Bildschirmrand hinaus (sonst ist der Datei-Export unerreichbar). */
+  /* Many save games: scroll instead of running off the screen (otherwise the file export is unreachable). */
   max-height: calc(100vh - 140px);
   overflow-y: auto;
   z-index: 2;
@@ -326,7 +404,7 @@ button:disabled {
   color: var(--muted);
 }
 
-/* Speicherstand mit Wappen links (Spielmenü und Titelbild) */
+/* Save game with emblem on the left (game menu and title screen) */
 #saves button.save-entry,
 .title-saves button.save-entry {
   flex-direction: row;
@@ -339,6 +417,17 @@ button:disabled {
   flex: none;
   width: 32px;
   height: 32px;
+}
+
+/* Leader portrait in the save game entry (Wikimedia Commons) */
+.save-entry .save-leader {
+  flex: none;
+  width: 30px;
+  height: 38px;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 4px;
+  border: 1px solid rgb(255 255 255 / 0.2);
 }
 
 #saves p {
@@ -368,16 +457,46 @@ button:disabled {
   }
 }
 
-/* --- M3: Städte, Wirtschaft, Ereignisse --------------------------------- */
+/* --- M3: cities, economy, events --------------------------------- */
 
-#economy {
+/* Resource bar in the top bar (next to the empire badge) */
+.top-res {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  align-items: center;
+  gap: 4px 6px;
+  margin-left: 8px;
   font-variant-numeric: tabular-nums;
 }
 
-#economy small,
+.top-res .res {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  cursor: default;
+}
+
+.top-res .res b {
+  font-size: 15px;
+}
+
+.top-res small {
+  color: var(--muted);
+}
+
+.top-res small.up {
+  color: rgb(61 220 106);
+}
+
+.top-res small.down,
+.top-res .res.muted {
+  color: #f08a7e;
+}
+
 .rate {
   color: var(--muted);
 }
@@ -501,7 +620,7 @@ button.build {
   text-align: left;
 }
 
-/* Einheit mit fehlender Ressource: ausgegraut, Hinweis über die ganze Breite */
+/* Unit with a missing resource: greyed out, hint across the full width */
 button.build.locked {
   grid-column: 1 / -1;
   opacity: 0.55;
@@ -578,7 +697,7 @@ button.build.locked .lock-reason {
   }
 }
 
-/* --- M4: Technologien, Arbeiter ---------------------------------------- */
+/* --- M4: technologies, workers ---------------------------------------- */
 
 button.research {
   text-align: left;
@@ -624,7 +743,7 @@ button.research.pulse {
   border-bottom: 1px solid var(--border);
 }
 
-/* Der Baum scrollt in beide Richtungen; Kopf und Hinweis bleiben stehen. */
+/* The tree scrolls in both directions; header and hint stay put. */
 .tech-scroll {
   flex: 1;
   min-height: 0;
@@ -727,6 +846,18 @@ button.tech .reqs .req.met {
   color: rgb(61 220 106);
 }
 
+/* Links in cards and buttons: keep the button's color (researched = green), only dotted underline */
+button.tech .tt-term,
+#citypanel button .tt-term,
+#unitpanel button .tt-term {
+  color: inherit;
+}
+
+/* Unit symbols on the tile: no underline */
+#unitpanel .chip .tt-term {
+  text-decoration: none;
+}
+
 button.tech .reqs.none {
   font-style: italic;
   opacity: 0.8;
@@ -737,7 +868,7 @@ button.tech .reqs.none {
   column-gap: 28px;
 }
 
-/* Gleichmäßiger Abstand zwischen allen Kacheln einer Stufe; darin läuft eine Linie durch. */
+/* Even spacing between all tiles of a tier; a line runs through it. */
 .tech-box .tier {
   gap: 16px;
 }
@@ -762,7 +893,7 @@ button.tech .reqs.none {
   stroke: rgb(61 220 106 / 0.75);
 }
 
-/* Ohne Überfahren keine Linien; beim Überfahren nur der Weg dorthin und die direkten Folgestufen. */
+/* No lines without hovering; when hovering only the way there and the direct follow-up tiers. */
 .tech-links path {
   display: none;
 }
@@ -782,7 +913,7 @@ button.tech .reqs.none {
   stroke-width: 3;
 }
 
-/* Karten deckend, damit die Verbindungslinien darunter nicht durch den Text scheinen. */
+/* Opaque cards so the connecting lines below don't shine through the text. */
 .tech-box button.tech {
   position: relative;
   z-index: 1;
@@ -815,7 +946,7 @@ button.tech.hl-self {
   color: var(--muted);
 }
 
-/* --- M5: Kampf ------------------------------------------------------------- */
+/* --- M5: combat ------------------------------------------------------------- */
 
 .unit-actions.award {
   align-items: center;
@@ -871,7 +1002,7 @@ button.tech.hl-self {
   color: var(--muted);
 }
 
-/* --- M7: Diplomatie, Sieg ------------------------------------------------ */
+/* --- M7: diplomacy, victory ------------------------------------------------ */
 
 .overlay {
   position: fixed;
@@ -920,6 +1051,16 @@ button.tech.hl-self {
   color: var(--muted);
 }
 
+/* Leader portrait in the diplomacy window (Wikimedia Commons) */
+.civ .civ-face {
+  width: 40px;
+  height: 50px;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 5px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+}
+
 .civ .swatch {
   width: 12px;
   height: 12px;
@@ -927,7 +1068,7 @@ button.tech.hl-self {
   display: inline-block;
 }
 
-/* Wappen im Diplomatiefenster (Kopf je Volk, Angebote, Rangliste) */
+/* Emblems in the diplomacy window (header per civilization, offers, ranking) */
 .diplo-box .emblem {
   width: 30px;
   height: 30px;
@@ -1021,7 +1162,7 @@ button.danger {
   width: min(900px, 100%);
 }
 
-/* --- M9: Einstellungen, Tutorial, Handbuch, Barrierefreiheit ------------- */
+/* --- M9: settings, tutorial, handbook, accessibility ------------- */
 
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -1093,8 +1234,8 @@ body.large-text .panel input {
 }
 
 /*
- * Einstellungen: Reiter links, Inhalt rechts. Feste Höhe, damit der Dialog beim Wechseln nicht springt;
- * nur der Inhalt scrollt, Kopf und Navigation bleiben stehen.
+ * Settings: tabs on the left, content on the right. Fixed height so the dialog doesn't jump when switching;
+ * only the content scrolls, header and navigation stay put.
  */
 .settings-tabs {
   width: min(720px, 100%);
@@ -1156,7 +1297,7 @@ body.large-text .panel input {
   margin-bottom: 4px;
 }
 
-/* Schmal: Reiter oben als Leiste */
+/* Narrow: tabs at the top as a bar */
 @media (max-width: 560px) {
   .settings-body {
     grid-template-columns: 1fr;
@@ -1185,7 +1326,7 @@ body.large-text .panel input {
   background: rgb(255 213 74 / 0.15);
 }
 
-/* Einheitenbild vor dem Namen (Plakette oder Pixelfigur je Einstellung) */
+/* Unit image before the name (low-poly figure or badge depending on the setting) */
 .handbook-content .unit-name {
   display: flex;
   align-items: center;
@@ -1203,7 +1344,7 @@ body.large-text .panel input {
   gap: 2px;
 }
 
-/* Spezialeinheit eines Volks: eingerückt unter der ersetzten Einheit, mit Marke */
+/* A civilization's unique unit: indented below the replaced unit, with a tag */
 .handbook-content tr.unique td:first-child {
   padding-left: 22px;
   border-left: 2px solid var(--accent);
@@ -1213,7 +1354,7 @@ body.large-text .panel input {
   background: rgb(255 213 74 / 0.04);
 }
 
-/* Verschachtelte Tooltips (src/ui/tooltip.ts): Begriffe mit eigenem Tooltip */
+/* Nested tooltips (src/ui/tooltip.ts): terms with their own tooltip */
 .tt-term {
   color: var(--accent);
   text-decoration: underline dotted;
@@ -1228,10 +1369,54 @@ body.large-text .panel input {
   outline: none;
 }
 
+/* Symbols on the civilization cards (new game): tooltip without underline */
+.tt-term.card-tip {
+  color: inherit;
+  text-decoration: none;
+}
+
 .trait-list {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+
+/* Handbook → civilizations: one leader per row */
+.leader-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.leader-row + .leader-row {
+  margin-top: 6px;
+}
+
+.leader-row {
+  align-items: center;
+}
+
+.leader-face.hb {
+  width: 36px;
+  height: 45px;
+}
+
+/* Image credits below the civilizations table */
+.credits {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.credits ul {
+  columns: 2 260px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.credits a {
+  color: inherit;
 }
 
 .tooltip {
@@ -1249,7 +1434,15 @@ body.large-text .panel input {
   pointer-events: none;
 }
 
-/* Erst fixiert lässt sich hineinfahren und weiter verschachteln */
+/* Unit image in the tooltip (top right, text flows beside it) */
+.tooltip .tt-img {
+  float: right;
+  width: 64px;
+  height: 64px;
+  margin: -2px -4px 4px 8px;
+}
+
+/* Only once pinned can you move into it and nest further */
 .tooltip.locked {
   pointer-events: auto;
   border-color: var(--accent);
@@ -1273,7 +1466,7 @@ body.large-text .panel input {
   margin: 2px 0;
 }
 
-/* Balken unten: füllt sich bis zum Fixieren */
+/* Bar at the bottom: fills up until pinned */
 .tooltip .tt-lock {
   position: absolute;
   left: 0;
@@ -1304,7 +1497,7 @@ body.high-contrast .tooltip {
   background: #000;
 }
 
-/* Spezialeinheit unter „Völker“: Bild + Name als Sprung zur Einheitenliste */
+/* Unique unit under "Civilizations": image + name as a jump to the unit list */
 .handbook-content .unit-link {
   display: inline-flex;
   align-items: center;
@@ -1336,7 +1529,7 @@ body.high-contrast .tooltip {
   color: var(--muted);
 }
 
-/* Ziel des Sprungs kurz aufleuchten lassen */
+/* Briefly highlight the target of the jump */
 .handbook-content tr.flash td {
   animation: hb-flash 1.6s ease-out;
 }
@@ -1392,10 +1585,9 @@ body.high-contrast .tooltip {
   flex: none;
 }
 
-.handbook-content .unit-portrait.pixel {
+.handbook-content .unit-portrait.lowpoly {
   width: 48px;
   height: 48px;
-  image-rendering: pixelated;
 }
 
 .handbook-content table {
@@ -1418,7 +1610,7 @@ body.high-contrast .tooltip {
   position: sticky;
   top: 0;
   z-index: 1;
-  /* deckend, sonst scheinen beim Scrollen die Zeilen durch (--panel ist halbtransparent) */
+  /* opaque, otherwise the rows shine through when scrolling (--panel is semi-transparent) */
   background: #0f1828;
   box-shadow: 0 1px 0 var(--border);
 }
@@ -1445,14 +1637,14 @@ body.high-contrast .handbook-content th {
   color: var(--muted);
 }
 
-/* --- M10: Mehrspieler -------------------------------------------------------- */
+/* --- M10: multiplayer -------------------------------------------------------- */
 
 .overlay.opaque {
   background: var(--bg);
   z-index: 6;
 }
 
-/* Online-Spiele (Spielserver): über dem Startbildschirm */
+/* Online games (game server): above the title screen */
 #onlinepanel {
   z-index: 7;
 }
@@ -1496,7 +1688,7 @@ body.high-contrast .handbook-content th {
   margin: 4px 0;
 }
 
-/* Online: Chat und Rundenuhr */
+/* Online: chat and turn clock */
 #chat {
   left: 12px;
   bottom: 52px;
@@ -1532,7 +1724,7 @@ body.high-contrast .handbook-content th {
   font-weight: 600;
 }
 
-/* Speicherstände: Datei-Export/-Import */
+/* Save games: file export/import */
 #saves .file-row {
   display: flex;
   flex-direction: column;
@@ -1551,7 +1743,7 @@ body.high-contrast .handbook-content th {
   margin-top: 2px;
 }
 
-/* Tastenbelegung im Einstellungsdialog */
+/* Key bindings in the settings dialog */
 .settings-box table.keys {
   width: 100%;
   border-collapse: collapse;
@@ -1577,7 +1769,7 @@ body.high-contrast .handbook-content th {
   white-space: nowrap;
 }
 
-/* --- Karteneditor (editor.html) --- */
+/* --- Map editor (editor.html) --- */
 a.btn {
   font: inherit;
   color: var(--text);
@@ -1671,7 +1863,7 @@ button:disabled {
   font-size: 12px;
 }
 
-/* Farbfeld neben der Volksauswahl in der Kopfleiste */
+/* Color swatch next to the civilization choice in the header bar */
 #leader-swatch {
   flex: none;
   display: inline-block;
@@ -1683,9 +1875,9 @@ button:disabled {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 
-/* Dialog „Neues Spiel“: Volk, Herrscher, Farbe, Karte */
+/* "New game" dialog: civilization, leader, color, map */
 .newgame-box {
-  width: min(620px, 100%);
+  width: min(760px, 100%);
 }
 
 .newgame-box select,
@@ -1694,46 +1886,232 @@ button:disabled {
   max-width: 62%;
 }
 
-.people-grid {
+/* Civilization choice: list on the left, on the right the profile of the chosen civilization with its leaders */
+.people-pick {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 6px;
+  grid-template-columns: minmax(170px, 210px) 1fr;
+  gap: 12px;
+  align-items: start;
 }
 
-.people-card {
+.people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.people-row {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto auto;
-  column-gap: 8px;
+  grid-template-columns: 24px 1fr;
   align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
   text-align: left;
-  padding: 6px 8px;
+  border-color: transparent;
+  background: transparent;
 }
 
-.people-card .swatch {
-  grid-row: span 3;
-  width: 26px;
-  height: 26px;
-  margin: 0 3px;
+.people-row:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.people-row .emblem {
+  width: 24px;
+  height: 24px;
+}
+
+.people-row .swatch,
+.people-head .swatch {
+  width: 20px;
+  height: 20px;
+  margin: 0 2px;
   border-radius: 50%;
   border: 1px solid rgb(255 255 255 / 0.4);
 }
 
-/* Wappen des Volks (src/render/emblems.ts) */
-.people-card .emblem {
-  grid-row: span 3;
-  width: 32px;
-  height: 32px;
+.people-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.08);
 }
 
-.people-card small {
+.people-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.people-head .emblem.big {
+  width: 64px;
+  height: 64px;
+}
+
+.people-head .swatch.big {
+  width: 56px;
+  height: 56px;
+}
+
+.people-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.people-title strong {
+  font-size: 20px;
+}
+
+.people-title small {
   color: var(--muted);
 }
 
-.people-card .traits {
-  grid-column: 2;
+/* Unique unit as a 3D figure (pre-rendered, render/unitPortrait.ts) */
+.people-unit {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.people-unit img {
+  width: 72px;
+  height: 72px;
+}
+
+.people-unit figcaption {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.leader-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.leader-pick[hidden] {
+  display: none;
+}
+
+.leader-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  text-align: left;
+}
+
+.leader-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.leader-traits {
+  display: flex;
+  gap: 4px;
   font-size: 13px;
-  letter-spacing: 0.1em;
+}
+
+/* Leader portrait (Wikimedia Commons, free license) or placeholder */
+.leader-face {
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 6px;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  flex: none;
+}
+
+.leader-face.small {
+  width: 40px;
+  height: 50px;
+}
+
+.leader-face.big {
+  width: 132px;
+  height: 165px;
+}
+
+.leader-face.none {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.leader-face.small.none {
+  font-size: 20px;
+}
+
+.leader-face.big.none {
+  font-size: 48px;
+}
+
+/* Profile of the chosen leader: portrait on the left, traits, short text and credit on the right */
+.leader-bio {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.18);
+}
+
+.leader-bio[hidden] {
+  display: none;
+}
+
+.leader-about {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.leader-title {
+  font-size: 17px;
+}
+
+.leader-about .trait-line {
+  color: var(--muted);
+}
+
+.leader-about .trait-line b {
+  color: var(--text);
+}
+
+.leader-about p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+
+.leader-credit {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.leader-credit a {
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .leader-face.big {
+    width: 88px;
+    height: 110px;
+  }
 }
 
 .people-info {
@@ -1748,7 +2126,19 @@ button:disabled {
   color: var(--text);
 }
 
-.people-card[aria-checked='true'],
+/* Narrow screens: list above the profile */
+@media (max-width: 640px) {
+  .people-pick {
+    grid-template-columns: 1fr;
+  }
+
+  .people-list {
+    max-height: 180px;
+  }
+}
+
+.people-row[aria-checked='true'],
+.leader-card[aria-checked='true'],
 .color-dot[aria-checked='true'] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -1795,11 +2185,11 @@ button:disabled {
   border: 1px solid rgb(255 255 255 / 0.4);
 }
 
-/* Startbildschirm */
+/* Title screen */
 #title {
-  z-index: 5; /* unter Einrichtung, Einstellungen und Handbuch (spätere Overlays) */
-  /* Darüber liegt die 3D-Erde (src/render/globe.ts); ist sie abgeschaltet, setzt main.ts das Hexraster
-     mit Höhenlinien (src/render/titleBackground.ts) als Hintergrundbild. */
+  z-index: 5; /* below setup, settings and handbook (later overlays) */
+  /* On top of it lies the 3D earth (src/render/globe.ts); if it's turned off, main.ts sets the hex grid
+     with contour lines (src/render/titleBackground.ts) as the background image. */
   background: #070c18 center / cover no-repeat;
 }
 
