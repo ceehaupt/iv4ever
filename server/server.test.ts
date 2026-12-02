@@ -169,6 +169,13 @@ describe('game server', () => {
     const old = await client(false);
     old.send({ t: 'hello', protocol: 1, version: 'old' });
     expect((await old.next('error')).code).toBe('version');
+    // Vite dev server: fixed dev version, only the protocol must match.
+    const dev = await client(false);
+    dev.send({ t: 'hello', protocol: 1, version: '0.1.0+dev' });
+    await dev.next('welcome');
+    const devOld = await client(false);
+    devOld.send({ t: 'hello', protocol: 0, version: '0.1.0+dev' });
+    expect((await devOld.next('error')).code).toBe('version');
     await old.closed;
 
     const { a, keyB } = await twoPlayers();
@@ -185,6 +192,30 @@ describe('game server', () => {
     const a = await client();
     for (let i = 0; i < 60; i++) a.send({ t: 'games', seats: [] });
     expect((await a.next('error')).code).toBe('rate');
+  });
+
+  it('basic auth: page, API and WebSocket only with the login, /healthz stays open', async () => {
+    await server.close();
+    await boot({ basicAuth: { user: 'ada', password: 'sec:ret' } });
+    const base = `http://localhost:${server.port}`;
+    const basic = (cred: string) => ({ authorization: `Basic ${Buffer.from(cred).toString('base64')}` });
+    const denied = await fetch(`${base}/api/info`);
+    expect(denied.status).toBe(401);
+    expect(denied.headers.get('www-authenticate')).toMatch(/^Basic /);
+    expect((await fetch(`${base}/api/info`, { headers: basic('ada:wrong') })).status).toBe(401);
+    expect((await fetch(`${base}/api/info`, { headers: basic('ada:sec:ret') })).status).toBe(200);
+    expect((await fetch(`${base}/healthz`)).status).toBe(200);
+    const upgrade = (headers: Record<string, string>) => new Promise<string>((done) => {
+      const ws = new WebSocket(`ws://localhost:${server.port}/ws`, { headers });
+      ws.once('open', () => {
+        ws.close();
+        done('open');
+      });
+      ws.once('unexpected-response', (_req, res) => done(String(res.statusCode)));
+      ws.once('error', () => done('error'));
+    });
+    expect(await upgrade({})).toBe('401');
+    expect(await upgrade(basic('ada:sec:ret'))).toBe('open');
   });
 
   it('games survive a server restart (turn, ended turns, chat)', async () => {

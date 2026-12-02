@@ -25,6 +25,12 @@ docker compose up -d --build          # operation: port 8080, games in the volum
 | `MAX_LOADED` | 200 | Games held in memory at the same time |
 | `MAX_GAMES_PER_IP_HOUR` | 20 | New games per IP and hour |
 | `IDLE_UNLOAD_MS` | 600000 | Unload idle games (nobody connected) from memory after this time |
+| `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` | – | Login (HTTP basic auth) in front of page, API and WebSocket; both empty = no login. `/healthz` stays open |
+
+The variables can also go into a `.env` file in the working directory (template: `.env.example`, not in git); variables
+already set take precedence. `docker compose` passes `.env` to the container, and the Vite dev server (`npm run dev`)
+forwards the login to the game server itself, so the browser only asks for it on the game server's own page. The
+password travels in plain text without TLS – on the internet only behind the reverse proxy (see below).
 
 `GET /healthz` answers `ok` (Docker health check), `GET /api/info` returns version and protocol.
 
@@ -56,7 +62,8 @@ personal **seat link** (`…/#seat=CODE:seat:key`, "My games" → "Link") – do
 - Saved immediately after every turn, batched after commands (at the latest after 15 seconds) and on shutdown
   (`SIGTERM`, e.g. `docker stop`). Backup = copy the `DATA_DIR` folder.
 - New game versions read old save games (`SAVE_VERSION` migration). Browsers with an old version are asked to reload
-  (protocol and version must match).
+  (protocol and version must match). Exception: pages from the Vite dev server (`npm run dev`) report `<version>+dev` and
+  only need a matching protocol, because Vite fixes its version at startup and it would stop matching after every commit.
 - Cleanup: lobbies never started after 14 days, finished games after 90 days, games without activity after 180 days.
 - Unexpected error in the simulation: the game is reset to the last saved state, a report with the save game
   goes to `crash/`.

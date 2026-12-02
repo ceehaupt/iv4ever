@@ -10,6 +10,10 @@ services:
       - "8080:8080"
     volumes:
       - iv4ever-data:/data
+    # Optional login (BASIC_AUTH_USER/BASIC_AUTH_PASSWORD, see .env.example).
+    env_file:
+      - path: .env
+        required: false
     environment:
       TRUST_PROXY: "0"
     restart: unless-stopped

@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { defineConfig, type Plugin } from 'vite';
-import { appVersion } from './scripts/version.mjs';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { appVersion, devVersion } from './scripts/version.mjs';
 
 /**
  * Crash log (dev server only): the game sends reports about hangs and errors to /__diag/report,
@@ -50,12 +50,23 @@ function diagPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
+/** Dev proxy to the game server: pass on its login from .env (BASIC_AUTH_USER/PASSWORD), the browser only knows Vite. */
+function gameServerAuth(mode: string): Record<string, string> {
+  const env = { ...loadEnv(mode, process.cwd(), 'BASIC_AUTH_'), ...process.env };
+  const user = env.BASIC_AUTH_USER ?? '';
+  const password = env.BASIC_AUTH_PASSWORD ?? '';
+  return user && password ? { authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` } : {};
+}
+
+export default defineConfig(({ command, mode }) => ({
   plugins: [diagPlugin()],
   worker: { format: 'es' },
-  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
+  // Dev server: fixed dev version (see scripts/version.mjs), builds: package version + git revision.
+  define: { __APP_VERSION__: JSON.stringify(command === 'serve' ? devVersion() : appVersion()) },
   // Dev: WebSocket of the game server (npm run server) via the same origin as in production.
-  server: { proxy: { '/ws': { target: `ws://localhost:${process.env.GAME_SERVER_PORT ?? 8787}`, ws: true } } },
+  server: {
+    proxy: { '/ws': { target: `ws://localhost:${process.env.GAME_SERVER_PORT ?? 8787}`, ws: true, headers: gameServerAuth(mode) } },
+  },
   // Keep the default chunking: Pixi loads the WebGPU/canvas renderers only when needed,
   // the handbook is a separate chunk loaded only when opened.
   build: {
@@ -63,4 +74,4 @@ export default defineConfig({
     // Two pages: game and map editor.
     rollupOptions: { input: { main: 'index.html', editor: 'editor.html' } },
   },
-});
+}));

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
  */
 export function appVersion() {
   if (process.env.APP_VERSION) return process.env.APP_VERSION;
-  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const pkg = packageJson();
   let rev = 'dev';
   try {
     rev = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
@@ -15,4 +15,19 @@ export function appVersion() {
     // without git (e.g. an extracted archive)
   }
   return `${pkg.version}+${rev}`;
+}
+
+/**
+ * Version of the Vite dev server: fixed, not the git revision. Vite reads it only once at startup, so after a commit
+ * the dev page and a freshly built game server would never match again. The game server accepts dev versions as long
+ * as the protocol matches (server/server.ts).
+ */
+export function devVersion() {
+  return `${packageJson().version}${DEV_SUFFIX}`;
+}
+
+export const DEV_SUFFIX = '+dev';
+
+function packageJson() {
+  return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 }

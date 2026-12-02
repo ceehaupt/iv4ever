@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -23,9 +24,16 @@ export interface ServerOptions {
   limits?: Partial<RegistryLimits>;
   /** Behind a reverse proxy: sender IP from X-Forwarded-For. */
   trustProxy?: boolean;
+  /** HTTP basic auth for page, API and WebSocket (/healthz stays open); missing = no login. */
+  basicAuth?: BasicAuth;
   /** Interval of the periodic check (deadlines, unloading, cleanup); 0 = none (tests call tick). */
   tickMs?: number;
   log?: (text: string) => void;
+}
+
+export interface BasicAuth {
+  user: string;
+  password: string;
 }
 
 export interface RunningServer {
@@ -76,7 +84,12 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   const registry = new GameRegistry(store, { ...DEFAULT_LIMITS, ...opts.limits }, { now, log, appVersion: version });
   await registry.init();
 
+  const allowed = opts.basicAuth ? basicAuthCheck(opts.basicAuth) : () => true;
   const http = createServer((req, res) => {
+    if (!allowed(req) && new URL(req.url ?? '/', 'http://x').pathname !== '/healthz') {
+      res.writeHead(401, { 'www-authenticate': 'Basic realm="iv4ever", charset="UTF-8"', 'content-type': 'text/plain' }).end('Login required');
+      return;
+    }
     void serveHttp(req, res, opts.staticDir, version).catch(() => {
       if (!res.headersSent) res.writeHead(500);
       res.end();
@@ -86,6 +99,10 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   http.on('upgrade', (req, socket, head) => {
     if (new URL(req.url ?? '/', 'http://x').pathname !== '/ws') {
       socket.destroy();
+      return;
+    }
+    if (!allowed(req)) {
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
       return;
     }
     wss.handleUpgrade(req, socket, head, (ws) => onSocket(ws, clientIp(req, !!opts.trustProxy)));
@@ -135,7 +152,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       const error = (code: Extract<ServerMsg, { t: 'error' }>['code'], text: string) => conn.send({ t: 'error', code, text });
       if (!hello) {
         if (msg.t !== 'hello') return error('state', 'Log in first (hello)');
-        if (msg.protocol !== PROTOCOL_VERSION || msg.version !== version) {
+        if (msg.protocol !== PROTOCOL_VERSION || !compatibleVersion(msg.version, version)) {
           error('version', 'New game version on the server – please reload the page');
           ws.close(4000, 'version');
           return;
@@ -198,7 +215,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
 
   await new Promise<void>((ok) => http.listen(opts.port, ok));
   const port = (http.address() as AddressInfo).port;
-  log(`Game server on port ${port} (version ${version})`);
+  log(`Game server on port ${port} (version ${version}${opts.basicAuth ? ', login required' : ''})`);
 
   const tickMs = opts.tickMs ?? 30_000;
   const timer = tickMs > 0 ? setInterval(() => void registry.tick().catch((e) => log(`tick: ${String(e)}`)), tickMs) : null;
@@ -225,9 +242,36 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   };
 }
 
+/**
+ * Browser and server must be the same build – an old tab after an update is asked to reload. Exception: pages from the
+ * Vite dev server (`…+dev`, scripts/version.mjs), whose version is fixed at its start and would otherwise stop matching
+ * after every commit; for them the protocol version alone decides.
+ */
+function compatibleVersion(client: unknown, server: string): boolean {
+  return client === server || (typeof client === 'string' && client.endsWith('+dev'));
+}
+
 function validKey(x: unknown): x is SeatKey {
   const k = x as SeatKey;
   return !!k && validGameId(k.gameId) !== null && Number.isInteger(k.seat) && k.seat >= 0 && k.seat < 16 && validToken(k.token) !== null;
+}
+
+/** Checks the Authorization header against the configured login (constant time). */
+function basicAuthCheck(auth: BasicAuth): (req: IncomingMessage) => boolean {
+  const digest = (v: string) => createHash('sha256').update(v, 'utf8').digest();
+  const user = digest(auth.user);
+  const password = digest(auth.password);
+  return (req) => {
+    const m = /^Basic\s+([A-Za-z0-9+/=]+)\s*$/i.exec(req.headers.authorization ?? '');
+    if (!m) return false;
+    const decoded = Buffer.from(m[1], 'base64').toString('utf8');
+    const i = decoded.indexOf(':');
+    if (i < 0) return false;
+    // Compare both parts, so the time does not reveal which one was wrong.
+    const userOk = timingSafeEqual(digest(decoded.slice(0, i)), user);
+    const passwordOk = timingSafeEqual(digest(decoded.slice(i + 1)), password);
+    return userOk && passwordOk;
+  };
 }
 
 function clientIp(req: IncomingMessage, trustProxy: boolean): string {
