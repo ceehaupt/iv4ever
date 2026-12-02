@@ -1,6 +1,6 @@
 // Regression tests for fixed logic bugs (conquest, elimination, peace treaties, naval combat).
 import { describe, expect, it } from 'vitest';
-import { foundCity } from './city';
+import { foundCity, type TurnEvent } from './city';
 import { aiDiplomacy, declareWar, makePeace, MEMORY_FADE, relation } from './diplomacy';
 import { addUnit, createGame, endTurn, type GameState, HUMAN } from './game';
 import { neighborOf } from './hex';
@@ -95,6 +95,17 @@ describe('elimination', () => {
     performAttack(s, warrior, target, []);
     expect(s.players[1].alive).toBe(false);
     expect(s.units.some((u) => u.owner === 1)).toBe(false);
+  });
+
+  it('the elimination event names the defeated civilization and its conqueror (for the farewell dialog)', () => {
+    const { s, warrior, target } = battle();
+    for (const pid of [HUMAN, 2, 3]) foundFor(s, pid);
+    foundCity(s, 1, target);
+    s.units = s.units.filter((u) => u.owner !== 1 || u.type !== UnitTypeId.Settler);
+    const events: TurnEvent[] = [];
+    performAttack(s, warrior, target, events);
+    const ev = events.find((e) => e.player === HUMAN && e.eliminated === 1);
+    expect(ev?.by).toBe(HUMAN);
   });
 
   it('whoever loses their last settler before the first founding is eliminated at the end of the turn', () => {

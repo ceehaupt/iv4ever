@@ -4,6 +4,8 @@ import { COLORBLIND_COLORS, PLAYER_COLORS } from '../render/palette';
 import { unitPortraitUrl } from '../render/unitPortrait';
 import { UnitTypeId } from '../sim/rules/units';
 import './settings.css';
+import type { QualitySetting } from '../render/quality';
+
 
 /**
  * Settings – stored in the browser (localStorage, with a fallback if unavailable).
@@ -18,6 +20,8 @@ export interface Settings extends SoundSettings {
   autoEndTurn: boolean;
   /** Map rendering: simple (fast) or detailed (satellite look, needs more graphics power). */
   graphics: 'simple' | 'detailed';
+  /** Quality of the detailed view (render/quality.ts): auto adapts to the frame rate. */
+  graphicsQuality: QualitySetting;
   /** Units as low-poly figures (default) or as badges with a symbol. */
   unitStyle: 'badge' | 'lowpoly';
   /** Turn off the rotating globe behind the main menu (plain dark background, saves graphics power). */
@@ -36,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tutorial: true,
   autoEndTurn: false,
   graphics: 'simple',
+  graphicsQuality: 'auto',
   unitStyle: 'lowpoly',
   titleGlobeOff: false,
 };
@@ -255,6 +260,7 @@ export class SettingsPanel {
       ${tab('display', `<div class="settings-page-heading"><h3>Display</h3><p>See your world the way you like it.</p></div>
         <div class="settings-section-heading"><h4>Your world</h4></div>
         ${select('graphics', 'Map detail', 'Choose a lighter map or richer satellite-style terrain.', [['simple', 'Simple · faster'], ['detailed', 'Detailed · satellite']])}
+        ${select('graphicsQuality', 'Detailed map quality', 'Automatic quality adapts to your computer. Higher quality adds light, water glint and forest shadows.', [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])}
         ${select('unitStyle', 'Unit appearance', 'Choose how armies and civilians appear on the map.', [['lowpoly', '3D figures'], ['badge', 'Symbol badges']])}
         <div class="settings-preview" aria-label="Unit appearance preview">${this.unitPreview()}</div>
         ${select('animations', 'Animations', 'Set movement speed, or reduce motion throughout the game.', [['fast', 'Fast'], ['normal', 'Normal'], ['off', 'Off · reduced motion']])}
@@ -268,6 +274,7 @@ export class SettingsPanel {
         <p id="keynote" class="settings-keynote" role="status">${esc(this.keyNote || 'Select a binding to change it. Escape cancels while choosing a key.')}</p>
         <table class="keys">${[...new Set(KEY_ACTIONS.map((a) => a.group))].map((group) => `<tbody><tr class="settings-key-group"><th colspan="2" scope="colgroup">${group}</th></tr>${KEY_ACTIONS.filter((a) => a.group === group).map((a) => `<tr><th scope="row">${a.label}</th><td><button type="button" data-bind="${a.id}"
           aria-label="${esc(`${a.label}: ${this.keymap.keysOf(a.id).map(keyLabel).join(' or ') || 'no key'} – change`)}">${this.keymap.keysOf(a.id).map((key) => `<kbd>${esc(keyLabel(key))}</kbd>`).join(' ') || '<span>Unassigned</span>'}</button></td></tr>`).join('')}</tbody>`).join('')}</table>`)}
+
       </div></div>
       <footer class="settings-footer ui-footer"><span><i aria-hidden="true"></i>Changes apply immediately and save in this browser.</span><button type="button" data-close class="primary">Done</button></footer></div>`;
     this.el.hidden = false;

@@ -12,6 +12,7 @@ import { Feature, Relief, Terrain } from './rules/terrain';
 export type MapScript = 'continents' | 'pangaea' | 'archipelago';
 export type SeaLevel = 'low' | 'normal' | 'high';
 export type Climate = 'cool' | 'temperate' | 'warm';
+export type ResourceAmount = 'low' | 'normal' | 'high';
 
 export type Elimination = 'cities' | 'units';
 
@@ -23,6 +24,8 @@ export interface MapGenOptions {
   script?: MapScript;
   seaLevel?: SeaLevel;
   climate?: Climate;
+  /** How many resources the map has (missing in older save games = normal). */
+  resources?: ResourceAmount;
   /** Difficulty (affects only the AI, not the map). */
   difficulty?: Difficulty;
   /** Turn limit for the score victory. */
@@ -299,7 +302,7 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     terrainHeight[i] = base[i] + (rl === Relief.Mountain ? 1.0 : rl === Relief.Hill ? 0.4 : 0) * span;
   }
   const rivers = generateRivers(map, { elev: terrainHeight, count: Math.round(land.length / 30), rng });
-  placeResources(map, rng);
+  placeResources(map, rng, opts.resources);
   const starts = chooseStarts(map, opts.players, rng);
   return { map, starts, rivers };
 }

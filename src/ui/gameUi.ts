@@ -2,6 +2,7 @@ import type { EconomyView, UnitView } from '../protocol';
 import type { TurnEvent } from '../sim/city';
 import { type JobKind, JOB_ICONS, JOB_NAMES } from '../sim/rules/improvements';
 import { playerColor } from '../render/palette';
+import { unitPortraitUrl } from '../render/unitPortrait';
 import { Orders } from '../sim/game';
 import type { SaveMeta } from '../sim/save';
 import { saveButton } from './saveEntry';
@@ -10,7 +11,7 @@ import { AWARDS, RANKS } from '../sim/rules/veterancy';
 import { tipTerm } from './glossary';
 import { closeTooltips } from './tooltip';
 import { gameClose, gameIcon } from './gameChrome';
-import { unitPortraitUrl } from '../render/unitPortrait';
+
 
 export type UnitAction =
   | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `award:${number}`;
@@ -295,13 +296,17 @@ export class GameUi {
       .map((u) => {
         const ut = UNIT_TYPES[u.type];
         const ready = u.owner === human && u.moves > 0 && u.orders === Orders.None;
-        return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" aria-label="${ut.name}">${tipTerm(`unit:${u.type}`, ut.icon, false)}</button>`;
+        // Same badge as on the map (player color, symbol light or dark by contrast)
+        const badge = `<img class="chip-badge" alt="" src="${unitPortraitUrl(u.type, 'badge', playerColor(u.owner))}">`;
+        return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" aria-label="${ut.name}">${tipTerm(`unit:${u.type}`, badge, false)}</button>`;
       })
       .join('');
+    const badge = unitPortraitUrl(selected.type, 'badge', playerColor(selected.owner));
     this.unitPanel.hidden = false;
     this.unitPanel.innerHTML = `
       <div class="unit-head">
-        <span class="unit-portrait"><img alt="" src="${unitPortraitUrl(selected.type, 'lowpoly', playerColor(selected.owner))}" />${t.strength > 0 ? `<span class="unit-health" role="meter" aria-label="Hit points" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${selected.hp}"><i style="width:${selected.hp}%"></i></span>` : ''}</span>
+        <span class="unit-portrait"><img alt="" src="${unitPortraitUrl(selected.type, 'lowpoly', playerColor(selected.owner))}" /><img class="unit-map-badge" alt="" src="${badge}" />${t.strength > 0 ? `<span class="unit-health" role="meter" aria-label="Hit points" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${selected.hp}"><i style="width:${selected.hp}%"></i></span>` : ''}</span>
+
         <div>
           <strong>${tipTerm(`unit:${selected.type}`, t.name)}</strong> <small class="unit-status">${own ? status : 'foreign'}</small>
           <div class="unit-stats">

@@ -94,7 +94,7 @@ test('scout explores automatically', async ({ page }) => {
   await page.screenshot({ path: 'test-results/explore.png' });
 });
 
-test('clicking a reachable tile moves the selected unit', async ({ page }) => {
+test('left click only selects, right click moves the selected unit', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('Escape');
   for (let k = 0; k < 3; k++) {
@@ -110,9 +110,21 @@ test('clicking a reachable tile moves the selected unit', async ({ page }) => {
   const cy = box.y + box.height / 2;
   // Try a few tiles around the scout (one of them is land and reachable).
   const offsets = [[110, 0], [-110, 0], [55, 60], [-55, 60], [55, -60], [-55, -60], [165, 60], [-165, -60]];
+  // A left click never moves the unit.
+  for (const [dx, dy] of offsets.slice(0, 2)) {
+    await page.mouse.click(cx + dx, cy + dy);
+    await page.waitForTimeout(200);
+    await expect(page.locator('#ready')).toHaveText(waiting!);
+  }
+  // The left click deselected the scout (the hidden panel keeps its old text) – select it again.
+  for (let k = 0; k < 4; k++) {
+    await page.keyboard.press('Tab');
+    if (await page.locator('#unitpanel').isVisible() && SCOUT.test((await page.locator('#unitpanel').textContent()) ?? '')) break;
+  }
+  await page.keyboard.press('h');
   let moved = false;
   for (const [dx, dy] of offsets) {
-    await page.mouse.click(cx + dx, cy + dy);
+    await page.mouse.click(cx + dx, cy + dy, { button: 'right' });
     await page.waitForTimeout(300);
     if ((await page.locator('#ready').textContent()) !== waiting) {
       moved = true;
@@ -275,10 +287,12 @@ test('title screen: choose civilization, names and color and start the game', as
   await page.fill('#peoplename', 'Adarians');
   await page.click('#colorpick [data-color="5"]');
   await page.fill('#seed', '12345');
+  await page.selectOption('#resources', 'low');
   await expect(page.locator('#newgame-summary')).toContainText('Adarians');
   await page.click('#newmap');
   await expect(page.locator('#title')).toBeHidden({ timeout: 30_000 });
   await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
   await expect(page.locator('#civname')).toHaveText(/Queen Ada · Adarians/);
   await expect(page.locator('#seed')).toHaveValue('12345');
+  await expect(page.locator('#resources')).toHaveValue('low');
 });

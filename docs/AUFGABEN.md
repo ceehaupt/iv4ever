@@ -39,7 +39,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Entscheiden: eigene Technologie für das Robotikzeitalter? (beginnt bisher mit „Computer“)
 - [x] Gelände: Säulen und Seitenwände abgeschafft – Detailansicht als durchgehende Landschaft mit echten Bergen und Hügeln, einfache Ansicht flach mit größeren Berg- und Hügelsymbolen ✅ 2026-11-30
 - [x] Detailansicht: weiche Küstenlinie aus dem Höhenfeld (Strand an flachen Ufern, Felsküste an Hügeln, Klippen an Bergen), Wassertiefe; Land gibt höchstens ein Viertel ans Meer ab ✅ 2026-12-01
-- [ ] Entscheiden: Linksklick auf ein Feld mit eigenen Einheiten/eigener Stadt bei ausgewählter Einheit – ziehen oder auswählen? (Vorschlag: ziehen, wenn in dieser Runde erreichbar, mit Hinweis am Mauszeiger)
+- [x ] Entscheiden: Linksklick auf ein Feld mit eigenen Einheiten/eigener Stadt bei ausgewählter Einheit – ziehen oder auswählen? (Vorschlag: ziehen, wenn in dieser Runde erreichbar, mit Hinweis am Mauszeiger) ✅ 2026-12-02
 - [x] Absturzprotokoll: Hänger und Fehler im Dev-Server nach `logs/ABSTURZ.md` schreiben (mit Spur und Spielstand) ✅ 2026-12-01
 - [x] Hänger nach etwa 58 Runden: beim nächsten Auftreten `logs/ABSTURZ.md` auswerten und beheben ✅ 2026-12-01
   (Ursache laut Absturzlog vom zweiten Rechner: Kampfvorschau mit einer Einheit ohne Kampfkraft über einem Gegner → Stärkeverhältnis 0, Gegenschlag ∞ → Endlosschleife in `detLn`. Behoben in detmath/combat/main, Regressionstests)
@@ -54,3 +54,10 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Entdecken: nur erreichbare Unbekannte als Ziel (Land/Wasser je Einheit), feindliches Gebiet ausgenommen ✅ 2026-12-02
 - [ ] Arbeiter-Prioritäten in einem großen Reich im Spiel prüfen (ggf. `npm run autoplay` auf Balancing-Folgen)
 - [ ] Englische Namen (Einheiten, Gebäude, Technologien) vor einer Veröffentlichung nochmals gegen „Legal“ in der `CLAUDE.md` prüfen
+- [x] Neues Spiel: Ressourcen-Menge als Auswahl (wenig/normal/viel), „Seed“ heißt jetzt „Map number“ mit 🎲-Knopf, leeres Feld = zufällige Karte ✅ 2026-12-02
+- [x] Einheiten-Badges: Einheitenfeld zeigt dasselbe Badge wie die Karte; Symbol und Stadtgröße hell auf dunklen, dunkel auf hellen Spielerfarben (WCAG-Kontrast ≥ 4,5:1, Blau leicht aufgehellt) ✅ 2026-12-02
+- [x] Abschiedsdialog: besiegter Herrscher verabschiedet sich, wenn sein Volk ausscheidet (Branch `leader-farewell`) ✅ 2026-12-02
+- [ ] Abschiedsdialog im Spiel ansehen und Branch `leader-farewell` nach `main` mergen
+- [x] Grafik-Qualitätsstufen für die Detailansicht (niedrig/mittel/hoch/automatisch) und schönere Karte auf „hoch“ (Licht, Wasser, Waldschatten), Branch `graphics-quality` ✅ 2026-12-02
+- [ ] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe? Branch `graphics-quality` danach nach `main` mergen
+- [x] Steuerung: Linksklick wählt nur aus, Rechtsklick (oder M, langes Drücken) bewegt/greift an ✅ 2026-12-02

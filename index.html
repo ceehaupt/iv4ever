@@ -76,6 +76,7 @@
         <footer class="title-footer">
           <span>One world. Many histories.</span>
           <nav aria-label="Help and preferences"><button type="button" data-act="handbook">Handbook</button><button type="button" data-act="settings">Settings</button></nav>
+
         </footer>
       </div>
     </div>
@@ -104,8 +105,9 @@
             <label for="size">World size <select id="size"></select></label>
             <label for="script">Land & sea <select id="script"></select></label>
             <div class="newgame-map-pair"><label for="sea">Sea level <select id="sea"></select></label><label for="climate">Climate <select id="climate"></select></label></div>
-            <label for="seed">World seed <span class="newgame-seed"><input id="seed" type="text" inputmode="numeric" placeholder="Random on launch" title="The same seed and settings produce the same world" /><button type="button" data-roll-seed aria-label="Choose a random world seed" title="Choose a random world seed">↻</button></span></label>
-            <p class="newgame-seed-hint">Use the same seed and settings to revisit a world.</p>
+            <label for="resources">Resources <select id="resources"></select></label>
+            <label for="seed">Map number <span class="newgame-seed"><input id="seed" type="text" inputmode="numeric" placeholder="Random on launch" title="Empty = a new random map. The same number and settings produce the same world." /><button type="button" id="seeddice" data-roll-seed aria-label="Roll a random map number" title="Roll a random map number">↻</button></span></label>
+            <p class="newgame-seed-hint">Use the same map number and settings to revisit a world.</p>
           </section><section class="newgame-rules"><div class="newgame-section-heading"><h3>How you’ll play</h3></div>
             <label for="mode">Game mode <select id="mode"></select></label>
             <label for="difficulty">AI difficulty <select id="difficulty"></select></label>
@@ -169,6 +171,9 @@
 
     <div id="onlinepanel" class="overlay ui-screen" hidden></div>
 
+    <div id="farewell" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Farewell of a defeated leader"></div>
+
+
     <div id="handoff" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Player change"></div>
 
     <div id="handbook" class="overlay ui-screen" hidden></div>
@@ -180,7 +185,8 @@
     <div id="combat" class="panel hud-surface" hidden></div>
 
     <footer id="help" class="panel hud-surface">
-      Drag / WASD: map · wheel: zoom · click: select or move the selected unit · right-click or M: move/attack · Space: skip ·
+      Drag / WASD: map · wheel: zoom · click: select · right-click or M: move/attack · Space: skip ·
+
       F: fortify · B: found city · Tab: next unit · Enter: end turn · T: technologies · K: diplomacy · P: doctrines · F1: handbook · H: center on unit · G / Shift+R: grid/resources
     </footer>
 

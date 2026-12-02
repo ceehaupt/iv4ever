@@ -39,12 +39,17 @@ Wikipedia, CC BY-SA) and images (Commons, only public domain/CC0/CC BY/CC BY-SA)
   Two map views (⚙ → Display): simple (`mapView.ts`, Graphics, flat plane) and detailed (`satellite.ts`, own
   WebGL shader, procedural, no texture files) on a continuous heightfield (`heightfield.ts`). Never compute heights yourself:
   `liftOf`, `groundHeight`, `tileOutline`, `groundLine`, `pickTile` from `projection.ts` apply to both views.
+  The detailed view has quality levels (`quality.ts`, ⚙ → Display → Quality): low/medium/high switch shader details
+  (uniform `uQuality`) and the render resolution; "auto" steps down while scrolling renders below ≈ 30 fps.
+  Expensive new shader effects belong behind `uQuality` so older computers keep running.
   In the detailed view cities grow with their size and change their look with the owner's era (`rules/eras.ts`).
   Units (⚙ → Units): low-poly (default) or badges. Low-poly = 3D models made of primitives
   (`unitFigures.ts`, toolkit `figures3d.ts`), pre-rendered once in 6 facing directions (`figureBake.ts`, its own
   WebGL2 context) and drawn as sprites (`figureAtlas.ts`, base image + player color mask via tint). New unit → model
   in `unitFigures.ts` (a test checks completeness). Facing from the last move (`facing.ts`).
 - `src/ui/` – DOM UI (HUD, minimap).
+  Symbols or numbers on a player color (unit badges, city size): pick the ink with `inkOn`/`inkColor` (`render/palette.ts`,
+  WCAG contrast); a test requires ≥ 4.5:1 for every player color, so check new colors against it.
 - `editor.html` + `src/editor/` – map editor (separate page, uses the renderer); scenario format in `src/sim/scenario.ts`.
 - `.storybook/` + `src/stories/` – Storybook (`@storybook/html-vite`) for trying out UI building blocks. DOM panels: markup
   via `fromIndex('citypanel', …)` from `index.html`, then `stage()` (panels fetch their element by ID in the constructor).

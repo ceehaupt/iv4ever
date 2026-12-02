@@ -4,7 +4,7 @@ import { neighborOf } from '../sim/hex';
 import { type GameMap, tileYields } from '../sim/map';
 import { hash2 } from '../sim/rng';
 import { shade } from './color';
-import { playerColor } from './palette';
+import { inkColor, playerColor } from './palette';
 import { CORNER_X, CORNER_Y, centerX, centerY, groundLine, liftOf, tileOutline } from './projection';
 
 /** Corners per edge direction (E, NE, NW, W, SW, SE). */
@@ -207,10 +207,12 @@ export class CityLayer {
       text: c.capital ? `★ ${c.name}` : c.name,
       style: { fontFamily: 'Arial', fontSize: 11, fill: 0xffffff, fontWeight: 'bold' },
     });
+    // Size number light on dark player colors, dark on light ones (contrast, accessibility)
     const size = new BitmapText({
       text: String(c.size),
       style: { fontFamily: 'Arial', fontSize: 11, fill: 0xffffff, fontWeight: 'bold' },
     });
+    size.tint = inkColor(color);
     const w = name.width + 26;
     const bg = new Graphics();
     bg.roundRect(-w / 2, -8, w, 16, 8).fill({ color: 0x10151f, alpha: 0.82 }).stroke({ width: 1.5, color });

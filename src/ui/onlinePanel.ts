@@ -226,6 +226,7 @@ export class OnlinePanel {
       </div><details class="world-advanced"><summary>World & game rules</summary><div class="world-fields">
       ${select('onlinesea', 'Sea level', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], o.seaLevel, disabled)}
       ${select('onlineclimate', 'Climate', [['cool', 'Cool'], ['temperate', 'Temperate'], ['warm', 'Warm']], o.climate, disabled)}
+      ${select('onlineresources', 'Resources', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], o.resources ?? 'normal', disabled)}
       ${select('onlinedifficulty', 'AI difficulty', Object.entries(DIFFICULTY_NAMES), o.difficulty, disabled)}
       ${select('onlineelimination', 'Eliminated when', [['cities', 'No cities remain'], ['units', 'No cities or units remain']], o.elimination ?? 'cities', disabled)}
       </div></details>${readonly ? '<p class="hint">The host chooses the world and turn time.</p>' : ''}`;
@@ -345,13 +346,14 @@ export class OnlinePanel {
   private onChange(e: Event): void {
     const t = e.target as HTMLInputElement | HTMLSelectElement;
     if (t.id === 'onlinename') { this.name = t.value.trim(); this.h.onName(this.name); }
-    if (!['onlinesize', 'onlinescript', 'onlineturn', 'onlinesea', 'onlineclimate', 'onlinedifficulty', 'onlineelimination'].includes(t.id)) return;
+    if (!['onlinesize', 'onlinescript', 'onlineturn', 'onlinesea', 'onlineclimate', 'onlineresources', 'onlinedifficulty', 'onlineelimination'].includes(t.id)) return;
     const val = (id: string) => (this.el.querySelector(`#${id}`) as HTMLSelectElement).value;
     const size = MAP_SIZES.find((s) => s.key === val('onlinesize'))!;
     const options: NewGameOptions = { ...(this.lobby?.options ?? this.options), width: size.width, height: size.height,
       players: t.id === 'onlinesize' ? size.players : (this.lobby?.options ?? this.options).players,
       script: val('onlinescript') as NewGameOptions['script'], seaLevel: val('onlinesea') as NewGameOptions['seaLevel'],
       climate: val('onlineclimate') as NewGameOptions['climate'], difficulty: val('onlinedifficulty') as NewGameOptions['difficulty'],
+      resources: val('onlineresources') as NewGameOptions['resources'],
       elimination: val('onlineelimination') as NewGameOptions['elimination'], mode: 'online' };
     const turnSeconds = Number(val('onlineturn'));
     if (this.lobby) this.h.onSettings(options, turnSeconds);

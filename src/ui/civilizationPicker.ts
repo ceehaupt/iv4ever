@@ -91,7 +91,7 @@ export function civilizationPicker(people: number, rulerIndex: number, colorInde
       </div>`;
   }
   // "Civilization color" shows the color of the chosen civilization (a color wheel for random).
-  const own = people >= 0 ? `background: ${hex(slotColor(people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)';
+  const own = people >= 0 ? `background: ${hex(slotColor(people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #4482ee, #9b4de0, #e8453c)';
   const dot = (c: number, style: string, label: string) => {
     const on = colorIndex === c;
     return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-color="${c}" class="color-dot${c < 0 ? ' auto' : ''}"

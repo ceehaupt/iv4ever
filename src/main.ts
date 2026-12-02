@@ -1,5 +1,5 @@
 import './style.css';
-import { escapeUi, gameHeader, gameIcon } from './ui/gameChrome';
+import { bindWindowFocus, escapeUi, gameHeader, gameIcon } from './ui/gameChrome';
 import { installGameHud } from './ui/gameHud';
 import { actionModalOpen, cancelActionModal, confirmAction, showCopyLink } from './ui/actionModal';
 import { SCENARIO_STORAGE } from './editor/shared';
@@ -11,10 +11,11 @@ import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { leaderOf } from './sim/rules/leaders';
+import { leaderOf, peopleOf } from './sim/rules/leaders';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
 import { showCivBadge } from './ui/civBadge';
 import { leaderBio, leaderImageUrl } from './ui/leaderBios';
+import { farewellSpeech } from './ui/farewell';
 import { installTooltips, setTooltipUnitLook } from './ui/tooltip';
 import { type GameMap, MAP_FIELDS } from './sim/map';
 import { findPath, roadStepCost } from './sim/path';
@@ -61,7 +62,7 @@ initDiag(worker, () => {
   return {
     fps,
     gpu: diagGpu || '?',
-    graphics: settings?.graphics ?? '?',
+    graphics: settings ? `${settings.graphics} (quality ${settings.graphicsQuality}: ${renderer?.qualityLevel ?? '?'})` : '?',
     zoom: renderer?.camera.zoom ?? 1,
     memoryMb: memoryMb(),
     openPanels: [
@@ -444,6 +445,52 @@ function showVictory(v: GameView['victory']): void {
   victoryEl.hidden = false;
   victoryEl.querySelector<HTMLElement>('.ui-close')?.focus();
 }
+// Farewell of a defeated leader: when a civilization is eliminated, its leader says goodbye (out of respect).
+// Several eliminations in one turn are shown one after another.
+const farewellEl = document.getElementById('farewell')!;
+bindWindowFocus(farewellEl);
+const farewellQueue: { eliminated: number; by?: number }[] = [];
+farewellEl.addEventListener('click', (e) => {
+  if (!(e.target as HTMLElement).closest('[data-act="close"]')) return;
+  if (farewellEl.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
+  farewellEl.hidden = true;
+  showNextFarewell();
+});
+
+function queueFarewells(events: { player: number; eliminated?: number; by?: number }[]): void {
+  if (!view) return;
+  for (const e of events) {
+    if (e.eliminated === undefined || e.player !== view.human || e.eliminated === view.human) continue;
+    if (!farewellQueue.some((f) => f.eliminated === e.eliminated)) farewellQueue.push({ eliminated: e.eliminated, by: e.by });
+  }
+  if (farewellEl.hidden) showNextFarewell();
+}
+
+function showNextFarewell(): void {
+  const next = farewellQueue.shift();
+  const p = next && view?.players.find((x) => x.id === next.eliminated);
+  if (!next || !p || !view) return;
+  const ruler = leaderOf(p);
+  const name = p.leader ?? ruler?.name ?? p.name;
+  const winner = next.by !== undefined ? view.players.find((x) => x.id === next.by) : undefined;
+  const speech = farewellSpeech(name, ruler, {
+    you: next.by === view.human,
+    raiders: winner?.barbarian,
+    people: winner && !winner.barbarian ? (winner.human ? winner.name : (peopleOf(winner)?.people ?? winner.name)) : undefined,
+  });
+  const url = ruler ? leaderImageUrl(ruler.name) : undefined;
+  const img = ruler ? leaderBio(ruler.name)?.image : undefined;
+  const face = url
+    ? `<img class="leader-face big" src="${url}" alt="" title="${escapeUi(img ? `${ruler!.name} – image: ${img.artist}, ${img.license}` : name)}">`
+    : '<span class="leader-face big none" aria-hidden="true">⚑</span>';
+  farewellEl.innerHTML = `<div class="panel farewell-box ui-dialog">
+    ${gameHeader(name, p.name + ' - the last city has fallen', 'players', false)}
+    <div class="window-content"><div class="farewell-profile">${face}<blockquote>“${escapeUi(speech)}”</blockquote></div></div>
+    <footer class="ui-footer"><button type="button" class="primary" data-act="close">Farewell</button></footer>
+  </div>`;
+  farewellEl.hidden = false;
+  farewellEl.querySelector<HTMLButtonElement>('[data-act="close"]')?.focus();
+}
 const cityPanel = new CityPanel({
   onClose: closeCity,
   onBuild: (item, append) => {
@@ -504,6 +551,7 @@ function applySettings(s: Settings): void {
   setAnimationSpeed(s.animations);
   renderer.effects.enabled = s.animations !== 'off';
   renderer.setDetailed(s.graphics === 'detailed');
+  renderer.setQuality(s.graphicsQuality);
   renderer.setUnitStyle(s.unitStyle);
   globe?.setAnimate(s.animations !== 'off');
   if (s.titleGlobeOff) hideTitleBackdrop();
@@ -792,7 +840,7 @@ function tryAutoEndTurn(): void {
   }
   // The player is still busy or something is running: check again later.
   const uiOpen = cityPanel.openCityId >= 0 || techPanel.open || diploPanel.open || doctrinePanel.open || settingsPanel.open ||
-    !handoffEl.hidden || !victoryEl.hidden || !handbookEl.hidden || actionModalOpen();
+    !handoffEl.hidden || !victoryEl.hidden || !farewellEl.hidden || !handbookEl.hidden || actionModalOpen();
   if (busy || uiOpen || renderer.animating) {
     scheduleAutoEnd(400);
     return;
@@ -890,13 +938,7 @@ function handleClick(tile: number): void {
     return;
   }
   if (cityPanel.openCityId >= 0) closeCity();
-  // Selected own unit: a click on a reachable free tile moves it there (like a right click).
-  // Attacks stay with the right click or move mode so a click never starts a fight by accident.
-  if (u && isOwn(u) && u.moves > 0 && !UNIT_TYPES[u.type].air && !visibleStack.length && !city && !hasEnemyTarget(u, tile) &&
-      tile !== u.tile && previewPath(u, tile)) {
-    moveOrAttack(u, tile);
-    return;
-  }
+  // Left click only selects; moving and attacking is the right click (or move mode M, long press on touch).
   if (visibleStack.length) {
     // Another click on the same stack cycles through the units.
     const idx = visibleStack.findIndex((x) => x.id === selected);
@@ -1351,6 +1393,7 @@ function handleHostMessage(msg: FromWorker): void {
       ui.setIdleCities(idleCities(view).length);
       ui.setEconomy(view.economy);
       if (msg.reason === 'turn' || msg.reason === 'new' || msg.reason === 'load') ui.showEvents(msg.events);
+      if (msg.reason === 'turn' || msg.reason === 'command' || msg.reason === 'handoff') queueFarewells(msg.events);
       if (msg.foundedCity !== undefined) {
         openCity(msg.foundedCity);
         break;
@@ -1500,6 +1543,7 @@ function onKeyDown(e: KeyboardEvent): void {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handoffEl.hidden = true; }
     return;
   }
+  if (!farewellEl.hidden) { if (e.key === 'Escape') { e.preventDefault(); farewellEl.querySelector<HTMLButtonElement>('[data-act="close"]')?.click(); } return; }
   if (!victoryEl.hidden) { if (e.key === 'Escape') victoryEl.hidden = true; return; }
   if (techPanel.open || diploPanel.open || doctrinePanel.open) {
     const action = keymap.action(e);
@@ -1573,6 +1617,8 @@ function onKeyDown(e: KeyboardEvent): void {
       break;
     case 'nextUnit':
       e.preventDefault();
+      // The next command belongs to the selected unit, not the previously focused HUD button.
+      (document.activeElement as HTMLElement | null)?.blur();
       selectNext();
       break;
     case 'disband':
@@ -1647,7 +1693,7 @@ renderer.panKey = (e) => {
 function renderKeyHints(): void {
   const k = (a: KeyAction) => keymap.label(a);
   document.getElementById('help')!.textContent =
-    `Drag / ${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}: map · wheel: zoom · click: select or move the selected unit · right-click or ${k('moveMode')}: move/attack · ` +
+    `Drag / ${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}: map · wheel: zoom · click: select · right-click or ${k('moveMode')}: move/attack · ` +
     `${k('skip')}: skip · ${k('fortify')}: fortify · ${k('explore')}: explore · ${k('found')}: found city · ${k('nextUnit')}: next unit · ${k('endTurn')}: end turn · ` +
     `${k('techs')}: technologies · ${k('diplomacy')}: diplomacy · ${k('doctrines')}: doctrines · ${k('handbook')}: handbook · ${k('cursorMode')}: map cursor · change keys: ⚙`;
   document.getElementById('diplobtn')!.title = `Diplomacy and victory conditions (${k('diplomacy')})`;

@@ -11,7 +11,7 @@ import { DOCTRINES } from '../src/sim/rules/doctrines';
 import { TENETS, type TenetKey } from '../src/sim/religion';
 import { MAX_NAME_LENGTH, PERSONAS, PLAYER_COLOR_COUNT, cleanName, type Difficulty } from '../src/sim/rules/leaders';
 import { MAP_SIZES } from '../src/sim/mapSizes';
-import type { Climate, Elimination, MapScript, SeaLevel } from '../src/sim/mapgen';
+import type { Climate, Elimination, MapScript, ResourceAmount, SeaLevel } from '../src/sim/mapgen';
 
 /**
  * Validation of all input from the network. The server is authoritative: a malformed command must never reach the
@@ -207,6 +207,7 @@ export function validSeatChoice(x: unknown): SeatChoice | null {
 const SCRIPTS: readonly MapScript[] = ['continents', 'pangaea', 'archipelago'];
 const SEA: readonly SeaLevel[] = ['low', 'normal', 'high'];
 const CLIMATES: readonly Climate[] = ['cool', 'temperate', 'warm'];
+const RESOURCE_AMOUNTS: readonly ResourceAmount[] = ['low', 'normal', 'high'];
 const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard', 'expert'];
 const ELIMINATION: readonly Elimination[] = ['cities', 'units'];
 
@@ -219,10 +220,11 @@ export function validOptions(x: unknown): NewGameOptions | null {
   const script = oneOf(x.script, SCRIPTS);
   const seaLevel = oneOf(x.seaLevel, SEA);
   const climate = oneOf(x.climate, CLIMATES);
+  const resources = x.resources === undefined ? 'normal' : oneOf(x.resources, RESOURCE_AMOUNTS);
   const difficulty = oneOf(x.difficulty, DIFFICULTIES);
   const elimination = x.elimination === undefined ? 'cities' : oneOf(x.elimination, ELIMINATION);
-  if (players === null || !script || !seaLevel || !climate || !difficulty || !elimination) return null;
-  return { width: size.width, height: size.height, seed: 0, players, script, seaLevel, climate, difficulty, elimination, mode: 'online' };
+  if (players === null || !script || !seaLevel || !climate || !resources || !difficulty || !elimination) return null;
+  return { width: size.width, height: size.height, seed: 0, players, script, seaLevel, climate, resources, difficulty, elimination, mode: 'online' };
 }
 
 export function validTurnSeconds(x: unknown): number | null {

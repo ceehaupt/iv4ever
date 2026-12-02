@@ -40,8 +40,8 @@
 .title-box .game-wordmark { text-shadow: 0 2px 1px rgb(0 0 0 / .55), 0 7px 25px rgb(0 0 0 / .3); }
 
 /* Identical window chrome, independent of each screen's content layout. */
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen { background: var(--ui-overlay); }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-dialog {
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen { background: var(--ui-overlay); }
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-dialog {
   background: var(--ui-dialog-material);
   border-color: rgb(176 204 226 / .28);
   border-top-color: rgb(216 233 247 / .48);
@@ -50,14 +50,14 @@
   -webkit-backdrop-filter: var(--ui-glass-filter);
   backdrop-filter: var(--ui-glass-filter);
 }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-header {
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-header {
   padding: var(--ui-header-padding);
   background: var(--ui-header-material);
   border-bottom: 1px solid var(--ui-line);
   box-shadow: 0 1px 0 rgb(0 0 0 / .35);
 }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading { gap: 16px; }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading > svg {
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading { gap: 16px; }
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading > svg {
   width: 38px;
   height: 38px;
   padding: 5px;
@@ -67,15 +67,15 @@
   border-radius: 8px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 3px 8px rgb(0 0 0 / .12);
 }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading h2 {
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading h2 {
   color: var(--ui-heading);
   font: 400 32px/1.1 var(--ui-font-display);
   letter-spacing: -.5px;
   text-shadow: 0 2px 2px rgb(0 0 0 / .3);
 }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading p { margin: 7px 0 0; color: var(--ui-muted); font-size: 12px; }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-close { display: grid; place-items: center; line-height: 1; width: 38px; height: 38px; min-height: 38px; flex-shrink: 0; padding: 0; border: 1px solid var(--ui-edge); border-radius: var(--ui-radius-control); background: var(--ui-button-material); font-size: 26px; font-weight: 400; }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-footer {
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading p { margin: 7px 0 0; color: var(--ui-muted); font-size: 12px; }
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-close { display: grid; place-items: center; line-height: 1; width: 38px; height: 38px; min-height: 38px; flex-shrink: 0; padding: 0; border: 1px solid var(--ui-edge); border-radius: var(--ui-radius-control); background: var(--ui-button-material); font-size: 26px; font-weight: 400; }
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-footer {
   min-height: 73px;
   padding: 16px 24px;
   background: var(--ui-footer-material);
@@ -85,8 +85,8 @@
 .ui-footer-actions { display: flex; align-items: center; gap: 12px; }
 .ui-key-hint { color: var(--ui-muted); font-size: 11px; }
 .ui-key-hint kbd { font: inherit; }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-footer > :is(span, p) { color: var(--ui-muted); font: 400 11px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-footer .primary { min-height: 40px; padding: 10px 24px; font-size: 13px; }
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-footer > :is(span, p) { color: var(--ui-muted); font: 400 11px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+:is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-footer .primary { min-height: 40px; padding: 10px 24px; font-size: 13px; }
 
 /* Raised surfaces sit above the Earth; side rails and fields are recessed. */
 :is(#title, #onlinepanel).ui-screen .ui-surface {
@@ -98,24 +98,24 @@
   -webkit-backdrop-filter: var(--ui-glass-filter);
   backdrop-filter: var(--ui-glass-filter);
 }
-:is(#newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-sidebar { background: var(--ui-sidebar-material); box-shadow: inset -1px 0 0 rgb(0 0 0 / .2); }
+:is(#newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-sidebar { background: var(--ui-sidebar-material); box-shadow: inset -1px 0 0 rgb(0 0 0 / .2); }
 #newgame.ui-screen .newgame-world { background: var(--ui-sidebar-material); }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is(input:not([type="range"]):not([type="checkbox"]):not([type="file"]), select) {
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is(input:not([type="range"]):not([type="checkbox"]):not([type="file"]), select) {
   background: var(--ui-field-material);
   border-color: var(--ui-edge);
   border-radius: var(--ui-radius-control);
   box-shadow: var(--ui-shadow-field);
   color: var(--ui-text);
 }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is(button, a.btn):not(.color-dot, .quiet, [role="tab"], [data-tab], .people-row, .unit-link, [data-result-tab], [data-clear-search]) {
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is(button, a.btn):not(.color-dot, .quiet, [role="tab"], [data-tab], .people-row, .unit-link, [data-result-tab], [data-clear-search]) {
   box-shadow: var(--ui-shadow-button);
   transition: border-color .12s ease, box-shadow .12s ease;
 }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is(button, a.btn):active:not(:disabled):not(.color-dot) {
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is(button, a.btn):active:not(:disabled):not(.color-dot) {
   box-shadow: inset 0 2px 5px rgb(0 0 0 / .25), 0 1px 0 rgb(255 255 255 / .04);
 }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen button:disabled { box-shadow: none; }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is(button.primary, a.btn.primary) {
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen button:disabled { box-shadow: none; }
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is(button.primary, a.btn.primary) {
   background: var(--ui-primary-material);
   border: 1px solid #e5c27b;
   border-top-color: #ffedbe;
@@ -126,10 +126,10 @@
   text-shadow: 0 1px 0 rgb(255 255 255 / .2);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -1px 0 rgb(112 75 20 / .15), 0 3px 7px rgb(0 0 0 / .25);
 }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is(button.primary, a.btn.primary):hover:not(:disabled) { background: var(--ui-primary-hover); }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is(button.primary, a.btn.primary):disabled { box-shadow: none; }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is(button.quiet, [role="tab"], [data-tab], .people-row, .unit-link, [data-result-tab], [data-clear-search]) { box-shadow: none; }
-:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen :is([aria-selected="true"], [aria-current="page"], [aria-checked="true"]):not(.color-dot) {
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is(button.primary, a.btn.primary):hover:not(:disabled) { background: var(--ui-primary-hover); }
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is(button.primary, a.btn.primary):disabled { box-shadow: none; }
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is(button.quiet, [role="tab"], [data-tab], .people-row, .unit-link, [data-result-tab], [data-clear-search]) { box-shadow: none; }
+:is(#title, #onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen :is([aria-selected="true"], [aria-current="page"], [aria-checked="true"]):not(.color-dot) {
   background: var(--ui-selected-material);
   border-color: #8e7c51;
   box-shadow: inset 2px 0 0 var(--ui-gold), inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 5px rgb(0 0 0 / .14);
@@ -143,11 +143,11 @@ body.high-contrast { --ui-dialog-material: #000; --ui-panel-material: #000; --ui
 body.high-contrast .ui-screen { --ui-dialog-material: #000; --ui-panel-material: #000; --ui-glass-filter: none; --ui-shadow-dialog: 0 24px 70px #000; --ui-shadow-panel: none; }
 @media (max-width: 700px) {
   .ui-screen { --ui-header-padding: 20px; }
-  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading { gap: 12px; }
-  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading h2 { font-size: 28px; }
-  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading p { font-size: 11px; }
-  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-heading > svg { width: 34px; height: 34px; }
-  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff).ui-screen .ui-footer { padding: 14px 18px; }
+  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading { gap: 12px; }
+  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading h2 { font-size: 28px; }
+  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading p { font-size: 11px; }
+  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-heading > svg { width: 34px; height: 34px; }
+  :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-footer { padding: 14px 18px; }
   .ui-key-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ui-screen button, .ui-screen a.btn { transition: none !important; } }

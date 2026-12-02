@@ -258,15 +258,15 @@ export function captureCity(state: GameState, city: City, newOwner: number, even
   for (const c of state.cities) assignTiles(state, c);
   for (const p of [old, newOwner]) refreshVision(state, p);
   cutWarRoutes(state, events);
-  checkEliminations(state, events);
+  checkEliminations(state, events, newOwner);
 }
 
 /**
  * Civilizations without a city are eliminated (game option elimination = 'cities', default). Before the first founding
  * a settler counts as a city-to-be. With 'units' a civilization is only eliminated once it has neither cities nor units.
- * The eliminated player's remaining units and open offers disappear.
+ * The eliminated player's remaining units and open offers disappear. `by` = the player who just captured a city.
  */
-export function checkEliminations(state: GameState, events: TurnEvent[]): void {
+export function checkEliminations(state: GameState, events: TurnEvent[], by?: number): void {
   const untilLastUnit = state.options.elimination === 'units';
   for (const p of state.players) {
     if (p.barbarian || !p.alive || state.cities.some((c) => c.owner === p.id)) continue;
@@ -275,7 +275,10 @@ export function checkEliminations(state: GameState, events: TurnEvent[]): void {
     p.alive = false;
     state.units = state.units.filter((x) => x.owner !== p.id);
     state.diplomacy.pending = state.diplomacy.pending.filter((x) => x.from !== p.id && x.to !== p.id);
-    for (const o of state.players) events.push({ player: o.id, text: `${p.name} has been destroyed`, tile: -1 });
+    const conqueror = by !== undefined && by !== p.id ? by : undefined;
+    for (const o of state.players) {
+      events.push({ player: o.id, text: `${p.name} has been destroyed`, tile: -1, eliminated: p.id, ...(conqueror !== undefined ? { by: conqueror } : {}) });
+    }
   }
 }
 

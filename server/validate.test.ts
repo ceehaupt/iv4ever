@@ -62,5 +62,8 @@ describe('input validation', () => {
     expect(validOptions({ ...ok, width: 999 })).toBeNull();
     expect(validOptions({ ...ok, players: 5 })).toBeNull();
     expect(validOptions({ ...ok, script: 'flat' })).toBeNull();
+    expect(validOptions(ok)).toMatchObject({ resources: 'normal' });
+    expect(validOptions({ ...ok, resources: 'high' })).toMatchObject({ resources: 'high' });
+    expect(validOptions({ ...ok, resources: 'unlimited' })).toBeNull();
   });
 });
