@@ -814,13 +814,7 @@ function handleClick(tile: number): void {
     return;
   }
   if (cityPanel.openCityId >= 0) closeCity();
-  // Selected own unit: a click on a reachable free tile moves it there (like a right click).
-  // Attacks stay with the right click or move mode so a click never starts a fight by accident.
-  if (u && isOwn(u) && u.moves > 0 && !UNIT_TYPES[u.type].air && !visibleStack.length && !city && !hasEnemyTarget(u, tile) &&
-      tile !== u.tile && previewPath(u, tile)) {
-    moveOrAttack(u, tile);
-    return;
-  }
+  // Left click only selects; moving and attacking is the right click (or move mode M, long press on touch).
   if (visibleStack.length) {
     // Another click on the same stack cycles through the units.
     const idx = visibleStack.findIndex((x) => x.id === selected);
@@ -1538,7 +1532,7 @@ renderer.panKey = (e) => {
 function renderKeyHints(): void {
   const k = (a: KeyAction) => keymap.label(a);
   document.getElementById('help')!.textContent =
-    `Drag / ${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}: map · wheel: zoom · click: select or move the selected unit · right-click or ${k('moveMode')}: move/attack · ` +
+    `Drag / ${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}: map · wheel: zoom · click: select · right-click or ${k('moveMode')}: move/attack · ` +
     `${k('skip')}: skip · ${k('fortify')}: fortify · ${k('explore')}: explore · ${k('found')}: found city · ${k('nextUnit')}: next unit · ${k('endTurn')}: end turn · ` +
     `${k('techs')}: technologies · ${k('diplomacy')}: diplomacy · ${k('doctrines')}: doctrines · ${k('handbook')}: handbook · ${k('cursorMode')}: map cursor · change keys: ⚙`;
   document.getElementById('diplobtn')!.title = `Diplomacy and victory conditions (${k('diplomacy')})`;
