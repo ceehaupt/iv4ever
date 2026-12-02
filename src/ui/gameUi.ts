@@ -61,6 +61,21 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+/**
+ * Ressourcenleiste in der Kopfleiste: Gold (Bestand, Überschuss je Runde), Forschung je Runde, Unterhalt.
+ * Erklärungen im Titel. Rein (HTML-Text), auch für Stories.
+ */
+export function economyHtml(e: EconomyView): string {
+  const sign = (n: number) => (n >= 0 ? `+${n}` : String(n));
+  const upkeep = e.cityUpkeep + e.unitUpkeep;
+  const net = `<small class="${e.net > 0 ? 'up' : e.net < 0 ? 'down' : ''}">${sign(e.net)}</small>`;
+  return `
+    <span class="res" title="Gold: Bestand und Überschuss je Runde (Einnahmen ${e.goldIncome}, Unterhalt ${upkeep}). Fehlt Gold, wird es aus der Forschung gedeckt.">💰 <b>${e.gold}</b> ${net}</span>
+    <span class="res" title="Forschung je Runde (für das aktuelle Ziel angesammelt: ${e.researchTotal}); Anteil am Handel per Regler im Rundenfeld">🔬 <b>+${e.research}</b></span>
+    <span class="res" title="Handel je Runde, aufgeteilt in Forschung (${e.rate} %) und Gold">⚖️ <b>${e.trade}</b></span>
+    ${upkeep ? `<span class="res muted" title="Unterhalt je Runde: Städte ${e.cityUpkeep}, Einheiten ${e.unitUpkeep} (frei: ${e.freeUnits})">🏛️ −${upkeep}</span>` : ''}`;
+}
+
 /** Einheitenpanel, Rundenanzeige, Speicherstände und Meldungen (DOM). */
 export class GameUi {
   private readonly unitPanel = $('unitpanel');
@@ -135,12 +150,8 @@ export class GameUi {
   }
 
   setEconomy(e: EconomyView): void {
-    const sign = (n: number) => (n >= 0 ? `+${n}` : String(n));
-    const upkeep = e.cityUpkeep + e.unitUpkeep;
-    this.econEl.innerHTML = `
-      <span title="Gold (Einnahmen − Unterhalt pro Runde)">💰 ${e.gold} <small>(${sign(e.net)})</small></span>
-      <span title="Forschung pro Runde (angesammelt)">🔬 +${e.research} <small>(${e.researchTotal})</small></span>
-      ${upkeep ? `<small title="Unterhalt: Städte ${e.cityUpkeep}, Einheiten ${e.unitUpkeep} (frei: ${e.freeUnits})">Unterhalt ${upkeep}</small>` : ''}`;
+    this.econEl.innerHTML = economyHtml(e);
+    this.econEl.hidden = false;
     if (document.activeElement !== this.rateEl) {
       this.rateEl.value = String(e.rate);
       this.rateVal.textContent = `${e.rate} %`;

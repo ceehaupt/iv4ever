@@ -73,7 +73,7 @@ body {
 }
 
 /* Im Spiel ersetzt die Plakette den Schriftzug */
-.civ-badge:not([hidden]) + .brand {
+.civ-badge:not([hidden]) ~ .brand {
   display: none;
 }
 
@@ -459,14 +459,44 @@ button:disabled {
 
 /* --- M3: Städte, Wirtschaft, Ereignisse --------------------------------- */
 
-#economy {
+/* Ressourcenleiste in der Kopfleiste (neben der Reichsplakette) */
+.top-res {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  align-items: center;
+  gap: 4px 6px;
+  margin-left: 8px;
   font-variant-numeric: tabular-nums;
 }
 
-#economy small,
+.top-res .res {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  cursor: default;
+}
+
+.top-res .res b {
+  font-size: 15px;
+}
+
+.top-res small {
+  color: var(--muted);
+}
+
+.top-res small.up {
+  color: rgb(61 220 106);
+}
+
+.top-res small.down,
+.top-res .res.muted {
+  color: #f08a7e;
+}
+
 .rate {
   color: var(--muted);
 }

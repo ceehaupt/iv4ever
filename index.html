@@ -31,6 +31,8 @@
         <span class="civ-portrait"><img id="civleader" class="civ-leader" alt="" hidden /><img id="civemblem" class="civ-emblem" alt="" /></span>
         <span class="civ-text"><strong id="civtitle"></strong><small id="civsub"></small></span>
       </div>
+      <!-- Ressourcenleiste: Gold, Forschung, Unterhalt (im Spiel; GameUi.setEconomy) -->
+      <div id="economy" class="top-res" hidden></div>
       <strong class="brand">iv4ever</strong>
       <span id="stats"></span>
       <!-- Menü (Speichern, Laden, Handbuch, Einstellungen, Hauptmenü) rechts – es gehört nicht zum Spielgeschehen -->
@@ -108,7 +110,6 @@
     <section id="turnpanel" class="panel">
       <div id="civname" hidden><span class="swatch" aria-hidden="true"></span> <span></span></div>
       <div><strong id="turn">Runde –</strong> <span id="turntimer" hidden title="Restzeit der Runde (Zeitlimit des Gastgebers)"></span> <small id="ready"></small></div>
-      <div id="economy"></div>
       <button id="research" type="button" class="research" title="Technologien (T)">🔬</button>
       <button id="diplobtn" type="button" class="research" title="Diplomatie und Siegbedingungen (K)">🤝 Diplomatie</button>
       <label class="rate" title="Anteil des Handels für Forschung, der Rest wird Gold">
