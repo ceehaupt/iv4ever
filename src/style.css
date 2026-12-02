@@ -1228,6 +1228,12 @@ body.large-text .panel input {
   outline: none;
 }
 
+/* Symbole auf den Volkskarten (Neues Spiel): Tooltip ohne Unterstreichung */
+.tt-term.card-tip {
+  color: inherit;
+  text-decoration: none;
+}
+
 .trait-list {
   display: flex;
   flex-wrap: wrap;
@@ -1704,8 +1710,11 @@ button:disabled {
 
 .people-card .traits {
   grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 13px;
-  letter-spacing: 0.1em;
+  line-height: 1.2;
 }
 
 .people-info {

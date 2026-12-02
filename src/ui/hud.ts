@@ -12,6 +12,8 @@ import { UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS } from '../sim/rules/veterancy';
 import { RESOURCE_KIND_NAME, RESOURCES } from '../sim/rules/resources';
 import { RIVER_DEFENSE, tileDefense, tileMoveCost, tileName } from '../sim/rules/terrain';
+import { linkify, tipTerm } from './glossary';
+import { closeTooltips, installTooltips } from './tooltip';
 
 export interface MapSize {
   key: string;
@@ -53,6 +55,9 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+/** Symbol auf einer Volkskarte mit Tooltip (nur Zeiger – die Karte selbst ist der Knopf, daher nicht fokussierbar). */
+const cardTip = (id: string, icon: string): string => `<span class="tt-term card-tip" data-tip="${id}">${icon}</span>`;
 /** Zuletzt gewählte Herrscher-Einstellungen (Volk, Namen, Farbe) – beim nächsten Spiel vorausgefüllt. */
 const SETUP_KEY = 'iv4ever-setup';
 interface SetupMemory {
@@ -165,6 +170,7 @@ export class Hud {
   }
 
   openDialog(): void {
+    installTooltips();
     this.renderPickers(); // Farbpalette kann sich inzwischen geändert haben (Farbsehschwäche in ⚙)
     this.dialog.hidden = false;
     this.opener.setAttribute('aria-expanded', 'true');
@@ -173,6 +179,7 @@ export class Hud {
 
   closeDialog(started = false): void {
     if (this.dialog.hidden) return;
+    closeTooltips();
     this.dialog.hidden = true;
     this.opener.setAttribute('aria-expanded', 'false');
     this.opener.focus();
@@ -199,6 +206,7 @@ export class Hud {
 
   /** Volkskarten und Farbfelder neu zeichnen (Auswahl, Platzhalter der Namensfelder). */
   private renderPickers(): void {
+    closeTooltips(); // Begriffe der alten Auswahl verschwinden
     const card = (i: number, badge: string, title: string, sub: string, extra: string) => {
       const on = this.people === i;
       return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-people="${i}" class="people-card">
@@ -211,7 +219,7 @@ export class Hud {
         'Zufällig', 'Überrasch mich', '🎲'),
       // Das gewählte Volk zeigt sein Wappen in der gewählten Spielerfarbe.
       ...PERSONAS.map((p, i) => card(i, `<img class="emblem" alt="" src="${emblemUrl(i, slotColor(this.people === i && this.color >= 0 ? this.color : i))}">`, p.people, p.leader,
-        `${p.traits.map((t) => TRAITS[t].icon).join('')} ${UNIT_TYPES[p.unique].icon}`)),
+        [...p.traits.map((t) => cardTip(`trait:${t}`, TRAITS[t].icon)), cardTip(`unit:${p.unique}`, UNIT_TYPES[p.unique].icon)].join(''))),
     ].join('');
     const sel = PERSONAS[this.people];
     if (sel) {
@@ -226,10 +234,11 @@ export class Hud {
       if ((u.cityDefense ?? 0) !== (base.cityDefense ?? 0)) diff.push(`+${(u.cityDefense ?? 0) - (base.cityDefense ?? 0)} % Verteidigung in Städten`);
       if ((u.cargo ?? 0) !== (base.cargo ?? 0)) diff.push(`Ladung ${u.cargo ?? 0} statt ${base.cargo ?? 0}`);
       if (u.trade && !base.trade) diff.push('kann Handelsrouten errichten');
-      if (u.startRank) diff.push(`startet als ${RANKS[u.startRank].name}`);
-      for (const a of u.startAwards ?? []) diff.push(`startet mit ${AWARDS[a].icon} ${AWARDS[a].name}`);
-      this.peopleInfo.innerHTML = `<strong>${esc(sel.people)}</strong> – ${sel.traits.map((t) => `${TRAITS[t].icon} <b>${TRAITS[t].name}</b>: ${TRAITS[t].description}`).join(' ')}
-        <br>${u.icon} <b>${esc(u.name)}</b> ersetzt ${esc(base.name)} (${diff.join(', ')}). Hauptstadt: ${esc(sel.cities[0])}.`;
+      if (u.startRank) diff.push(`startet als ${tipTerm(`rank:${u.startRank}`, esc(RANKS[u.startRank].name))}`);
+      for (const a of u.startAwards ?? []) diff.push(`startet mit ${AWARDS[a].icon} ${tipTerm(`award:${AWARDS[a].key}`, esc(AWARDS[a].name))}`);
+      // Verschachtelte Tooltips: Eigenschaften, Spezialeinheit, ersetzte Einheit und bekannte Begriffe in den Texten.
+      this.peopleInfo.innerHTML = `<strong>${esc(sel.people)}</strong> – ${sel.traits.map((t) => `${TRAITS[t].icon} <b>${tipTerm(`trait:${t}`, esc(TRAITS[t].name))}</b>: ${linkify(TRAITS[t].description)}`).join(' ')}
+        <br>${u.icon} <b>${tipTerm(`unit:${sel.unique}`, esc(u.name))}</b> ersetzt ${tipTerm(`unit:${u.replaces ?? sel.unique}`, esc(base.name))} (${diff.join(', ')}). Hauptstadt: ${esc(sel.cities[0])}.`;
     } else this.peopleInfo.textContent = 'Ein zufälliges Volk mit seinen Eigenschaften und seiner Spezialeinheit.';
     // „Farbe des Volks“ zeigt die Farbe des gewählten Volks (bei Zufall ein Farbkreis).
     const own = this.people >= 0 ? `background: ${hex(slotColor(this.people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)';
