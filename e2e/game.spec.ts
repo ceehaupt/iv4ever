@@ -1,7 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 import { TECHS } from '../src/sim/rules/techs';
+import { UNIT_TYPES, UnitTypeId } from '../src/sim/rules/units';
 
 const TECH_COUNT = TECHS.length;
+
+/** Namen einer Standardeinheit samt Spezialeinheiten, die sie ersetzen (das Volk im Schnellstart ist zufällig). */
+function namesOf(type: number): string[] {
+  return UNIT_TYPES.filter((t, id) => id === type || t.replaces === type).map((t) => t.name);
+}
+const SCOUT = new RegExp(namesOf(UnitTypeId.Scout).join('|'));
+const SCOUT_OR_WARRIOR = new RegExp([...namesOf(UnitTypeId.Scout), ...namesOf(UnitTypeId.Warrior)].join('|'));
 
 /**
  * Einzelspiel starten: das beim Laden erzeugte Spiel nutzen und warten, bis seine Einheiten da sind.
@@ -70,7 +78,7 @@ test('Erneuter Klick auf die Stadt wählt die Einheiten darin aus', async ({ pag
   await page.mouse.click(center.x, center.y);
   await expect(page.locator('#citypanel')).toBeHidden();
   await expect(page.locator('#unitpanel')).toBeVisible();
-  await expect(page.locator('#unitpanel')).toContainText(/Krieger|Späher/);
+  await expect(page.locator('#unitpanel')).toContainText(SCOUT_OR_WARRIOR);
 });
 
 test('Späher erkundet automatisch', async ({ page }) => {
@@ -78,9 +86,9 @@ test('Späher erkundet automatisch', async ({ page }) => {
   await page.keyboard.press('Escape');
   for (let k = 0; k < 3; k++) {
     await page.keyboard.press('Tab');
-    if ((await page.locator('#unitpanel').textContent())?.includes('Späher')) break;
+    if (SCOUT.test((await page.locator('#unitpanel').textContent()) ?? '')) break;
   }
-  await expect(page.locator('#unitpanel')).toContainText('Späher');
+  await expect(page.locator('#unitpanel')).toContainText(SCOUT);
   await page.locator('#unitpanel button[data-action="explore"]').click();
   await expect(page.locator('#unitpanel')).toContainText('erkundet');
   await page.screenshot({ path: 'test-results/explore.png' });
@@ -91,7 +99,7 @@ test('Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit', async ({
   await page.keyboard.press('Escape');
   for (let k = 0; k < 3; k++) {
     await page.keyboard.press('Tab');
-    if ((await page.locator('#unitpanel').textContent())?.includes('Späher')) break;
+    if (SCOUT.test((await page.locator('#unitpanel').textContent()) ?? '')) break;
   }
   await expect(page.locator('#unitpanel')).toContainText('2/2');
   await page.keyboard.press('h'); // Einheit in die Bildmitte
@@ -112,7 +120,7 @@ test('Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit', async ({
     }
     // Daneben geklickt (Wasser, Einheit, Stadt): Späher wieder auswählen.
     await page.keyboard.press('Escape');
-    for (let k = 0; k < 3 && !((await page.locator('#unitpanel').textContent()) ?? '').includes('Späher'); k++) await page.keyboard.press('Tab');
+    for (let k = 0; k < 3 && !SCOUT.test((await page.locator('#unitpanel').textContent()) ?? ''); k++) await page.keyboard.press('Tab');
     await page.keyboard.press('h');
   }
   expect(moved).toBe(true);
