@@ -7,7 +7,7 @@ Grafik, Texte und Balancing sind eigene Entwürfe (siehe `CLAUDE.md`, Abschnitt 
 ## Leitplanken
 
 - **Architektur:** Simulation (`src/sim`) ist reines, deterministisches TypeScript ohne DOM/Pixi, läuft im Web Worker. Hauptthread = Rendering (PixiJS/WebGL) + DOM-UI. Kommunikation nur über `src/protocol.ts`.
-- **Determinismus:** Kein `Math.random()` in `src/sim` – nur `Rng` mit Seed. Grundlage für Speicherstände, Wiederholungen, Tests und späteren Lockstep-Multiplayer.
+- **Determinismus:** Kein `Math.random()` in `src/sim` – nur `Rng` mit Seed. Grundlage für Speicherstände, Wiederholungen und Tests (Absturzberichte und Testpartien sind auf jedem Rechner nachstellbar).
 - **Datenhaltung:** Karte als Struct-of-Arrays (`Uint8Array`/`Int16Array` je Eigenschaft), Einheiten/Städte als kompakte Tabellen mit numerischen IDs.
 - **Performance-Budget:**
   - 60 fps bei „Riesig“ (140×88) inkl. Einheiten und Nebel, Frame < 4 ms CPU
@@ -117,11 +117,21 @@ Grafik, Texte und Balancing sind eigene Entwürfe (siehe `CLAUDE.md`, Abschnitt 
 - Mehrere menschliche Spieler in der Simulation; Sicht je Spieler (Nebel, Ereignisse, Diplomatie)
 - Hotseat für 2–4 Menschen am selben Gerät mit Übergabebildschirm; Speichern/Laden möglich
 - Online im deterministischen Lockstep: Relay-Server (`npm run server`, WebSocket) ordnet die Aktionen, jeder Client rechnet selbst;
-  Räume mit Code, Lobby, Warteanzeige, Prüfsumme je Runde mit Desync-Warnung
+  Räume mit Code, Lobby, Warteanzeige, Prüfsumme je Runde mit Desync-Warnung (in M11 durch den Spielserver ersetzt)
 - Plattformunabhängige Mathematik in der Simulation (eigene ln/exp/pow, sqrt statt hypot)
 - Angebote zwischen Menschen (Frieden, offene Grenzen, Handel) mit Annehmen/Ablehnen
 - Wiedereinstieg nach Verbindungsabbruch oder Neuladen (Token, Kulanzzeit; bis dahin spielt die KI den Platz)
 - Speichern im Online-Spiel durch den Gastgeber, Fortsetzen in einem neuen Raum (fehlende Menschen übernimmt die KI)
+
+### M11 – Server-Spiel ✅
+- Spielserver (`server/`, Node, Docker) berechnet Online-Spiele selbst; ein Server führt beliebig viele Spiele und liefert die Seite aus
+- Jeder Browser bekommt nur seine Sicht: erkundete Kartenfelder (Rest leer, Weltseed bleibt geheim), im Nebel der zuletzt gesehene
+  Stand (`src/sim/memory.ts`), unbekannte Völker ohne Namen; Sichten als Unterschied übertragen (`src/net/viewDelta.ts`)
+- Gemeinsamer Kern für Worker und Server: Sicht (`src/host/view.ts`) und Rundenablauf (`src/host/session.ts`)
+- Spiele über Tage: Speicherung auf dem Server (atomar, Rückfallstand je Runde), „Meine Spiele“, Einladungs- und Sitz-Links,
+  Zugzeiten bis 3 Tage, „Runde beenden“ zurücknehmen, Aufgeben, Übergabe abwesender Plätze an die KI
+- Lobby mit Volk und Farbe je Sitz; Ereignistexte je Empfänger („Du“ nur für den Angesprochenen – auch im Hotseat)
+- Abgesichert: Prüfung aller Befehle (Fuzz-Test), Raten- und Größenlimits, Limits für neue Spiele
 
 ### Nach M10 – Ausbau (26.–29.11.2026) ✅
 - Technologiebaum-Ansicht mit Verbindungen und Hervorhebung

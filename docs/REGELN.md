@@ -312,12 +312,13 @@ Kosten, Voraussetzungen und Wirkungen: [`REGELN-DATEN.md`](REGELN-DATEN.md#gebä
 ## Mehrspieler
 
 - **Hotseat:** 2–4 Menschen am selben Gerät; zwischen den Zügen verdeckt ein Übergabebildschirm die Karte. Speichern und Laden möglich.
-- **Online (2–8 Menschen):** deterministischer Lockstep über einen Relay-Server, der nur die Reihenfolge der Aktionen festlegt.
-  Jeder Rechner berechnet die Simulation selbst; eine Prüfsumme je Runde deckt Abweichungen auf, dann verteilt der Gastgeber
-  seinen Stand. Die Runde endet, wenn alle Menschen „Runde beenden“ gedrückt haben – oder wenn das Zeitlimit des Gastgebers abläuft.
-- **Verbindungsabbruch:** Nach einer Kulanzzeit (Standard 30 s) übernimmt die KI das Volk („… (KI)“), an derselben Stelle der
-  Aktionsfolge auf allen Rechnern. Beim Wiedereinstieg spielt der Mensch wieder selbst.
-- **Speichern:** Im Online-Spiel speichert der Gastgeber; fortgesetzt wird in einem neuen Raum, fehlende Menschen spielt die KI.
+- **Online (2–8 Menschen):** Der Spielserver berechnet das Spiel; jeder sieht nur Erkundetes, im Nebel so, wie er es zuletzt
+  gesehen hat (fremde Städte, Straßen und Verbesserungen ändern sich dort erst beim nächsten Blick). Menschen ziehen gleichzeitig;
+  die Runde endet, wenn alle lebenden Menschen „Runde beenden“ gedrückt haben (zurücknehmbar, solange andere noch ziehen) –
+  oder wenn die Zugzeit abläuft (aus, 1–10 Minuten oder 1 Stunde bis 3 Tage). Dann laufen nur Marschbefehle und Automatik weiter.
+- **Abwesenheit:** Wer geht, behält seinen Platz; das Spiel wartet. Die KI übernimmt nur, wenn jemand aufgibt (endgültig) oder
+  der Ersteller den Platz eines Abwesenden übergibt – kehrt dieser zurück, spielt er wieder selbst.
+- **Speichern:** Der Server speichert Online-Spiele selbst (nach jeder Runde); Export als Datei gibt es online nicht.
 - Angebote zwischen Menschen (Frieden, offene Grenzen, Handel) müssen vom Gegenüber angenommen werden.
 
 ## Karteneditor und Szenarien

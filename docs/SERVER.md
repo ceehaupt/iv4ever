@@ -1,54 +1,85 @@
-# Relay-Server für Online-Spiele
+# Spielserver für Online-Spiele
 
-Der Relay-Server (`server/relay.mjs`) rechnet nichts. Er ordnet die Aktionen aller Spieler in eine feste Reihenfolge und
-verteilt sie; jeder Browser berechnet das Spiel selbst (deterministischer Lockstep).
+Der Spielserver (`server/`, gebaut nach `dist-server/server.mjs`) führt beliebig viele Online-Spiele gleichzeitig. Er
+**berechnet das Spiel selbst** (dieselbe Simulation wie im Browser, `src/sim/`) und schickt jedem Spieler nur, was dieser
+sehen darf: erkundete Felder (im Nebel so, wie sie zuletzt gesehen wurden), eigene Städte im Detail, fremde Einheiten nur in
+Sicht. Der Weltseed bleibt auf dem Server. Einzelspiel und Hotseat laufen weiter lokal im Browser (auch offline).
+
+Derselbe Server liefert auch den Browser-Teil (`dist/`) aus – ein Port für Seite und WebSocket (`/ws`).
 
 ## Starten
 
 ```bash
-npm run server                       # ws://localhost:8787
-PORT=9000 GRACE_MS=60000 npm run server
+npm run build && npm run server       # http://localhost:8787 (Seite + /ws), Spiele unter ./data
+npm run dev                           # Entwicklung: Vite leitet /ws an den Spielserver weiter (npm run server daneben)
+docker compose up -d --build          # Betrieb: Port 8080, Spiele im Volume iv4ever-data
 ```
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `PORT` | 8787 | Port des WebSocket-Servers |
-| `GRACE_MS` | 30000 | Kulanzzeit nach einem Verbindungsabbruch, bevor die KI den Platz übernimmt |
-| `MAX_PLAYERS` | 8 | Menschen je Raum (zusätzlich begrenzt durch die Startplätze der Karte) |
+| `PORT` | 8787 (Docker: 8080) | Port für HTTP und WebSocket |
+| `DATA_DIR` | `./data` (Docker: `/data`) | Ablage der Spiele (`games/<Code>/`) und Absturzberichte (`crash/`) |
+| `STATIC_DIR` | `./dist` | Gebauter Browser-Teil |
+| `TRUST_PROXY` | aus | `1` hinter einem Reverse Proxy: Absender-IP aus `X-Forwarded-For` (für das Limit neuer Spiele) |
+| `MAX_GAMES` | 2000 | Spiele insgesamt (auch ruhende) |
+| `MAX_LOADED` | 200 | gleichzeitig im Speicher gehaltene Spiele |
+| `MAX_GAMES_PER_IP_HOUR` | 20 | neue Spiele je IP und Stunde |
+| `IDLE_UNLOAD_MS` | 600000 | ruhende Spiele (niemand verbunden) nach dieser Zeit aus dem Speicher nehmen |
 
-## Funktionen
+`GET /healthz` antwortet `ok` (Docker-Healthcheck), `GET /api/info` liefert Version und Protokoll.
 
-- **Räume** mit 5-stelligem Code; der Erste ist Gastgeber und startet das Spiel.
-- **Versionsprüfung:** Nur Browser mit derselben Spielversion (Paketversion + Git-Stand, im Dialog angezeigt) dürfen beitreten.
-- **Wiedereinstieg:** Jeder Platz hat ein geheimes Token (im Browser gespeichert). Nach einem Abbruch oder Neuladen
-  „Online …“ → „Wieder beitreten“. Der Server schickt Startdaten und alle bisherigen Aktionen, der Browser spielt sie nach.
-  Innerhalb der Kulanzzeit merkt niemand etwas; danach hat die KI übernommen und gibt den Platz beim Wiedereinstieg zurück.
-- **Speichern und Fortsetzen:** Der Gastgeber speichert mit Strg/⌘ + S. Zum Fortsetzen einen neuen Raum eröffnen, im Dialog
-  „Spielstand fortsetzen“ wählen und starten. Die Plätze werden in Beitrittsreihenfolge vergeben; fehlende Menschen spielt die KI.
-- **Reparatur:** Weichen die Prüfsummen am Rundenende ab, verteilt der Gastgeber automatisch seinen Spielstand; alle laden ihn
-  und spielen die Aktionen danach erneut an.
-- **Zeitlimit je Runde** (vom Gastgeber gewählt): Ist die Zeit um, beendet der Server die Runde für alle, die noch nicht fertig sind.
-- **Chat** im Spiel (unten links).
+## Ablauf eines Spiels
+
+- **Erstellen:** „Online-Spiele“ (Startbildschirm) bzw. „Neues Spiel“ → Modus „Online“. Karte, Volk und Farbe kommen aus dem
+  Dialog „Neues Spiel“, dazu die Zugzeit. Der Server vergibt einen 8-stelligen Code und würfelt den Weltseed.
+- **Beitreten:** per Einladungslink (`…/#join=CODE`) oder Code. In der Lobby wählt jeder Volk und Farbe; der Ersteller startet.
+  Freie Völker übernimmt die KI.
+- **Spielen:** Alle ziehen gleichzeitig; sind alle lebenden Menschen fertig, wertet der Server die Runde aus (KI, Wirtschaft …).
+  „Runde beenden“ lässt sich zurücknehmen, solange andere noch ziehen.
+- **Über Tage spielen:** Wer geht, verliert nichts – der Platz bleibt menschlich, das Spiel wartet. „Meine Spiele“ zeigt, wo man
+  am Zug ist. Zugzeiten: aus, 1–10 Minuten (am Stück) oder 1 Stunde bis 3 Tage. Läuft die Zeit ab, beendet der Server die Runde
+  für alle, die noch ziehen (Marschbefehle und Automatik laufen weiter).
+- **KI-Übernahme** nur auf Wunsch: „Aufgeben“ (endgültig) oder der Ersteller übergibt den Platz eines Abwesenden
+  („KI übernimmt“) – kehrt dieser zurück, spielt er wieder selbst.
+- **Chat** im Spiel (die letzten 100 Zeilen bleiben gespeichert).
+
+## Identität
+
+Es gibt keine Konten. Wer beitritt, bekommt einen geheimen Sitzschlüssel, den der Browser speichert (localStorage
+`iv4ever-games`); der Server kennt nur dessen sha256. Für ein anderes Gerät oder nach gelöschten Browserdaten gibt es den
+persönlichen **Sitz-Link** (`…/#seat=CODE:Platz:Schlüssel`, „Meine Spiele“ → „Link“) – nicht weitergeben.
+
+## Speichern und Betrieb
+
+- Je Spiel `games/<Code>/meta.json` (Sitze, Sitzung, Chat, Übersicht) und `state.iv4save.gz` (Spielstand, Format wie der
+  Datei-Export), dazu `state.prev.iv4save.gz` (Stand der vorigen Runde als Rückfall). Geschrieben wird atomar.
+- Gespeichert wird nach jeder Runde sofort, nach Befehlen gebündelt (spätestens nach 15 Sekunden) und beim Herunterfahren
+  (`SIGTERM`, z. B. `docker stop`). Datensicherung = den Ordner `DATA_DIR` kopieren.
+- Neue Spielversionen lesen alte Spielstände (`SAVE_VERSION`-Migration). Browser mit alter Version werden zum Neuladen
+  aufgefordert (Protokoll und Version müssen passen).
+- Aufräumen: nie gestartete Lobbys nach 14 Tagen, beendete Spiele nach 90 Tagen, Spiele ohne Aktivität nach 180 Tagen.
+- Unerwarteter Fehler in der Simulation: Das Spiel wird auf den letzten gespeicherten Stand zurückgesetzt, ein Bericht mit
+  Spielstand landet in `crash/`.
 
 ## Sicherheit
 
-- Nachrichten werden geprüft: Clients können nur eigene Spielaktionen senden (`command`, `endTurn`); `leave`/`rejoin`
-  erzeugt nur der Server. Reparaturen darf nur der Gastgeber auslösen.
-- Grenzen: 32 MB je Nachricht (Spielstände), 60 Nachrichten pro Sekunde und Verbindung, 500 Räume.
-- Namen werden von HTML-Sonderzeichen befreit; Chattexte werden im Browser nur als Text angezeigt.
-- **Grenze des Lockstep-Verfahrens:** Jeder Browser kennt den vollständigen Spielstand. Wer will, kann mit Entwicklerwerkzeugen
-  hinter den Nebel schauen. Für Spiele unter Freunden ist das akzeptiert; ein Server, der alles berechnet, wäre ein Neubau.
+- Jede Nachricht wird geprüft (`server/validate.ts`): Befehle nur in gültiger Form, nur für den eigenen Platz; Kartengrößen nur
+  aus der Liste; Namen ohne HTML-Sonderzeichen. Ungültige Befehle erreichen die Simulation nicht (Fuzz-Test).
+- Grenzen: 1 MB je Nachricht, 20 Nachrichten/s je Verbindung (Spitzen bis 40), Chat 5 Zeilen je 10 s, neue Spiele je IP.
+- Nebel: Der Browser bekommt nur Erkundetes und Sichtbares. Bekannte Restinformationen: fortlaufende Einheiten-/Stadtnummern
+  (verraten ungefähre Gesamtzahlen), Farben unbekannter Völker, wann Mitspieler ziehen.
 
-## Verschlüsselung (wss://) mit einem Reverse-Proxy
+## Verschlüsselung (https/wss) mit einem Reverse Proxy
 
-Der Relay spricht selbst nur unverschlüsseltes `ws://`. Für den Betrieb im Internet einen Reverse-Proxy mit TLS davorschalten,
-z. B. Caddy (holt Zertifikate automatisch):
+Der Server spricht selbst nur HTTP/`ws://`. Im Internet einen Reverse Proxy mit TLS davorschalten und `TRUST_PROXY=1` setzen,
+z. B. Caddy (holt Zertifikate automatisch, leitet WebSockets von selbst weiter):
 
 ```caddyfile
 spiel.example.org {
-	reverse_proxy localhost:8787
+	reverse_proxy localhost:8080
 }
 ```
 
-Im Spiel dann `wss://spiel.example.org` als Server eintragen. Mit nginx entsprechend `proxy_pass http://localhost:8787;`
-plus `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` und `proxy_set_header Connection "upgrade";`.
+Mit nginx: `proxy_pass http://localhost:8080;` plus `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;`,
+`proxy_set_header Connection "upgrade";` und `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`
+(`proxy_read_timeout` großzügig, z. B. `1h`).

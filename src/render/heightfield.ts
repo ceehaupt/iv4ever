@@ -72,6 +72,13 @@ export class HeightField {
   private readonly centers = new Map<number, number>();
   /** Zwischenspeicher für at() (Umrisse und Linien fragen dieselben Punkte immer wieder ab), Raster 1/8 Pixel. */
   private readonly memo = new Map<number, number>();
+  /**
+   * Bekannte Felder (1) – unbekannte tragen nichts zur Höhe bei: Der Hauptthread kennt dort nur leere Werte (Gelände 0
+   * = Ozean), sonst fiele der Rand des Erkundeten zum Meer ab. null = alles bekannt (Editor, Debug-Aufdecken).
+   */
+  private known: Uint8Array | null = null;
+  /** Zählt jede Änderung der Höhen – abgeleitete Zwischenspeicher (satellite.ts) verwerfen sich daran. */
+  generation = 0;
 
   constructor(private readonly map: GameMap) {
     this.wrap = map.wrapX;
@@ -86,6 +93,35 @@ export class HeightField {
     ({ f: this.fFine, p: this.pFine } = fit(1 / 9));
     this.elev = new Float32Array(map.width * map.height);
     for (let i = 0; i < this.elev.length; i++) this.elev[i] = elevation(map, i);
+  }
+
+  /**
+   * Nebel übernehmen (fog > 0 = bekannt). Felder, die bekannt geworden sind, werden neu bewertet; die Zeilen neu zu
+   * zeichnen ist Sache des Aufrufers (changedRows).
+   */
+  setKnown(fog: Uint8Array | null): void {
+    const prev = this.known;
+    if (!fog) {
+      this.known = null;
+      if (prev) this.invalidate([]);
+      return;
+    }
+    const next = new Uint8Array(fog.length);
+    const changed: number[] = [];
+    for (let i = 0; i < fog.length; i++) {
+      next[i] = fog[i] ? 1 : 0;
+      if (!prev || prev[i] !== next[i]) changed.push(i);
+    }
+    this.known = next;
+    if (changed.length) this.invalidate(changed);
+  }
+
+  /** Felder haben sich geändert (neu erkundet, Klimawandel): Grundhöhe neu, Zwischenspeicher leeren. */
+  invalidate(tiles: readonly number[]): void {
+    for (const t of tiles) this.elev[t] = elevation(this.map, t);
+    this.memo.clear();
+    this.centers.clear();
+    this.generation++;
   }
 
   /** Höhe am Feldmittelpunkt (für Einheiten, Städte, Markierungen). */
@@ -131,7 +167,9 @@ export class HeightField {
     let sm = 0;
     let sh = 0;
     let sl = 0;
+    const known = this.known;
     const add = (t: number) => {
+      if (known && !known[t]) return;
       const c = t % map.width;
       const r = (t / map.width) | 0;
       let dx = COL_W * (c + 0.5 * (r & 1)) - gx;

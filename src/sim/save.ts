@@ -1,4 +1,5 @@
 import type { Religion } from './religion';
+import { MEMORY_FIELDS, type PlayerMemory } from './memory';
 import { assignTiles, type City, recomputeOwnership } from './city';
 import type { Camp } from './barbarians';
 import { createDiplomacy, type Diplomacy } from './diplomacy';
@@ -26,8 +27,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 7 – Umwelt: Verschmutzung je Feld
  * 8 – Religion: Religionen, Glaube je Spieler (Stadtreligion steckt in den Städten)
  * 9 – Ränge und Auszeichnungen statt Beförderungen (Stufe, offene Wahlen, Auszeichnungen, Taten je Einheit)
+ * 10 – Erinnerung der Menschen an Felder im Nebel (fehlt sie, entsteht sie beim Laden aus dem Erkundeten)
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 interface SavedPlayer {
   id: number;
@@ -49,6 +51,7 @@ interface SavedPlayer {
   slot?: number;
   color?: number;
   leaderName?: string;
+  memory?: PlayerMemory;
 }
 
 export interface SaveData {
@@ -124,6 +127,7 @@ export function toSaveData(s: GameState): SaveData {
       ...(p.slot !== undefined ? { slot: p.slot } : {}),
       ...(p.color !== undefined ? { color: p.color } : {}),
       ...(p.leaderName ? { leaderName: p.leaderName } : {}),
+      ...(p.memory ? { memory: cloneMemory(p.memory) } : {}),
     })),
     units: s.units.map((u) => ({ ...u, path: u.path ? u.path.slice() : null, awards: u.awards.slice(), deeds: u.deeds.slice(), exploreSeen: u.exploreSeen?.slice() })),
     nextUnitId: s.nextUnitId,
@@ -202,7 +206,21 @@ function migrate(d: SaveData): SaveData {
     for (const u of units) migrateLegacyUnit(u);
     d = { ...d, version: 9, units };
   }
+  // 9 → 10: Die Erinnerung ist optional und entsteht beim Laden (refreshVision) aus dem Erkundeten.
+  if (d.version === 9) d = { ...d, version: 10 };
   return d;
+}
+
+function cloneMemory(m: PlayerMemory): PlayerMemory {
+  return {
+    terrain: m.terrain.slice(), feature: m.feature.slice(), improvement: m.improvement.slice(), road: m.road.slice(),
+    pollution: m.pollution.slice(), owner: m.owner.slice(), cities: structuredClone(m.cities), camps: m.camps.slice(),
+  };
+}
+
+function validMemory(m: PlayerMemory, n: number): boolean {
+  return MEMORY_FIELDS.every((f) => m[f] instanceof Uint8Array && m[f].length === n) &&
+    m.owner instanceof Int16Array && m.owner.length === n && typeof m.cities === 'object' && Array.isArray(m.camps);
 }
 
 function padTechs(t: Uint8Array): Uint8Array {
@@ -236,6 +254,8 @@ export function fromSaveData(raw: SaveData): GameState {
     players: d.players.map((p) => ({
       ...p, techs: padTechs(p.techs), visible: new Uint8Array(n),
       foundedCity: p.foundedCity || d.cities.some((c) => c.owner === p.id),
+      // Beschädigte oder nicht passende Erinnerung verwerfen – sie entsteht dann neu.
+      memory: p.memory && validMemory(p.memory, n) ? p.memory : undefined,
     })),
     units: d.units,
     nextUnitId: d.nextUnitId,

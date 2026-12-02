@@ -1,6 +1,6 @@
 # iv4ever
 
-Rundenbasiertes 4X-Strategiespiel im Browser (Hexfelder, 2.5D) gegen KI, im Hotseat oder online im Lockstep.
+Rundenbasiertes 4X-Strategiespiel im Browser (Hexfelder, 2.5D) gegen KI, im Hotseat oder online über den Spielserver.
 Plan und Meilensteine: `docs/ROADMAP.md`, offene Punkte: `docs/OFFENE-PUNKTE.md`, konkrete nächste Schritte: `docs/AUFGABEN.md` (Checkboxen, wird mit dem Second Brain synchronisiert), Spielregeln: `docs/REGELN.md` (bei Regeländerungen mitpflegen).
 `docs/REGELN-DATEN.md` wird aus den Regeltabellen erzeugt (`npm run docs`); ein Test schlägt fehl, wenn sie veraltet ist.
 UI-Sprache Deutsch, Code-Bezeichner Englisch, Kommentare Deutsch.
@@ -14,10 +14,13 @@ Enzyklopädie-Texte, Grafiken, UI-Layout/-Look, Musik, Sounds, Szenarien. Histor
 
 ## Architektur
 
-- `src/sim/` – Spiellogik, rein und deterministisch, kein DOM/Pixi, kein `Math.random()` (nur `Rng`). Läuft im Worker.
-  Für Online-Lockstep auch plattformgleich: kein `Math.pow/exp/log/hypot/sin/cos` in der Simulation – `sim/detmath.ts` bzw. `Math.sqrt` verwenden.
+- `src/sim/` – Spiellogik, rein und deterministisch, kein DOM/Pixi, kein `Math.random()` (nur `Rng`). Läuft im Worker und auf dem Spielserver (Node).
+  Auch plattformgleich (Absturzberichte/Testpartien nachstellbar): kein `Math.pow/exp/log/hypot/sin/cos` in der Simulation – `sim/detmath.ts` bzw. `Math.sqrt` verwenden.
 - `src/sim/ai.ts` – KI; `diplomacy.ts`, `victory.ts`, `events.ts`, `naval.ts`; `rules/doctrines.ts`, `rules/leaders.ts`.
-- `src/net/online.ts` + `server/relay.mjs` – Online-Mehrspieler (Server ordnet nur Aktionen, rechnet nichts).
+- `src/host/` – gemeinsam für Worker und Server: `view.ts` (Sicht je Spieler: Nebel, Erinnerung, Ereignisfilter), `session.ts` (Rundenablauf mehrerer Menschen).
+- `server/` – Spielserver (Node, `npm run server`, Docker): rechnet Online-Spiele selbst, viele Spiele, Speicherung in `DATA_DIR`;
+  `room.ts` (ein Spiel), `registry.ts` (alle Spiele), `store.ts` (Ablage), `validate.ts` (jede Eingabe prüfen!). Doku: `docs/SERVER.md`.
+- `src/net/` – Browser-Seite: `backend.ts` (Gastgeber lokal/Server), `identity.ts` (Sitzschlüssel), `viewDelta.ts`, `wire.ts`.
 - `src/sim/rules/` – Spieldaten (Gelände, Ressourcen, Einheiten, Gebäude, Technologien, Leitbilder …) als Tabellen; `catalog.ts` macht daraus die Tabellen für Handbuch und `REGELN-DATEN.md`.
 - `src/sim/gen/` – Weltgenerierung: Plattentektonik (`tectonics.ts`, Gebirgsketten), Flüsse (nur bergab), Ressourcen, Startpositionen; Einstieg `src/sim/mapgen.ts`.
 - Welt ist ost-west umlaufend: Nachbarn/Distanzen immer über `src/sim/hex.ts` (`tileAt`, `neighborOf`, `tileDistance`), nie selbst `c ± 1` rechnen.
@@ -25,10 +28,11 @@ Enzyklopädie-Texte, Grafiken, UI-Layout/-Look, Musik, Sounds, Szenarien. Histor
 - `src/sim/city.ts` – Städte: Gründung, Feldbesitz, Bewirtschaftung, Wachstum, Produktion, Stimmung/Versorgung.
 - `src/sim/work.ts` – Arbeiteraufträge (Prüfung/Anwendung, auch von der UI genutzt); `rules/techs.ts`, `rules/improvements.ts`, `rules/buildings.ts` (Indizes nur hinten anhängen – stehen in Speicherständen).
 - `src/sim/combat.ts` – Kampfformel (rein, auch für die Vorhersage in der UI); `war.ts` – Angriff, Eroberung, Heilung; `barbarians.ts` – Plünderer.
-- `src/sim/game.ts` – Spielzustand, Befehle, Rundenwechsel, Wirtschaft, Forschung; `path.ts` (A*), `vision.ts` (Sichtlinie), `save.ts` (versioniertes Speicherformat – bei Änderungen `SAVE_VERSION` erhöhen).
+- `src/sim/game.ts` – Spielzustand, Befehle, Rundenwechsel, Wirtschaft, Forschung; `path.ts` (A*), `vision.ts` (Sichtlinie), `memory.ts` (zuletzt Gesehenes im Nebel), `save.ts` (versioniertes Speicherformat – bei Änderungen `SAVE_VERSION` erhöhen; der Server lädt alte Stände).
 - `src/worker/` – Worker-Einstieg, hält den Spielzustand; `storage.ts` = IndexedDB.
-- Der Hauptthread bekommt nur `GameView` (Sicht des Menschen, Nebel!) – nie den vollen Zustand.
-- `src/protocol.ts` – einzige Schnittstelle Worker ↔ Hauptthread.
+- Der Hauptthread bekommt nur `GameView` (Sicht des Menschen, Nebel!) – nie den vollen Zustand, nur erkundete Kartenfelder, keinen Weltseed.
+- `src/protocol.ts` – einzige Schnittstelle Worker/Server ↔ Hauptthread (FromWorker, ClientMsg/ServerMsg).
+- Ereignistexte je Empfänger erzeugen („Du“ nur für den angesprochenen Menschen).
 - `src/render/` – PixiJS-Renderer. Projektion/Konstanten in `projection.ts`; Zeichenreihenfolge zeilenweise hinten → vorn.
   Zwei Kartenansichten (⚙ → Darstellung): einfach (`mapView.ts`, Graphics, flache Ebene) und detailliert (`satellite.ts`, eigener
   WebGL-Shader, prozedural, keine Texturdateien) auf einem durchgehenden Höhenfeld (`heightfield.ts`). Höhen nie selbst rechnen:
@@ -62,7 +66,8 @@ Node über nvm (`.nvmrc` = 26):
 ```bash
 npm run dev        # Dev-Server
 npm run build      # Typecheck + Produktionsbuild
-npm test           # Vitest (Simulation)
+npm test           # Vitest (Simulation, Spielserver)
+npm run server     # Spielserver bauen und starten (Port 8787, Seite aus dist/ + WebSocket /ws)
 npm run docs       # docs/REGELN-DATEN.md neu erzeugen
 npm run storybook  # Storybook auf http://localhost:6006 (UI-Bausteine einzeln ausprobieren)
 ```

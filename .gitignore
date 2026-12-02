@@ -8,3 +8,5 @@ reports/
 logs/
 storybook-static/
 /.idea/
+dist-server/
+/data/

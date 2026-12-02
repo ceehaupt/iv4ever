@@ -9,15 +9,19 @@ Kennzeichnung: **[Erledigt]** = umgesetzt · **[Fehler]** = Verhalten ist falsch
 
 ## Online-Mehrspieler
 
-- **[Erledigt] Verlassen blockiert das Spiel.** Der Relay reiht das Verlassen als Aktion ein; auf allen Rechnern übernimmt an derselben Stelle die KI.
-- **[Erledigt] Wiedereinstieg** mit Token und Kulanzzeit; der Server spielt alle Aktionen nach, die KI gibt den Platz zurück.
-- **[Erledigt] Speichern/Fortsetzen online:** Gastgeber speichert, Fortsetzen in neuem Raum (fehlende Menschen → KI).
-- **[Erledigt] Reparatur bei Desync:** Der Gastgeber verteilt automatisch seinen Stand, alle spielen spätere Aktionen erneut an.
-- **[Erledigt] Versionsprüfung** (Paketversion + Git-Stand); fremde Versionen können nicht beitreten.
-- **[Erledigt] Relay abgesichert:** Nachrichtenprüfung, Größen- und Ratenlimit, Raumlimit, Tokens; TLS über Reverse-Proxy (`docs/SERVER.md`).
-- **[Grenze] Lockstep vertraut den Clients:** Jeder Client kennt den vollen Zustand. Schummeln (Nebel auslesen) ist technisch möglich.
-- **[Erledigt]** Bis zu 8 Menschen online.
-- **[Erledigt]** Chat im Spiel und Zeitlimit je Runde (vom Gastgeber gewählt, vom Server durchgesetzt).
+- **[Erledigt] Spielserver statt Lockstep (M11):** Der Server berechnet das Spiel, jeder Browser bekommt nur seine Sicht –
+  Nebel auslesen ist nicht mehr möglich (bisherige [Grenze]). Ein Server führt viele Spiele, persistent über Neustarts.
+- **[Erledigt] Spiele über Tage:** Abwesende behalten ihren Platz, „Meine Spiele“, Zugzeiten bis 3 Tage, Sitz-Link für andere Geräte.
+- **[Erledigt] Versionsprüfung** (Protokoll + Paketversion + Git-Stand); alte Tabs werden zum Neuladen aufgefordert.
+- **[Erledigt] Server abgesichert:** Prüfung aller Befehle (Fuzz-Test), Größen- und Ratenlimits, Limits für neue Spiele je IP,
+  Sitzschlüssel nur als Hash gespeichert; TLS über Reverse-Proxy (`docs/SERVER.md`).
+- **[Erledigt]** Bis zu 8 Menschen online (je nach Kartengröße), Chat im Spiel, Lobby mit Volk und Farbe je Sitz.
+- **[Grenze] Keine Konten:** Wer Browserdaten löscht und den Sitz-Link nicht aufbewahrt hat, kommt nicht mehr an seinen Platz
+  (der Ersteller kann ihn der KI übergeben).
+- **[Grenze] Restinformationen:** Fortlaufende Einheiten-/Stadtnummern verraten ungefähre Gesamtzahlen; Farben unbekannter
+  Völker, der Zeitpunkt fremder Züge und die Fracht fremder Schiffe in Sicht sind erkennbar.
+- **[Grenze]** Keine Benachrichtigung außerhalb der Seite (E-Mail/Push), wenn man am Zug ist.
+- **[Grenze]** Einen lokalen Spielstand online fortsetzen geht nicht mehr (früher lud der Gastgeber ihn im neuen Raum).
 
 ## Computerspieler (KI)
 

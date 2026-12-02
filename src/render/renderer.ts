@@ -8,7 +8,7 @@ import { urbanWeights } from './satellite';
 import { note, reportIssue, track } from '../diag/diag';
 import { BACKGROUND } from './palette';
 import { HeightField } from './heightfield';
-import { centerX, centerY, HEX, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
+import { centerX, centerY, HEX, heightField, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
 import { TOKEN_SIZE, tokenPos, UnitLayer, type UnitStyle } from './unitLayer';
 import { EffectsLayer } from './effects';
 
@@ -191,6 +191,7 @@ export class GameRenderer {
     const prev = this.fog;
     this.fog = fog;
     if (this.revealAll && prev) return;
+    heightField()?.setKnown(this.revealAll ? null : fog);
     const rows = changedRows(this.map, this.revealAll ? null : prev, this.revealAll ? null : fog);
     for (const r of rows) rebuildRow(this.view, this.map, r, this.revealAll ? null : fog, this.icons);
     this.dirty = true;
@@ -204,6 +205,8 @@ export class GameRenderer {
   private refreshTilesImpl(tiles: number[]): void {
     if (!this.map || !this.view || !tiles.length) return;
     const fog = this.revealAll ? null : this.fog;
+    // Gelände kann sich geändert haben (neu erkundet, Klimawandel) → Höhen neu bewerten.
+    heightField()?.invalidate(tiles);
     const rows = new Set<number>();
     for (const t of tiles) {
       const r = (t / this.map.width) | 0;
@@ -256,6 +259,7 @@ export class GameRenderer {
     if (!this.map || !this.view) return;
     destroyMapView(this.view);
     setHeightField(on ? new HeightField(this.map) : null);
+    heightField()?.setKnown(this.revealAll ? null : this.fog);
     // Grenzen und Schilder liegen auf dem Gelände – nach dem Wechsel des Höhenfelds neu zeichnen.
     if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
     this.view = buildMapView(this.map, on);
@@ -272,6 +276,7 @@ export class GameRenderer {
     this.revealAll = !this.revealAll;
     if (this.map && this.view) {
       const fog = this.revealAll ? null : this.fog;
+      heightField()?.setKnown(fog);
       for (let r = 0; r < this.map.height; r++) rebuildRow(this.view, this.map, r, fog, this.icons);
     }
     this.dirty = true;

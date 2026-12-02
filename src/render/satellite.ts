@@ -619,11 +619,13 @@ const TEMPLATE = (() => {
 })();
 
 /** Höhe, Licht und Steilheit je Vorlagenpunkt und Feld – hängen nur von der Karte ab, daher zwischengespeichert. */
-const sampleCache = new WeakMap<HeightField, Map<number, Float32Array>>();
+const sampleCache = new WeakMap<HeightField, { generation: number; tiles: Map<number, Float32Array> }>();
 
 function tileSamples(field: HeightField, i: number, cx: number, cy0: number): Float32Array {
-  let perField = sampleCache.get(field);
-  if (!perField) sampleCache.set(field, (perField = new Map()));
+  let cache = sampleCache.get(field);
+  // Höhen geändert (neu erkundete Felder, Klimawandel) → alles neu abtasten.
+  if (!cache || cache.generation !== field.generation) sampleCache.set(field, (cache = { generation: field.generation, tiles: new Map() }));
+  const perField = cache.tiles;
   let s = perField.get(i);
   if (!s) {
     const n = TEMPLATE.points.length;

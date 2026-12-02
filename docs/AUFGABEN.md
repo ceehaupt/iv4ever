@@ -18,6 +18,10 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Flaky e2e: „Spielstand als Datei exportieren und wieder importieren“ schlug am 27.11. lokal einmal im Parallellauf fehl (56 Wiederholungen danach grün) – bei erneutem Auftreten die Diagnoseausgabe auswerten
 - [ ] Veröffentlichung klären: Hosting für `dist/` und den Relay-Server (`docs/SERVER.md`), dazu die Domain
 - [ ] Lizenz festlegen und `LICENSE` anlegen (Entscheidung des Projektinhabers, ganz zum Schluss)
+- [ ] Spielserver im Docker-Container ausprobieren: `docker compose up -d --build`, Spiel anlegen, `docker compose restart`, weiterspielen
+- [ ] Server-Spiel mit zwei Geräten über einige Tage spielen: Zugzeit 24 h, „Meine Spiele“, Sitz-Link auf dem zweiten Gerät
+- [ ] Detailansicht im Server-Spiel prüfen: Rand des Erkundeten (keine Nähte), neu erkundete Felder erscheinen sauber
+- [ ] Messen: Rundenauswertung und Sichten auf dem Server mit mehreren großen Spielen gleichzeitig (ggf. Worker-Threads je Spiel)
 - [x] Balancing nach Arbeiter-Automatik: Projektsieg häufiger (6 Partien: 4 statt 2) – mit mehr Partien (`GAMES=12`, auch Archipel) prüfen und ggf. nachjustieren ✅ 2026-11-29
 - [x] Startbildschirm und Spieleinrichtung: Volk wählen, Herrscher- und Volksname eintragen, Farbe wählen ✅ 2026-11-28
 - [x] Völker: je zwei eigene Eigenschaften und eine Spezialeinheit (Vorschlag liegt vor, Freigabe abwarten), danach Balancing mit `npm run autoplay` ✅ 2026-11-28

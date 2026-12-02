@@ -96,4 +96,31 @@ describe('Höhenfeld der Detailansicht', () => {
     // Gerade Küste: nur ein schmaler Saum
     expect(share(coast, 40)).toBeGreaterThanOrEqual(0.9);
   });
+
+  it('Nebel: unbekannte Felder verschieben die Höhe nicht; nach dem Aufdecken wie neu berechnet', () => {
+    const real = generateWorld(opts).map;
+    const known = new Uint8Array(real.terrain.length);
+    const land = real.terrain.findIndex((t, i) => !isWater(t) && i > real.width * 3);
+    known[land] = 1;
+    // Hauptthread kennt nur das eine Feld: Rest leer (Ozean), wie bei maskedMap.
+    const masked = createMap(real.width, real.height, real.seed, real.wrapX);
+    masked.terrain.fill(0);
+    masked.terrain[land] = real.terrain[land];
+    masked.relief[land] = real.relief[land];
+    masked.feature[land] = real.feature[land];
+    const f = new HeightField(masked);
+    f.setKnown(known);
+    const c = land % real.width;
+    const r = (land / real.width) | 0;
+    // Ohne bekannte Nachbarn bleibt der Mittelpunkt auf Landhöhe (fällt nicht zum „Meer“ ab).
+    expect(f.raw(centerX(c, r), centerY(r) / TILT)).toBeGreaterThan(0);
+    // Alles aufdecken: gleiche Höhen wie ein frisch gebautes Feld auf der echten Karte.
+    for (const k of ['terrain', 'relief', 'feature'] as const) masked[k].set(real[k]);
+    const g0 = f.generation;
+    f.setKnown(null);
+    f.invalidate(Array.from({ length: real.terrain.length }, (_, i) => i));
+    expect(f.generation).toBeGreaterThan(g0);
+    const fresh = new HeightField(real);
+    for (let i = 0; i < real.terrain.length; i += 11) expect(f.center(i)).toBeCloseTo(fresh.center(i), 5);
+  });
 });

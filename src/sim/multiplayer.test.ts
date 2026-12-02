@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { PERSONAS } from './rules/leaders';
 import { applyCommand, type Command, CommandError, createGame, endTurn, type GameState, handOverToAi } from './game';
 import { generateWorld } from './mapgen';
-import { relation } from './diplomacy';
+import { declareWar, makePeace, relation } from './diplomacy';
+import type { TurnEvent } from './city';
 import { UnitTypeId } from './rules/units';
 import { toSaveData } from './save';
 
@@ -12,8 +13,8 @@ function fresh(): GameState {
   return createGame(generateWorld(opts), opts);
 }
 
-/** Gleiche Befehlsfolge auf zwei getrennten Zuständen – wie zwei Rechner im Lockstep. */
-function lockstep(actions: (s: GameState) => [number, Command][], turns: number): [GameState, GameState] {
+/** Gleiche Befehlsfolge auf zwei getrennten Zuständen (Determinismus: Absturzberichte und Spielstände nachstellbar). */
+function replay(actions: (s: GameState) => [number, Command][], turns: number): [GameState, GameState] {
   const a = fresh();
   const b = fresh();
   for (let t = 0; t < turns; t++) {
@@ -38,7 +39,7 @@ describe('Mehrspieler', () => {
     expect(s.players[0].name).toBe(`Spieler 1 (${PERSONAS[s.players[0].slot!].people})`);
   });
 
-  it('Lockstep: gleiche Befehle ergeben auf zwei Rechnern denselben Zustand', () => {
+  it('Determinismus: gleiche Befehle ergeben denselben Zustand', () => {
     const actions = (s: GameState): [number, Command][] => {
       const out: [number, Command][] = [];
       for (const h of [0, 1]) {
@@ -52,7 +53,7 @@ describe('Mehrspieler', () => {
       }
       return out;
     };
-    const [a, b] = lockstep(actions, 25);
+    const [a, b] = replay(actions, 25);
     const da = toSaveData(a);
     const db = toSaveData(b);
     expect(da.units).toEqual(db.units);
@@ -73,7 +74,19 @@ describe('Mehrspieler', () => {
     expect(s.players[1].gold).toBe(30);
   });
 
-  it('Verlässt ein Mensch das Spiel, übernimmt die KI – auf allen Rechnern gleich', () => {
+  it('Ereignistexte sprechen nur den jeweiligen Empfänger mit „Du“ an', () => {
+    const s = fresh();
+    const [a, b] = [s.players[0], s.players[1]];
+    relation(s, 0, 1).met = true;
+    const events: TurnEvent[] = [];
+    declareWar(s, 0, 1, events);
+    makePeace(s, 0, 1, events);
+    const textFor = (p: number) => events.filter((e) => e.player === p).map((e) => e.text);
+    expect(textFor(0)).toEqual([`Du erklärst ${b.name} den Krieg!`, `Frieden zwischen dir und ${b.name}`]);
+    expect(textFor(1)).toEqual([`${a.name} erklärt dir den Krieg!`, `Frieden zwischen ${a.name} und dir`]);
+  });
+
+  it('Gibt ein Mensch seinen Platz ab, übernimmt die KI – deterministisch', () => {
     const run = () => {
       const s = fresh();
       for (let t = 0; t < 5; t++) endTurn(s);

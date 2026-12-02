@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p server && vite build && vite build --config vite.server.config.ts",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p server",
     "test": "vitest run",
-    "server": "node server/relay.mjs",
+    "server": "vite build --config vite.server.config.ts && node dist-server/server.mjs",
     "docs": "vitest run src/sim/rules/catalog.test.ts --mode docs",
     "test:e2e": "playwright test",
     "autoplay": "vitest run src/tools/autoplay.test.ts --mode autoplay",
@@ -17,7 +17,8 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
-    "pixi.js": "^8.23.0"
+    "pixi.js": "^8.23.0",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -27,7 +28,6 @@
     "storybook": "^11.0.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.8",
-    "vitest": "^5.1.2",
-    "ws": "^8.23.0"
+    "vitest": "^5.1.2"
   }
 }

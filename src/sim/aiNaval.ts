@@ -1,6 +1,6 @@
 // Seefahrt der Computerspieler: Siedler auf andere Landmassen bringen, Invasionen übers Meer, Seekampf.
 // Zustandslos geplant (jede Runde neu aus dem Spielstand), Ziele stehen nur in Unit.aiTarget – damit übersteht
-// ein Plan auch Speichern/Laden und bleibt im Online-Lockstep deterministisch.
+// ein Plan auch Speichern/Laden und bleibt deterministisch.
 import { predictCombat } from './combat';
 import { cargoOf, type GameState, Orders, pathFor, type Player, type Unit } from './game';
 import { forEachNeighbor, tileDistance } from './hex';

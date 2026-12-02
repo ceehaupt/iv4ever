@@ -1,4 +1,5 @@
 import { foundBlocker, foundReligion, missionize, type Religion, religionTurn, stateReligion, TENETS, type TenetKey } from './religion';
+import { createMemory, type PlayerMemory, rememberTiles } from './memory';
 import { environmentTurn } from './environment';
 import { frontierTiles, hasUnexplored } from './explore';
 import { airStrike, rebase } from './air';
@@ -22,7 +23,7 @@ import { markVisible } from './vision';
 import { DEFAULT_DOCTRINES, DOCTRINES } from './rules/doctrines';
 import { tileDistance } from './hex';
 import { randomEvents } from './events';
-import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, playerTraits, unitForPeople } from './rules/leaders';
+import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, playerTraits, type SeatChoice, unitForPeople } from './rules/leaders';
 import { applyJob, jobBlocker, jobTurns } from './work';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
 import { sailable, unitCost } from './naval';
@@ -127,6 +128,8 @@ export interface Player {
   leaderName?: string;
   /** Hatte schon einmal eine Stadt (danach scheidet das Volk ohne Städte aus, siehe checkEliminations). */
   foundedCity?: boolean;
+  /** Zuletzt gesehener Stand im Nebel (nur Menschen, nur für die Sicht – siehe memory.ts). */
+  memory?: PlayerMemory;
 }
 
 /** Wirtschaftsbilanz eines Spielers pro Runde. */
@@ -245,19 +248,24 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
   const n = world.map.width * world.map.height;
   // humans: 0 = reine KI-Partie (automatische Testpartien), sonst mindestens ein Mensch.
   const humans = options.humans === 0 ? 0 : Math.max(1, Math.min(world.starts.length, options.humans ?? 1));
-  // Völker verteilen: Der erste Mensch kann seines wählen (options.leader), alle anderen bekommen eines nach Seed.
+  // Völker verteilen: Menschen können ihres wählen (online je Sitz: options.seats, sonst der erste: options.leader),
+  // alle anderen bekommen eines nach Seed.
   const isHuman = world.starts.map((_, id) => id < humans);
+  const seats: SeatChoice[] = options.seats ??
+    [{ leader: options.leader, color: options.color, leaderName: options.leaderName, peopleName: options.peopleName }];
   const slots = humans === 0
     ? world.starts.map((_, id) => PERSONAS.indexOf(personaFor(options.seed, id)))
-    : assignSlots(options.seed, isHuman, [options.leader]);
-  const colors = assignColors(slots, humans > 0 ? [options.color] : []);
+    : assignSlots(options.seed, isHuman, seats.map((x) => x.leader));
+  const colors = assignColors(slots, humans > 0 ? seats.map((x) => x.color) : []);
   const players: Player[] = world.starts.map((_, id) => {
     const persona = PERSONAS[slots[id]];
     if (id < humans) {
-      // Eigene Namen gelten für den ersten Menschen (wie die Volkswahl).
-      const people = (id === 0 ? cleanName(options.peopleName) : undefined) ?? persona.people;
-      const leaderName = id === 0 ? cleanName(options.leaderName) : undefined;
-      const name = humans > 1 ? `Spieler ${id + 1} (${people})` : people;
+      // Eigene Namen gelten für den Sitz, der sie gewählt hat (wie die Volkswahl).
+      const seat = seats[id];
+      const people = cleanName(seat?.peopleName) ?? persona.people;
+      const leaderName = cleanName(seat?.leaderName);
+      const user = cleanName(seat?.user);
+      const name = user ? `${user} (${people})` : humans > 1 ? `Spieler ${id + 1} (${people})` : people;
       return { ...newPlayer(id, n, name, true), slot: slots[id], color: colors[id], ...(leaderName ? { leaderName } : {}) };
     }
     return { ...newPlayer(id, n, persona.people, false), persona, slot: slots[id], color: colors[id] };
@@ -296,13 +304,14 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
 }
 
 /**
- * Ein Mensch verlässt das Online-Spiel: Die KI übernimmt sein Volk. Deterministisch (Persönlichkeit aus Seed und Platz),
- * damit alle Rechner im Lockstep denselben Zustand behalten.
+ * Ein Mensch gibt seinen Platz im Online-Spiel ab: Die KI übernimmt sein Volk (mit dessen eigener Persönlichkeit).
  */
 export function handOverToAi(state: GameState, id: number): void {
   const p = state.players[id];
   if (!p || !p.human) return;
   p.human = false;
+  // Die Erinnerung veraltet, solange die KI spielt; bei der Rückkehr entsteht sie neu aus dem Erkundeten.
+  delete p.memory;
   // Die KI führt das Volk mit dessen eigener Persönlichkeit weiter (ältere Stände ohne Platz: nach Seed).
   p.persona = p.slot !== undefined ? PERSONAS[p.slot] : personaFor(state.options.seed, id - 1 + state.players.length);
   p.name = `${p.name} (KI)`;
@@ -351,6 +360,9 @@ function computeVision(state: GameState, playerId: number, allies: number[]): vo
   const vis = p.visible;
   const explored = p.explored;
   const owner = state.tileOwner;
+  // Menschen merken sich, wie Felder aussahen, als sie aus der Sicht gingen (Stand bis eben, dann neu Sichtbares).
+  const mem = p.human ? (p.memory ??= createMemory(state, p)) : undefined;
+  if (mem) rememberTiles(state, p, mem, vis);
   vis.fill(0);
   for (const u of state.units) {
     if (src[u.owner] === 1) markVisible(state.map, u.tile, UNIT_TYPES[u.type].sight, vis);
@@ -364,6 +376,7 @@ function computeVision(state: GameState, playerId: number, allies: number[]): vo
     if (o >= 0 && src[o] === 1) vis[i] = 1;
     if (vis[i] === 1) explored[i] = 1;
   }
+  if (mem) rememberTiles(state, p, mem, vis);
 }
 
 /** Feld → Besitzer der dort stehenden Einheiten (-1 = leer). Stapel sind nur einfarbig möglich. */
@@ -1057,7 +1070,7 @@ export function endTurn(state: GameState): { moves: MoveEvent[]; events: TurnEve
   const won = checkVictory(state);
   if (won) {
     const w = state.players[won.player];
-    for (const p of state.players) turnEvents.push({ player: p.id, text: `${w.human ? 'Du hast' : `${w.name} hat`} gewonnen!`, tile: -1 });
+    for (const p of state.players) turnEvents.push({ player: p.id, text: `${w.human && w.id === p.id ? 'Du hast' : `${w.name} hat`} gewonnen!`, tile: -1 });
   }
   return { moves: events, events: turnEvents, combats };
 }

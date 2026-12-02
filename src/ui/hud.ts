@@ -13,21 +13,8 @@ import { AWARDS, RANKS } from '../sim/rules/veterancy';
 import { RESOURCE_KIND_NAME, RESOURCES } from '../sim/rules/resources';
 import { RIVER_DEFENSE, tileDefense, tileMoveCost, tileName } from '../sim/rules/terrain';
 
-export interface MapSize {
-  key: string;
-  name: string;
-  width: number;
-  height: number;
-  players: number;
-}
-
-export const MAP_SIZES: readonly MapSize[] = [
-  { key: 'duel', name: 'Duell', width: 48, height: 30, players: 2 },
-  { key: 'small', name: 'Klein', width: 64, height: 40, players: 4 },
-  { key: 'standard', name: 'Standard', width: 84, height: 52, players: 6 },
-  { key: 'large', name: 'Groß', width: 108, height: 68, players: 8 },
-  { key: 'huge', name: 'Riesig', width: 140, height: 88, players: 10 },
-];
+export { MAP_SIZES, type MapSize } from '../sim/mapSizes';
+import { MAP_SIZES } from '../sim/mapSizes';
 
 const SCRIPTS: readonly [MapScript, string][] = [
   ['continents', 'Kontinente'],

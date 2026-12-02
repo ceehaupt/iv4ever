@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { simRun } from './simrun';
 
-// Online-Lockstep setzt voraus, dass jeder Browser exakt gleich rechnet.
-// Referenz: dieselbe Partie in Node; jede Browser-Engine (Projekt) muss dieselben Prüfsummen liefern.
+// Die Simulation rechnet überall gleich (Server in Node, Einzelspiel in jedem Browser) – wichtig, damit Absturzberichte
+// und Testpartien nachstellbar sind. Referenz: dieselbe Partie in Node; jede Browser-Engine muss dieselben Prüfsummen liefern.
 test('gleiche Partie ergibt in jeder Browser-Engine dieselben Prüfsummen', async ({ page }) => {
   test.setTimeout(120_000);
   const expected = simRun();

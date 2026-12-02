@@ -106,6 +106,18 @@ export const PLAYER_COLOR_COUNT = 18;
 export const MAX_NAME_LENGTH = 24;
 
 /** Selbst gewählten Namen bereinigen: keine HTML-Sonderzeichen, Leerraum zusammengefasst, gekürzt; leer = undefined. */
+/** Wahl eines menschlichen Sitzes im Online-Spiel (Volk, Farbe, Namen); fehlende Angaben werden nach Seed vergeben. */
+export interface SeatChoice {
+  /** Volk (Index in PERSONAS). */
+  leader?: number;
+  /** Farbe (Platz in der Spielerpalette). */
+  color?: number;
+  leaderName?: string;
+  peopleName?: string;
+  /** Name des Spielers in der Lobby. */
+  user?: string;
+}
+
 export function cleanName(raw: string | undefined): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const s = raw.replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_LENGTH).trim();

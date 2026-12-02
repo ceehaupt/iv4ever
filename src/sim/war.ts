@@ -55,9 +55,10 @@ export function cityDefenseAt(state: GameState, tile: number): number | null {
   return pct;
 }
 
-function playerName(state: GameState, id: number): string {
+/** Name aus Sicht des Empfängers: „Du“ nur für den menschlichen Empfänger selbst (Text je Empfänger). */
+function playerName(state: GameState, id: number, recipient: number): string {
   const p = state.players[id];
-  return p.barbarian ? 'Plünderer' : p.human ? 'Du' : p.name;
+  return p.barbarian ? 'Plünderer' : p.human && id === recipient ? 'Du' : p.name;
 }
 
 /**
@@ -171,8 +172,9 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
       xp(d, XP_WIN);
     }
     const verdict = o.defenderDies ? `${dn} besiegt` : o.attackerDies ? `${an} gefallen` : `${dn} −${o.dmgDef} LP`;
-    const text = `${playerName(state, u.owner)} (${an}) greift ${playerName(state, d.owner)} (${dn}) an: ${verdict}`;
-    for (const p of new Set([u.owner, d.owner])) events.push({ player: p, text, tile: target });
+    for (const p of new Set([u.owner, d.owner])) {
+      events.push({ player: p, text: `${playerName(state, u.owner, p)} (${an}) greift ${playerName(state, d.owner, p)} (${dn}) an: ${verdict}`, tile: target });
+    }
     // Frei ist das Feld, wenn kein weiterer Verteidiger nach denselben Regeln wie oben übrig ist.
     tileCleared = !ranged && o.defenderDies && !o.attackerDies &&
       !defendersAt(state, target, u).some((x) => UNIT_TYPES[x.type].strength > 0);
@@ -244,8 +246,9 @@ export function captureCity(state: GameState, city: City, newOwner: number, even
     const next = state.cities.filter((c) => c.owner === old).sort((a, b) => a.id - b.id)[0];
     if (next) next.buildings.push(BuildingId.Palace);
   }
-  const text = `${playerName(state, newOwner)} erobert ${city.name}`;
-  for (const p of new Set([old, newOwner])) events.push({ player: p, text, tile: city.tile, city: city.id });
+  for (const p of new Set([old, newOwner])) {
+    events.push({ player: p, text: `${playerName(state, newOwner, p)} erobert ${city.name}`, tile: city.tile, city: city.id });
+  }
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);
   for (const p of [old, newOwner]) refreshVision(state, p);

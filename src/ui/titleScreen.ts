@@ -3,6 +3,8 @@ import { saveButton } from './saveEntry';
 
 export interface TitleHandlers {
   onNew: () => void;
+  /** Online-Spiele (Spielserver): Meine Spiele, neues Spiel, Beitreten. */
+  onOnline: () => void;
   onLoad: (slot: string) => void;
   onImport: (text: string) => void;
   onHandbook: () => void;
@@ -36,6 +38,9 @@ export class TitleScreen {
           break;
         case 'new':
           h.onNew();
+          break;
+        case 'online':
+          h.onOnline();
           break;
         case 'load':
           this.savesEl.hidden = !this.savesEl.hidden;

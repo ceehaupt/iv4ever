@@ -178,6 +178,18 @@ export class GameUi {
     this.endTurn.disabled = busy;
   }
 
+  /** Online: Runde beendet, andere ziehen noch – der Rundenknopf nimmt das Beenden zurück. */
+  setWaiting(on: boolean): void {
+    if (on) {
+      this.endTurn.disabled = false;
+      this.endTurn.innerHTML = '↩ Zug zurücknehmen';
+      this.endTurn.title = 'Die anderen ziehen noch – Runde wieder aufnehmen';
+    } else {
+      this.endTurn.innerHTML = this.researchMissing ? this.endTurnHtml.replace('Runde beenden', '🔬 Forschung wählen') : this.endTurnHtml;
+      this.endTurn.title = this.researchMissing ? 'Kein Forschungsziel gewählt – öffnet den Technologiebaum' : '';
+    }
+  }
+
   /** Zeigt die ausgewählte Einheit und den Rest ihres Stapels; foundBlocker: null = Stadtgründung möglich. */
   showUnits(
     stack: UnitView[], selected: UnitView | null, human: number, foundBlocker: string | null = 'unbekannt', jobs: JobOption[] = [],
