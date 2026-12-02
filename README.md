@@ -1,8 +1,8 @@
 # iv4ever
 
-Rundenbasiertes 4X-Strategiespiel im Browser – Hexfelder, 2.5D-Ansicht, WebGL.
+Turn-based 4X strategy game in the browser – hex tiles, 2.5D view, WebGL.
 
-## Start
+## Getting started
 
 ```bash
 nvm use            # Node 26
@@ -10,70 +10,70 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-## Steuerung
+## Controls
 
-| Eingabe | Wirkung |
+| Input | Effect |
 |---|---|
-| Ziehen, WASD, Pfeiltasten | Karte bewegen |
-| Mausrad, Trackpad-Pinch, `+` / `−` | Zoomen |
-| Klick | Einheit, Stadt bzw. Feld wählen (erneuter Klick wechselt im Stapel) |
-| Klick auf Feld bei offener Stadt | Feld fest bewirtschaften / freigeben |
-| Rechtsklick oder `M` + Klick | Ausgewählte Einheit zum Feld schicken bzw. Gegner angreifen (Vorschau zeigt Runden bzw. Siegchance) |
-| `Leertaste` | Einheit überspringt diese Runde |
-| `F` | Befestigen / Schlafen bzw. Aufwecken |
-| `B` | Stadt gründen (Siedler) |
-| `L` | Landeinheiten auf das ausgewählte Schiff laden |
-| Rechtsklick mit Flugzeug | Feindliches Ziel im Einsatzradius: Luftangriff · eigene Stadt/Träger: verlegen |
-| `Tab` | Nächste Einheit, die einen Befehl braucht |
-| `T` | Technologien (Forschungsziel wählen) |
-| `K` | Diplomatie, Handel und Siegfortschritt (vorher `D`, kollidierte mit der Kamera) |
-| `P` | Leitbilder (Politik) |
-| `F1` / `?` | Handbuch |
-| `R` (Händler) | Handelsroute errichten |
-| `Enter` | Runde beenden |
-| `Entf` | Einheit auflösen |
-| `H` | Zur ausgewählten Einheit |
-| `G` / `Shift + R` | Gitter / Ressourcen ein/aus |
-| `Strg/⌘ + S` | Schnellspeichern (Laden über „Laden ▾“) |
-| `Esc` | Auswahl aufheben |
-| `C` | Kartencursor: Pfeiltasten wandern über die Karte, jedes Feld wird angesagt (Screenreader); Enter wählt bzw. schickt die Einheit hin |
-| `X` | Debug (nur Dev-Server, nicht online): Karte aufdecken |
-| `Shift + P` | Debug (nur Dev-Server): Plünderer neben die ausgewählte Einheit setzen |
-| Minimap klicken/ziehen | Springen |
-| Touch: lange drücken | wie Rechtsklick (Einheit bewegen/angreifen) |
+| Drag, WASD, arrow keys | Move the map |
+| Mouse wheel, trackpad pinch, `+` / `−` | Zoom |
+| Click | Select a unit, city or tile (clicking again cycles through the stack) |
+| Click on a tile while a city is open | Lock / release the tile as worked |
+| Right-click or `M` + click | Send the selected unit to the tile or attack an enemy (the preview shows turns or chance of victory) |
+| `Space` | Unit skips this turn |
+| `F` | Fortify / sleep or wake up |
+| `B` | Found a city (settler) |
+| `L` | Load land units onto the selected ship |
+| Right-click with an aircraft | Enemy target within the operational radius: air strike · own city/carrier: rebase |
+| `Tab` | Next unit that needs an order |
+| `T` | Technologies (choose a research goal) |
+| `K` | Diplomacy, trade and victory progress (previously `D`, which collided with the camera) |
+| `P` | Doctrines (policies) |
+| `F1` / `?` | Handbook |
+| `R` (merchant) | Establish a trade route |
+| `Enter` | End turn |
+| `Del` | Disband unit |
+| `H` | Center on the selected unit |
+| `G` / `Shift + R` | Grid / resources on/off |
+| `Ctrl/⌘ + S` | Quicksave (load via "Load ▾") |
+| `Esc` | Clear selection |
+| `C` | Map cursor: arrow keys move across the map, every tile is announced (screen readers); Enter selects or sends the unit there |
+| `X` | Debug (dev server only, not online): reveal the map |
+| `Shift + P` | Debug (dev server only): place raiders next to the selected unit |
+| Click/drag the minimap | Jump |
+| Touch: long press | like a right-click (move/attack with a unit) |
 
-Alle Tasten lassen sich unter ⚙ → Tastenbelegung ändern; die Hilfezeile zeigt immer die aktuelle Belegung.
+All keys can be changed under ⚙ → Key bindings; the help line always shows the current bindings.
 
-Gleicher Seed + gleiche Einstellungen = gleiche Karte. Die Welt ist ost-west umlaufend.
-Einstellungen (⚙): Klang, Animationen, Kontrast, Schriftgröße, Farben für Farbsehschwäche, Tutorial.
+Same seed + same settings = same map. The world wraps east-west.
+Settings (⚙): sound, animations, contrast, text size, colors for color vision deficiency, tutorial.
 
-## Mehrspieler
+## Multiplayer
 
-- **Hotseat**: „Neues Spiel …“ in der Kopfleiste öffnen, „Modus: Hotseat (2–4)“ wählen und „Spiel starten“. Zwischen den Zügen verdeckt ein Übergabebildschirm die Karte.
-- **Online** (2–8 Menschen): Einer startet den Relay-Server (`npm run server`, Port 8787, über `PORT` änderbar). Alle wählen
-  „Neues Spiel …“ → „Modus: Online …“ → „Spiel starten“, tragen die Serveradresse ein (z. B. `ws://192.168.1.10:8787`), der Gastgeber erstellt einen
-  Raum, die anderen treten mit dem Code bei. Der Gastgeber startet mit den Karteneinstellungen aus seiner Kopfleiste oder setzt
-  einen gespeicherten Spielstand fort; optional mit Zeitlimit je Runde. Alle brauchen dieselbe Spielversion.
-  Die Runde endet, wenn alle Menschen „Runde beenden“ gedrückt haben. Chat unten links.
-- **Verbindung weg?** „Online …“ → „Wieder beitreten“. Wer länger fehlt, wird von der KI vertreten und bekommt seinen Platz zurück.
-- Details zu Server, Sicherheit und TLS: [`docs/SERVER.md`](docs/SERVER.md).
+- **Hotseat**: open "New game …" in the header bar, choose "Mode: Hotseat (2–4)" and "Start game". Between turns a handoff screen hides the map.
+- **Online** (2–8 humans): one person starts the relay server (`npm run server`, port 8787, changeable via `PORT`). Everyone chooses
+  "New game …" → "Mode: Online …" → "Start game" and enters the server address (e.g. `ws://192.168.1.10:8787`); the host creates a
+  room, the others join with the code. The host starts with the map settings from their header bar or resumes
+  a saved game; optionally with a time limit per turn. Everyone needs the same game version.
+  The turn ends when all humans have pressed "End turn". Chat at the bottom left.
+- **Connection lost?** "Online …" → "Rejoin". Whoever is away for longer is represented by the AI and gets their seat back.
+- Details on the server, security and TLS: [`docs/SERVER.md`](docs/SERVER.md).
 
-## Spielstände
+## Save games
 
-Speicherstände liegen in der IndexedDB des Browsers (Schnellspeicherung + Autosave jede Runde). Über „Laden ▾“ lässt sich
-das aktuelle Spiel als Datei sichern und eine Spielstanddatei laden – auch auf einem anderen Gerät.
+Save games live in the browser's IndexedDB (quicksave + autosave every turn). Via "Load ▾" you can
+save the current game as a file and load a save file – even on another device.
 
 ## Tests
 
 ```bash
-npm test           # Unit-Tests (Simulation, Relay-Server, Doku aktuell)
-npm run test:e2e   # Playwright: Oberfläche, Online-Spiel, Determinismus in Chromium/Firefox/WebKit
+npm test           # unit tests (simulation, relay server, docs up to date)
+npm run test:e2e   # Playwright: UI, online play, determinism in Chromium/Firefox/WebKit
 ```
 
-Einmalig vorher: `npx playwright install chromium firefox webkit`.
+Once beforehand: `npx playwright install chromium firefox webkit`.
 
-Automatische Testpartien fürs Balancing: `npm run autoplay` (Parameter und Auswertung in `docs/BALANCING.md`). Die GitHub Action führt alles bei jedem Push aus.
+Automated test games for balancing: `npm run autoplay` (parameters and evaluation in `docs/BALANCING.md`). The GitHub Action runs everything on every push.
 
-## Stand und Planung
+## Status and planning
 
-Siehe [`docs/ROADMAP.md`](docs/ROADMAP.md), Spielregeln in [`docs/REGELN.md`](docs/REGELN.md).
+See [`docs/ROADMAP.md`](docs/ROADMAP.md), game rules in [`docs/RULES.md`](docs/RULES.md).

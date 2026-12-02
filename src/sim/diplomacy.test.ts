@@ -21,8 +21,8 @@ function game(): { s: GameState; target: number; warrior: ReturnType<typeof addU
   return { s, target, warrior };
 }
 
-describe('Diplomatie', () => {
-  it('Angriff nur nach Kriegserklärung; Kriegserklärung verschlechtert die Haltung', () => {
+describe('diplomacy', () => {
+  it('attack only after a declaration of war; declaring war worsens attitude', () => {
     const { s, target, warrior } = game();
     addUnit(s, 1, UnitTypeId.Warrior, target);
     refreshVision(s, HUMAN);
@@ -35,7 +35,7 @@ describe('Diplomatie', () => {
     applyCommand(s, HUMAN, { type: 'attack', unit: warrior.id, target });
   });
 
-  it('im Frieden ohne offene Grenzen ist fremdes Gebiet gesperrt', () => {
+  it('in peace without open borders foreign territory is closed', () => {
     const { s, target, warrior } = game();
     relation(s, HUMAN, 1).met = true;
     s.tileOwner[target] = 1;
@@ -45,7 +45,7 @@ describe('Diplomatie', () => {
     expect(warrior.tile).toBe(target);
   });
 
-  it('KI bewertet Handel: fairer Tausch ja, einseitige Forderung nein', () => {
+  it('AI evaluates trades: fair exchange yes, one-sided demand no', () => {
     const { s } = game();
     relation(s, HUMAN, 1).met = true;
     s.players[HUMAN].techs[TechId.Agriculture] = 1;
@@ -59,7 +59,7 @@ describe('Diplomatie', () => {
     expect(s.players[1].techs[TechId.Agriculture]).toBe(1);
   });
 
-  it('Erstkontakt entsteht durch Sicht', () => {
+  it('first contact happens through vision', () => {
     const { s, target } = game();
     addUnit(s, 1, UnitTypeId.Scout, target);
     endTurn(s);
@@ -67,15 +67,15 @@ describe('Diplomatie', () => {
   });
 });
 
-describe('Sieg', () => {
-  it('Eroberung: nur noch eine Zivilisation übrig', () => {
+describe('victory', () => {
+  it('conquest: only one civilization left', () => {
     const { s } = game();
     for (const p of s.players) if (p.id !== HUMAN && !p.barbarian) p.alive = false;
     expect(checkVictory(s)?.type).toBe('conquest');
     expect(s.winner?.player).toBe(HUMAN);
   });
 
-  it('Punktsieg beim Rundenlimit; Speicherstand erhält Diplomatie und Sieger', () => {
+  it('score victory at the turn limit; save game keeps diplomacy and winner', () => {
     const { s } = game();
     s.options.turnLimit = s.turn;
     expect(checkVictory(s)?.type).toBe('score');

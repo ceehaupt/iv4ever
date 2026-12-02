@@ -1,8 +1,8 @@
 import type { GameView } from '../protocol';
 
 /**
- * Einstiegshilfe: Schritte erscheinen der Reihe nach und gelten als erledigt, sobald die Spielansicht zeigt,
- * dass der Spieler den Schritt ausgeführt hat.
+ * Getting-started help: steps appear in order and count as done as soon as the game view shows
+ * that the player has carried out the step.
  */
 interface Step {
   title: string;
@@ -12,37 +12,37 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    title: 'Willkommen bei iv4ever',
-    text: 'Ziehe die Karte mit der Maus oder WASD, zoome mit dem Mausrad. Ein Klick wählt Einheiten, Städte und Felder – ist eine eigene Einheit gewählt, zieht ein Klick auf ein freies Feld sie dorthin.',
+    title: 'Welcome to iv4ever',
+    text: 'Drag the map with the mouse or WASD, zoom with the mouse wheel. A click selects units, cities and tiles – with one of your units selected, a click on a free tile moves it there.',
   },
   {
-    title: 'Gründe deine Hauptstadt',
-    text: 'Wähle den Siedler (⛺) und drücke <kbd>B</kbd> – das Startfeld ist ein guter Platz.',
+    title: 'Found your capital',
+    text: 'Select the settler (⛺) and press <kbd>B</kbd> – the start tile is a good spot.',
     done: (v) => v.cities.some((c) => c.owner === v.human),
   },
   {
-    title: 'Was soll gebaut werden?',
-    text: 'In der Stadtansicht wählst du einen Bauauftrag, z. B. einen Krieger zur Verteidigung oder einen Arbeiter.',
+    title: 'What should be built?',
+    text: 'In the city view you choose what to build, e.g. a warrior for defense or a worker.',
     done: (v) => v.cities.some((c) => c.owner === v.human && !!c.own && c.own.queue.length > 0),
   },
   {
-    title: 'Wähle ein Forschungsziel',
-    text: 'Öffne den Technologiebaum mit <kbd>T</kbd> und klicke ein Ziel an. Voraussetzungen werden automatisch erforscht.',
+    title: 'Choose a research goal',
+    text: 'Open the technology tree with <kbd>T</kbd> and click a goal. Prerequisites are researched automatically.',
     done: (v) => v.research.current >= 0 || v.research.known.length > 0,
   },
   {
-    title: 'Erkunde die Welt',
-    text: 'Wähle den Späher (Tab) und klicke mit der rechten Maustaste auf ein fernes Ziel. Die Vorschau zeigt die Runden.',
+    title: 'Explore the world',
+    text: 'Select the scout (Tab) and right-click a distant target. The preview shows the turns.',
     done: (v, s) => countExplored(v) > s.explored + 25,
   },
   {
-    title: 'Runde beenden',
-    text: 'Haben alle Einheiten Befehle, beende die Runde mit <kbd>Enter</kbd>.',
+    title: 'End the turn',
+    text: 'Once all units have orders, end the turn with <kbd>Enter</kbd>.',
     done: (v) => v.turn >= 3,
   },
   {
-    title: 'Weiter so!',
-    text: 'Diplomatie <kbd>D</kbd>, Leitbilder <kbd>P</kbd>, Handbuch <kbd>F1</kbd>, Einstellungen ⚙. Viel Erfolg!',
+    title: 'Keep it up!',
+    text: 'Diplomacy <kbd>K</kbd>, doctrines <kbd>P</kbd>, handbook <kbd>F1</kbd>, settings ⚙. Good luck!',
   },
 ];
 
@@ -80,7 +80,7 @@ export class Tutorial {
 
   update(v: GameView): void {
     if (!this.active) return;
-    // Erledigte Schritte überspringen (auch mehrere auf einmal).
+    // Skip completed steps (several at once, too).
     while (this.step < STEPS.length && STEPS[this.step].done?.(v, this.start)) this.step++;
     if (this.step >= STEPS.length) this.finish();
     else this.render();
@@ -100,7 +100,7 @@ export class Tutorial {
   private render(): void {
     const s = STEPS[this.step];
     this.el.innerHTML = `<strong>${s.title}</strong> <small>${this.step + 1}/${STEPS.length}</small><p>${s.text}</p>
-      <div>${s.done ? '' : '<button type="button" data-act="next">Weiter</button>'} <button type="button" data-act="skip">Tutorial beenden</button></div>`;
+      <div>${s.done ? '' : '<button type="button" data-act="next">Next</button>'} <button type="button" data-act="skip">End tutorial</button></div>`;
     this.el.hidden = false;
   }
 }

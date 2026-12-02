@@ -23,11 +23,11 @@ function world() {
 }
 
 describe('Religion', () => {
-  it('gründen braucht Mystik und Glauben; die Lehre wirkt in der Stadt', () => {
+  it('founding requires Mysticism and faith; the tenet applies in the city', () => {
     const s = world();
     const [a] = s.cities;
     a.buildings.push(BuildingId.Shrine);
-    expect(foundBlocker(s, HUMAN)).toMatch(/Glauben/);
+    expect(foundBlocker(s, HUMAN)).toMatch(/faith/);
     for (let t = 0; t < FAITH_TO_FOUND; t++) religionTurn(s, []);
     expect(foundBlocker(s, HUMAN)).toBeNull();
     const before = cityReport(s, a).moodLimit;
@@ -39,7 +39,7 @@ describe('Religion', () => {
     expect(() => applyCommand(s, HUMAN, { type: 'foundReligion', tenet: 'charity' })).toThrow(CommandError);
   });
 
-  it('breitet sich durch Druck auf Nachbarstädte aus', () => {
+  it('spreads to neighboring cities through pressure', () => {
     const s = world();
     s.players[HUMAN].faith = FAITH_TO_FOUND;
     applyCommand(s, HUMAN, { type: 'foundReligion', tenet: 'pilgrimage' });
@@ -50,7 +50,7 @@ describe('Religion', () => {
     expect((other.pressure?.[0] ?? 0)).toBeGreaterThanOrEqual(CONVERT_PRESSURE);
   });
 
-  it('Missionare bekehren eine Stadt sofort und verschwinden dabei', () => {
+  it('missionaries convert a city immediately and disappear', () => {
     const s = world();
     s.players[HUMAN].faith = FAITH_TO_FOUND;
     applyCommand(s, HUMAN, { type: 'foundReligion', tenet: 'scholars' });
@@ -61,12 +61,12 @@ describe('Religion', () => {
     expect(s.units.includes(m)).toBe(false);
   });
 
-  it('gemeinsame Staatsreligion verbessert die Haltung', () => {
+  it('a shared state religion improves attitude', () => {
     const s = world();
     expect(religionAttitude(s, HUMAN, 1)).toBe(0);
   });
 
-  it('wird gespeichert; ältere Spielstände bekommen keine Religionen', () => {
+  it('is saved; older save games get no religions', () => {
     const s = world();
     s.players[HUMAN].faith = FAITH_TO_FOUND;
     applyCommand(s, HUMAN, { type: 'foundReligion', tenet: 'tithe' });

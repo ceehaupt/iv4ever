@@ -13,11 +13,11 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-  title: 'Menüs/Spielstände',
+  title: 'Menus/Save games',
   args: { saves: 4, onSave: fn(), onLoad: fn(), onExport: fn(), onImport: fn() },
   argTypes: { saves: { control: { type: 'range', min: 0, max: 12 } } },
   render: (a, ctx) => {
-    // Speicherliste im laufenden Spiel (💾 in der Kopfleiste) – GameUi braucht dafür auch die übrigen Felder.
+    // Save list in a running game (💾 in the header bar) – GameUi needs the other elements for it as well.
     const root = stage(ctx, fromIndex('topbar', 'saves', 'unitpanel', 'turnpanel', 'log', 'toast'));
     const ui = new GameUi({
       onEndTurn: fn(),
@@ -42,5 +42,5 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Standard: Story = {};
-export const Leer: Story = { args: { saves: 0 } };
-export const VieleSpielstaende: Story = { name: 'Viele Spielstände', args: { saves: 12 } };
+export const Empty: Story = { args: { saves: 0 } };
+export const ManySaves: Story = { name: 'Many save games', args: { saves: 12 } };

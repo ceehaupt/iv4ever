@@ -23,22 +23,22 @@ export interface MapGenOptions {
   script?: MapScript;
   seaLevel?: SeaLevel;
   climate?: Climate;
-  /** Schwierigkeitsgrad (wirkt nur auf die KI, nicht auf die Karte). */
+  /** Difficulty (affects only the AI, not the map). */
   difficulty?: Difficulty;
-  /** Rundenlimit für den Punktsieg. */
+  /** Turn limit for the score victory. */
   turnLimit?: number;
-  /** Wann ein Volk ausscheidet: ohne Städte (Standard) oder erst ohne Städte und Einheiten. */
+  /** When a civilization is eliminated: without cities (default) or only without cities and units. */
   elimination?: Elimination;
-  /** Gewähltes Volk des ersten Menschen (Index in PERSONAS), fehlt = nach Seed. */
+  /** Chosen civilization of the first human (index in PERSONAS), missing = by seed. */
   leader?: number;
-  /** Selbst gewählter Herrscher- und Volksname des ersten Menschen (fehlt = Namen des Volks). */
+  /** Custom leader and civilization name of the first human (missing = the civilization's names). */
   leaderName?: string;
   peopleName?: string;
-  /** Gewählte Farbe des ersten Menschen (Platz in der Spielerpalette, 0 … PLAYER_COLOR_COUNT−1). */
+  /** Chosen color of the first human (slot in the player palette, 0 … PLAYER_COLOR_COUNT−1). */
   color?: number;
-  /** Name des Szenarios, wenn die Karte aus dem Editor stammt. */
+  /** Name of the scenario if the map comes from the editor. */
   scenario?: string;
-  /** Mehrspieler: Modus, Anzahl Menschen, eigener Sitz (online). */
+  /** Multiplayer: mode, number of humans, own seat (online). */
   mode?: 'single' | 'hotseat' | 'online';
   humans?: number;
   seat?: number;
@@ -46,15 +46,15 @@ export interface MapGenOptions {
 
 export interface GeneratedWorld {
   map: GameMap;
-  /** Flussläufe (nur für Tests und Auswertung). */
+  /** River courses (only for tests and analysis). */
   rivers?: RiverCourse[];
-  /** Startfeld je Spieler (Index 0 = menschlicher Spieler). */
+  /** Start tile per player (index 0 = human player). */
   starts: number[];
 }
 
-/** Zeilenabstand in Spaltenbreiten – Rauschen läuft in "flachen" Hex-Koordinaten, damit nichts verzerrt. */
+/** Row spacing in column widths – noise runs in "flat" hex coordinates so nothing is distorted. */
 const ROW = Math.sqrt(3) / 2;
-/** Glättungsdurchgänge der Grundhöhe für die Flussläufe. */
+/** Smoothing passes of the base height for the river courses. */
 const RIVER_SMOOTH_PASSES = 6;
 const LAND_RATIO: Record<SeaLevel, number> = { low: 0.44, normal: 0.36, high: 0.28 };
 const CLIMATE_SHIFT: Record<Climate, number> = { cool: -0.08, temperate: 0, warm: 0.08 };
@@ -97,11 +97,11 @@ function makeBlobs(script: MapScript, W: number, H: number, rng: Rng): Blob[] {
       break;
     }
     case 'archipelago':
-      // Viele kleine Inseln; geringerer Rauschanteil (siehe detailAmp) hält sie getrennt.
+      // Many small islands; a lower noise share (see detailAmp) keeps them apart.
       add(26 + rng.int(10), 0.15, 0.85, 0.028, 0.05, 0.7, 1);
       break;
     default: {
-      // Kontinente gleichmäßig um den Globus verteilen, damit sie sich nicht verschmelzen.
+      // Spread continents evenly around the globe so they don't merge.
       const count = 2 + rng.int(3);
       const x0 = rng.range(0, W);
       for (let k = 0; k < count; k++) {
@@ -119,12 +119,12 @@ function makeBlobs(script: MapScript, W: number, H: number, rng: Rng): Blob[] {
 }
 
 /**
- * Erzeugt eine umlaufende Welt (Ost-West):
- * 1. Höhe = verzerrte Landmassen-Blobs + fraktales Rauschen, Polregionen fallen ins Meer ab.
- * 2. Meeresspiegel über Quantil → exakter Landanteil.
- * 3. Gebirgsketten über Grat-Rauschen, Hügel darum herum.
- * 4. Klima aus Breitengrad + Rauschen → Biome, Wald, Dschungel; Seen, Küste, Packeis.
- * 5. Flüsse, Schwemmland, Ressourcen, Startpositionen.
+ * Generates a wrapping world (east-west):
+ * 1. Height = distorted landmass blobs + fractal noise, polar regions slope into the sea.
+ * 2. Sea level via quantile → exact land share.
+ * 3. Mountain ranges via ridge noise, hills around them.
+ * 4. Climate from latitude + noise → biomes, forest, jungle; lakes, coast, pack ice.
+ * 5. Rivers, floodplains, resources, start positions.
  */
 export function generateWorld(opts: MapGenOptions): GeneratedWorld {
   const W = opts.width;
@@ -137,7 +137,7 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
   const map = createMap(W, H, seed, true);
   const rng = new Rng(seed);
 
-  // Rauschfelder mit Strukturgröße in Feldern – nahtlos in x.
+  // Noise fields with feature size in tiles – seamless in x.
   const nWarp = new WrapNoise(W, 9);
   const nDetail = new WrapNoise(W, 7);
   const nRidge = new WrapNoise(W, 5);
@@ -145,7 +145,7 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
   const nTemp = new WrapNoise(W, 7);
   const nForest = new WrapNoise(W, 4);
 
-  // --- 1. Höhe -------------------------------------------------------------
+  // --- 1. Height -----------------------------------------------------------
   const blobs = makeBlobs(script, W, H, rng);
   const elev = new Float32Array(n);
   const warp = W * (script === 'archipelago' ? 0.05 : 0.1);
@@ -154,15 +154,15 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     for (let c = 0; c < W; c++) {
       const px = c + 0.5 * (r & 1);
       const py = r * ROW;
-      // Domain-Warping macht aus Kreisen zerklüftete Küsten.
+      // Domain warping turns circles into rugged coastlines.
       const wx = px + (nWarp.fbm(px, py, seed + 21, 4) - 0.5) * 2 * warp;
       const wy = py + (nWarp.fbm(px, py, seed + 22, 4) - 0.5) * 2 * warp;
       let cont = 0;
       for (const b of blobs) {
         let dx = Math.abs(wx - b.x) % W;
-        if (dx > W / 2) dx = W - dx; // kürzester Abstand um den Globus
+        if (dx > W / 2) dx = W - dx; // shortest distance around the globe
         const dy = wy - b.y;
-        // sqrt ist exakt gerundet (IEEE) – im Gegensatz zu Math.hypot überall gleich.
+        // sqrt is exactly rounded (IEEE) – unlike Math.hypot it's identical everywhere.
         const d = Math.sqrt(dx * dx + dy * dy) / b.r;
         if (d < 1) cont = Math.max(cont, b.w * (1 - d * d));
       }
@@ -173,8 +173,8 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     }
   }
 
-  // Plattentektonik: Gebirge falten sich an aufeinander zu driftenden Plattengrenzen auf – an Land als Ketten,
-  // im Meer als Inselbögen; auseinander driftende Grenzen senken das Land leicht ab.
+  // Plate tectonics: mountains fold up at converging plate boundaries – on land as ranges,
+  // at sea as island arcs; diverging boundaries lower the land slightly.
   const { uplift } = plateTectonics(map, rng, nWarp, seed);
   for (let i = 0; i < n; i++) elev[i] += uplift[i] > 0 ? uplift[i] * 0.28 : uplift[i] * 0.1;
 
@@ -195,22 +195,22 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     const r = (i / W) | 0;
     const px = (i % W) + 0.5 * (r & 1);
     const height01 = (elev[i] - sea) / (maxElev - sea || 1);
-    // Hauptanteil: Hebung an Plattengrenzen (Ketten); entlang der Kette schwankt sie (Gipfel und Pässe).
-    // Kleiner Rauschanteil: alte, abgetragene Bergländer abseits der Grenzen (meist Hügel).
+    // Main part: uplift at plate boundaries (ranges); it varies along the range (peaks and passes).
+    // Small noise part: old, eroded uplands away from the boundaries (mostly hills).
     const along = 0.6 + 0.8 * nDetail.fbm(px, r * ROW, seed + 91, 3);
     ridge[k] = Math.max(0, uplift[i]) * along + nRidge.ridged(px, r * ROW, seed + 31, 4) * 0.3 + height01 * 0.05;
   }
   const mountainT = quantile(ridge, 0.92);
   const hillT = quantile(ridge, 0.72);
 
-  // --- 3. Klima ------------------------------------------------------------
+  // --- 3. Climate ----------------------------------------------------------
   const moistRaw = new Float32Array(land.length);
   for (let k = 0; k < land.length; k++) {
     const i = land[k];
     const r = (i / W) | 0;
     moistRaw[k] = nMoist.fbm((i % W) + 0.5 * (r & 1), r * ROW, seed + 41, 4);
   }
-  // Rang-Normierung: Feuchte gleichverteilt in [0, 1] → Schwellwerte = Flächenanteile.
+  // Rank normalization: moisture uniformly distributed in [0, 1] → thresholds = area shares.
   const order = Array.from(moistRaw.keys()).sort((a, b) => moistRaw[a] - moistRaw[b]);
   const moist = new Float32Array(land.length);
   for (let k = 0; k < order.length; k++) moist[order[k]] = k / Math.max(1, order.length - 1);
@@ -257,7 +257,7 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     map.feature[i] = feature;
   }
 
-  // --- 4. Wasser: Seen, Küste, Ozean, Packeis -------------------------------
+  // --- 4. Water: lakes, coast, ocean, pack ice -------------------------------
   const isLand = new Uint8Array(n);
   for (const i of land) isLand[i] = 1;
   classifyWater(map, isLand);
@@ -268,10 +268,10 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
     if (lat > 0.86 + (hash2(i % W, r, seed + 71) - 0.5) * 0.1) map.feature[i] = Feature.Ice;
   }
 
-  // --- 5. Flüsse, Ressourcen, Starts ----------------------------------------
-  // Geländehöhe für die Flüsse: Grundhöhe plus Relief – ein Fluss darf nie bergauf fließen (siehe gen/rivers.ts).
-  // Die Grundhöhe wird vorher geglättet: Feines Rauschen erzeugt sonst viele kleine Mulden, in denen ein streng
-  // bergab fließender Fluss stecken bliebe (nur kurze Küstenflüsse). Das Relief selbst bleibt unverändert.
+  // --- 5. Rivers, resources, starts ----------------------------------------
+  // Terrain height for the rivers: base height plus relief – a river may never flow uphill (see gen/rivers.ts).
+  // The base height is smoothed first: fine noise would otherwise create many small hollows in which a strictly
+  // downhill river would get stuck (only short coastal rivers). The relief itself stays unchanged.
   const span = maxElev - sea || 1;
   let base = elev;
   for (let pass = 0; pass < RIVER_SMOOTH_PASSES; pass++) {
@@ -301,7 +301,7 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
   return { map, starts, rivers };
 }
 
-/** Kleine abgeschlossene Wasserflächen werden Seen, Wasser neben Land wird Küste. */
+/** Small enclosed water bodies become lakes, water next to land becomes coast. */
 function classifyWater(map: GameMap, isLand: Uint8Array): void {
   const n = map.width * map.height;
   const maxLake = Math.max(6, Math.round(n * 0.003));
@@ -340,7 +340,7 @@ function classifyWater(map: GameMap, isLand: Uint8Array): void {
   }
 }
 
-/** Kompatibilität für Tests/Werkzeuge: nur die Karte. */
+/** Compatibility for tests/tools: just the map. */
 export function generateMap(opts: Omit<MapGenOptions, 'players'> & { players?: number }): GameMap {
   return generateWorld({ players: 2, ...opts }).map;
 }

@@ -5,8 +5,8 @@ function smooth(t: number): number {
 }
 
 /**
- * Wert-Rauschen in [0, 1).
- * period > 0: in x periodisch (nahtlos), Voraussetzung für die Weltumrundung.
+ * Value noise in [0, 1).
+ * period > 0: periodic (seamless) in x, required for wrapping around the world.
  */
 export function valueNoise(x: number, y: number, seed: number, period = 0): number {
   const xi = Math.floor(x);
@@ -28,7 +28,7 @@ export function valueNoise(x: number, y: number, seed: number, period = 0): numb
   return top + (bottom - top) * v;
 }
 
-/** Fraktales Rauschen (mehrere Oktaven), normiert auf [0, 1). Periode verdoppelt sich je Oktave mit. */
+/** Fractal noise (several octaves), normalized to [0, 1). The period doubles with each octave. */
 export function fbm(x: number, y: number, seed: number, octaves = 5, period = 0): number {
   let sum = 0;
   let amp = 0.5;
@@ -43,14 +43,14 @@ export function fbm(x: number, y: number, seed: number, octaves = 5, period = 0)
   return sum / norm;
 }
 
-/** Grat-Rauschen: hohe Werte entlang schmaler Linien – gut für Gebirgsketten. */
+/** Ridge noise: high values along narrow lines – good for mountain ranges. */
 export function ridged(x: number, y: number, seed: number, octaves = 4, period = 0): number {
   return 1 - Math.abs(2 * fbm(x, y, seed, octaves, period) - 1);
 }
 
 /**
- * Rauschfeld über einer umlaufenden Karte: Koordinaten in Feldern, "scale" = Strukturgröße in Feldern.
- * Die Periode wird auf eine ganze Zahl gerundet, damit die Karte an der Datumsgrenze nahtlos ist.
+ * Noise field over a wrapping map: coordinates in tiles, "scale" = feature size in tiles.
+ * The period is rounded to an integer so the map is seamless at the date line.
  */
 export class WrapNoise {
   private readonly period: number;

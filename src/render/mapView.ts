@@ -14,15 +14,15 @@ import {
 } from './projection';
 
 /**
- * Statische Kartendarstellung mit Nebel des Krieges.
+ * Static map rendering with fog of war.
  *
- * Pro Kartenzeile je ein GraphicsContext für Gelände, Flüsse und Gitter plus Ressourcen-Sprites.
- * Unbekannte Felder werden gar nicht gezeichnet, erkundete aber nicht sichtbare gedimmt.
- * Ändert sich der Nebel, werden nur die betroffenen Zeilen neu aufgebaut.
- * Bei Weltumrundung wird jede Zeile dreimal instanziiert (Versatz −1, 0, +1 Weltbreite);
- * die Instanzen teilen sich die Geometrie. Zeichenreihenfolge zeilenweise hinten → vorn.
- * Detailansicht: Feldoberflächen und Wände kommen aus einem Shader-Mesh je Zeile (satellite.ts);
- * die Graphics-Ebene zeichnet dann nur noch Straßen, Verbesserungen und Verschmutzung darüber.
+ * One GraphicsContext per map row for terrain, rivers and grid plus resource sprites.
+ * Unknown tiles are not drawn at all, explored but not visible ones dimmed.
+ * When the fog changes, only the affected rows are rebuilt.
+ * With world wrap every row is instantiated three times (offset −1, 0, +1 world width);
+ * the instances share the geometry. Drawing order row by row back → front.
+ * Detailed view: tile surfaces and walls come from one shader mesh per row (satellite.ts);
+ * the graphics layer then only draws roads, improvements and pollution on top.
  */
 export interface MapRow {
   minY: number;
@@ -34,7 +34,7 @@ export interface MapRow {
   rivers: Graphics[];
   grid: Graphics[];
   icons: Container[];
-  /** Nur Detailansicht: Oberflächen-Mesh je Instanz und ihre gemeinsame Geometrie. */
+  /** Detailed view only: surface mesh per instance and their shared geometry. */
   surface: Mesh<Geometry, Shader>[];
   surfaceGeometry: Geometry | null;
 }
@@ -45,11 +45,11 @@ export interface MapView {
   offsets: number[];
   worldWidth: number;
   detailed: boolean;
-  /** Nur Detailansicht: Siedlungsdichte je Feld (aus den bekannten Städten, siehe satellite.ts). */
+  /** Detailed view only: settlement density per tile (from the known cities, see satellite.ts). */
   urban: Urban | null;
 }
 
-/** Nebelzustand je Feld: 0 unbekannt, 1 erkundet, 2 sichtbar. null = alles sichtbar. */
+/** Fog state per tile: 0 unknown, 1 explored, 2 visible. null = everything visible. */
 export type Fog = Uint8Array | null;
 
 const ICON_SIZE = 22;
@@ -104,7 +104,7 @@ export function buildMapView(map: GameMap, detailed = false): MapView {
   return { root, rows, offsets, worldWidth, detailed, urban: null };
 }
 
-/** Zeile r neu zeichnen (nach Nebeländerung). */
+/** Redraw row r (after a fog change). */
 export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, icons: readonly Texture[]): void {
   const row = view.rows[r];
   row.tctx.clear();
@@ -129,7 +129,7 @@ export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, ico
       const cy = centerY(r) - liftOf(map, i);
       drawTile(row.tctx, map, i, c, r, cx, cy, tint, view.detailed);
       row.gctx.poly(view.detailed ? tileOutline(cx, centerY(r)) : topPoly(cx, cy)).stroke({ width: 1, color: 0x06101c, alpha: view.detailed ? 0.14 : 0.28 });
-      // Ausgebaute Ressource (passende Verbesserung liegt): gefüllte Plakette mit Häkchen.
+      // Developed resource (matching improvement present): filled badge with a check mark.
       if (map.resource[i]) {
         const id = map.resource[i] + (resourceActive(map, i) ? IMPROVED_OFFSET : 0);
         spots.push({ x: cx, y: cy - 1, id, dim: state === 1 });
@@ -149,7 +149,7 @@ export function rebuildRow(view: MapView, map: GameMap, r: number, fog: Fog, ico
   }
 }
 
-/** Zeilen, deren Darstellung sich durch den Nebelwechsel ändert (inkl. Flusskanten der Folgezeile). */
+/** Rows whose rendering changes due to the fog change (including river edges of the following row). */
 export function changedRows(map: GameMap, prev: Fog, next: Fog): number[] {
   const out = new Set<number>();
   for (let r = 0; r < map.height; r++) {
@@ -159,7 +159,7 @@ export function changedRows(map: GameMap, prev: Fog, next: Fog): number[] {
       changed = prev![i] !== next![i];
     }
     if (changed) {
-      // Die Vorzeile mit: In der Detailansicht verlaufen ihre unteren Ecken in diese Zeile hinein.
+      // Include the previous row: in the detailed view its bottom corners reach into this row.
       if (r > 0) out.add(r - 1);
       out.add(r);
       if (r + 1 < map.height) out.add(r + 1);
@@ -178,7 +178,7 @@ export function destroyMapView(view: MapView): void {
   }
 }
 
-// --- Gelände -----------------------------------------------------------------
+// --- Terrain -----------------------------------------------------------------
 
 function drawTile(
   g: GraphicsContext, map: GameMap, i: number, c: number, r: number, cx: number, cy: number, tint: Tint, detailed: boolean,
@@ -188,7 +188,7 @@ function drawTile(
   const f = map.feature[i];
   const h = hash2(c, r, map.seed ^ 0xabc);
   if (detailed) {
-    // Oberfläche, Relief, Wald und Acker zeichnet der Shader; hier nur, was darauf steht.
+    // Surface, relief, forest and fields are drawn by the shader; here only what stands on them.
     if (isWater(t) || rl === Relief.Mountain) return;
     if (map.road[i]) road(g, map, i, cx, centerY(r), tint, true);
     if (map.pollution?.[i]) smog(g, cx, cy, h, tint);
@@ -213,23 +213,23 @@ function drawTile(
   }
 }
 
-/** Verschmutzung: graue Rußflecken über dem Feld. */
+/** Pollution: gray soot stains over the tile. */
 function smog(g: GraphicsContext, cx: number, cy: number, h: number, tint: Tint): void {
   const color = tint(0x3a3a3a);
   const spots = [[-9, -3, 5], [6, -5, 4], [-2, 5, 6], [10, 4, 3.5]] as const;
   for (const [dx, dy, rad] of spots) g.circle(cx + dx + h * 3, cy + dy, rad).fill({ color, alpha: 0.55 });
 }
 
-// --- Verbesserungen und Straßen ---------------------------------------------------
+// --- Improvements and roads ---------------------------------------------------
 
-/** Kantenmitten je Richtung (O, NO, NW, W, SW, SO) relativ zum Mittelpunkt. */
+/** Edge midpoints per direction (E, NE, NW, W, SW, SE) relative to the center. */
 const EDGE_MID: readonly (readonly [number, number])[] = [[5, 0], [4, 5], [3, 4], [2, 3], [1, 2], [0, 1]].map(
   ([a, b]) => [(CORNER_X[a] + CORNER_X[b]) / 2, (CORNER_Y[a] + CORNER_Y[b]) / 2] as const,
 );
 
 function road(g: GraphicsContext, map: GameMap, i: number, cx: number, cy: number, tint: Tint, detailed = false): void {
   if (detailed) {
-    // Luftbild: schmaler, heller Weg mit dunklem Rand, folgt dem Gelände. Hier ist cy die Grundebene (ohne Höhe).
+    // Aerial image: narrow, light path with a dark edge, follows the terrain. Here cy is the ground plane (without height).
     const lines: number[][] = [];
     for (let d = 0; d < 6; d++) {
       const n = neighborOf(map, i, d);
@@ -259,7 +259,7 @@ function road(g: GraphicsContext, map: GameMap, i: number, cx: number, cy: numbe
 
 function improvement(g: GraphicsContext, id: number, cx: number, cy: number, tint: Tint): void {
   if (!id) return;
-  // Leicht nach links unten versetzt, damit Ressourcen-Symbol (Mitte) frei bleibt.
+  // Offset slightly to the bottom left so the resource symbol (center) stays free.
   const x = cx - 9;
   const y = cy + 5;
   switch (id) {
@@ -302,7 +302,7 @@ function waves(g: GraphicsContext, cx: number, cy: number, h: number, color: num
   g.stroke({ width: 1.2, color, alpha: 0.55 });
 }
 
-/** Einfache Ansicht: zwei gewölbte Kuppen, die über das (flache) Feld ragen. */
+/** Simple view: two domed humps rising above the (flat) tile. */
 function hills(g: GraphicsContext, cx: number, cy: number, base: number, tint: Tint): void {
   const light = tint(shade(base, 1.14));
   const dark = tint(shade(base, 0.78));
@@ -325,7 +325,7 @@ function mountain(g: GraphicsContext, cx: number, cy: number, cold: boolean, tin
   const light = tint(cold ? 0xa7a9ad : 0x9a8f83);
   const dark = tint(cold ? 0x6d7177 : 0x5f564d);
   const snow = tint(0xf1f4f6);
-  // Einfache Ansicht: deutlich höhere Gipfel über dem flachen Feld
+  // Simple view: clearly higher peaks above the flat tile
   peak(g, cx - 12, cy + 5, 13, 26, light, dark, snow);
   peak(g, cx + 12, cy + 6, 12, 22, light, dark, snow);
   peak(g, cx + 1, cy + 9, 18, 40, light, dark, snow);
@@ -360,12 +360,12 @@ function jungle(g: GraphicsContext, cx: number, cy: number, c: number, r: number
   }
 }
 
-// --- Flüsse ------------------------------------------------------------------
+// --- Rivers ------------------------------------------------------------------
 
 /**
- * Flusskanten, die in Zeile r gezeichnet werden: die O-Kante der Felder dieser Zeile sowie
- * SW-/SO-Kanten der Zeile darüber (die liegen an der Grenze zu dieser Zeile und würden sonst
- * von ihr überdeckt). Höhe = höhere der beiden Feldoberkanten.
+ * River edges drawn in row r: the E edge of the tiles in this row as well as
+ * SW/SE edges of the row above (they lie on the border to this row and would otherwise be
+ * covered by it). Height = the higher of the two tile tops.
  */
 function drawRiverEdges(g: GraphicsContext, map: GameMap, i: number, c: number, r: number, fog: Fog, detailed: boolean): void {
   if (hasRiver(map, i, Dir.E)) riverEdge(g, map, i, c, r, Dir.E, 5, 0, fog, detailed);
@@ -380,7 +380,7 @@ const SAT_RIVER = 0x2c5f72;
 const SAT_RIVERBANK = 0x334a24;
 const MEANDER_STEPS = 8;
 
-/** Detailansicht: gewundener, schmaler Fluss mit dunklem Ufersaum; Enden exakt auf den Ecken (lückenlose Anschlüsse). */
+/** Detailed view: winding, narrow river with a dark bank; ends exactly on the corners (seamless joins). */
 function meander(g: GraphicsContext, ax: number, ay: number, bx: number, by: number, seed: number, color: number, bank: number): void {
   const dx = bx - ax;
   const dy = by - ay;
@@ -419,7 +419,7 @@ function riverEdge(
   const cy = centerY(r) - lift;
   const seen = sa === 2 || sb === 2;
   if (detailed) {
-    // Punkte in der Grundebene; meander legt sie aufs Gelände.
+    // Points in the ground plane; meander puts them onto the terrain.
     const seed = hash2(a, dir, map.seed ^ 0x51f);
     const cy0 = centerY(r);
     meander(g, cx + CORNER_X[k0], cy0 + CORNER_Y[k0], cx + CORNER_X[k1], cy0 + CORNER_Y[k1], seed,

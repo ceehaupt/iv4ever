@@ -15,9 +15,9 @@ interface Args {
 const LAND = ['settler', 'warrior', 'spearman', 'archer', 'horseman', 'knight', 'catapult', 'musketeer', 'cannon', 'rifleman', 'tank', 'war_elephant'];
 const SEA = ['galley', 'caravel', 'frigate', 'ironclad', 'destroyer', 'carrier'];
 
-/** Einheiten auf der Karte – gezeichnet vom echten Spielrenderer, als Plaketten oder Pixelfiguren. */
+/** Units on the map – drawn by the real game renderer, as badges or pixel figures. */
 const meta: Meta<Args> = {
-  title: 'Karte/Einheiten',
+  title: 'Map/Units',
   args: { style: 'pixel', detailed: false, seed: 7 },
   argTypes: {
     style: { control: 'inline-radio', options: ['badge', 'pixel'] },
@@ -29,7 +29,7 @@ const meta: Meta<Args> = {
     const land = around.filter((t) => !isWater(map.terrain[t]));
     const sea = around.filter((t) => isWater(map.terrain[t]));
     const units: UnitView[] = [];
-    // Zustände zum Prüfen der Zusatzanzeigen: befestigt, Wache, verwundet, Stapel, fremder Besitzer.
+    // States for checking the extra indicators: fortified, sentry, wounded, stack, foreign owner.
     LAND.forEach((key, k) => {
       if (k >= land.length) return;
       units.push(unitView(key, {
@@ -52,6 +52,6 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const Pixelfiguren: Story = {};
-export const PixelDetailansicht: Story = { name: 'Pixelfiguren (Detailansicht)', args: { detailed: true } };
-export const Plaketten: Story = { args: { style: 'badge' } };
+export const PixelFigures: Story = {};
+export const PixelDetailedView: Story = { name: 'Pixel figures (detailed view)', args: { detailed: true } };
+export const Badges: Story = { args: { style: 'badge' } };

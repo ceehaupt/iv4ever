@@ -30,24 +30,24 @@ import { decodeScenario, ScenarioError, scenarioWorld } from '../sim/scenario';
 import { faithPerTurn, foundBlocker, religionById, stateReligion, tenetOf } from '../sim/religion';
 
 /**
- * Die Simulation läuft vollständig hier. Der Hauptthread rendert nur und schickt Befehle,
- * damit KI-Züge und Rundenberechnung nie die Darstellung blockieren.
+ * The simulation runs entirely here. The main thread only renders and sends commands,
+ * so AI moves and turn processing never block rendering.
  */
 let state: GameState | null = null;
 
-/** Mehrspieler: wessen Sicht gerade gezeigt wird, welche Spieler Menschen sind, wer die Runde beendet hat. */
+/** Multiplayer: whose view is currently shown, which players are human, who has ended the turn. */
 let viewer = 0;
 let mode: 'single' | 'hotseat' | 'online' = 'single';
 let humans: number[] = [0];
 const ended = new Set<number>();
-/** Ereignisse der letzten Rundenauswertung je Spieler (für die Übergabe im Hotseat). */
+/** Events of the last turn processing per player (for the handoff in hotseat). */
 let lastEvents: TurnEvent[] = [];
 
 function aliveHumans(s: GameState): number[] {
   return humans.filter((h) => s.players[h]?.alive);
 }
 
-/** Alle Menschen fertig → Runde auswerten (KI, Wirtschaft, Plünderer …). */
+/** All humans done → process the turn (AI, economy, raiders …). */
 async function finishRound(s: GameState): Promise<void> {
   const res = endTurn(s);
   ended.clear();
@@ -61,12 +61,12 @@ async function finishRound(s: GameState): Promise<void> {
   try {
     await putSave(saveMeta(s, 'auto', 'Autosave'), toSaveData(s));
   } catch {
-    notice('Autosave fehlgeschlagen', 'error');
+    notice('Autosave failed', 'error');
   }
 }
 
 function post(msg: FromWorker, transfer: Transferable[] = []): void {
-  // Im Worker hat postMessage dieselbe Options-Signatur wie window.postMessage.
+  // In the worker postMessage has the same options signature as window.postMessage.
   self.postMessage(msg, { transfer });
 }
 
@@ -79,7 +79,7 @@ function sendMap(s: GameState, genMs: number): void {
   post({ type: 'mapReady', map: copy, options: s.options as NewGameOptions, genMs }, mapTransferables(copy));
 }
 
-/** Sicht des menschlichen Spielers: eigene Einheiten immer, fremde nur auf sichtbaren Feldern. */
+/** The human player's view: own units always, foreign ones only on visible tiles. */
 function cityView(s: GameState, c: City, explored: Uint8Array): CityView | null {
   const base = {
     id: c.id, owner: c.owner, name: c.name, tile: c.tile, size: c.size, capital: c.buildings.includes(BuildingId.Palace),
@@ -139,7 +139,7 @@ function sendView(
   for (let i = 0; i < n; i++) tileOwner[i] = p.explored[i] ? s.tileOwner[i] : -1;
   const pl = s.players[viewer];
   const econ = economy(s, viewer);
-  // Kartenebenen: nur auf erkundeten Feldern den echten Stand zeigen.
+  // Map layers: show the real state only on explored tiles.
   const layers = {
     improvement: new Uint8Array(n), road: new Uint8Array(n), feature: s.map.feature.slice(), terrain: s.map.terrain.slice(),
     pollution: new Uint8Array(n),
@@ -206,7 +206,7 @@ function sendView(
       foundBlocker: foundBlocker(s, viewer),
       state: religionById(s, stateReligion(s, viewer))?.name ?? null,
       religions: s.religions.map((r) => ({
-        id: r.id, name: r.name, founder: r.founder === viewer ? 'du' : s.players[r.founder].name, tenet: `${tenetOf(r).name}: ${tenetOf(r).description}`,
+        id: r.id, name: r.name, founder: r.founder === viewer ? 'you' : s.players[r.founder].name, tenet: `${tenetOf(r).name}: ${tenetOf(r).description}`,
         cities: s.cities.filter((c) => c.religion === r.id).length, own: r.founder === viewer,
       })),
     },
@@ -232,12 +232,12 @@ function sendView(
       winner: s.winner,
       humanAlive: pl.alive,
       ranking: s.players.filter((o) => !o.barbarian && o.alive && (o.id === viewer || relation(s, viewer, o.id).met))
-        .map((o) => ({ id: o.id, name: o.human ? 'Du' : o.name, score: score(s, o.id) }))
+        .map((o) => ({ id: o.id, name: o.human ? 'You' : o.name, score: score(s, o.id) }))
         .sort((a, b) => b.score - a.score),
       turnLimit: s.options.turnLimit ?? DEFAULT_TURN_LIMIT,
     },
   };
-  // Fremde Bewegungen nur zeigen, wenn sie im Sichtbereich liegen.
+  // Show foreign moves only if they are within sight.
   const visibleMoves = moves.filter((m) => m.owner === viewer || m.steps.some((t) => p.visible[t]));
   const ownEvents = events.filter((e) => e.player === viewer);
   const visibleCombats = combats.filter((c) => c.attackerOwner === viewer || c.defenderOwner === viewer || p.visible[c.tile] || p.visible[c.from]);
@@ -246,21 +246,21 @@ function sendView(
   ]);
 }
 
-const itemText = (i: TradeItem) => (i.kind === 'gold' ? `${i.amount} Gold` : TECHS[i.tech].name);
+const itemText = (i: TradeItem) => (i.kind === 'gold' ? `${i.amount} gold` : TECHS[i.tech].name);
 
-/** Lesbarer Inhalt eines Angebots (aus Sicht des Empfängers). */
+/** Readable content of an offer (from the recipient's point of view). */
 function proposalText(p: Proposal): string {
   switch (p.kind) {
     case 'peace':
-      return 'bietet Frieden an.';
+      return 'offers peace.';
     case 'openBorders':
-      return 'bietet offene Grenzen an.';
+      return 'offers open borders.';
     case 'alliance':
-      return 'bietet ein Verteidigungsbündnis an (gemeinsame Sicht, Beistand bei Angriffen).';
+      return 'offers a defensive alliance (shared vision, assistance against attacks).';
     case 'demand':
-      return `fordert ${p.get.map(itemText).join(' und ')} – ohne Gegenleistung.`;
+      return `demands ${p.get.map(itemText).join(' and ')} – with nothing in return.`;
     case 'trade':
-      return `bietet ${p.give.map(itemText).join(' und ') || 'nichts'} für ${p.get.map(itemText).join(' und ') || 'nichts'}.`;
+      return `offers ${p.give.map(itemText).join(' and ') || 'nothing'} for ${p.get.map(itemText).join(' and ') || 'nothing'}.`;
   }
 }
 
@@ -276,10 +276,10 @@ function saveMeta(s: GameState, slot: string, label: string): SaveMeta {
   };
 }
 
-/** Während des Nachspielens (Wiedereinstieg) keine Ansichten und Prüfsummen schicken. */
+/** No views and checksums while replaying (rejoining). */
 let replaying = false;
 
-/** Eine Online-Aktion anwenden – auf allen Rechnern in derselben Reihenfolge. */
+/** Apply an online action – on all machines in the same order. */
 async function applyRemote(s: GameState, player: number, action: RemoteAction, quiet: boolean): Promise<void> {
   if (action.kind === 'leave' || action.kind === 'rejoin') {
     if (action.kind === 'leave') {
@@ -289,10 +289,10 @@ async function applyRemote(s: GameState, player: number, action: RemoteAction, q
     humans = s.players.filter((p) => p.human).map((p) => p.id);
     if (!quiet) {
       notice(action.kind === 'leave'
-        ? `${s.players[player].name} übernimmt den Platz eines Spielers, der das Spiel verlassen hat`
-        : `${s.players[player].name} ist zurück und spielt wieder selbst`);
+        ? `${s.players[player].name} takes over the seat of a player who left the game`
+        : `${s.players[player].name} is back and playing again`);
     }
-    // Haben alle Verbliebenen die Runde schon beendet, geht es jetzt weiter.
+    // If all remaining players have already ended the turn, continue now.
     if (action.kind === 'leave' && aliveHumans(s).every((h) => ended.has(h))) await finishRound(s);
     else if (!quiet) sendView(s, ended.has(viewer) ? 'waiting' : 'command');
     return;
@@ -307,7 +307,7 @@ async function applyRemote(s: GameState, player: number, action: RemoteAction, q
     const res = applyCommand(s, player, action.command);
     if (!quiet) sendView(s, 'command', res.moves, res.events ?? [], player === viewer ? res.foundedCity : undefined, res.combats ?? []);
   } catch (e) {
-    // Ungültige Befehle sind auf allen Rechnern gleich ungültig – nur der Absender erfährt davon.
+    // Invalid commands are equally invalid on all machines – only the sender learns about it.
     if (!(e instanceof CommandError)) throw e;
     if (player === viewer && !quiet) notice(e.message, 'error');
   }
@@ -330,9 +330,9 @@ async function handle(msg: ToWorker): Promise<void> {
         lastEvents = [];
         sendMap(state, 0);
         sendView(state, mode === 'hotseat' ? 'handoff' : 'new');
-        notice(`Szenario „${sc.name}“ gestartet`, 'info');
+        notice(`Scenario "${sc.name}" started`, 'info');
       } catch (e) {
-        notice(e instanceof ScenarioError ? `Szenario: ${e.message}` : 'Szenario konnte nicht geladen werden', 'error');
+        notice(e instanceof ScenarioError ? `Scenario: ${e.message}` : 'Scenario could not be loaded', 'error');
       }
       break;
     }
@@ -365,7 +365,7 @@ async function handle(msg: ToWorker): Promise<void> {
       ended.add(viewer);
       const next = aliveHumans(state).find((h) => !ended.has(h));
       if (next !== undefined) {
-        // Hotseat: nächster Mensch ist dran (gleiche Runde).
+        // Hotseat: the next human's turn (same turn).
         viewer = next;
         sendView(state, 'handoff', [], lastEvents);
       } else {
@@ -374,7 +374,7 @@ async function handle(msg: ToWorker): Promise<void> {
       break;
     }
     case 'remote': {
-      // Online: Befehle aller Spieler in der vom Server festgelegten Reihenfolge.
+      // Online: commands of all players in the order fixed by the server.
       if (!state) return;
       await applyRemote(state, msg.player, msg.action, false);
       break;
@@ -399,7 +399,7 @@ async function handle(msg: ToWorker): Promise<void> {
         if (msg.online) {
           mode = 'online';
           loaded.options = { ...loaded.options, mode: 'online' };
-          // Online fortsetzen mit weniger Menschen als im Spielstand: freie Plätze übernimmt die KI.
+          // Resume online with fewer humans than in the save game: the AI takes over free seats.
           const seats = msg.online.humans;
           if (seats !== undefined) for (const p of loaded.players) if (p.human && p.id >= seats) handOverToAi(loaded, p.id);
           viewer = msg.online.seat;
@@ -411,7 +411,7 @@ async function handle(msg: ToWorker): Promise<void> {
         sendMap(loaded, 0);
         sendView(loaded, mode === 'hotseat' ? 'handoff' : 'load');
       } catch (e) {
-        notice(e instanceof SaveError || e instanceof Error ? `Laden fehlgeschlagen: ${e.message}` : 'Laden fehlgeschlagen', 'error');
+        notice(e instanceof SaveError || e instanceof Error ? `Loading failed: ${e.message}` : 'Loading failed', 'error');
       }
       break;
     }
@@ -420,7 +420,7 @@ async function handle(msg: ToWorker): Promise<void> {
       if (msg.slot) data = await getSave(msg.slot);
       else if (state) data = toSaveData(state);
       if (!data) {
-        notice('Kein Spielstand vorhanden', 'error');
+        notice('No game in progress', 'error');
         return;
       }
       post({ type: 'snapshot', purpose: msg.purpose, data: encodeSave(data), turn: data.turn });
@@ -429,18 +429,18 @@ async function handle(msg: ToWorker): Promise<void> {
     case 'save': {
       if (!state) return;
       await putSave(saveMeta(state, msg.slot, msg.label), toSaveData(state));
-      notice(`Gespeichert: ${msg.label} (Runde ${state.turn})`);
+      notice(`Saved: ${msg.label} (turn ${state.turn})`);
       break;
     }
     case 'load': {
       const data = await getSave(msg.slot);
       if (!data) {
-        notice('Kein Speicherstand gefunden', 'error');
+        notice('No save game found', 'error');
         return;
       }
       try {
         const loaded = fromSaveData(data);
-        // Sicht ist abgeleitet und wird neu berechnet.
+        // Vision is derived and recomputed.
         state = loaded;
         mode = loaded.options.mode === 'online' ? 'single' : (loaded.options.mode ?? 'single');
         humans = state.players.filter((p) => p.human).map((p) => p.id);
@@ -448,9 +448,9 @@ async function handle(msg: ToWorker): Promise<void> {
         ended.clear();
         sendMap(state, 0);
         sendView(state, mode === 'hotseat' ? 'handoff' : 'load');
-        notice(`Geladen: Runde ${state.turn}`);
+        notice(`Loaded: turn ${state.turn}`);
       } catch (e) {
-        notice(e instanceof SaveError ? e.message : 'Laden fehlgeschlagen', 'error');
+        notice(e instanceof SaveError ? e.message : 'Loading failed', 'error');
       }
       break;
     }
@@ -461,7 +461,7 @@ async function handle(msg: ToWorker): Promise<void> {
         (t) => t !== msg.tile && !isWater(s.map.terrain[t]) && s.map.relief[t] !== Relief.Mountain && !s.units.some((u) => u.tile === t),
       );
       if (free === undefined) {
-        notice('Kein freies Feld daneben', 'error');
+        notice('No free tile next to it', 'error');
         return;
       }
       addUnit(s, s.barbarian, UnitTypeId.Warrior, free);
@@ -475,26 +475,26 @@ async function handle(msg: ToWorker): Promise<void> {
   }
 }
 
-// Absturzprotokoll: Wachhund für den Hauptthread (watchdog.ts); Bericht mit Spielstand zum Nachstellen.
+// Crash log: watchdog for the main thread (watchdog.ts); report with save game for reproduction.
 startWatchdog({
   summary: () => {
     const s = state;
-    if (!s) return '- kein Spiel geladen';
+    if (!s) return '- no game loaded';
     const p = s.players[viewer];
     const alive = s.players.filter((x) => x.alive && !x.barbarian).length;
-    return `- Runde ${s.turn}, Karte ${s.map.width}×${s.map.height} (${s.options.script ?? '?'}), Seed ${s.options.seed}\n` +
-      `- Spieler: ${p ? p.name : '?'} · ${alive} Völker am Leben\n` +
-      `- Einheiten: ${s.units.length} (eigene ${s.units.filter((u) => u.owner === viewer).length}) · Städte: ${s.cities.length} (eigene ${s.cities.filter((c) => c.owner === viewer).length})`;
+    return `- Turn ${s.turn}, map ${s.map.width}×${s.map.height} (${s.options.script ?? '?'}), Seed ${s.options.seed}\n` +
+      `- Player: ${p ? p.name : '?'} · ${alive} civilizations alive\n` +
+      `- Units: ${s.units.length} (own ${s.units.filter((u) => u.owner === viewer).length}) · Cities: ${s.cities.length} (own ${s.cities.filter((c) => c.owner === viewer).length})`;
   },
   save: () => (state ? encodeSave(toSaveData(state)) : null),
 });
 
-/** Name eines Auftrags für die Spur (Befehle mit ihrer Art). */
+/** Name of a task for the trail (commands with their kind). */
 const taskName = (m: ToWorker) => `Worker: ${m.type}${m.type === 'command' ? ` ${m.command.type}` : ''}`;
 
 self.onmessage = (e: MessageEvent<ToWorker>) => {
   const msg = e.data;
-  // Absturzprotokoll-Nachrichten des Hauptthreads laufen am Spielablauf vorbei.
+  // Crash log messages from the main thread bypass the game flow.
   if (msg.type === 'diagCrumb') return onMainCrumb(msg.crumb);
   if (msg.type === 'diagBeat') return onBeat(msg.at, msg.info);
   if (msg.type === 'diagReport') return reportFromMain(msg.kind, msg.title, msg.details);
@@ -505,7 +505,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     .catch((err: unknown) => {
       console.error(err);
       reportWorkerError(err);
-      notice(`Interner Fehler: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      notice(`Internal error: ${err instanceof Error ? err.message : String(err)}`, 'error');
     })
     .finally(() => post({ type: 'diagCrumb', crumb: workerEnd(name, performance.now() - t0) }));
 };

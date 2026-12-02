@@ -25,23 +25,23 @@ function addWorker(s: GameState, tile: number) {
   return addUnit(s, HUMAN, UnitTypeId.Worker, tile);
 }
 
-describe('Technologiebaum', () => {
-  it('ist ein gültiger Baum: Voraussetzungen existieren und liegen in früheren Stufen', () => {
-    // TechId und Tabelle passen zusammen (neue Technologien werden hinten angehängt).
+describe('technology tree', () => {
+  it('is a valid tree: prerequisites exist and lie in earlier tiers', () => {
+    // TechId and the table match (new technologies are appended).
     expect(TECHS).toHaveLength(Object.keys(TechId).length);
     TECHS.forEach((t) => {
       for (const p of t.prereqs) expect(TECHS[p].tier).toBeLessThan(t.tier);
     });
   });
 
-  it('nextStepTowards wählt eine erforschbare Voraussetzung', () => {
+  it('nextStepTowards picks a researchable prerequisite', () => {
     const known = new Uint8Array(TECHS.length);
     const step = nextStepTowards(known, TechId.Currency);
     expect(canResearch(known, step)).toBe(true);
     expect([TechId.Agriculture]).toContain(step);
   });
 
-  it('Forschung schreitet über Zwischenschritte zum Ziel voran', () => {
+  it('research advances to the goal through intermediate steps', () => {
     const { s } = setup();
     const p = s.players[HUMAN];
     applyCommand(s, HUMAN, { type: 'research', tech: TechId.Writing });
@@ -54,19 +54,19 @@ describe('Technologiebaum', () => {
     expect(p.goal).toBe(-1);
   });
 
-  it('Gebäude erscheinen erst mit ihrer Technologie', () => {
+  it('buildings appear only with their technology', () => {
     const { s, cityId } = setup();
     const c = s.cities.find((x) => x.id === cityId)!;
     const has = (id: number) => availableItems(s, c).some((i) => i.kind === 'building' && i.id === id);
     expect(has(BuildingId.Library)).toBe(false);
     s.players[HUMAN].techs[TechId.Writing] = 1;
     expect(has(BuildingId.Library)).toBe(true);
-    expect(has(BuildingId.University)).toBe(false); // braucht zusätzlich die Bibliothek
+    expect(has(BuildingId.University)).toBe(false); // also requires the library
   });
 });
 
-describe('Arbeiter', () => {
-  it('Straßen brauchen das Rad und verbilligen die Bewegung', () => {
+describe('workers', () => {
+  it('roads require The Wheel and make movement cheaper', () => {
     const { s, cityId } = setup();
     const c = s.cities.find((x) => x.id === cityId)!;
     const next = tilesAround(s.map, c.tile, 1).find((t) => t !== c.tile && s.map.terrain[t] !== Terrain.Coast &&
@@ -85,17 +85,17 @@ describe('Arbeiter', () => {
     expect(res.turns).toEqual([0]);
   });
 
-  it('Farm erhöht die Nahrung, Ressourcen brauchen ihre Verbesserung', () => {
+  it('a farm increases food, resources need their improvement', () => {
     const { s } = setup();
     const m = s.map;
     const t = s.cities[0].tile;
     const flat = tilesAround(m, t, 1).find((i) => i !== t && m.relief[i] === Relief.Flat &&
       (m.terrain[i] === Terrain.Grassland || m.terrain[i] === Terrain.Plains) && m.feature[i] === Feature.None);
-    if (flat === undefined) return; // Startlage ohne passendes Feld – andere Tests decken die Regeln ab
+    if (flat === undefined) return; // start position without a suitable tile – other tests cover the rules
     const before = tileYields(m, flat).food;
     m.improvement[flat] = Improvement.Farm;
     expect(tileYields(m, flat).food).toBe(before + 1);
-    // Weizen auf dem Feld wirkt nur mit Farm
+    // Wheat on the tile only works with a farm
     m.resource[flat] = 1;
     expect(tileYields(m, flat).food).toBe(before + 2);
     m.improvement[flat] = 0;
@@ -103,11 +103,11 @@ describe('Arbeiter', () => {
   });
 });
 
-describe('Handelsnetz und Wunder', () => {
-  it('Straße verbindet eine zweite Stadt mit dem Palast (+2 Handel)', () => {
+describe('trade network and wonders', () => {
+  it('a road connects a second city to the palace (+2 trade)', () => {
     const { s, cityId } = setup();
     const cap = s.cities.find((x) => x.id === cityId)!;
-    // Zweite Stadt künstlich im Abstand 3 entlang einer Straßenkette anlegen
+    // Create a second city artificially at distance 3 along a road chain
     let t = cap.tile;
     const chain: number[] = [];
     for (let k = 0; k < 3; k++) {
@@ -130,7 +130,7 @@ describe('Handelsnetz und Wunder', () => {
     expect(cityReport(s, other, playerContext(s, HUMAN)).connected).toBe(true);
   });
 
-  it('ein Weltwunder gibt es nur einmal', () => {
+  it('a world wonder exists only once', () => {
     const { s, cityId } = setup();
     const c = s.cities.find((x) => x.id === cityId)!;
     s.players[HUMAN].techs[TechId.Mysticism] = 1;
@@ -144,8 +144,8 @@ describe('Handelsnetz und Wunder', () => {
   });
 });
 
-describe('Speicherformat v3', () => {
-  it('erhält Technologien, Straßen und Aufträge; migriert v2', () => {
+describe('save format v3', () => {
+  it('keeps technologies, roads and jobs; migrates v2', () => {
     const { s } = setup();
     s.players[HUMAN].techs[TechId.Wheel] = 1;
     s.players[HUMAN].goal = TechId.Currency;

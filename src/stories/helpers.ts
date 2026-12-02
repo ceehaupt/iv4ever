@@ -4,20 +4,20 @@ import type { GameMap } from '../sim/map';
 
 const indexDoc = new DOMParser().parseFromString(indexHtml, 'text/html');
 
-/** Markup der Elemente mit diesen IDs aus index.html – Stories bleiben so mit dem Spiel im Gleichklang. */
+/** Markup of the elements with these IDs from index.html – keeps stories in sync with the game. */
 export function fromIndex(...ids: string[]): string {
   return ids
     .map((id) => {
       const el = indexDoc.getElementById(id);
-      if (!el) throw new Error(`#${id} fehlt in index.html`);
+      if (!el) throw new Error(`#${id} missing in index.html`);
       return el.outerHTML;
     })
     .join('\n');
 }
 
 /**
- * Bühne für eine Story: legt das Markup (z. B. `<aside id="citypanel">`) sofort ins Dokument,
- * denn die Panels holen sich ihr Element im Konstruktor per ID.
+ * Stage for a story: puts the markup (e.g. `<aside id="citypanel">`) into the document immediately,
+ * because the panels fetch their element by ID in the constructor.
  */
 export function stage(ctx: { canvasElement: HTMLElement }, html: string): HTMLElement {
   const wrap = document.createElement('div');
@@ -26,12 +26,12 @@ export function stage(ctx: { canvasElement: HTMLElement }, html: string): HTMLEl
   return wrap;
 }
 
-/** Laufender Renderer der vorigen Story – beim Wechsel abbauen (WebGL-Kontexte sind begrenzt). */
+/** Running renderer of the previous story – tear down on switch (WebGL contexts are limited). */
 let current: GameRenderer | null = null;
 
 /**
- * Pixi-Bühne: der echte Spielrenderer auf voller Fläche, mit aufgedeckter Karte.
- * `setup` bekommt den Renderer, sobald er bereit ist (Städte, Einheiten, Kamera setzen).
+ * Pixi stage: the real game renderer at full size, with the map revealed.
+ * `setup` receives the renderer as soon as it is ready (set cities, units, camera).
  */
 export function pixiStage(
   ctx: { canvasElement: HTMLElement },
@@ -45,7 +45,7 @@ export function pixiStage(
   const r = new GameRenderer(host, { onHover() {}, onClick() {}, onRightClick() {}, onFrame() {} });
   current = r;
   void r.init().then(() => {
-    if (current !== r) return r.destroy(); // inzwischen andere Story gewählt
+    if (current !== r) return r.destroy(); // another story was selected in the meantime
     r.setDetailed(!!opts.detailed);
     r.setMap(map);
     r.setFog(new Uint8Array(map.width * map.height).fill(2));

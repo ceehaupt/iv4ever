@@ -6,17 +6,17 @@ import { UNIT_TYPES } from '../sim/rules/units';
 interface Args {
   color: string;
   zoom: number;
-  ground: 'dunkel' | 'Gras' | 'Wüste' | 'Meer';
-  /** Automatisches Licht/Schatten an (zum Vergleich abschaltbar). */
+  ground: 'dark' | 'grass' | 'desert' | 'sea';
+  /** Automatic light/shadow on (can be switched off for comparison). */
   shading: boolean;
 }
 
-const GROUNDS = { dunkel: '#0a1020', Gras: '#5f9a3c', Wüste: '#d9c27a', Meer: '#2a6fb0' } as const;
+const GROUNDS = { dark: '#0a1020', grass: '#5f9a3c', desert: '#d9c27a', sea: '#2a6fb0' } as const;
 
-/** Alle Pixelfiguren nebeneinander – zum Begutachten in jeder Spielerfarbe und auf verschiedenen Untergründen. */
+/** All pixel figures side by side – for reviewing in every player color and on different backgrounds. */
 const meta: Meta<Args> = {
-  title: 'Karte/Pixel-Einheiten',
-  args: { color: PLAYER_COLOR_NAMES[0], zoom: 4, ground: 'Gras', shading: true },
+  title: 'Map/Pixel units',
+  args: { color: PLAYER_COLOR_NAMES[0], zoom: 4, ground: 'grass', shading: true },
   argTypes: {
     color: { control: 'select', options: PLAYER_COLOR_NAMES },
     zoom: { control: { type: 'range', min: 1, max: 8, step: 1 } },
@@ -54,7 +54,7 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-export const Galerie: Story = {};
-export const Blau: Story = { name: 'Blau auf Wüste', args: { ground: 'Wüste', color: PLAYER_COLOR_NAMES[1] } };
-export const OhneSchattierung: Story = { name: 'Ohne Schattierung', args: { shading: false } };
-export const Originalgroesse: Story = { name: 'Originalgröße', args: { zoom: 1 } };
+export const Gallery: Story = {};
+export const Blue: Story = { name: 'Blue on desert', args: { ground: 'desert', color: PLAYER_COLOR_NAMES[1] } };
+export const NoShading: Story = { name: 'No shading', args: { shading: false } };
+export const OriginalSize: Story = { name: 'Original size', args: { zoom: 1 } };

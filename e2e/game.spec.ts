@@ -4,7 +4,7 @@ import { UNIT_TYPES, UnitTypeId } from '../src/sim/rules/units';
 
 const TECH_COUNT = TECHS.length;
 
-/** Namen einer Standardeinheit samt Spezialeinheiten, die sie ersetzen (das Volk im Schnellstart ist zufällig). */
+/** Names of a standard unit plus the unique units replacing it (the civilization in quickstart is random). */
 function namesOf(type: number): string[] {
   return UNIT_TYPES.filter((t, id) => id === type || t.replaces === type).map((t) => t.name);
 }
@@ -12,16 +12,16 @@ const SCOUT = new RegExp(namesOf(UnitTypeId.Scout).join('|'));
 const SCOUT_OR_WARRIOR = new RegExp([...namesOf(UnitTypeId.Scout), ...namesOf(UnitTypeId.Warrior)].join('|'));
 
 /**
- * Einzelspiel starten: das beim Laden erzeugte Spiel nutzen und warten, bis seine Einheiten da sind.
- * (Früher wurde hier per Seed eine zweite Karte erzeugt – auf langsamen CI-Rechnern lief der nächste
- * Testschritt dann noch gegen das alte Spiel, und die neue Karte überschrieb den Rundenwechsel.)
+ * Start a single-player game: use the game created on load and wait until its units are there.
+ * (Previously a second map was generated here via seed – on slow CI machines the next test step then
+ * still ran against the old game, and the new map overwrote the turn change.)
  */
 async function newGame(page: Page, { research = true } = {}): Promise<void> {
   page.on('dialog', (d) => void d.accept());
   await page.goto('/?quickstart');
-  await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 30_000 });
-  await expect(page.locator('#ready')).toContainText('Einheit', { timeout: 30_000 });
-  // Ohne Forschungsziel führen Rundenknopf und Enter zum Technologiebaum – daher gleich eines wählen.
+  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
+  await expect(page.locator('#ready')).toContainText('unit', { timeout: 30_000 });
+  // Without a research goal the turn button and Enter lead to the technology tree – so choose one right away.
   if (research) await chooseResearch(page);
 }
 
@@ -30,44 +30,44 @@ async function chooseResearch(page: Page): Promise<void> {
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
   await page.keyboard.press('t');
   await expect(page.locator('#techpanel')).toBeHidden();
-  await expect(page.locator('#endturn')).toContainText('Runde beenden');
+  await expect(page.locator('#endturn')).toContainText('End turn');
 }
 
-test('Stadt gründen und Runde beenden', async ({ page }) => {
+test('found a city and end the turn', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Tab'); // erste Einheit = Siedler
+  await page.keyboard.press('Tab'); // first unit = settler
   await expect(page.locator('#unitpanel')).toBeVisible();
-  await expect(page.locator('#unitpanel')).toContainText('Siedler');
+  await expect(page.locator('#unitpanel')).toContainText('Settler');
   await page.keyboard.press('b');
   await expect(page.locator('#citypanel')).toBeVisible({ timeout: 10_000 });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
 });
 
-test('Rundenknopf und Enter ohne Forschungsziel öffnen den Technologiebaum', async ({ page }) => {
+test('turn button and Enter without a research goal open the technology tree', async ({ page }) => {
   await newGame(page, { research: false });
   await page.keyboard.press('Escape');
-  await expect(page.locator('#endturn')).toContainText('Forschung wählen');
+  await expect(page.locator('#endturn')).toContainText('Choose research');
   await page.click('#endturn');
   await expect(page.locator('#techpanel')).toBeVisible();
   await page.click('#techpanel [data-close]');
   await page.keyboard.press('Enter');
   await expect(page.locator('#techpanel')).toBeVisible();
-  await expect(page.locator('#turn')).toHaveText('Runde 1');
+  await expect(page.locator('#turn')).toHaveText('Turn 1');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
   await page.click('#techpanel [data-close]');
-  await expect(page.locator('#endturn')).toContainText('Runde beenden');
+  await expect(page.locator('#endturn')).toContainText('End turn');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
 });
 
-test('Erneuter Klick auf die Stadt wählt die Einheiten darin aus', async ({ page }) => {
+test('clicking the city again selects the units in it', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Tab'); // erste Einheit = Siedler
-  await page.keyboard.press('h'); // Siedler (und damit die Stadt) in die Bildmitte
+  await page.keyboard.press('Tab'); // first unit = settler
+  await page.keyboard.press('h'); // settler (and thus the city) to the center of the screen
   await page.keyboard.press('b');
   await expect(page.locator('#citypanel')).toBeVisible({ timeout: 10_000 });
   await page.keyboard.press('Escape');
@@ -81,7 +81,7 @@ test('Erneuter Klick auf die Stadt wählt die Einheiten darin aus', async ({ pag
   await expect(page.locator('#unitpanel')).toContainText(SCOUT_OR_WARRIOR);
 });
 
-test('Späher erkundet automatisch', async ({ page }) => {
+test('scout explores automatically', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('Escape');
   for (let k = 0; k < 3; k++) {
@@ -90,11 +90,11 @@ test('Späher erkundet automatisch', async ({ page }) => {
   }
   await expect(page.locator('#unitpanel')).toContainText(SCOUT);
   await page.locator('#unitpanel button[data-action="explore"]').click();
-  await expect(page.locator('#unitpanel')).toContainText('erkundet');
+  await expect(page.locator('#unitpanel')).toContainText('exploring');
   await page.screenshot({ path: 'test-results/explore.png' });
 });
 
-test('Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit', async ({ page }) => {
+test('clicking a reachable tile moves the selected unit', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('Escape');
   for (let k = 0; k < 3; k++) {
@@ -102,13 +102,13 @@ test('Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit', async ({
     if (SCOUT.test((await page.locator('#unitpanel').textContent()) ?? '')) break;
   }
   await expect(page.locator('#unitpanel')).toContainText('2/2');
-  await page.keyboard.press('h'); // Einheit in die Bildmitte
-  // Nach dem Zug ist der Späher fertig: eine Einheit weniger wartet (Auswahl springt zur nächsten).
+  await page.keyboard.press('h'); // unit to the center of the screen
+  // After the move the scout is done: one unit fewer is waiting (selection jumps to the next).
   const waiting = await page.locator('#ready').textContent();
   const box = (await page.locator('#game').boundingBox())!;
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
-  // Ein paar Felder rund um den Späher probieren (eines davon ist Land und erreichbar).
+  // Try a few tiles around the scout (one of them is land and reachable).
   const offsets = [[110, 0], [-110, 0], [55, 60], [-55, 60], [55, -60], [-55, -60], [165, 60], [-165, -60]];
   let moved = false;
   for (const [dx, dy] of offsets) {
@@ -118,7 +118,7 @@ test('Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit', async ({
       moved = true;
       break;
     }
-    // Daneben geklickt (Wasser, Einheit, Stadt): Späher wieder auswählen.
+    // Missed (water, unit, city): select the scout again.
     await page.keyboard.press('Escape');
     for (let k = 0; k < 3 && !SCOUT.test((await page.locator('#unitpanel').textContent()) ?? ''); k++) await page.keyboard.press('Tab');
     await page.keyboard.press('h');
@@ -126,20 +126,20 @@ test('Klick auf ein erreichbares Feld bewegt die ausgewählte Einheit', async ({
   expect(moved).toBe(true);
 });
 
-test('Schnellspeichern und Laden', async ({ page }) => {
+test('quicksave and load', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
   await page.keyboard.press('Control+s');
-  await expect(page.locator('#toast')).toContainText('Gespeichert', { timeout: 10_000 });
+  await expect(page.locator('#toast')).toContainText('Saved', { timeout: 10_000 });
   await page.reload();
-  await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
   await page.click('#load');
-  await page.locator('#saves').getByText('Schnellspeicherung').first().click();
-  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+  await page.locator('#saves').getByText('Quicksave').first().click();
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
 });
 
-test('Handbuch öffnet mit F1 und zeigt die Technologien', async ({ page }) => {
+test('handbook opens with F1 and shows the technologies', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('F1');
   await expect(page.locator('#handbook')).toBeVisible();
@@ -147,47 +147,47 @@ test('Handbuch öffnet mit F1 und zeigt die Technologien', async ({ page }) => {
   await expect(page.locator('#handbook tbody tr')).toHaveCount(TECH_COUNT);
 });
 
-test('Spielstand als Datei exportieren und wieder importieren', async ({ page }) => {
-  // Diagnose für die CI: Meldungen des Spiels und Fehler aus Seite/Worker mitschreiben.
+test('export a save game as a file and import it again', async ({ page }) => {
+  // Diagnostics for CI: record the game's messages and errors from page/worker.
   const log: string[] = [];
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && log.push(`console.${m.type()}: ${m.text()}`));
   page.on('pageerror', (e) => log.push(`pageerror: ${e.message}`));
   page.on('worker', (w) => w.on('console', (m) => log.push(`worker: ${m.text()}`)));
   await newGame(page);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
   await page.click('#load');
   await expect(page.locator('#saves')).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-file="export"]')]);
   const file = await download.path();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#turn')).toHaveText('Runde 3', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 3', { timeout: 20_000 });
   await page.click('#load');
-  // Die Liste kommt asynchron vom Worker und ersetzt das (versteckte) alte Eingabefeld – erst danach die Datei setzen.
+  // The list comes asynchronously from the worker and replaces the (hidden) old input – set the file only afterwards.
   await expect(page.locator('#saves')).toBeVisible();
   await page.setInputFiles('[data-file="import"]', file);
   try {
-    await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+    await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
   } catch (e) {
     const toast = await page.locator('#toast').textContent();
     const size = (await import('node:fs')).statSync(file).size;
-    throw new Error(`${(e as Error).message}\nToast: ${toast}\nDateigröße: ${size}\n${log.join('\n')}`);
+    throw new Error(`${(e as Error).message}\nToast: ${toast}\nFile size: ${size}\n${log.join('\n')}`);
   }
 });
 
-test('Kartencursor beschreibt Felder für Screenreader', async ({ page }) => {
+test('map cursor describes tiles for screen readers', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('c');
-  await expect(page.locator('#announcer')).toContainText('Feld', { timeout: 5_000 });
+  await expect(page.locator('#announcer')).toContainText('Tile', { timeout: 5_000 });
   const first = await page.locator('#announcer').textContent();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#announcer')).not.toHaveText(first!, { timeout: 5_000 });
-  await expect(page.locator('#announcer')).toContainText('Feld');
+  await expect(page.locator('#announcer')).toContainText('Tile');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#announcer')).toHaveText('Kartencursor aus');
+  await expect(page.locator('#announcer')).toHaveText('Map cursor off');
 });
 
-test('Automatisches Rundenende, wenn keine Einheit mehr wartet', async ({ page }) => {
+test('automatic end of turn when no unit is waiting any more', async ({ page }) => {
   await newGame(page);
   await page.click('#settingsbtn');
   await page.click('#settingspanel [data-tab="game"]');
@@ -197,61 +197,61 @@ test('Automatisches Rundenende, wenn keine Einheit mehr wartet', async ({ page }
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
   await page.keyboard.press('Escape');
-  // Alle wartenden Einheiten überspringen – danach endet die Runde von selbst.
-  for (let k = 0; k < 5 && (await page.locator('#turn').textContent()) === 'Runde 1'; k++) {
+  // Skip all waiting units – afterwards the turn ends by itself.
+  for (let k = 0; k < 5 && (await page.locator('#turn').textContent()) === 'Turn 1'; k++) {
     await page.keyboard.press('Tab');
     await page.keyboard.press('Space');
     await page.waitForTimeout(300);
   }
-  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
 });
 
-test('Automatisches Rundenende auch zu Rundenbeginn, wenn nichts zu tun ist', async ({ page }) => {
+test('automatic end of turn also at the start of a turn when there is nothing to do', async ({ page }) => {
   await newGame(page);
   await page.click('#settingsbtn');
   await page.click('#settingspanel [data-tab="game"]');
   await page.check('#settingspanel input[name="autoEndTurn"]');
   await page.click('#settingspanel [data-close]');
   await page.keyboard.press('Escape');
-  // Forschungsziel wählen, sonst hält das automatische Rundenende an.
+  // Choose a research goal, otherwise the automatic end of turn stops.
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
   await page.keyboard.press('Escape');
-  // Alle Einheiten dauerhaft beschäftigen: befestigen (Siedler ebenfalls, ohne Stadt gibt es keine Bauaufträge).
-  for (let k = 0; k < 5 && (await page.locator('#turn').textContent()) === 'Runde 1'; k++) {
+  // Keep all units permanently busy: fortify (the settler too; without a city there is nothing to build).
+  for (let k = 0; k < 5 && (await page.locator('#turn').textContent()) === 'Turn 1'; k++) {
     await page.keyboard.press('Tab');
     await page.keyboard.press('f');
     await page.waitForTimeout(300);
   }
-  await expect(page.locator('#turn')).toHaveText('Runde 3', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 3', { timeout: 20_000 });
 });
 
-test('Tasten lassen sich umbelegen', async ({ page }) => {
+test('keys can be rebound', async ({ page }) => {
   await newGame(page);
   await page.click('#settingsbtn');
   await page.click('#settingspanel [data-tab="keys"]');
   await page.click('[data-bind="endTurn"]');
   await page.keyboard.press('e');
-  await expect(page.locator('#keynote')).toContainText('Runde beenden: E');
+  await expect(page.locator('#keynote')).toContainText('End turn: E');
   await page.click('#settingspanel [data-close]');
   await page.keyboard.press('e');
-  await expect(page.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
-  await expect(page.locator('#help')).toContainText('E: Runde beenden');
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
+  await expect(page.locator('#help')).toContainText('E: end turn');
 });
 
-test('Startbildschirm: Volk, Namen und Farbe wählen und Spiel starten', async ({ page }) => {
+test('title screen: choose civilization, names and color and start the game', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#title')).toBeVisible();
-  await expect(page.locator('#turn')).toHaveText('Runde –'); // es läuft noch kein Spiel
+  await expect(page.locator('#turn')).toHaveText('Turn –'); // no game is running yet
   await page.click('#title [data-act="new"]');
   await expect(page.locator('#newgame')).toBeVisible();
   await page.click('#peoplegrid [data-people="2"]');
   await expect(page.locator('#leadername')).toHaveAttribute('placeholder', /\S/);
-  await page.fill('#leadername', 'Königin Ada');
-  await page.fill('#peoplename', 'Adarier');
+  await page.fill('#leadername', 'Queen Ada');
+  await page.fill('#peoplename', 'Adarians');
   await page.click('#colorpick [data-color="5"]');
   await page.click('#newmap');
   await expect(page.locator('#title')).toBeHidden({ timeout: 30_000 });
-  await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 30_000 });
-  await expect(page.locator('#civname')).toHaveText(/Königin Ada · Adarier/);
+  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
+  await expect(page.locator('#civname')).toHaveText(/Queen Ada · Adarians/);
 });

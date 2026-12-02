@@ -1,0 +1,332 @@
+# Game rules (as of 2026-11-30)
+
+Our own design. All numbers are constants or tables in the code and can be adjusted there:
+`src/sim/city.ts`, `src/sim/game.ts`, `src/sim/rules/*.ts`.
+
+The complete tables (terrain, resources, units, ranks and awards, buildings, wonders, technologies, doctrines) are in
+[`RULES-DATA.md`](RULES-DATA.md). It is generated from the code with `npm run docs`; a test checks that it is up to date.
+This file contains the rules that cannot be read off the tables.
+
+## Game start and civilizations
+
+- When the app starts, a title screen appears (continue, new game, load, editor). Under "New game" you choose
+  the civilization, can change the leader and civilization names and pick one of 18 colors; no opponent gets the same color.
+- 17 historical civilizations (`src/sim/rules/leaders.ts`, table "Civilizations" in `RULES-DATA.md`). Each has **two traits**,
+  a **unique unit** and its own **city names** (after that, fallback names built from syllables).
+- **Traits** (`src/sim/rules/traits.ts`): Scholarly +15% research · Builder: world wonders −20% · Trader: +1 trade
+  per city, trade routes +50% · Seafaring: ships and harbors −30%, new ships battle-hardened · Expansive: settlers −20% ·
+  Martial: new land units battle-hardened · Defensive: cities +25% defense, palisade/castle −50% · Agrarian:
+  workers +25% speed · Devout: +50% faith, doctrine changes without upheaval. "Battle-hardened" = starts one level higher (Veteran).
+- **Unique unit:** the civilization builds the standard unit (same cost, technology, resources) and receives its own
+  instead; the build list shows it directly. If a civilization starts with the replaced unit (warrior), it gets its own right away.
+
+## Terrain
+
+Yields and movement costs per terrain: see [`RULES-DATA.md`](RULES-DATA.md#terrain).
+
+Modifiers: hills +1 ⚒, movement 2, +25% defense · forest +1 ⚒, movement 2, +25% · jungle −1 🌾, movement 2, +15% ·
+floodplain +2 🌾 · river on an edge +1 💰 · mountains and pack ice impassable · resources see [`RULES-DATA.md`](RULES-DATA.md#resources).
+
+**Map generation** (`src/sim/mapgen.ts`, `src/sim/gen/`): the world consists of 6–16 drifting plates (plate tectonics after
+Wegener's continental drift). Where plates drift towards each other, **mountain ranges** fold up along the boundary, with hills on
+the flanks and the occasional pass; at sea island arcs form, and plates drifting apart lower the land slightly.
+Away from the boundaries there are old, eroded hill country areas. Mountains still make up about 8%, hills about 20% of the land.
+**Rivers only flow downhill** (mountains > hills > flat land > sea) – from high sources into the sea, into a lake or into another river.
+
+**Resources only take effect with their improvement** (wheat/rice → farm, cattle/sheep/horses → pasture, game/furs → hunting camp,
+stone → quarry, copper/iron/gems/gold/salt → mine, dates/wine/spices/silk → plantation);
+fish and pearls take effect with the Fishing technology.
+
+## Terrain improvements (workers)
+
+| Job | Technology | Turns | Effect | Allowed on |
+|---|---|---|---|---|
+| Road | The Wheel | 2 | Movement between two road tiles ⅓ (with Engineering ¼); trade network | land, not in foreign territory |
+| Farm | Agriculture | 5 | +1 🌾 (with Irrigation +1 🌾 next to a river/lake) | flat, without vegetation (desert only floodplain) |
+| Mine | Mining | 6 | +2 ⚒ | hills or a matching resource |
+| Pasture | Animal Husbandry | 4 | +1 ⚒ | cattle, sheep, horses |
+| Hunting camp | Hunting | 4 | +1 💰 | game, furs |
+| Plantation | Calendar | 5 | +1 💰 | dates, wine, spices, silk |
+| Lumber mill | Woodworking | 5 | +1 ⚒ +1 💰 | forest |
+| Quarry | Masonry | 5 | +1 ⚒ | stone |
+| Clear | Bronze Working | 4 | removes forest/jungle | not if a resource needs the vegetation |
+
+Improvements only in your own territory. Several workers on the same job add up their progress. Cities count as roads.
+
+**Automate (Shift+A):** every turn the worker finds the most worthwhile job within 6 tiles by itself
+(the AI uses the same logic). It rates the extra yield per work turn including the way there, weighted by the needs of the city
+the tile belongs to: when starving, food counts triple; with weak production, production counts more. Worked tiles
+(and the city tile) have priority. Tapping resources and cleaning up pollution count extra; it builds roads on the
+connection of unconnected cities to the capital. It only clears forest or jungle if the follow-up improvement (e.g. farm)
+yields more than the vegetation according to need, and never on resource tiles; it only replaces existing improvements to tap a
+resource. Several automated workers split the tiles among themselves. Without worthwhile work it waits (needs
+no order). If a war enemy or raiders are at most 2 tiles away, automation ends with a message.
+Any other order, including waking up (F), ends it.
+
+## Technologies
+
+56 technologies in 15 tiers (costs from 24 🔬 in tier 1 to 1500 🔬 in tier 15, the same within a tier). You choose a **goal**;
+the prerequisites are researched automatically in order. Without a goal, research is saved up. Unlocks:
+[`RULES-DATA.md`](RULES-DATA.md#technologies) or in the game via **T**.
+
+## Units
+
+Stats of all units: [`RULES-DATA.md`](RULES-DATA.md#units). Start with settler, warrior and scout.
+
+- **Seafaring:** ships are built in coastal cities and sail on coastal waters (the caravel also on the ocean), never on inland lakes.
+  Land units go aboard by moving onto the water tile of an own transport with a free slot
+  or by being loaded in a city (L). They go ashore by moving onto a land tile – landing ends the move.
+  Ships only fight ships; a sunk ship takes its cargo down with it. Ships in a captured city are sunk.
+  With **Navigation** all ships are ocean-going.
+- Strategic resources count if they are improved, in your own territory and connected to the trade network.
+  If one is missing, the unit appears greyed out in the build list with a hint on what is still missing (deposit, improvement, connection).
+- Movement internally in twelfths (roads ⅓, with Engineering ¼, Railroad ⅙).
+- With the last movement point any enterable tile may still be entered (the turn is over afterwards).
+- Stacking: unlimited own units per tile; foreign units and cities block.
+- **Sentry (Shift+F):** like fortify (fortified +25% defense, healing as when resting), but the unit wakes up and reports
+  as soon as a war enemy or raiders **newly** come into its sight. Enemies already visible when the order is given don't wake it;
+  neither do foreign units in peace. Fortify (F) remains permanent sleep without waking.
+- **Explore (E):** on order, every unit except aircraft moves by itself every turn to the nearest reachable tile at the edge of the known area
+  (land units over land, ships over water). "Nearest" means: at the lowest move cost (forest and hills cost more, roads less).
+  If the unknown at the target has already been revealed on the way, the unit immediately looks for the nearest new target. If several own units explore, each avoids targets closer than 4 tiles
+  to another one's target – only if there is no alternative do they head for the same area. It stops – with a message, even mid-move – as soon as a foreign unit
+  (any civilization, including raiders) newly enters its own field of view. Units that were already visible when the order was given only count
+  again once they have been out of sight; a war enemy or raiders at most 2 tiles away stop it from the next turn on, though.
+  Exploring also ends when aboard or when there is nothing left to discover. Waking up (F) ends the order.
+- Vision: +1 on hills; forest/jungle, hills and mountains hide what lies behind them.
+
+## Religion
+
+- **Faith:** Shrine +1, Cathedral +2, Eternal Flame +2 per turn. With **40 faith** and **Mysticism** a civilization founds a
+  religion (each civilization at most one; in total half as many as there are civilizations, at least 2, at most 5). Founding happens in the
+  **Doctrines and religion** window (P); the holy city is the city with the most faith.
+- **Tenet** (chosen when founding, applies in every city of the religion, including those of other civilizations): Pilgrimage +2 culture,
+  Charity +1 mood, Monastic Schools +10% research, Fellowship +1 supply, Tithe +1 gold per city of the religion for the founder.
+- **Spread:** every city exerts religious pressure within 10 tiles (holy city triple, trade route +2);
+  existing pressure decays by 10% per turn. From pressure 20 on, and if it exceeds that of the current religion by more than 20%,
+  the city converts. Holy cities never change.
+- **Missionary** (Theology, only with a state religion): converts a city immediately when in an own city or next to a foreign one (not at war)
+  (key V); it is used up in the process and, like merchants, may enter foreign territory in peace.
+- **State religion** = religion of the capital. A shared state religion improves two civilizations' attitude by 1, different ones worsen it by 1.
+- The AI builds faith buildings as long as religions are still available, founds immediately and sends missionaries.
+
+## Environment
+
+- **Pollution per city and turn:** Factory +2, Power Plant +3, from size 13 on +1 per started 8 citizens; the
+  **Recycling Center** (technology **Ecology**) subtracts 3. Per point there is a 4% chance each turn that a land tile in the
+  city's territory becomes polluted (worked tiles first). The city view shows the value.
+- **Polluted tiles** yield 1 less food, production and trade each (not below 0). Workers can **clean them up**
+  (from Industrialization on, 4 turns; with Ecology 2 turns).
+- **Climate change:** per 200 polluted tiles worldwide the chance per turn rises by 100% (at most 50%) that somewhere
+  a tile degrades: grassland becomes plains, plains become desert.
+- The AI cleans up polluted tiles with priority and builds Recycling Centers in heavily polluting cities.
+
+## Aviation
+
+With the technology **Aviation** (tier 13, after Combustion and Radio) four units become available:
+
+| Unit | Role |
+|---|---|
+| **Fighter** | intercepts enemy air strikes within its operational radius (6); can also attack itself |
+| **Bomber** | strong air strike (radius 8) on land and naval units, +25% against cities, +50% against ships |
+| **Anti-Air** | land unit; fires at attacking aircraft within 2 tiles |
+| **Carrier** | ship with 3 slots for aircraft |
+
+- Aircraft **do not move across the map**. They are based in an own city or on an own carrier and have
+  **one mission** per turn: an air strike on a visible target within the operational radius or **rebasing** to an own city or onto a
+  carrier with a free slot (up to double the radius). Controls: right-click, "Mission" or a long press on the target.
+- Air strikes are ranged attacks: the target doesn't fight back. Beforehand, however, every enemy fighter whose radius reaches the
+  target and every anti-air unit nearby intercepts – **each once per turn**. Interceptor and aircraft both take damage,
+  anti-air only shoots. If the aircraft is shot down, the attack is cancelled.
+- Aircraft **do not defend a tile**. If their city is captured or their carrier sunk, they are lost.
+- At war the AI builds fighters for defense, warlike leaders also bombers, and anti-air when enemy aircraft are
+  nearby. Bombers look for the most worthwhile target (risk of interception included) and without a target rebase towards the front.
+
+## Combat
+
+- Every unit has **100 hit points**; wounded units fight weaker (strength × (50% + 50% × HP share)).
+- **Damage** per side = 28 × (own / enemy strength)^1.3 × random 0.8–1.2. **Melee**: both sides take damage;
+  **ranged** (range 2): only the defender. If both fall, the side with the smaller deficit survives with 1 HP.
+- **Defense**: hills/forest +25%, jungle +15%, river between the tiles +25% (melee only), fortified or on sentry +25%,
+  city +25% + buildings (Palisade 50, Castle 100) + wonders, plus unit, rank and award bonuses.
+- Against a stack, its **best defender** always fights. When the last fighter falls, a melee unit moves in:
+  civilians are captured (settlers become workers), cities are captured, camps destroyed (+25 gold).
+  In a city, units loaded onto a ship also defend; ships and aircraft in port are lost on capture.
+- **Captured cities**: −1 size, build list and production lost, the palace moves to the loser's oldest remaining city.
+  Whoever has no city left is destroyed; their remaining units disappear. Before the first city is founded
+  a settler keeps the civilization in the game. Game option "Eliminated: without cities and units": a civilization is only eliminated
+  once its last unit has fallen too.
+- Attacking ends the unit's move. The prediction (mouse over the target) shows the chance of victory and damage ranges.
+- **Healing** at the start of a turn if the unit neither moved nor was attacked: +10 in the field, +15 in own territory,
+  +25 in an own city. With "Tenacious" +10 extra, even after combat or movement.
+
+### Experience, ranks and awards
+
+Our own design (since 2026-11-30, replaces the former promotion tree): ranks come automatically, awards
+are earned through deeds instead of being chosen from a tree. Data: `src/sim/rules/veterancy.ts`, logic: `src/sim/veterancy.ts`.
+
+- **Experience:** melee victory +3, ranged hit +1 (+2 on a kill), surviving as defender +2.
+- **Ranks** come automatically: Veteran from 5 XP (+10% strength), Elite from 15 (+20%), Legend from 30 (+30%); after that one more
+  level every +25 XP without a strength bonus. Every level-up heals +25 HP and grants **one free award**.
+- **Awards** are tied to deeds. Every unit keeps count of what it does (e.g. repelled melee attacks in a city,
+  victories in the forest, tiles in foreign territory). An award is only offered once the deed has been done often enough;
+  at most two are offered, the most over-fulfilled first. If nothing has been earned, the pick stays open.
+- Sitting out bombardment does not count as a deed for the defender; capturing a city counts double for "Breacher".
+- **Barracks** and **Martial/Seafaring** each make new units start one level higher (both: Elite);
+  Power State gives +5 XP. Unique units start with a fixed award or as Veteran (Samurai).
+- The AI takes the first award offered – i.e. the one that best fits the unit's role so far.
+- Save games up to format 8 are converted: rank from experience, Ranger → Woodsman, Storm Troop → Breacher,
+  City Guard → Warden, Flank Guard → Horse Bane, Forced March stays, Field Medic → Tenacious.
+
+### Eras
+
+From the highest researched technology tier (`src/sim/rules/eras.ts`): Antiquity (from tier 1), Middle Ages (6), Enlightenment (8),
+Industrial Age (10), Modern Age (12), Robotics Age (14, with "Computers"). So far only used for rendering: in the detailed view
+cities change their look accordingly.
+
+## Doctrines
+
+One doctrine applies per category; a change costs one turn of **upheaval** (no research, no gold). Details: `src/sim/rules/doctrines.ts` or in the game via **P**.
+
+| Category | Doctrines |
+|---|---|
+| Government | Tribal Council · Hereditary Monarchy (Mysticism) · Civic Republic (Law) · Rule of the People (Constitution) · Power State (Ideologies) |
+| Economy | Barter Economy · Guild System (Currency) · Merchant Rule (Banking) · Free Market (Economics) · Planned Economy (Industrialization) |
+| Society | Ancestor Worship · Temple Duty (Theology) · Ideal of Learning (Education) · Civil Liberties (Constitution) · Welfare State (Medicine) |
+
+## Trade routes and events
+
+- A **merchant** in or next to a city at least 6 tiles away establishes a route from the nearest own city
+  to it (at most 2 per city). Yield: 2 + 1 per 8 tiles + 1 abroad (+ doctrine/Globalization); the destination city gets +1.
+- In peace merchants may **enter foreign territory** (even without open borders), but not foreign cities – the route
+  to a foreign city is created from the neighboring tile. This does not apply at war.
+- **War destroys trade routes** between the cities of the warring parties (on the declaration of war, when an alliance is triggered and
+  when a city falls to an enemy). A peace treaty does not restore them – that requires new merchants.
+- **Random events**: 4% per turn and civilization (from turn 10 on) – good harvest, gold vein, plague (Aqueduct/Hospital protect),
+  inventor, forest fire, refugees.
+
+## Diplomacy
+
+- Civilizations meet as soon as they see the other's units, cities or territory. The default state is **peace**.
+- Attacks on civilizations at peace require a **declaration of war** (confirmation on attack or in diplomacy, K).
+  Raiders are always hostile.
+- In peace without **open borders** you may not enter foreign territory; when peace is made, troops
+  in foreign territory return to their nearest own city (ships with their cargo to the nearest coastal city).
+- **Attitude** (−10 … +10): −4 at war, up to +3 through a long peace, +2 open borders, ±memory
+  (declaration of war suffered −4, trade +1, third parties −1 towards aggressors; fades by 1 towards 0 every 10 turns),
+  aggressive leaders −1 to −2. AIs offer each other open borders from attitude +2 on.
+- **Offers**: peace (after at least 6 turns of war; the AI agrees if it is outmatched or the war has lasted long),
+  open borders (from attitude +1 or with peaceful leaders), trade with gold and technologies
+  (a technology counts 1.2 × its cost; markup depending on attitude 0.9 / 1.0 / 1.3; from −6 no trade).
+
+- **Alliance** (defensive alliance, only with open borders): shared vision; if a third party declares war on one partner,
+  the other joins automatically. You cannot declare war on allies – cancel first (partner's attitude −3).
+- **Demand (tribute):** gold or a technology with nothing in return. The AI only yields to clearly stronger parties (attitude −2);
+  if a warlike AI's demand is rejected, it is more likely to declare war. Strong warlike AIs make demands themselves.
+
+## Victory conditions
+
+- **Conquest**: all other civilizations destroyed.
+- **Domination**: at least 45% of the land and 50% of the world population.
+- **Culture**: three own cities with at least 2400 culture each.
+- **Project**: all three parts of the grand project "Departure" (Launch Pad, Star Drive, Habitat Module) in own cities.
+- **Score**: at the turn limit (default 300) the highest score wins
+  (population ×3, land ÷3, technologies ×6, wonders ×20, culture ÷50).
+
+## Computer players
+
+- Historical civilizations with their own AI personality (`src/sim/rules/leaders.ts`); the personality determines research, expansion, military and buildings.
+- Difficulty: the AI gets a factor on production, research and food surplus –
+  Easy 0.8 · Normal 1.0 · Hard 1.25 · Expert 1.5. The AI only sees what it has explored.
+- The difficulty also changes the **behavior** (`AI_TACTICS`):
+
+  | | Easy | Normal | Hard | Expert |
+  |---|---|---|---|---|
+  | Minimum chance of victory for attacks | 70% | 55% | 50% | 45% |
+  | Army size for a campaign | 6 | 4 | 4 | 5 |
+  | Declarations of war from turn | 80 | 35 | 30 | 25 |
+  | Army relative to the number of cities | 0.7 | 1.0 | 1.2 | 1.4 |
+
+- **Campaigns:** warlike leaders gather their army in the city closest to the target and only set off
+  together; ranged and siege units attack first.
+- **Seafaring:** if a settler finds no more room on land – or the best site at home is less than 60% as good as the
+  best known overseas site (tiles already belonging to a city barely count) – a transport brings it with an
+  escort to another landmass. If nothing worthwhile is left at home but there is overseas, the AI builds up to two
+  settlers beyond its expansion goal. Warlike leaders land troops at enemies overseas; warships attack enemy ships.
+  From turn 30 on (with at least two cities) a ship explores the coasts as long as known water borders unexplored areas –
+  only that way does the AI learn about other landmasses.
+- **Merchants:** the AI builds merchants as long as route slots are free and picks the most worthwhile reachable city.
+- **Grand project:** research-oriented leaders head for spaceflight from the mid game on and build the parts
+  in their most productive city.
+- **Imminent victory:** if a civilization is close to victory (two project parts, one culture city short or 80%
+  of the domination thresholds), even peaceful leaders are more likely to declare war on it and offer no peace;
+  campaigns preferably target its cities.
+
+## Raiders
+
+- Neutral faction from turn 15 on. Every 4 turns a camp may appear: on free land outside every border, unobserved,
+  at least 5 tiles from cities (at most 1 camp per 160 land tiles).
+- Camps spawn a unit every 7 turns (at most 3 per camp); the types get stronger over time.
+- Raiders attack targets within 7 tiles if the damage trade is favorable; civilians and empty cities always.
+
+## Cities
+
+- **Founding:** on land (not mountains/ice), at least 3 tiles from any other city, not in foreign territory.
+  The first city gets the palace.
+- **City tile:** yields at least 2 🌾 / 1 ⚒ / 1 💰 and is always worked.
+- **Citizens:** every citizen eats 2 🌾 and works a tile in the city's own territory. If no worthwhile tile can be found,
+  they become a specialist (+2 💰). Tiles can be locked in the city view; the automation distributes the rest
+  (food first, until a surplus of +2 is reached).
+- **Growth:** the surplus fills the store; the requirement for the next size = 14 + 6 × size. When starving, the city shrinks.
+- **Production:** build list, at most one finished item per turn; surplus production is kept,
+  also when switching the item.
+- **Culture and borders:** 1 culture per turn + buildings. Radius 1 → 2 (from 15 culture) → 3 (from 150 culture).
+  Where territories overlap, a tile belongs to the closer city, on a tie to the older one.
+- **Trade network:** roads, rivers and cities connect (not through foreign territory); with Seafaring all own
+  coastal cities are connected to each other. Every city connected to the palace gets +2 💰.
+- **Mood:** contentment limit = 4 + 1 per distinct luxury good (improved, in own territory, connected) + buildings/wonders.
+  Every citizen above it is unhappy: −10% production and trade. If at least half are unhappy,
+  there is **unrest**: no production, no trade, no culture.
+- **Supply:** supply limit = 4 + 2 with fresh water (river or lake at the city tile) + buildings.
+  Every citizen above it eats 1 extra 🌾.
+
+### Buildings and wonders
+
+Costs, prerequisites and effects: [`RULES-DATA.md`](RULES-DATA.md#buildings) and
+[Wonders and project](RULES-DATA.md#wonders-and-project). In general:
+
+- The first city gets the **Palace**. Some buildings require another one (e.g. Bank → Market, University → Library,
+  Castle → Palisade).
+- A **world wonder** exists only once in the world. If a wonder is completed elsewhere first, it disappears from the build list;
+  the production is kept.
+- The **grand project "Departure"** consists of Launch Pad, Star Drive and Habitat Module (see victory conditions).
+
+## Economy
+
+- Each city's trade is split by a slider: research (default 60%) and gold; after that,
+  building bonuses apply (Library, Market …).
+- **Upkeep:** cities from the fourth on 1 gold each (Courthouse exempts); units above the free allowance
+  (3 + 2 per city, with Feudalism 3 per city) 1 gold each.
+  If gold is lacking, the deficit is covered by the turn's research.
+
+## Multiplayer
+
+- **Hotseat:** 2–4 humans on the same device; between turns a handoff screen hides the map. Saving and loading possible.
+- **Online (2–8 humans):** deterministic lockstep via a relay server that only fixes the order of actions.
+  Every machine computes the simulation itself; a checksum per turn reveals desyncs, then the host distributes
+  their state. The turn ends when all humans have pressed "End turn" – or when the host's time limit runs out.
+- **Disconnect:** after a grace period (default 30 s) the AI takes over the civilization ("… (AI)"), at the same point of the
+  action sequence on all machines. On rejoining, the human plays again.
+- **Saving:** in online games the host saves; the game is resumed in a new room, the AI plays for missing humans.
+- Offers between humans (peace, open borders, trade) must be accepted by the other side.
+
+## Map editor and scenarios
+
+- **Editor** (header bar "🗺️ Editor" or `editor.html`): random map as a starting point or an empty map (ocean) in all sizes.
+  Tools: terrain, elevation, vegetation, resource (only where it fits), rivers (click two neighboring tiles one after the other = river on the
+  shared edge on/off), remove rivers, start tiles; brush single or radius 1/2; Ctrl/⌘+Z undoes.
+  Click paints, drag pans the map. The work in progress is kept in the browser.
+- A scenario is **playable** with 2–10 start tiles on land (no mountains) and at least 4 tiles apart; problems are shown at the bottom right.
+  Start tile 1 belongs to the (first) human, the others to the AI or further hotseat players. Optional: name, description, turn limit.
+- **Save** as a file (`*.iv4ever-scenario.json`); **Play** starts immediately. In the game, "Load ▾ → Load save game or
+  scenario from file" starts a scenario with the difficulty and mode from the header bar. Online games with scenarios are not available yet.

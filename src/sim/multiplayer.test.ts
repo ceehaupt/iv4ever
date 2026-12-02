@@ -12,7 +12,7 @@ function fresh(): GameState {
   return createGame(generateWorld(opts), opts);
 }
 
-/** Gleiche Befehlsfolge auf zwei getrennten Zuständen – wie zwei Rechner im Lockstep. */
+/** Same command sequence on two separate states – like two machines in lockstep. */
 function lockstep(actions: (s: GameState) => [number, Command][], turns: number): [GameState, GameState] {
   const a = fresh();
   const b = fresh();
@@ -31,14 +31,14 @@ function lockstep(actions: (s: GameState) => [number, Command][], turns: number)
   return [a, b];
 }
 
-describe('Mehrspieler', () => {
-  it('legt mehrere menschliche Spieler an', () => {
+describe('multiplayer', () => {
+  it('creates several human players', () => {
     const s = fresh();
     expect(s.players.filter((p) => p.human).map((p) => p.id)).toEqual([0, 1]);
-    expect(s.players[0].name).toBe(`Spieler 1 (${PERSONAS[s.players[0].slot!].people})`);
+    expect(s.players[0].name).toBe(`Player 1 (${PERSONAS[s.players[0].slot!].people})`);
   });
 
-  it('Lockstep: gleiche Befehle ergeben auf zwei Rechnern denselben Zustand', () => {
+  it('lockstep: the same commands yield the same state on two machines', () => {
     const actions = (s: GameState): [number, Command][] => {
       const out: [number, Command][] = [];
       for (const h of [0, 1]) {
@@ -61,7 +61,7 @@ describe('Mehrspieler', () => {
     expect(a.cities.some((c) => c.owner === 1)).toBe(true);
   });
 
-  it('Angebote zwischen Menschen warten auf Antwort', () => {
+  it('offers between humans wait for an answer', () => {
     const s = fresh();
     relation(s, 0, 1).met = true;
     s.players[0].gold = 50;
@@ -73,7 +73,7 @@ describe('Mehrspieler', () => {
     expect(s.players[1].gold).toBe(30);
   });
 
-  it('Verlässt ein Mensch das Spiel, übernimmt die KI – auf allen Rechnern gleich', () => {
+  it('if a human leaves the game, the AI takes over – identically on all machines', () => {
     const run = () => {
       const s = fresh();
       for (let t = 0; t < 5; t++) endTurn(s);
@@ -85,7 +85,7 @@ describe('Mehrspieler', () => {
     const b = run();
     expect(a.players[1].human).toBe(false);
     expect(a.players[1].persona).toBeDefined();
-    // Die KI hat mit dem Volk weitergespielt (z. B. eine Stadt gegründet).
+    // The AI has kept playing with the civilization (e.g. founded a city).
     expect(a.cities.some((c) => c.owner === 1)).toBe(true);
     expect(toSaveData(a).units).toEqual(toSaveData(b).units);
     expect(a.rng.getState()).toBe(b.rng.getState());

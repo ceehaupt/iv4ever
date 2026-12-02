@@ -1,7 +1,7 @@
 /**
- * Klang ohne Audiodateien: Effekte werden mit WebAudio synthetisiert, die Musik entsteht generativ
- * (ruhige Akkordflächen und eine pentatonische Melodie). Damit gibt es keine Lizenzfragen und kein Nachladen.
- * Der AudioContext startet erst nach der ersten Nutzereingabe (Browser-Vorgabe).
+ * Sound without audio files: effects are synthesized with WebAudio, the music is generative
+ * (calm chord pads and a pentatonic melody). So there are no licensing questions and nothing to load.
+ * The AudioContext only starts after the first user input (browser requirement).
  */
 export type Sfx = 'click' | 'move' | 'hit' | 'found' | 'turn' | 'tech' | 'victory' | 'error';
 
@@ -26,7 +26,7 @@ export class SoundEngine {
   private bar = 0;
   private settings: SoundSettings = { master: 0.7, sfx: 0.8, music: 0.35, musicOn: true };
 
-  /** Beim ersten Klick/Tastendruck aufrufen. */
+  /** Call on the first click/key press. */
   unlock(): void {
     if (this.ctx) {
       void this.ctx.resume();
@@ -125,9 +125,9 @@ export class SoundEngine {
       if (!this.ctx) return;
       const t = this.ctx.currentTime + 0.05;
       const root = ROOTS[this.bar % ROOTS.length];
-      // Akkordfläche (Grundton, Quinte, Oktave) mit langem An- und Abschwellen
+      // Chord pad (root, fifth, octave) with a long swell and fade
       for (const s of [0, 7, 12]) this.pad(midi(root - 12 + s), t, 7.5);
-      // Pentatonische Melodie, spärlich
+      // Pentatonic melody, sparse
       for (let k = 0; k < 4; k++) {
         if (Math.random() < 0.55) {
           const n = root + PENTA[Math.floor(Math.random() * PENTA.length)] + (Math.random() < 0.3 ? 12 : 0);

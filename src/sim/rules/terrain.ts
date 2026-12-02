@@ -1,6 +1,6 @@
 /**
- * Gelände-Regeln. Eigene Werte – bewusst nicht aus einem bestehenden Spiel übernommen.
- * IDs sind Bytes, damit die Karte in kompakten Uint8Arrays liegt.
+ * Terrain rules. Our own values – deliberately not taken from an existing game.
+ * IDs are bytes so the map fits into compact Uint8Arrays.
  */
 
 export interface Yields {
@@ -42,14 +42,14 @@ export interface TerrainInfo {
 }
 
 export const TERRAIN: readonly TerrainInfo[] = [
-  { key: 'ocean', name: 'Ozean', water: true, yields: { food: 1, prod: 0, trade: 1 } },
-  { key: 'coast', name: 'Küste', water: true, yields: { food: 2, prod: 0, trade: 1 } },
-  { key: 'grassland', name: 'Grasland', water: false, yields: { food: 2, prod: 0, trade: 0 } },
-  { key: 'plains', name: 'Ebene', water: false, yields: { food: 1, prod: 1, trade: 0 } },
-  { key: 'desert', name: 'Wüste', water: false, yields: { food: 0, prod: 1, trade: 0 } },
+  { key: 'ocean', name: 'Ocean', water: true, yields: { food: 1, prod: 0, trade: 1 } },
+  { key: 'coast', name: 'Coast', water: true, yields: { food: 2, prod: 0, trade: 1 } },
+  { key: 'grassland', name: 'Grassland', water: false, yields: { food: 2, prod: 0, trade: 0 } },
+  { key: 'plains', name: 'Plains', water: false, yields: { food: 1, prod: 1, trade: 0 } },
+  { key: 'desert', name: 'Desert', water: false, yields: { food: 0, prod: 1, trade: 0 } },
   { key: 'tundra', name: 'Tundra', water: false, yields: { food: 1, prod: 0, trade: 0 } },
-  { key: 'snow', name: 'Schnee', water: false, yields: { food: 0, prod: 0, trade: 0 } },
-  { key: 'lake', name: 'See', water: true, yields: { food: 2, prod: 0, trade: 2 } },
+  { key: 'snow', name: 'Snow', water: false, yields: { food: 0, prod: 0, trade: 0 } },
+  { key: 'lake', name: 'Lake', water: true, yields: { food: 2, prod: 0, trade: 2 } },
 ];
 
 export interface ModifierInfo {
@@ -61,22 +61,22 @@ export interface ModifierInfo {
 }
 
 export const RELIEF: readonly ModifierInfo[] = [
-  { key: 'flat', name: 'Flachland', delta: { food: 0, prod: 0, trade: 0 }, moveCost: 1, defense: 0 },
-  { key: 'hill', name: 'Hügel', delta: { food: 0, prod: 1, trade: 0 }, moveCost: 2, defense: 25 },
-  { key: 'mountain', name: 'Gebirge', delta: { food: 0, prod: 0, trade: 0 }, moveCost: Infinity, defense: 0 },
+  { key: 'flat', name: 'Flat', delta: { food: 0, prod: 0, trade: 0 }, moveCost: 1, defense: 0 },
+  { key: 'hill', name: 'Hills', delta: { food: 0, prod: 1, trade: 0 }, moveCost: 2, defense: 25 },
+  { key: 'mountain', name: 'Mountains', delta: { food: 0, prod: 0, trade: 0 }, moveCost: Infinity, defense: 0 },
 ];
 
 export const FEATURE: readonly ModifierInfo[] = [
   { key: 'none', name: '', delta: { food: 0, prod: 0, trade: 0 }, moveCost: 1, defense: 0 },
-  { key: 'forest', name: 'Wald', delta: { food: 0, prod: 1, trade: 0 }, moveCost: 2, defense: 25 },
-  { key: 'jungle', name: 'Dschungel', delta: { food: -1, prod: 0, trade: 0 }, moveCost: 2, defense: 15 },
-  { key: 'ice', name: 'Packeis', delta: { food: 0, prod: 0, trade: 0 }, moveCost: Infinity, defense: 0 },
-  { key: 'floodplain', name: 'Schwemmland', delta: { food: 2, prod: 0, trade: 0 }, moveCost: 1, defense: 0 },
+  { key: 'forest', name: 'Forest', delta: { food: 0, prod: 1, trade: 0 }, moveCost: 2, defense: 25 },
+  { key: 'jungle', name: 'Jungle', delta: { food: -1, prod: 0, trade: 0 }, moveCost: 2, defense: 15 },
+  { key: 'ice', name: 'Pack Ice', delta: { food: 0, prod: 0, trade: 0 }, moveCost: Infinity, defense: 0 },
+  { key: 'floodplain', name: 'Floodplain', delta: { food: 2, prod: 0, trade: 0 }, moveCost: 1, defense: 0 },
 ];
 
-/** Ertragsbonus eines Feldes mit Fluss an mindestens einer Kante. */
+/** Yield bonus of a tile with a river on at least one edge. */
 export const RIVER_TRADE = 1;
-/** Verteidigungsbonus für Angriffe über einen Fluss (wird ab M5 verwendet). */
+/** Defense bonus against attacks across a river (used from M5 on). */
 export const RIVER_DEFENSE = 25;
 
 export function isWater(terrain: number): boolean {
@@ -97,7 +97,7 @@ export function baseYields(terrain: number, relief: number, feature: number, riv
   };
 }
 
-/** Bewegungskosten für Landeinheiten bzw. Schiffe; Infinity = unpassierbar. */
+/** Movement cost for land units or ships; Infinity = impassable. */
 export function tileMoveCost(terrain: number, relief: number, feature: number): number {
   if (TERRAIN[terrain].water) return feature === Feature.Ice ? Infinity : 1;
   return Math.max(RELIEF[relief].moveCost, FEATURE[feature].moveCost);

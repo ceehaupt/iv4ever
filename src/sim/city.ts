@@ -14,14 +14,14 @@ import { NO_TRAITS, type TraitFx } from './rules/traits';
 import { type DoctrineEffects, sumEffects } from './rules/doctrines';
 
 /**
- * Städte. Regeln (eigene Entwürfe, siehe docs/REGELN.md):
- * - Grenzen/Arbeitsradius wachsen mit Kultur: 1 Ring → 2 Ringe (15 Kultur) → 3 Ringe (150 Kultur).
- * - Jeder Bürger isst 2 Nahrung und bewirtschaftet ein Feld; ohne lohnendes Feld wird er Spezialist (+2 Handel).
- * - Stimmung: Bürger über der Zufriedenheitsgrenze sind unzufrieden: je −10 % Produktion und Handel;
- *   ist mindestens die Hälfte unzufrieden, herrscht Unruhe (keine Produktion, kein Handel).
- * - Versorgung: Bürger über der Versorgungsgrenze essen je 1 Nahrung zusätzlich.
- * - Handelsnetz: Straßen, Flüsse und eigene Städte verbinden; mit Seefahrt auch die Küstenstädte untereinander.
- *   An den Palast angebundene Städte erhalten +2 Handel; Luxusgüter zählen nur, wenn verbessert und angebunden.
+ * Cities. Rules (our own design, see docs/RULES.md):
+ * - Borders/work radius grow with culture: 1 ring → 2 rings (15 culture) → 3 rings (150 culture).
+ * - Every citizen eats 2 food and works a tile; without a worthwhile tile they become a specialist (+2 trade).
+ * - Mood: citizens above the contentment limit are unhappy: −10% production and trade each;
+ *   if at least half are unhappy, there is unrest (no production, no trade).
+ * - Supply: citizens above the supply limit eat 1 extra food each.
+ * - Trade network: roads, rivers and own cities connect; with Seafaring coastal cities are connected to each other too.
+ *   Cities connected to the palace get +2 trade; luxury goods only count when improved and connected.
  */
 
 export type BuildItem = { kind: 'unit' | 'building'; id: number };
@@ -38,13 +38,13 @@ export interface City {
   founded: number;
   queue: BuildItem[];
   buildings: number[];
-  /** Bewirtschaftete Felder (ohne Stadtfeld). */
+  /** Worked tiles (excluding the city tile). */
   worked: number[];
-  /** Vom Spieler festgelegte Felder – werden bei der Automatik nicht verändert. */
+  /** Tiles locked by the player – not changed by the automation. */
   locked: number[];
-  /** Religion, der die Stadt folgt (ID in state.religions). */
+  /** Religion the city follows (ID in state.religions). */
   religion?: number;
-  /** Glaubensdruck je Religion. */
+  /** Religious pressure per religion. */
   pressure?: Record<number, number>;
 }
 
@@ -62,10 +62,10 @@ export interface CityReport {
   unrest: boolean;
   supplyLimit: number;
   supplyDeficit: number;
-  /** Faktor auf Produktion und Handel durch Unzufriedenheit (0–1). */
+  /** Factor on production and trade due to unhappiness (0–1). */
   efficiency: number;
   radius: number;
-  /** An den Palast angebunden (Handelsnetz). */
+  /** Connected to the palace (trade network). */
   connected: boolean;
   coastal: boolean;
 }
@@ -77,27 +77,27 @@ export interface TurnEvent {
   city?: number;
 }
 
-/** Alles, was eine Stadtabrechnung über ihren Spieler wissen muss (einmal pro Runde berechnet). */
+/** Everything a city's accounting needs to know about its player (computed once per turn). */
 export interface PlayerContext {
   knows: Knows;
-  /** Verfügbare strategische Ressourcen (Schlüssel): verbessert, im eigenen Gebiet, angebunden. */
+  /** Available strategic resources (keys): improved, in own territory, connected. */
   strategic: Set<string>;
   rate: number;
   capital: number;
   connected: Set<number>;
   luxuries: number;
   all: { mood: number; supply: number; specialistTrade: number; coastalTrade: number };
-  /** Ertragsfaktor durch den Schwierigkeitsgrad (nur Computerspieler, sonst 1). */
+  /** Yield factor from the difficulty level (computer players only, otherwise 1). */
   bonus: number;
-  /** Summe der Leitbild-Effekte. */
+  /** Sum of the doctrine effects. */
   doctrine: Required<DoctrineEffects>;
-  /** Mit irgendeinem Volk im Krieg (für Kriegsmüdigkeit). */
+  /** At war with any civilization (for war weariness). */
   atWar: boolean;
-  /** Umbruch nach Leitbildwechsel: keine Forschung, kein Gold. */
+  /** Upheaval after a doctrine change: no research, no gold. */
   upheaval: boolean;
-  /** Handel aus Handelsrouten je Stadt-ID. */
+  /** Trade from trade routes per city ID. */
   routeTrade: Map<number, number>;
-  /** Eigenschaften des Volks. */
+  /** Traits of the civilization. */
   traits: TraitFx;
 }
 
@@ -122,13 +122,13 @@ export function cityRadius(c: City): number {
   return r;
 }
 
-/** Kultur bis zum nächsten Grenzwachstum, null = Maximum erreicht. */
+/** Culture until the next border growth, null = maximum reached. */
 export function cultureToNextRadius(c: City): number | null {
   const next = BORDER_STEPS.find((s) => s > c.culture);
   return next === undefined ? null : next - c.culture;
 }
 
-/** Produktionskosten; `fx` = Eigenschaften des Volks (Abschläge auf Siedler, Schiffe, Häfen, Wunder, Befestigungen). */
+/** Production cost; `fx` = traits of the civilization (discounts on settlers, ships, harbors, wonders, fortifications). */
 export function buildCost(item: BuildItem, fx: TraitFx = NO_TRAITS): number {
   let base: number;
   let discount = 0;
@@ -170,23 +170,23 @@ export function knowsFn(state: GameState, owner: number): Knows {
   return (t) => techs[t] === 1;
 }
 
-/** Weltwunder, die schon irgendwo stehen. */
+/** World wonders already standing somewhere. */
 export function builtWonders(state: GameState): Set<number> {
   const out = new Set<number>();
   for (const c of state.cities) for (const b of c.buildings) if (BUILDINGS[b].wonder) out.add(b);
   return out;
 }
 
-/** Was kann diese Stadt jetzt bauen? Einheiten brauchen Technologie und angebundene strategische Ressourcen. */
+/** What can this city build now? Units need the technology and connected strategic resources. */
 export function availableItems(state: GameState, c: City, ctx: PlayerContext = playerContext(state, c.owner)): BuildItem[] {
   const knows = ctx.knows;
   const items: BuildItem[] = [];
   const coastalCity = isCoastal(state.map, c.tile);
   UNIT_TYPES.forEach((u, id) => {
     if (u.tech !== null && !knows(u.tech)) return;
-    // Spezialeinheiten stehen nicht in der Liste: Das Volk baut die Standardeinheit und erhält seine eigene.
+    // Unique units are not in the list: the civilization builds the standard unit and receives its own.
     if (u.replaces !== undefined) return;
-    // Missionare verbreiten die Staatsreligion – ohne eine gibt es keine.
+    // Missionaries spread the state religion – without one there are none.
     if (u.missionary && stateReligion(state, c.owner) === undefined) return;
     if (u.naval && !coastalCity) return;
     if (u.resources.some((r) => !ctx.strategic.has(r))) return;
@@ -200,7 +200,7 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
     if (b.requires !== undefined && !c.buildings.includes(b.requires)) return;
     if (b.coastal && !coastal) return;
     if (b.wonder && wonders.has(id)) return;
-    // Großprojekt-Teile je Spieler nur einmal.
+    // Grand project parts only once per player.
     if (b.project && state.cities.some((o) => o.owner === c.owner && (o.buildings.includes(id) || o.queue.some((q) => q.kind === 'building' && q.id === id)))) return;
     items.push({ kind: 'building', id });
   });
@@ -208,8 +208,8 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
 }
 
 /**
- * Einheiten, deren Technologie bekannt ist, die aber an fehlenden strategischen Ressourcen scheitern –
- * mit einem Hinweis, was zu tun ist (für die ausgegraute Anzeige in der Bauliste).
+ * Units whose technology is known but which fail due to missing strategic resources –
+ * with a hint what to do (for the greyed-out display in the build list).
  */
 export function lockedUnits(state: GameState, c: City, ctx: PlayerContext = playerContext(state, c.owner)): { id: number; reason: string }[] {
   const out: { id: number; reason: string }[] = [];
@@ -224,12 +224,12 @@ export function lockedUnits(state: GameState, c: City, ctx: PlayerContext = play
   return out;
 }
 
-/** Was fehlt, damit eine strategische Ressource zählt (Vorkommen, Verbesserung, Anbindung). */
+/** What is missing for a strategic resource to count (deposit, improvement, connection). */
 function resourceHint(state: GameState, owner: number, key: string, ctx: PlayerContext): string {
   const resId = RESOURCES.findIndex((r) => r?.key === key);
   const res = RESOURCES[resId]!;
   const imp = IMPROVEMENTS[RESOURCE_IMPROVEMENT[key]];
-  const label = `${res.icon} ${res.name} fehlt`;
+  const label = `${res.icon} ${res.name} missing`;
   let deposit = false;
   let improved = false;
   for (let i = 0; i < state.tileOwner.length; i++) {
@@ -237,12 +237,12 @@ function resourceHint(state: GameState, owner: number, key: string, ctx: PlayerC
     deposit = true;
     if (resourceActive(state.map, i, ctx.knows)) improved = true;
   }
-  if (!deposit) return `${label}: kein Vorkommen im eigenen Gebiet`;
+  if (!deposit) return `${label}: no deposit in own territory`;
   if (!improved) {
-    const tech = imp && !ctx.knows(imp.tech) ? ` (erst ${TECHS[imp.tech].name} erforschen)` : '';
-    return `${label}: ${imp?.name ?? 'Verbesserung'} auf dem Vorkommen bauen${tech}`;
+    const tech = imp && !ctx.knows(imp.tech) ? ` (research ${TECHS[imp.tech].name} first)` : '';
+    return `${label}: build a ${imp?.name ?? 'improvement'} on the deposit${tech}`;
   }
-  return `${label}: Stadt am Vorkommen mit der Hauptstadt verbinden (Straße, Fluss oder Küste)`;
+  return `${label}: connect the city at the deposit to the capital (road, river or coast)`;
 }
 
 export function cityAt(state: GameState, tile: number): City | undefined {
@@ -250,20 +250,20 @@ export function cityAt(state: GameState, tile: number): City | undefined {
 }
 
 /**
- * Grund, warum hier keine Stadt gegründet werden kann – oder null.
- * Rein über Karte, bekannte Städte und Feldbesitz, damit die Oberfläche dieselbe Prüfung nutzen kann.
+ * Reason why no city can be founded here – or null.
+ * Purely from the map, known cities and tile ownership so the UI can use the same check.
  */
 export function foundingBlockerAt(
   map: GameMap, cityTiles: readonly number[], tileOwner: ArrayLike<number>, owner: number, tile: number,
 ): string | null {
   if (isWater(map.terrain[tile]) || map.relief[tile] === Relief.Mountain || map.feature[tile] === Feature.Ice) {
-    return 'Hier kann keine Stadt stehen';
+    return 'No city can stand here';
   }
   if (cityTiles.some((t) => tileDistance(map, t, tile) < CITY_MIN_DISTANCE)) {
-    return `Zu nah an einer anderen Stadt (mindestens ${CITY_MIN_DISTANCE} Felder Abstand)`;
+    return `Too close to another city (at least ${CITY_MIN_DISTANCE} tiles apart)`;
   }
   const o = tileOwner[tile];
-  if (o >= 0 && o !== owner) return 'Fremdes Gebiet';
+  if (o >= 0 && o !== owner) return 'Foreign territory';
   return null;
 }
 
@@ -291,7 +291,7 @@ export function foundCity(state: GameState, owner: number, tile: number): City {
   };
   state.cities.push(city);
   state.players[owner].foundedCity = true;
-  // Städte gelten als Straßenknoten; eine Verbesserung unter der Stadt entfällt.
+  // Cities count as road nodes; an improvement under the city is removed.
   state.map.road[tile] = 1;
   state.map.improvement[tile] = 0;
   recomputeOwnership(state);
@@ -300,8 +300,8 @@ export function foundCity(state: GameState, owner: number, tile: number): City {
 }
 
 /**
- * Feldbesitz: Jede Stadt beansprucht die Felder in ihrem Radius; bei Überschneidung gewinnt die
- * nähere Stadt, bei Gleichstand die ältere. Stadtfelder gehören immer ihrer Stadt.
+ * Tile ownership: every city claims the tiles within its radius; on overlap the closer city wins,
+ * on a tie the older one. City tiles always belong to their city.
  */
 export function recomputeOwnership(state: GameState): void {
   const m = state.map;
@@ -330,15 +330,15 @@ export function recomputeOwnership(state: GameState): void {
   }
 }
 
-/** Felder, die diese Stadt bewirtschaften darf. */
+/** Tiles this city may work. */
 export function workableTiles(state: GameState, c: City): number[] {
   return tilesAround(state.map, c.tile, cityRadius(c)).filter((t) => t !== c.tile && state.tileCity[t] === c.id);
 }
 
 /**
- * Handelsnetz eines Spielers: Städte, die mit dem Palast verbunden sind.
- * Knoten sind Felder mit Straße oder Fluss (nicht in fremdem Gebiet); mit Seefahrt
- * sind zusätzlich alle eigenen Küstenstädte untereinander verbunden.
+ * A player's trade network: cities connected to the palace.
+ * Nodes are tiles with a road or river (not in foreign territory); with Seafaring
+ * all own coastal cities are additionally connected to each other.
  */
 export function tradeNetwork(state: GameState, owner: number, knows: Knows): { capital: number; connected: Set<number> } {
   const own = state.cities.filter((c) => c.owner === owner);
@@ -382,7 +382,7 @@ export function tradeNetwork(state: GameState, owner: number, knows: Knows): { c
 export function playerContext(state: GameState, owner: number): PlayerContext {
   const knows = knowsFn(state, owner);
   const { capital, connected } = tradeNetwork(state, owner, knows);
-  // Luxusgüter: verbessert, im eigenen Gebiet und über die Stadt des Feldes angebunden.
+  // Luxury goods: improved, in own territory and connected via the tile's city.
   const lux = new Set<number>();
   const strategic = new Set<string>();
   const m = state.map;
@@ -412,7 +412,7 @@ export function playerContext(state: GameState, owner: number): PlayerContext {
   const doctrine = sumEffects(pl.doctrines ?? []);
   doctrine.researchPct += traits.researchPct;
   const atWar = Object.entries(state.diplomacy?.relations ?? {}).some(([k, r]) => r.war && k.split(':').map(Number).includes(owner));
-  // Handelsrouten: Grundwert 2 + 1 je 8 Felder Entfernung, +1 ins Ausland; Zielstadt erhält 1.
+  // Trade routes: base value 2 + 1 per 8 tiles of distance, +1 abroad; the destination city gets 1.
   const routeTrade = new Map<number, number>();
   for (const r of state.routes ?? []) {
     const from = state.cities.find((c) => c.id === r.from);
@@ -447,14 +447,14 @@ function workedYields(state: GameState, c: City, t: number, knows: Knows): Yield
   return y;
 }
 
-/** Verschiedene aktive, angebundene Luxusgüter eines Spielers. */
+/** Distinct active, connected luxury goods of a player. */
 export function luxuryCount(state: GameState, owner: number): number {
   return playerContext(state, owner).luxuries;
 }
 
 /**
- * Bürger auf Felder verteilen. Feste Felder bleiben; der Rest wird nach Nutzen gewählt,
- * solange die Nahrung knapp ist mit Vorrang für Nahrung. Wer kein lohnendes Feld findet, wird Spezialist.
+ * Distribute citizens over tiles. Locked tiles stay; the rest is chosen by value,
+ * with priority for food while food is scarce. Whoever finds no worthwhile tile becomes a specialist.
  */
 export function assignTiles(state: GameState, c: City): void {
   const knows = knowsFn(state, c.owner);
@@ -466,7 +466,7 @@ export function assignTiles(state: GameState, c: City): void {
   for (const t of c.worked) food += workedYields(state, c, t, knows).food;
   const free = [...workable].filter((t) => !c.worked.includes(t)).map((t) => ({ t, y: workedYields(state, c, t, knows) }));
   while (c.worked.length < c.size && free.length) {
-    const need = (c.worked.length + 1) * FOOD_PER_CITIZEN + 2; // +2 Überschuss als Ziel
+    const need = (c.worked.length + 1) * FOOD_PER_CITIZEN + 2; // +2 surplus as the target
     const foodWeight = food < need ? 3 : 1.6;
     let bestIdx = -1;
     let bestScore = SPECIALIST_TRADE * 1.0;
@@ -521,7 +521,7 @@ export function cityReport(state: GameState, c: City, ctx: PlayerContext = playe
     flatResearch += b.research ?? 0;
     y.trade += b.trade ?? 0;
   }
-  // Lehre der Religion, der die Stadt folgt.
+  // Tenet of the religion the city follows.
   const rel = religionEffect(state, c);
   culture += rel.culture;
   mood += rel.mood;
@@ -562,14 +562,14 @@ export function cityReport(state: GameState, c: City, ctx: PlayerContext = playe
 export interface CityTurnResult {
   research: number;
   gold: number;
-  /** Neue Einheiten (Typ), die auf dem Stadtfeld erscheinen. */
+  /** New units (type) appearing on the city tile. */
   newUnits: number[];
   radiusChanged: boolean;
-  /** Fertiggestelltes Weltwunder (Gebäude-ID). */
+  /** Completed world wonder (building ID). */
   wonder?: number;
 }
 
-/** Eine Runde für eine Stadt: Nahrung, Produktion, Kultur. */
+/** One turn for a city: food, production, culture. */
 export function processCity(state: GameState, c: City, events: TurnEvent[], ctx: PlayerContext): CityTurnResult {
   assignTiles(state, c);
   const rep = cityReport(state, c, ctx);
@@ -578,33 +578,33 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
   };
   const ev = (text: string) => events.push({ player: c.owner, text: `${c.name}: ${text}`, tile: c.tile, city: c.id });
 
-  // Nahrung (Schwierigkeitsbonus wirkt nur auf Überschuss)
+  // Food (the difficulty bonus only applies to the surplus)
   c.foodStored += rep.surplus > 0 ? Math.floor(rep.surplus * ctx.bonus) : rep.surplus;
   if (c.foodStored >= rep.foodToGrow) {
     const keep = Math.max(0, ...c.buildings.map((b) => BUILDINGS[b].keepFood));
     c.foodStored = c.foodStored - rep.foodToGrow + Math.floor(rep.foodToGrow * keep);
     c.size++;
-    ev(`wächst auf Größe ${c.size}`);
+    ev(`grows to size ${c.size}`);
   } else if (c.foodStored < 0) {
     c.foodStored = 0;
     if (c.size > 1) {
       c.size--;
-      ev(`Hungersnot – schrumpft auf Größe ${c.size}`);
+      ev(`Famine – shrinks to size ${c.size}`);
     }
   }
 
-  // Produktion (höchstens ein fertiges Objekt pro Runde)
+  // Production (at most one finished item per turn)
   c.prodStored += Math.floor(rep.yields.prod * ctx.bonus);
   const item = c.queue[0];
   if (!item) {
-    ev('braucht einen Bauauftrag');
+    ev('needs something to build');
   } else if (item.kind === 'building' && BUILDINGS[item.id].wonder && builtWonders(state).has(item.id)) {
     c.queue.shift();
-    ev(`${BUILDINGS[item.id].name} wurde anderswo vollendet – Produktion bleibt erhalten`);
+    ev(`${BUILDINGS[item.id].name} was completed elsewhere – production is kept`);
   } else if (c.prodStored >= buildCost(item, ctx.traits)) {
     const unit = item.kind === 'unit' ? UNIT_TYPES[item.id] : null;
     if (unit && unit.popCost > 0 && c.size <= unit.popCost) {
-      ev(`${unit.name} braucht Größe ${unit.popCost + 1}`);
+      ev(`${unit.name} requires size ${unit.popCost + 1}`);
     } else {
       c.prodStored -= buildCost(item, ctx.traits);
       c.queue.shift();
@@ -615,16 +615,16 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
         c.buildings.push(item.id);
         if (BUILDINGS[item.id].wonder) res.wonder = item.id;
       }
-      ev(`${buildName(item)} fertiggestellt`);
+      ev(`${buildName(item)} completed`);
     }
   }
 
-  // Kultur
+  // Culture
   const before = cityRadius(c);
   c.culture += rep.culture;
   if (cityRadius(c) !== before) {
     res.radiusChanged = true;
-    ev('Grenzen wachsen');
+    ev('Borders expand');
   }
   assignTiles(state, c);
   return res;

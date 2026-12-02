@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,13 +11,13 @@
     <header id="topbar" class="panel">
       <img id="civemblem" class="civ-emblem" alt="" hidden />
       <strong class="brand">iv4ever</strong>
-      <button id="newgamebtn" type="button" aria-haspopup="dialog" aria-controls="newgame">Neues Spiel …</button>
-      <a id="editorlink" class="btn" href="editor.html" title="Karteneditor: eigene Karten und Szenarien bauen">🗺️ Editor</a>
+      <button id="newgamebtn" type="button" aria-haspopup="dialog" aria-controls="newgame">New game …</button>
+      <a id="editorlink" class="btn" href="editor.html" title="Map editor: build your own maps and scenarios">🗺️ Editor</a>
       <span class="sep"></span>
-      <button id="save" type="button" title="Strg/⌘ + S">Speichern</button>
-      <button id="load" type="button">Laden ▾</button>
-      <button id="handbookbtn" type="button" title="Handbuch (F1)" aria-label="Handbuch">📖</button>
-      <button id="settingsbtn" type="button" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
+      <button id="save" type="button" title="Ctrl/⌘ + S">Save</button>
+      <button id="load" type="button">Load ▾</button>
+      <button id="handbookbtn" type="button" title="Handbook (F1)" aria-label="Handbook">📖</button>
+      <button id="settingsbtn" type="button" title="Settings" aria-label="Settings">⚙️</button>
       <span id="stats"></span>
     </header>
 
@@ -27,14 +27,14 @@
       <canvas id="globe" aria-hidden="true"></canvas>
       <div class="title-box">
         <h1 id="title-name">iv4ever</h1>
-        <p class="tagline">Gründe ein Volk, erforsche die Welt, schreib Geschichte.</p>
+        <p class="tagline">Found a civilization, explore the world, make history.</p>
         <nav class="title-menu">
-          <button type="button" data-act="continue" hidden>Weiterspielen <small></small></button>
-          <button type="button" data-act="new" class="primary">Neues Spiel</button>
-          <button type="button" data-act="load">Spielstand laden</button>
-          <a class="btn" href="editor.html">Karteneditor</a>
-          <button type="button" data-act="handbook">Handbuch</button>
-          <button type="button" data-act="settings">Einstellungen</button>
+          <button type="button" data-act="continue" hidden>Continue <small></small></button>
+          <button type="button" data-act="new" class="primary">New game</button>
+          <button type="button" data-act="load">Load game</button>
+          <a class="btn" href="editor.html">Map editor</a>
+          <button type="button" data-act="handbook">Handbook</button>
+          <button type="button" data-act="settings">Settings</button>
         </nav>
         <div class="title-saves" hidden></div>
       </div>
@@ -42,31 +42,31 @@
 
     <div id="newgame" class="overlay" hidden>
       <div class="panel settings-box newgame-box" role="dialog" aria-modal="true" aria-labelledby="newgame-title">
-        <header><h2 id="newgame-title">Neues Spiel</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></header>
-        <section><h3>Volk</h3>
-          <div id="peoplegrid" class="people-grid" role="radiogroup" aria-label="Volk"></div>
+        <header><h2 id="newgame-title">New game</h2><button type="button" class="x" data-close aria-label="Close">✕</button></header>
+        <section><h3>Civilization</h3>
+          <div id="peoplegrid" class="people-grid" role="radiogroup" aria-label="Civilization"></div>
           <p id="peopleinfo" class="people-info" aria-live="polite"></p>
         </section>
-        <section><h3>Herrscher</h3>
-          <label>Name des Herrschers <input id="leadername" type="text" maxlength="24" autocomplete="off" /></label>
-          <label>Name des Volks <input id="peoplename" type="text" maxlength="24" autocomplete="off" /></label>
-          <div class="color-field"><span id="colorlabel">Farbe</span><div id="colorpick" class="color-pick" role="radiogroup" aria-labelledby="colorlabel"></div></div>
+        <section><h3>Leader</h3>
+          <label>Leader name <input id="leadername" type="text" maxlength="24" autocomplete="off" /></label>
+          <label>Civilization name <input id="peoplename" type="text" maxlength="24" autocomplete="off" /></label>
+          <div class="color-field"><span id="colorlabel">Color</span><div id="colorpick" class="color-pick" role="radiogroup" aria-labelledby="colorlabel"></div></div>
         </section>
-        <section><h3>Karte</h3>
-          <label>Größe <select id="size"></select></label>
-          <label>Typ <select id="script"></select></label>
-          <label>Meer <select id="sea"></select></label>
-          <label>Klima <select id="climate"></select></label>
-          <label>Seed <input id="seed" type="text" inputmode="numeric" size="10" title="Gleicher Seed = gleiche Karte; Enter startet" /></label>
+        <section><h3>Map</h3>
+          <label>Size <select id="size"></select></label>
+          <label>Type <select id="script"></select></label>
+          <label>Sea <select id="sea"></select></label>
+          <label>Climate <select id="climate"></select></label>
+          <label>Seed <input id="seed" type="text" inputmode="numeric" size="10" title="Same seed = same map; Enter starts" /></label>
         </section>
-        <section><h3>Spiel</h3>
-          <label>Computergegner <select id="difficulty"></select></label>
-          <label>Volk scheidet aus <select id="elimination"></select></label>
-          <label>Modus <select id="mode"></select></label>
+        <section><h3>Game</h3>
+          <label>Computer opponents <select id="difficulty"></select></label>
+          <label>Civilization eliminated <select id="elimination"></select></label>
+          <label>Mode <select id="mode"></select></label>
         </section>
         <footer>
-          <button type="button" data-close>Zurück</button>
-          <button id="newmap" type="button" class="primary">Spiel starten</button>
+          <button type="button" data-close>Back</button>
+          <button id="newmap" type="button" class="primary">Start game</button>
         </footer>
       </div>
     </div>
@@ -77,33 +77,33 @@
 
     <section id="turnpanel" class="panel">
       <div id="civname" hidden><span class="swatch" aria-hidden="true"></span> <span></span></div>
-      <div><strong id="turn">Runde –</strong> <span id="turntimer" hidden title="Restzeit der Runde (Zeitlimit des Gastgebers)"></span> <small id="ready"></small></div>
+      <div><strong id="turn">Turn –</strong> <span id="turntimer" hidden title="Time left this turn (host's time limit)"></span> <small id="ready"></small></div>
       <div id="economy"></div>
-      <button id="research" type="button" class="research" title="Technologien (T)">🔬</button>
-      <button id="diplobtn" type="button" class="research" title="Diplomatie und Siegbedingungen (K)">🤝 Diplomatie</button>
-      <label class="rate" title="Anteil des Handels für Forschung, der Rest wird Gold">
-        🔬 <input id="rate" type="range" min="0" max="100" step="10" value="60" /> <span id="rateval">60 %</span>
+      <button id="research" type="button" class="research" title="Technologies (T)">🔬</button>
+      <button id="diplobtn" type="button" class="research" title="Diplomacy and victory conditions (K)">🤝 Diplomacy</button>
+      <label class="rate" title="Share of trade going to research, the rest becomes gold">
+        🔬 <input id="rate" type="range" min="0" max="100" step="10" value="60" /> <span id="rateval">60%</span>
       </label>
-      <button id="endturn" type="button">Runde beenden <kbd>⏎</kbd></button>
+      <button id="endturn" type="button">End turn <kbd>⏎</kbd></button>
     </section>
 
     <aside id="citypanel" class="panel" hidden></aside>
 
     <aside id="log" class="panel" hidden></aside>
 
-    <div id="techpanel" hidden role="dialog" aria-label="Technologien"></div>
+    <div id="techpanel" hidden role="dialog" aria-label="Technologies"></div>
 
-    <div id="diplopanel" class="overlay" hidden role="dialog" aria-label="Diplomatie"></div>
+    <div id="diplopanel" class="overlay" hidden role="dialog" aria-label="Diplomacy"></div>
 
-    <div id="doctrinepanel" class="overlay" hidden role="dialog" aria-label="Leitbilder"></div>
+    <div id="doctrinepanel" class="overlay" hidden role="dialog" aria-label="Doctrines"></div>
 
-    <div id="victory" class="overlay" hidden role="dialog" aria-label="Spielende"></div>
+    <div id="victory" class="overlay" hidden role="dialog" aria-label="Game over"></div>
 
     <div id="settingspanel" class="overlay" hidden></div>
 
     <div id="onlinepanel" class="overlay" hidden></div>
 
-    <div id="handoff" class="overlay opaque" hidden role="dialog" aria-label="Spielerwechsel"></div>
+    <div id="handoff" class="overlay opaque" hidden role="dialog" aria-label="Player change"></div>
 
     <div id="handbook" class="overlay" hidden></div>
 
@@ -115,14 +115,14 @@
 
     <aside id="chat" class="panel" hidden aria-label="Chat">
       <ol id="chatlog" aria-live="polite"></ol>
-      <form id="chatform"><input id="chatinput" maxlength="300" autocomplete="off" placeholder="Nachricht …" aria-label="Chatnachricht" /> <button type="submit">Senden</button></form>
+      <form id="chatform"><input id="chatinput" maxlength="300" autocomplete="off" placeholder="Message …" aria-label="Chat message" /> <button type="submit">Send</button></form>
     </aside>
 
     <div id="combat" class="panel" hidden></div>
 
     <footer id="help" class="panel">
-      Ziehen / WASD: Karte · Rad: Zoom · Klick: wählen bzw. ausgewählte Einheit bewegen · Rechtsklick oder M: bewegen/angreifen · Leertaste: überspringen ·
-      F: befestigen · B: Stadt gründen · Tab: nächste Einheit · Enter: Runde beenden · T: Technologien · D: Diplomatie · P: Leitbilder · F1: Handbuch · H: zur Einheit · G / Shift+R: Gitter/Ressourcen
+      Drag / WASD: map · wheel: zoom · click: select or move the selected unit · right-click or M: move/attack · Space: skip ·
+      F: fortify · B: found city · Tab: next unit · Enter: end turn · T: technologies · K: diplomacy · P: doctrines · F1: handbook · H: center on unit · G / Shift+R: grid/resources
     </footer>
 
     <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>

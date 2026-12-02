@@ -20,20 +20,20 @@ function industrialCity() {
   return { s, c };
 }
 
-describe('Umwelt', () => {
-  it('Industrie verschmutzt Felder im eigenen Gebiet; der Recyclinghof entlastet', () => {
+describe('environment', () => {
+  it('industry pollutes tiles in own territory; the Recycling Center provides relief', () => {
     const { s, c } = industrialCity();
     expect(cityPollution(c)).toBe(5);
     const events: TurnEvent[] = [];
     for (let t = 0; t < 40; t++) environmentTurn(s, events);
     expect(pollutedTiles(s)).toBeGreaterThan(0);
     for (let i = 0; i < s.map.pollution.length; i++) if (s.map.pollution[i]) expect(s.tileOwner[i]).toBe(HUMAN);
-    expect(events.some((e) => e.text.startsWith('Verschmutzung bei'))).toBe(true);
+    expect(events.some((e) => e.text.startsWith('Pollution near'))).toBe(true);
     c.buildings.push(BuildingId.Recycling);
     expect(cityPollution(c)).toBe(2);
   });
 
-  it('verschmutzte Felder bringen je 1 weniger', () => {
+  it('polluted tiles yield 1 less each', () => {
     const { s } = industrialCity();
     const t = T(11, 5);
     const before = tileYields(s.map, t);
@@ -43,12 +43,12 @@ describe('Umwelt', () => {
     expect(after.prod).toBe(Math.max(0, before.prod - 1));
   });
 
-  it('Arbeiter säubern ein Feld (mit Ökologie doppelt so schnell)', () => {
+  it('workers clean up a tile (twice as fast with Ecology)', () => {
     for (const eco of [false, true]) {
       const { s } = industrialCity();
       s.players[HUMAN].techs[TechId.Industrialization] = 1;
       if (eco) s.players[HUMAN].techs[TechId.Ecology] = 1;
-      s.cities[0].buildings = []; // keine neue Verschmutzung während des Tests
+      s.cities[0].buildings = []; // no new pollution during the test
       const t = T(11, 5);
       s.map.pollution[t] = 1;
       const w = addUnit(s, HUMAN, UnitTypeId.Worker, t);
@@ -63,7 +63,7 @@ describe('Umwelt', () => {
     }
   });
 
-  it('Klimawandel lässt bei vielen verschmutzten Feldern Land veröden', () => {
+  it('climate change degrades land when many tiles are polluted', () => {
     const { s } = industrialCity();
     s.cities[0].buildings = [];
     for (let i = 0; i < s.map.pollution.length; i += 2) s.map.pollution[i] = 1;
@@ -73,7 +73,7 @@ describe('Umwelt', () => {
     expect(grass()).toBeLessThan(before);
   });
 
-  it('Verschmutzung wird gespeichert; ältere Spielstände bekommen eine leere Ebene', () => {
+  it('pollution is saved; older save games get an empty layer', () => {
     const { s } = industrialCity();
     s.map.pollution[T(11, 5)] = 1;
     const loaded = fromSaveData(toSaveData(s));

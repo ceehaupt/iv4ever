@@ -1,4 +1,4 @@
-// Regressionstests für behobene Logikfehler (Eroberung, Ausscheiden, Friedensschluss, Seekampf).
+// Regression tests for fixed logic bugs (conquest, elimination, peace treaties, naval combat).
 import { describe, expect, it } from 'vitest';
 import { foundCity } from './city';
 import { aiDiplomacy, declareWar, makePeace, MEMORY_FADE, relation } from './diplomacy';
@@ -19,7 +19,7 @@ import { aiCity, islands, T } from './testWorld';
 
 const opts = { width: 64, height: 40, seed: 321, players: 4, script: 'continents' as const };
 
-/** Krieg Mensch ↔ Volk 1, freies Grasfeld neben dem Krieger des Menschen. */
+/** War human ↔ civilization 1, free grass tile next to the human's warrior. */
 function battle(): { s: GameState; warrior: ReturnType<typeof addUnit>; target: number } {
   const s = createGame(generateWorld(opts), opts);
   const warrior = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Warrior)!;
@@ -45,8 +45,8 @@ const foundFor = (s: GameState, pid: number) => {
   return foundCity(s, pid, settler.tile);
 };
 
-describe('Verladene Einheiten im Hafen', () => {
-  it('verteidigen die Stadt statt kampflos gefangen zu werden', () => {
+describe('loaded units in port', () => {
+  it('defend the city instead of being captured without a fight', () => {
     const { s, warrior, target } = battle();
     const city = foundCity(s, 1, target);
     const ship = addUnit(s, 1, UnitTypeId.Galley, target);
@@ -57,7 +57,7 @@ describe('Verladene Einheiten im Hafen', () => {
     expect(city.owner).toBe(1);
   });
 
-  it('verladene Zivilisten werden bei der Eroberung ohne Schiffsbezug übernommen', () => {
+  it('loaded civilians are taken over on capture without a ship reference', () => {
     const { s, warrior, target } = battle();
     const city = foundCity(s, 1, target);
     const ship = addUnit(s, 1, UnitTypeId.Galley, target);
@@ -70,7 +70,7 @@ describe('Verladene Einheiten im Hafen', () => {
     expect(worker.carriedBy).toBeNull();
   });
 
-  it('Fernangriff auf eine Stadt trifft die verladenen Truppen (vorher: Angriff ohne Kampf)', () => {
+  it('a ranged attack on a city hits the loaded troops (before: attack without combat)', () => {
     const { s, warrior, target } = battle();
     foundCity(s, 1, target);
     const ship = addUnit(s, 1, UnitTypeId.Galley, target);
@@ -84,8 +84,8 @@ describe('Verladene Einheiten im Hafen', () => {
   });
 });
 
-describe('Ausscheiden', () => {
-  it('ein Volk ohne Stadt scheidet aus, auch wenn noch Einheiten übrig sind', () => {
+describe('elimination', () => {
+  it('a civilization without a city is eliminated even if units remain', () => {
     const { s, warrior, target } = battle();
     for (const pid of [HUMAN, 2, 3]) foundFor(s, pid);
     foundCity(s, 1, target);
@@ -97,7 +97,7 @@ describe('Ausscheiden', () => {
     expect(s.units.some((u) => u.owner === 1)).toBe(false);
   });
 
-  it('wer seinen letzten Siedler vor der ersten Gründung verliert, scheidet am Rundenende aus', () => {
+  it('whoever loses their last settler before the first founding is eliminated at the end of the turn', () => {
     const s = createGame(generateWorld(opts), opts);
     foundFor(s, HUMAN);
     s.units = s.units.filter((u) => !(u.owner === 1 && u.type === UnitTypeId.Settler));
@@ -105,14 +105,14 @@ describe('Ausscheiden', () => {
     expect(s.players[1].alive).toBe(false);
   });
 
-  it('ohne Stadt, aber mit Siedler bleibt ein Volk vor der ersten Gründung im Spiel', () => {
+  it('without a city but with a settler a civilization stays in the game before the first founding', () => {
     const s = createGame(generateWorld(opts), opts);
     foundFor(s, HUMAN);
-    // Die KI-Völker gründen in ihrem Zug; hier zählt nur, dass niemand vorher ausscheidet.
+    // The AI civilizations found in their turn; what matters here is only that nobody is eliminated before.
     for (const p of s.players) if (!p.barbarian) expect(p.alive).toBe(true);
   });
 
-  it('nur ein Volk übrig → Eroberungssieg', () => {
+  it('only one civilization left → conquest victory', () => {
     const s = createGame(generateWorld(opts), opts);
     foundFor(s, HUMAN);
     s.units = s.units.filter((u) => u.owner === HUMAN || s.players[u.owner].barbarian);
@@ -122,7 +122,7 @@ describe('Ausscheiden', () => {
     expect(checkVictory(s)).toBeNull();
   });
 
-  it('Option „ohne Städte und Einheiten“: ein Volk ohne Stadt bleibt, solange es Einheiten hat', () => {
+  it('option "without cities and units": a civilization without a city stays as long as it has units', () => {
     const { s, warrior, target } = battle();
     s.options.elimination = 'units';
     for (const pid of [HUMAN, 2, 3]) foundFor(s, pid);
@@ -131,13 +131,13 @@ describe('Ausscheiden', () => {
     performAttack(s, warrior, target, []);
     expect(s.cities.some((c) => c.owner === 1)).toBe(false);
     expect(s.players[1].alive).toBe(true);
-    // Erst ohne jede Einheit scheidet es aus.
+    // Only without any unit is it eliminated.
     s.units = s.units.filter((u) => u.owner !== 1);
     endTurn(s);
     expect(s.players[1].alive).toBe(false);
   });
 
-  it('Speicherstände ohne foundedCity: Stadtbesitzer gelten als gegründet', () => {
+  it('save games without foundedCity: city owners count as having founded', () => {
     const s = createGame(generateWorld(opts), opts);
     foundFor(s, HUMAN);
     const data = toSaveData(s);
@@ -148,12 +148,12 @@ describe('Ausscheiden', () => {
   });
 });
 
-describe('Friedensschluss', () => {
-  it('Schiffe nehmen ihre Ladung mit und fahren nur in Küstenstädte', () => {
+describe('peace treaty', () => {
+  it('ships take their cargo along and only sail into coastal cities', () => {
     const s = createGame(generateWorld(opts), opts);
     foundFor(s, HUMAN);
     const home = foundFor(s, 1);
-    // Heimatstadt zur Küstenstadt machen, fremdes Wasserfeld im Gebiet des Menschen anlegen
+    // Make the home city a coastal city, create a foreign water tile in the human's territory
     s.map.terrain[neighborOf(s.map, home.tile, 0)] = Terrain.Coast;
     const water = s.tileOwner.findIndex((o, i) => o === HUMAN && !s.cities.some((c) => c.tile === i));
     s.map.terrain[water] = Terrain.Coast;
@@ -168,7 +168,7 @@ describe('Friedensschluss', () => {
     expect(cargo.tile).toBe(ship.tile);
   });
 
-  it('Kriegserklärung beendet ein bestehendes Bündnis', () => {
+  it('a declaration of war ends an existing alliance', () => {
     const s = createGame(generateWorld(opts), opts);
     const r = relation(s, 1, 2);
     r.met = true;
@@ -179,8 +179,8 @@ describe('Friedensschluss', () => {
   });
 });
 
-describe('Seekampf', () => {
-  it('ein nachrückendes Schiff nimmt seine Ladung mit', () => {
+describe('naval combat', () => {
+  it('a ship moving in takes its cargo along', () => {
     const { s, target } = battle();
     const from = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Warrior)!.tile;
     s.units = s.units.filter((u) => u.tile !== from || u.owner !== HUMAN);
@@ -199,8 +199,8 @@ describe('Seekampf', () => {
   });
 });
 
-describe('Volkswahl', () => {
-  it('der Mensch bekommt das gewählte Volk, keine KI bekommt es auch', () => {
+describe('civilization choice', () => {
+  it('the human gets the chosen civilization, no AI gets it too', () => {
     const s = createGame(generateWorld(opts), { ...opts, leader: 5 });
     expect(s.players[HUMAN].slot).toBe(5);
     expect(s.players[HUMAN].name).toBe(PERSONAS[5].people);
@@ -209,13 +209,13 @@ describe('Volkswahl', () => {
     expect(new Set(s.players.filter((p) => !p.barbarian).map((p) => p.slot)).size).toBe(ai.length + 1);
   });
 
-  it('ohne Wahl behalten die KIs ihre bisherigen Völker (gleiche Seeds, gleiche Gegner)', () => {
+  it('without a choice the AIs keep their previous civilizations (same seeds, same opponents)', () => {
     const s = createGame(generateWorld(opts), opts);
     for (const p of s.players.filter((x) => !x.human && !x.barbarian)) expect(p.persona).toBe(personaFor(opts.seed, p.id - 1));
     expect(s.players[HUMAN].slot).toBeDefined();
   });
 
-  it('Plätze sind deterministisch und wiederholen sich nicht', () => {
+  it('slots are deterministic and do not repeat', () => {
     const human = [true, true, false, false, false];
     const a = assignSlots(42, human, [3]);
     expect(a).toEqual(assignSlots(42, human, [3]));
@@ -223,14 +223,14 @@ describe('Volkswahl', () => {
     expect(new Set(a).size).toBe(a.length);
   });
 
-  it('Spielstand behält das Volk', () => {
+  it('save game keeps the civilization', () => {
     const s = createGame(generateWorld(opts), { ...opts, leader: 2 });
     expect(fromSaveData(toSaveData(s)).players[HUMAN].slot).toBe(2);
   });
 });
 
-describe('Plündererlager', () => {
-  it('ein verlassenes Lager wird beim Betreten ausgehoben (vorher: blieb bestehen)', () => {
+describe('raider camps', () => {
+  it('an abandoned camp is destroyed when entered (before: it remained)', () => {
     const { s, warrior, target } = battle();
     s.camps.push({ tile: target, timer: 0 });
     const gold = s.players[HUMAN].gold;
@@ -238,13 +238,13 @@ describe('Plündererlager', () => {
     expect(warrior.tile).toBe(target);
     expect(s.camps.length).toBe(0);
     expect(s.players[HUMAN].gold).toBe(gold + CAMP_REWARD);
-    expect(res.events?.some((e) => e.text.includes('ausgehoben'))).toBe(true);
+    expect(res.events?.some((e) => e.text.includes('camp destroyed'))).toBe(true);
   });
 
-  it('setzt keine neuen Plünderer auf fremde Einheiten im Lager', () => {
+  it('does not place new raiders on foreign units in the camp', () => {
     const { s, warrior } = battle();
     s.turn = 21;
-    // Lager unter dem Krieger, ringsum nur Gebirge: kein freies Feld zum Erscheinen.
+    // Camp under the warrior, only mountains around: no free tile to spawn on.
     forEachNeighbor(s.map, warrior.tile, (nb) => { s.map.relief[nb] = Relief.Mountain; });
     s.camps.push({ tile: warrior.tile, timer: 10 });
     s.units = s.units.filter((u) => u.owner !== s.barbarian);
@@ -253,8 +253,8 @@ describe('Plündererlager', () => {
   });
 });
 
-describe('Luftangriff auf See', () => {
-  it('trifft das Schiff, nicht die verladenen Truppen', () => {
+describe('air strike at sea', () => {
+  it('hits the ship, not the loaded troops', () => {
     const s = islands();
     aiCity(s, T(13, 8));
     const r = relation(s, HUMAN, 1);
@@ -277,8 +277,8 @@ describe('Luftangriff auf See', () => {
   });
 });
 
-describe('Diplomatisches Gedächtnis', () => {
-  it('verblasst alle MEMORY_FADE Runden um 1 Richtung 0', () => {
+describe('diplomatic memory', () => {
+  it('fades by 1 towards 0 every MEMORY_FADE turns', () => {
     const s = createGame(generateWorld(opts), opts);
     s.diplomacy.memory = { '1:2': -4, '2:1': 1 };
     s.turn = MEMORY_FADE * 3;
@@ -291,8 +291,8 @@ describe('Diplomatisches Gedächtnis', () => {
   });
 });
 
-describe('Handelsrouten im Krieg', () => {
-  it('werden bei der Kriegserklärung zerstört und kommen mit dem Frieden nicht zurück', () => {
+describe('trade routes at war', () => {
+  it('are destroyed on a declaration of war and do not come back with peace', () => {
     const s = createGame(generateWorld(opts), opts);
     const a = foundFor(s, HUMAN);
     const b = foundFor(s, 1);
@@ -302,13 +302,13 @@ describe('Handelsrouten im Krieg', () => {
     const events: { text: string }[] = [];
     declareWar(s, HUMAN, 1, events as never);
     expect(s.routes).toEqual([{ from: a.id, to: c.id }]);
-    expect(events.some((e) => e.text.includes('durch den Krieg zerstört'))).toBe(true);
+    expect(events.some((e) => e.text.includes('destroyed by the war'))).toBe(true);
     s.turn += 10;
     makePeace(s, HUMAN, 1, []);
     expect(s.routes.length).toBe(1);
   });
 
-  it('eine eroberte Stadt verliert ihre Routen zum bisherigen Besitzer, wenn Krieg herrscht', () => {
+  it('a captured city loses its routes to the previous owner while at war', () => {
     const { s, warrior, target } = battle();
     const enemy = foundCity(s, 1, target);
     const home = foundFor(s, 1);

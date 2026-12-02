@@ -3,35 +3,35 @@ import type { GameMap } from './map';
 import { MOVE_SCALE } from './rules/units';
 import { isWater, tileMoveCost } from './rules/terrain';
 
-/** Kosten für den Schritt von → nach (skaliert), Infinity = nicht betretbar. */
+/** Cost of the step from → to (scaled), Infinity = not enterable. */
 export type StepCost = (from: number, to: number) => number;
 
 export interface PathQuery {
   map: GameMap;
   from: number;
   to: number;
-  /** Volle Bewegungspunkte pro Runde (skaliert). */
+  /** Full movement points per turn (scaled). */
   maxMoves: number;
-  /** Verbleibende Punkte in dieser Runde (skaliert). */
+  /** Remaining points this turn (scaled). */
   movesLeft: number;
   cost: StepCost;
-  /** Abbruch nach so vielen untersuchten Feldern (Schutz bei unerreichbaren Zielen). */
+  /** Abort after this many examined tiles (protection against unreachable goals). */
   limit?: number;
 }
 
 export interface PathResult {
-  /** Felder ohne Startfeld, letztes = Ziel. */
+  /** Tiles excluding the start tile, last = goal. */
   tiles: number[];
-  /** Für jedes Feld: in welcher Runde es erreicht wird (0 = diese Runde). */
+  /** For each tile: in which turn it is reached (0 = this turn). */
   turns: number[];
 }
 
-/** Kosten eines Straßenschritts: ⅓ Bewegung, mit Ingenieurwesen ¼, mit Eisenbahn ⅙. */
+/** Cost of a road step: ⅓ movement, with Engineering ¼, with Railroad ⅙. */
 export function roadStepCost(engineering: boolean, railroad = false): number {
   return railroad ? MOVE_SCALE / 6 : engineering ? MOVE_SCALE / 4 : MOVE_SCALE / 3;
 }
 
-/** Schrittkosten nach Spielregeln (ohne Wissens-/Blockadeprüfung). */
+/** Step cost according to the game rules (without knowledge/blocking checks). */
 export function stepCost(map: GameMap, from: number, to: number, roadCost: number): number {
   if (isWater(map.terrain[to])) return Infinity;
   if (map.road[from] && map.road[to]) return roadCost;
@@ -39,8 +39,8 @@ export function stepCost(map: GameMap, from: number, to: number, roadCost: numbe
 }
 
 /**
- * Landkosten aus Sicht eines Spielers. Unbekannte Felder werden optimistisch mit 1 angenommen
- * (wie in Strategiespielen üblich); blockierte Felder (fremde Einheiten/Städte) sind unpassierbar.
+ * Land cost from a player's point of view. Unknown tiles are optimistically assumed to cost 1
+ * (as usual in strategy games); blocked tiles (foreign units/cities) are impassable.
  */
 export function landCost(
   map: GameMap, isKnown: (i: number) => boolean, isBlocked: (i: number) => boolean, roadCost = MOVE_SCALE / 3,
@@ -52,7 +52,7 @@ export function landCost(
   };
 }
 
-/** Kleiner Binär-Heap auf (Schlüssel, Wert). */
+/** Small binary heap on (key, value). */
 export class MinHeap {
   private keys: number[] = [];
   private vals: number[] = [];
@@ -104,9 +104,9 @@ export class MinHeap {
 }
 
 /**
- * A* mit Rundenlogik: Ein Feld darf betreten werden, solange noch Bewegung übrig ist –
- * auch wenn es mehr kostet (die Runde ist danach zu Ende). Optimiert wird die Ankunftszeit
- * (Runde, dann verbrauchte Punkte).
+ * A* with turn logic: a tile may be entered as long as movement is left –
+ * even if it costs more (the turn ends afterwards). The arrival time is optimized
+ * (turn, then points used).
  */
 export function findPath(q: PathQuery): PathResult | null {
   const { map, from, to, maxMoves, cost } = q;
@@ -115,7 +115,7 @@ export function findPath(q: PathQuery): PathResult | null {
   const n = map.width * map.height;
   const limit = q.limit ?? n;
 
-  // Zeit = Runde * maxMoves + verbrauchte Punkte in dieser Runde.
+  // Time = turn * maxMoves + points used this turn.
   const time = new Float64Array(n).fill(Infinity);
   const turnOf = new Int32Array(n);
   const leftOf = new Int32Array(n);

@@ -1,54 +1,54 @@
-# Relay-Server für Online-Spiele
+# Relay server for online games
 
-Der Relay-Server (`server/relay.mjs`) rechnet nichts. Er ordnet die Aktionen aller Spieler in eine feste Reihenfolge und
-verteilt sie; jeder Browser berechnet das Spiel selbst (deterministischer Lockstep).
+The relay server (`server/relay.mjs`) computes nothing. It puts the actions of all players into a fixed order and
+distributes them; every browser computes the game itself (deterministic lockstep).
 
-## Starten
+## Starting
 
 ```bash
 npm run server                       # ws://localhost:8787
 PORT=9000 GRACE_MS=60000 npm run server
 ```
 
-| Variable | Standard | Bedeutung |
+| Variable | Default | Meaning |
 |---|---|---|
-| `PORT` | 8787 | Port des WebSocket-Servers |
-| `GRACE_MS` | 30000 | Kulanzzeit nach einem Verbindungsabbruch, bevor die KI den Platz übernimmt |
-| `MAX_PLAYERS` | 8 | Menschen je Raum (zusätzlich begrenzt durch die Startplätze der Karte) |
+| `PORT` | 8787 | Port of the WebSocket server |
+| `GRACE_MS` | 30000 | Grace period after a disconnect before the AI takes over the seat |
+| `MAX_PLAYERS` | 8 | Humans per room (additionally limited by the map's start positions) |
 
-## Funktionen
+## Features
 
-- **Räume** mit 5-stelligem Code; der Erste ist Gastgeber und startet das Spiel.
-- **Versionsprüfung:** Nur Browser mit derselben Spielversion (Paketversion + Git-Stand, im Dialog angezeigt) dürfen beitreten.
-- **Wiedereinstieg:** Jeder Platz hat ein geheimes Token (im Browser gespeichert). Nach einem Abbruch oder Neuladen
-  „Online …“ → „Wieder beitreten“. Der Server schickt Startdaten und alle bisherigen Aktionen, der Browser spielt sie nach.
-  Innerhalb der Kulanzzeit merkt niemand etwas; danach hat die KI übernommen und gibt den Platz beim Wiedereinstieg zurück.
-- **Speichern und Fortsetzen:** Der Gastgeber speichert mit Strg/⌘ + S. Zum Fortsetzen einen neuen Raum eröffnen, im Dialog
-  „Spielstand fortsetzen“ wählen und starten. Die Plätze werden in Beitrittsreihenfolge vergeben; fehlende Menschen spielt die KI.
-- **Reparatur:** Weichen die Prüfsummen am Rundenende ab, verteilt der Gastgeber automatisch seinen Spielstand; alle laden ihn
-  und spielen die Aktionen danach erneut an.
-- **Zeitlimit je Runde** (vom Gastgeber gewählt): Ist die Zeit um, beendet der Server die Runde für alle, die noch nicht fertig sind.
-- **Chat** im Spiel (unten links).
+- **Rooms** with a 5-character code; the first player is the host and starts the game.
+- **Version check:** only browsers with the same game version (package version + git revision, shown in the dialog) may join.
+- **Rejoining:** every seat has a secret token (stored in the browser). After a disconnect or reload,
+  "Online …" → "Rejoin". The server sends the start data and all previous actions, and the browser replays them.
+  Within the grace period nobody notices anything; after that the AI has taken over and returns the seat on rejoining.
+- **Saving and resuming:** the host saves with Ctrl/⌘ + S. To resume, open a new room, choose
+  "Resume save game" in the dialog and start. Seats are assigned in the order of joining; the AI plays for missing humans.
+- **Repair:** if the checksums differ at the end of a turn, the host automatically distributes their save game; everyone loads it
+  and re-applies the actions after it.
+- **Time limit per turn** (chosen by the host): when time is up, the server ends the turn for everyone who isn't done yet.
+- **Chat** in the game (bottom left).
 
-## Sicherheit
+## Security
 
-- Nachrichten werden geprüft: Clients können nur eigene Spielaktionen senden (`command`, `endTurn`); `leave`/`rejoin`
-  erzeugt nur der Server. Reparaturen darf nur der Gastgeber auslösen.
-- Grenzen: 32 MB je Nachricht (Spielstände), 60 Nachrichten pro Sekunde und Verbindung, 500 Räume.
-- Namen werden von HTML-Sonderzeichen befreit; Chattexte werden im Browser nur als Text angezeigt.
-- **Grenze des Lockstep-Verfahrens:** Jeder Browser kennt den vollständigen Spielstand. Wer will, kann mit Entwicklerwerkzeugen
-  hinter den Nebel schauen. Für Spiele unter Freunden ist das akzeptiert; ein Server, der alles berechnet, wäre ein Neubau.
+- Messages are validated: clients can only send their own game actions (`command`, `endTurn`); `leave`/`rejoin`
+  are generated only by the server. Only the host may trigger repairs.
+- Limits: 32 MB per message (save games), 60 messages per second and connection, 500 rooms.
+- Names are stripped of HTML special characters; chat texts are only displayed as text in the browser.
+- **Limit of the lockstep approach:** every browser knows the complete game state. Anyone who wants to can use developer tools
+  to look behind the fog. For games among friends that is accepted; a server that computes everything would be a rewrite.
 
-## Verschlüsselung (wss://) mit einem Reverse-Proxy
+## Encryption (wss://) with a reverse proxy
 
-Der Relay spricht selbst nur unverschlüsseltes `ws://`. Für den Betrieb im Internet einen Reverse-Proxy mit TLS davorschalten,
-z. B. Caddy (holt Zertifikate automatisch):
+The relay itself only speaks unencrypted `ws://`. For running it on the internet, put a reverse proxy with TLS in front,
+e.g. Caddy (obtains certificates automatically):
 
 ```caddyfile
-spiel.example.org {
+game.example.org {
 	reverse_proxy localhost:8787
 }
 ```
 
-Im Spiel dann `wss://spiel.example.org` als Server eintragen. Mit nginx entsprechend `proxy_pass http://localhost:8787;`
-plus `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` und `proxy_set_header Connection "upgrade";`.
+Then enter `wss://game.example.org` as the server in the game. With nginx, correspondingly `proxy_pass http://localhost:8787;`
+plus `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` and `proxy_set_header Connection "upgrade";`.

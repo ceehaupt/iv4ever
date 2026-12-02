@@ -1,58 +1,58 @@
 /**
- * Pixelfiguren für die Einheiten – eigener Entwurf (Stil „klassische Rundenstrategie“, nichts nachgezeichnet).
- * Rein und ohne DOM: jede Figur ist ein 32×32-Raster aus Palettenbuchstaben, zusammengesetzt aus Bausteinen
- * (Köpfe, Rümpfe, Waffen, Schilde, Pferd …). Kontur und Licht/Schatten (Licht von oben links) entstehen am
- * Schluss automatisch. `t`/`T` sind die Spielerfarbe (hell/dunkel) und werden getrennt gezeichnet, damit sie
- * sich einfärben lassen.
+ * Pixel figures for the units – our own design (style "classic turn-based strategy", nothing traced).
+ * Pure and DOM-free: every figure is a 32×32 grid of palette letters, assembled from building blocks
+ * (heads, torsos, weapons, shields, horse …). Outline and light/shadow (light from the top left) are added
+ * automatically at the end. `t`/`T` are the player color (light/dark) and are drawn separately so they
+ * can be tinted.
  */
 
 export const PIXEL_SIZE = 32;
-/** Rasterzeile, auf der die Füße stehen. */
+/** Grid row the feet stand on. */
 export const PIXEL_FEET_ROW = 28;
 
-/** Palette: Buchstabe → Farbe. `t`/`T` (Spielerfarbe) stehen hier nur als Grauwert für die Maske. */
+/** Palette: letter → color. `t`/`T` (player color) appear here only as a gray value for the mask. */
 export const PIXEL_PALETTE: Readonly<Record<string, string>> = {
-  k: '#141820', // Kontur
-  s: '#e3b086', // Haut
-  S: '#b07650', // Haut Schatten
-  h: '#3b2a1f', // Haar, dunkles Leder
-  m: '#dfe4ec', // Metall hell
-  M: '#9aa4b2', // Metall mittel
-  n: '#5c6470', // Metall dunkel, Eisen
-  w: '#b07c43', // Holz
-  W: '#6e4826', // Holz dunkel
-  l: '#8e5d33', // Leder
-  c: '#ece5cf', // Stoff hell, Segeltuch
-  C: '#b9ab86', // Stoff Schatten
-  g: '#6f7f45', // Oliv
-  G: '#46542a', // Oliv dunkel
-  y: '#e9c04c', // Gold, Bronze
-  Y: '#a9822a', // Bronze dunkel
-  b: '#9a6235', // Pferd braun
-  B: '#5e3a1d', // Pferd dunkel, Stiefel
-  e: '#9a9aa2', // Elefant
-  E: '#6d6d75', // Elefant dunkel
-  f: '#f0a038', // Feuer, Glut
-  x: '#fbfbf7', // Weiß
-  t: '#ffffff', // Spielerfarbe hell (Maske)
-  T: '#8f8f8f', // Spielerfarbe dunkel (Maske)
+  k: '#141820', // outline
+  s: '#e3b086', // skin
+  S: '#b07650', // skin shadow
+  h: '#3b2a1f', // hair, dark leather
+  m: '#dfe4ec', // metal light
+  M: '#9aa4b2', // metal medium
+  n: '#5c6470', // metal dark, iron
+  w: '#b07c43', // wood
+  W: '#6e4826', // wood dark
+  l: '#8e5d33', // leather
+  c: '#ece5cf', // cloth light, sailcloth
+  C: '#b9ab86', // cloth shadow
+  g: '#6f7f45', // olive
+  G: '#46542a', // olive dark
+  y: '#e9c04c', // gold, bronze
+  Y: '#a9822a', // bronze dark
+  b: '#9a6235', // horse brown
+  B: '#5e3a1d', // horse dark, boots
+  e: '#9a9aa2', // elephant
+  E: '#6d6d75', // elephant dark
+  f: '#f0a038', // fire, embers
+  x: '#fbfbf7', // white
+  t: '#ffffff', // player color light (mask)
+  T: '#8f8f8f', // player color dark (mask)
 };
 
-/** Helligkeit der Spielerfarben-Maske ohne Licht/Schatten. */
+/** Brightness of the player color mask without light/shadow. */
 export const TEAM_SHADE: Readonly<Record<string, number>> = { t: 0.84, T: 0.58 };
 
-/** Licht (`+`) und Schatten (`-`) je Rasterpunkt; `.` = unverändert. */
+/** Light (`+`) and shadow (`-`) per grid point; `.` = unchanged. */
 export interface PixelSprite {
   readonly rows: readonly string[];
   readonly shade: readonly string[];
 }
 
-/** Farben, die nicht aufgehellt/abgedunkelt werden (Kontur, Glut). */
+/** Colors that are not lightened/darkened (outline, embers). */
 const UNSHADED = new Set(['k', 'f']);
 
 type Rows = readonly string[];
 
-/** Zeichenfläche mit einfachen Werkzeugen; außerhalb des Rasters wird stillschweigend nichts gezeichnet. */
+/** Canvas with simple tools; outside the grid nothing is drawn, silently. */
 class Grid {
   readonly px: string[][] = Array.from({ length: PIXEL_SIZE }, () => Array<string>(PIXEL_SIZE).fill('.'));
 
@@ -70,7 +70,7 @@ class Grid {
     return this;
   }
 
-  /** Linie (Bresenham). */
+  /** Line (Bresenham). */
   line(x0: number, y0: number, x1: number, y1: number, c: string): this {
     const dx = Math.abs(x1 - x0);
     const dy = -Math.abs(y1 - y0);
@@ -92,12 +92,12 @@ class Grid {
     }
   }
 
-  /** Doppelt breite Linie (für Schäfte, Hälse, Rohre). */
+  /** Double-width line (for shafts, necks, barrels). */
   thick(x0: number, y0: number, x1: number, y1: number, c: string): this {
     return this.line(x0, y0, x1, y1, c).line(x0 + 1, y0, x1 + 1, y1, c);
   }
 
-  /** Punkte als [x, y]-Paare. */
+  /** Points as [x, y] pairs. */
   dots(c: string, ...pts: [number, number][]): this {
     for (const [x, y] of pts) this.set(x, y, c);
     return this;
@@ -114,7 +114,7 @@ class Grid {
     return this;
   }
 
-  /** Ring einer Ellipse (Rand 1 px). */
+  /** Ring of an ellipse (1 px border). */
   ring(cx: number, cy: number, rx: number, ry: number, c: string): this {
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
       for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
@@ -128,7 +128,7 @@ class Grid {
     return this;
   }
 
-  /** Kleines Bild aus Zeichenketten; `.` bleibt durchsichtig. */
+  /** Small image from strings; `.` stays transparent. */
   stamp(x: number, y: number, rows: Rows): this {
     rows.forEach((row, j) => {
       for (let i = 0; i < row.length; i++) if (row[i] !== '.') this.set(x + i, y + j, row[i]);
@@ -137,8 +137,8 @@ class Grid {
   }
 
   /**
-   * Fertigstellen: leere Felder neben Farbe werden Kontur (4er-Nachbarschaft), dann Licht und Schatten:
-   * Oberkante bzw. linke Kante einer Farbfläche hell, Unterkante bzw. rechte Kante dunkel.
+   * Finish: empty cells next to color become outline (4-neighborhood), then light and shadow:
+   * the top or left edge of a color area light, the bottom or right edge dark.
    */
   finish(): PixelSprite {
     const src = this.px.map((r) => r.slice());
@@ -169,9 +169,9 @@ class Grid {
   }
 }
 
-// --- Köpfe -------------------------------------------------------------------------------
-// Blick nach rechts, 7 Pixel breit. Die letzte Zeile (Kinn) liegt bei y = 10 (Fußvolk) bzw. 7 (Reiter);
-// dx verschiebt breitere Köpfe nach links.
+// --- Heads -------------------------------------------------------------------------------
+// Looking right, 7 pixels wide. The last row (chin) lies at y = 10 (foot soldiers) or 7 (riders);
+// dx shifts wider heads to the left.
 
 interface Head {
   rows: Rows;
@@ -213,7 +213,7 @@ function head(g: Grid, h: Head, chinX: number, chinY: number): void {
   g.stamp(chinX + (h.dx ?? 0), chinY - h.rows.length + 1, h.rows);
 }
 
-// --- Fußvolk -----------------------------------------------------------------------------
+// --- Foot soldiers -----------------------------------------------------------------------------
 
 type Body = 'tunic' | 'chain' | 'plate' | 'lamellar' | 'coat' | 'robe' | 'gambeson' | 'bare';
 
@@ -221,23 +221,23 @@ interface Foot {
   head: Head;
   body: Body;
   legs?: string;
-  /** Langer Rock/Mantel bis über die Knie. */
+  /** Long skirt/coat reaching below the knees. */
   long?: boolean;
-  /** Hintere Hand frei (sonst verdeckt Schild/Rücken). */
+  /** Rear hand free (otherwise covered by shield/back). */
   backArm?: boolean;
 }
 
-/** Stehende Figur, Blick nach rechts; vordere Hand bei (21, 15), Füße auf Zeile 28. */
+/** Standing figure looking right; front hand at (21, 15), feet on row 28. */
 function foot(g: Grid, o: Foot): void {
   const legs = o.legs ?? 'h';
   const legShade = legs === 's' ? 'S' : legs === 't' ? 'T' : legs === 'c' ? 'C' : legs === 'g' ? 'G' : legs === 'y' ? 'Y' : legs;
-  // Beine und Stiefel (hinteres Bein dunkler)
+  // Legs and boots (rear leg darker)
   const legTop = o.long ? 25 : 21;
   g.rect(12, legTop, 2, 27 - legTop, legShade).rect(15, legTop, 2, 27 - legTop, legs);
   const boot = legs === 's' ? 'l' : 'B';
   g.rect(12, 27, 3, 2, boot).rect(15, 27, 4, 2, boot);
   if (legs === 's') g.rect(12, 27, 2, 1, 'S').rect(15, 27, 2, 1, 's');
-  // Rumpf
+  // Torso
   const main = o.body === 'robe' ? 'w' : o.body === 'bare' ? 's' : 't';
   const shade = o.body === 'robe' ? 'W' : o.body === 'bare' ? 'S' : 'T';
   g.dots('s', [14, 11], [15, 11], [16, 11]).set(13, 11, 'S');
@@ -272,7 +272,7 @@ function foot(g: Grid, o: Foot): void {
       break;
   }
   if (o.body !== 'robe' && o.body !== 'bare') g.rect(11, 18, 8, 1, 'l').set(16, 18, 'y');
-  // Arme
+  // Arms
   const sleeve = o.body === 'plate' ? 'M' : o.body === 'bare' ? 's' : main;
   g.dots(sleeve, [18, 12], [19, 12], [19, 13], [19, 14], [20, 14]).dots('s', [20, 15], [21, 15]);
   if (o.backArm) {
@@ -282,7 +282,7 @@ function foot(g: Grid, o: Foot): void {
   head(g, o.head, 12, 10);
 }
 
-// --- Waffen (vordere Hand bei 21,15) -----------------------------------------------------
+// --- Weapons (front hand at 21,15) -----------------------------------------------------
 
 const W = {
   spear(g: Grid, top = 2): void {
@@ -351,7 +351,7 @@ const W = {
   },
 };
 
-// --- Schilde und Rücken (hintere Seite, Mitte etwa bei 9,16) ------------------------------
+// --- Shields and backs (rear side, center around 9,16) ------------------------------
 
 const SH = {
   round(g: Grid): void {
@@ -384,25 +384,25 @@ const SH = {
   },
 };
 
-// --- Pferd und Reiter --------------------------------------------------------------------
+// --- Horse and rider --------------------------------------------------------------------
 
 interface Horse {
   body?: string;
   shade?: string;
-  /** Schabracke in Spielerfarbe über dem Rumpf. */
+  /** Caparison in the player color over the body. */
   caparison?: boolean;
-  /** Gepanzerter Kopf (Rossstirn). */
+  /** Armored head (chanfron). */
   armored?: boolean;
 }
 
 function horse(g: Grid, o: Horse = {}): void {
   const b = o.body ?? 'b';
   const d = o.shade ?? 'B';
-  // Beine (hintere dunkler), Hufe, Schweif
+  // Legs (rear darker), hooves, tail
   g.rect(6, 21, 2, 7, d).rect(18, 21, 2, 7, d).rect(9, 21, 2, 7, b).rect(21, 21, 2, 7, b);
   g.dots('n', [6, 28], [7, 28], [9, 28], [10, 28], [18, 28], [19, 28], [21, 28], [22, 28]);
   g.line(5, 15, 3, 22, 'h').line(4, 15, 2, 21, 'h').set(5, 14, 'h');
-  // Rumpf, Hals, Kopf
+  // Body, neck, head
   g.ellipse(14, 18, 9, 3.5, b).rect(6, 21, 17, 1, d);
   g.thick(19, 16, 23, 9, b).thick(20, 16, 24, 10, b).line(18, 15, 22, 8, 'h').line(19, 15, 23, 8, 'h');
   g.stamp(22, 5, ['..hb...', '.hbbb..', 'hbbkbbb', '.bbbbbbb', '..bbbbb' + d, '...bb' + d + 'n']);
@@ -423,7 +423,7 @@ interface Rider {
   legs?: string;
 }
 
-/** Reiter im Sattel; Hand bei (20, 12). */
+/** Rider in the saddle; hand at (20, 12). */
 function rider(g: Grid, o: Rider): void {
   const main = o.body === 'plate' ? 'm' : 't';
   const shade = o.body === 'plate' ? 'M' : 'T';
@@ -438,9 +438,9 @@ function rider(g: Grid, o: Rider): void {
   head(g, o.head, 12, 7);
 }
 
-// --- Sonstige Bausteine ------------------------------------------------------------------
+// --- Other building blocks ------------------------------------------------------------------
 
-/** Wimpel an einer Stange (Spielerfarbe) – für Geschütze ohne Mannschaft. */
+/** Pennant on a pole (player color) – for guns without a crew. */
 function banner(g: Grid, x: number, top: number, len = 14): void {
   g.line(x, top, x, top + len, 'W').rect(x + 1, top, 6, 4, 't').rect(x + 1, top + 3, 6, 1, 'T').dots('t', [x + 7, top + 1], [x + 7, top + 2]);
   g.set(x, top - 1, 'y');
@@ -453,7 +453,7 @@ function wheel(g: Grid, cx: number, cy: number, r: number, rim = 'W', hub = 'n')
   g.set(cx, cy, hub);
 }
 
-/** Holzrumpf eines Segel-/Ruderschiffs (Kiel bei y = 26). */
+/** Wooden hull of a sailing/rowing ship (keel at y = 26). */
 function hull(g: Grid, x0: number, x1: number, top: number, wood = 'w', dark = 'W'): void {
   for (let y = top; y <= 26; y++) {
     const inset = Math.max(0, y - 23);
@@ -467,18 +467,18 @@ function sail(g: Grid, x: number, y: number, w: number, h: number, c = 't', d = 
   g.rect(x, y, w, h, c).rect(x, y + h - 1, w, 1, d).rect(x + w - 1, y, 1, h, d).rect(x, y, w, 1, 'W');
 }
 
-/** Dreiecksegel, Spitze oben links an der Mastspitze. */
+/** Triangular sail, tip at the top left at the masthead. */
 function lateen(g: Grid, x: number, y: number, h: number): void {
   for (let j = 0; j < h; j++) g.rect(x, y + j, Math.max(1, Math.round((j + 1) * 0.85)), 1, 't');
   g.rect(x, y + h - 1, Math.round(h * 0.85), 1, 'T');
 }
 
-// --- Die Figuren -------------------------------------------------------------------------
+// --- The figures -------------------------------------------------------------------------
 
 type Draw = (g: Grid) => void;
 
 const SPRITES: Record<string, Draw> = {
-  // Zivil
+  // Civilian
   settler(g) {
     wheel(g, 6, 24, 3);
     g.rect(2, 17, 8, 4, 'w').rect(2, 16, 8, 1, 'W').rect(2, 20, 8, 1, 'W').line(10, 18, 12, 17, 'W');
@@ -512,7 +512,7 @@ const SPRITES: Record<string, Draw> = {
     g.rect(7, 15, 3, 3, 'c').rect(7, 15, 3, 1, 'C');
   },
   merchant(g) {
-    // Kamel mit Lasten in Spielerfarbe
+    // Camel with loads in the player color
     g.rect(7, 20, 2, 8, 'Y').rect(19, 20, 2, 8, 'Y').rect(10, 20, 2, 8, 'y').rect(22, 20, 2, 8, 'y');
     g.dots('W', [7, 28], [8, 28], [10, 28], [11, 28], [19, 28], [20, 28], [22, 28], [23, 28]);
     g.ellipse(15, 17, 8, 3.5, 'y').ellipse(13.5, 12.5, 4, 3, 'y').rect(7, 20, 17, 1, 'Y');
@@ -522,7 +522,7 @@ const SPRITES: Record<string, Draw> = {
     g.rect(11, 9, 6, 3, 'c').rect(11, 11, 6, 1, 'C').rect(12, 8, 4, 1, 'l');
   },
 
-  // Nahkampf
+  // Melee
   warrior(g) {
     foot(g, { head: H.band, body: 'bare', legs: 's', backArm: true });
     W.club(g);
@@ -601,14 +601,14 @@ const SPRITES: Record<string, Draw> = {
     W.carbine(g);
   },
   flak(g) {
-    // Zwillingsgeschütz auf Lafette
+    // Twin gun on a carriage
     g.rect(4, 23, 24, 3, 'G').rect(4, 23, 24, 1, 'g').rect(5, 26, 3, 3, 'n').rect(24, 26, 3, 3, 'n').rect(14, 26, 3, 3, 'n');
     g.rect(9, 17, 14, 6, 't').rect(9, 22, 14, 1, 'T').rect(9, 17, 1, 6, 'T').rect(11, 19, 3, 2, 'c');
     g.thick(13, 16, 24, 4, 'n').thick(16, 16, 27, 5, 'n').rect(11, 14, 8, 3, 'g').rect(11, 14, 8, 1, 'G');
     g.dots('m', [24, 3], [25, 3], [27, 4], [28, 4]).rect(18, 19, 3, 3, 'G');
   },
 
-  // Fernkampf
+  // Ranged
   archer(g) {
     SH.quiver(g);
     foot(g, { head: H.hood, body: 'tunic', legs: 'h' });
@@ -625,7 +625,7 @@ const SPRITES: Record<string, Draw> = {
     W.crossbow(g);
   },
 
-  // Beritten
+  // Mounted
   horseman(g) {
     horse(g);
     rider(g, { head: H.bare, body: 'tunic', legs: 's' });
@@ -637,7 +637,7 @@ const SPRITES: Record<string, Draw> = {
     g.line(21, 4, 21, 19, 'c').dots('w', [22, 3], [23, 4], [24, 5], [23, 19], [22, 20], [24, 18]).line(25, 6, 25, 17, 'w').dots('s', [21, 12], [20, 12]);
   },
   chariot(g) {
-    // Pferd vorn (verkleinert), Wagen mit Rad dahinter
+    // Horse in front (scaled down), chariot with a wheel behind
     g.rect(17, 20, 2, 8, 'B').rect(25, 20, 2, 8, 'b').dots('n', [17, 28], [18, 28], [25, 28], [26, 28]);
     g.ellipse(22, 17, 5.5, 2.5, 'b').thick(25, 15, 27, 9, 'b').stamp(25, 6, ['hbb..', 'bbkbb', '.bbbB']).line(24, 14, 26, 9, 'h');
     g.line(10, 19, 17, 18, 'W').rect(18, 15, 4, 3, 't');
@@ -675,7 +675,7 @@ const SPRITES: Record<string, Draw> = {
     g.line(19, 3, 19, 11, 'w').dots('m', [19, 1], [19, 2]).set(18, 7, 's');
   },
 
-  // Belagerung und Geschütze
+  // Siege and guns
   catapult(g) {
     banner(g, 2, 4);
     g.rect(5, 21, 20, 3, 'w').rect(5, 23, 20, 1, 'W');
@@ -708,7 +708,7 @@ const SPRITES: Record<string, Draw> = {
     wheel(g, 18, 24, 4, 'h', 'g');
   },
 
-  // Schiffe
+  // Ships
   galley(g) {
     g.line(15, 3, 15, 20, 'W');
     sail(g, 9, 4, 13, 11);
@@ -788,7 +788,7 @@ const SPRITES: Record<string, Draw> = {
     g.stamp(5, 11, ['...t..', '..ttt.', 'tttttt', '..ttt.', '...t..']);
   },
 
-  // Flugzeuge (von oben, Blick nach rechts)
+  // Aircraft (from above, looking right)
   fighter(g) {
     g.rect(5, 15, 20, 3, 't').rect(5, 17, 20, 1, 'T').rect(25, 15, 1, 3, 'n').line(26, 12, 26, 20, 'M');
     g.stamp(13, 4, ['tttt.', 'tttt.', 'ttttt', 'ttttt', 'ttttt', 'ttttt', 'ttttt', 'ttttt', 'ttttt', 'ttttt', 'ttttt']);
@@ -810,7 +810,7 @@ const SPRITES: Record<string, Draw> = {
   },
 };
 
-/** Fertige Raster je Einheitenschlüssel (`UNIT_TYPES[i].key`). */
+/** Finished grids per unit key (`UNIT_TYPES[i].key`). */
 export const PIXEL_SPRITES: Readonly<Record<string, PixelSprite>> = Object.fromEntries(
   Object.entries(SPRITES).map(([key, draw]) => {
     const g = new Grid();
@@ -819,18 +819,18 @@ export const PIXEL_SPRITES: Readonly<Record<string, PixelSprite>> = Object.fromE
   }),
 );
 
-/** Helligkeitsfaktor für Licht und Schatten. */
+/** Brightness factor for light and shadow. */
 const LIGHT = 0.3;
 const DARK = 0.72;
 
-/** Maskenwert (0–1) eines Spielerfarben-Punkts mit Licht/Schatten, oder undefined bei fester Farbe. */
+/** Mask value (0–1) of a player color point with light/shadow, or undefined for a fixed color. */
 export function teamValue(ch: string, sh: string): number | undefined {
   const v = TEAM_SHADE[ch];
   if (v === undefined) return undefined;
   return sh === '+' ? Math.min(1, v + (1 - v) * 0.9) : sh === '-' ? v * DARK : v;
 }
 
-/** Feste Palettenfarbe mit Licht/Schatten als [r, g, b]. */
+/** Fixed palette color with light/shadow as [r, g, b]. */
 export function shadedRgb(ch: string, sh: string): [number, number, number] {
   const hex = PIXEL_PALETTE[ch];
   const rgb: [number, number, number] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
@@ -839,7 +839,7 @@ export function shadedRgb(ch: string, sh: string): [number, number, number] {
   return rgb;
 }
 
-/** Endgültige Farbe eines Rasterpunkts mit eingefärbter Spielerfarbe (Vorschau/Galerie); null = durchsichtig. */
+/** Final color of a grid point with the tinted player color (preview/gallery); null = transparent. */
 export function pixelColor(ch: string, team: number, sh = '.'): string | null {
   if (ch === '.') return null;
   const tv = teamValue(ch, sh);
@@ -847,7 +847,7 @@ export function pixelColor(ch: string, team: number, sh = '.'): string | null {
   return `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Figur für einen Einheitenschlüssel; unbekannte fallen auf den Krieger zurück. */
+/** Figure for a unit key; unknown ones fall back to the warrior. */
 export function pixelSprite(key: string): PixelSprite {
   return PIXEL_SPRITES[key] ?? PIXEL_SPRITES.warrior;
 }

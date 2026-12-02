@@ -1,31 +1,31 @@
 import type { UnitClass } from './units';
 
 /**
- * Ränge und Auszeichnungen (eigener Entwurf, ersetzt seit Speicherformat 9 den Beförderungsbaum):
- * - Erfahrung bringt automatisch Ränge (Rekrut → Veteran → Elite → Legende) mit pauschalem Stärkebonus.
- * - Jeder Stufenaufstieg gibt eine freie Auszeichnung. Auszeichnungen werden nicht aus einem Baum gewählt,
- *   sondern durch Taten verdient: Erst wenn die Einheit oft genug das Passende getan hat, wird sie angeboten.
+ * Ranks and awards (our own design, replacing the promotion tree since save format 9):
+ * - Experience automatically grants ranks (Recruit → Veteran → Elite → Legend) with a flat strength bonus.
+ * - Every level-up grants a free award. Awards are not picked from a tree but earned through deeds:
+ *   only once the unit has done the matching thing often enough is the award offered.
  */
 
 export interface RankType {
   name: string;
   icon: string;
-  /** Stärkebonus in % (gilt für Angriff, Verteidigung und Fernkampf). */
+  /** Strength bonus in % (applies to attack, defense and ranged combat). */
   strength: number;
 }
 
 export const RANKS: readonly RankType[] = [
-  { name: 'Rekrut', icon: '', strength: 0 },
+  { name: 'Recruit', icon: '', strength: 0 },
   { name: 'Veteran', icon: '🎖️', strength: 10 },
   { name: 'Elite', icon: '🏅', strength: 20 },
-  { name: 'Legende', icon: '👑', strength: 30 },
+  { name: 'Legend', icon: '👑', strength: 30 },
 ];
 
-/** Erfahrung für Stufe 1–3 (Veteran, Elite, Legende); danach alle +25 EP eine weitere Stufe (nur Auszeichnung). */
+/** Experience for levels 1–3 (Veteran, Elite, Legend); after that one more level every +25 XP (award only). */
 export const LEVEL_XP = [5, 15, 30] as const;
 const LEVEL_XP_AFTER = 25;
 
-/** Erfahrung, ab der Stufe n erreicht ist (Stufe 0 = Rekrut). */
+/** Experience at which level n is reached (level 0 = Recruit). */
 export function xpForLevel(level: number): number {
   if (level <= 0) return 0;
   if (level <= LEVEL_XP.length) return LEVEL_XP[level - 1];
@@ -57,48 +57,48 @@ export interface AwardType {
   key: string;
   name: string;
   icon: string;
-  /** Wie oft die Tat nötig ist, bevor die Auszeichnung angeboten wird. */
+  /** How often the deed is required before the award is offered. */
   need: number;
-  /** Womit sie verdient wird (Anzeige). */
+  /** How it is earned (display). */
   deed: string;
-  /** Für welche Klassen (leer = alle Kampfeinheiten). */
+  /** Which classes (empty = all combat units). */
   classes: readonly UnitClass[];
-  /** Bonus in Hügeln/Wald/Dschungel (Angriff dorthin und Verteidigung dort). */
+  /** Bonus in hills/forest/jungle (attacking into and defending there). */
   rough?: number;
   vsCity?: number;
   cityDefense?: number;
   vsMounted?: number;
-  /** Bonus auf Fernangriffe. */
+  /** Bonus on ranged attacks. */
   rangedPct?: number;
-  /** Verteidigungsbonus, wenn verschanzt. */
+  /** Defense bonus when fortified. */
   fortified?: number;
   moves?: number;
-  /** Heilt sich selbst jede Runde, auch nach Kampf oder Bewegung. */
+  /** Heals itself every turn, even after combat or movement. */
   selfHeal?: number;
   description: string;
 }
 
 const LAND: readonly UnitClass[] = ['recon', 'melee', 'ranged', 'mounted', 'siege'];
 
-// Indizes nur hinten anhängen – sie stehen in Speicherständen.
+// Only append indices at the end – they are stored in save games.
 export const AWARDS: readonly AwardType[] = [
-  { key: 'woodsman', name: 'Waldkämpfer', icon: '🌲', need: 2, deed: 'Siege oder überstandene Angriffe in Hügeln, Wald oder Dschungel',
-    classes: ['recon', 'melee', 'ranged'], rough: 25, description: '+25 % in Hügeln, Wald und Dschungel' },
-  { key: 'breacher', name: 'Mauerbrecher', icon: '🧱', need: 2, deed: 'überlebte Angriffe auf Städte (Eroberung zählt doppelt)',
-    classes: ['melee', 'mounted', 'siege'], vsCity: 25, description: '+25 % beim Angriff auf Städte' },
-  { key: 'warden', name: 'Stadthüter', icon: '🏰', need: 2, deed: 'abgewehrte Nahangriffe in einer Stadt',
-    classes: ['melee', 'ranged'], cityDefense: 25, description: '+25 % Verteidigung in Städten' },
-  { key: 'horse_bane', name: 'Reiterschreck', icon: '🐴', need: 2, deed: 'besiegte oder abgewehrte Berittene',
-    classes: ['melee', 'mounted', 'ranged'], vsMounted: 40, description: '+40 % gegen Berittene' },
-  { key: 'forced_march', name: 'Gewaltmarsch', icon: '🥾', need: 10, deed: 'Felder in fremdem Staatsgebiet zurückgelegt',
-    classes: LAND, moves: 1, description: '+1 Bewegung' },
-  { key: 'tenacious', name: 'Unverwüstlich', icon: '💪', need: 2, deed: 'Kämpfe schwer verwundet (unter 35 LP) überlebt',
-    classes: [], selfHeal: 10, description: '+10 LP Heilung je Runde, auch nach Kampf oder Bewegung' },
-  { key: 'marksman', name: 'Scharfschütze', icon: '🎯', need: 4, deed: 'Fernangriffe',
-    classes: ['ranged', 'siege', 'naval', 'air'], rangedPct: 20, description: '+20 % Fernkampf' },
-  { key: 'bulwark', name: 'Bollwerk', icon: '🛡️', need: 2, deed: 'abgewehrte Nahangriffe verschanzt außerhalb von Städten',
-    classes: ['melee', 'ranged', 'siege'], fortified: 25, description: '+25 % Verteidigung, wenn verschanzt' },
+  { key: 'woodsman', name: 'Woodsman', icon: '🌲', need: 2, deed: 'victories or survived attacks in hills, forest or jungle',
+    classes: ['recon', 'melee', 'ranged'], rough: 25, description: '+25% in hills, forest and jungle' },
+  { key: 'breacher', name: 'Breacher', icon: '🧱', need: 2, deed: 'survived attacks on cities (a capture counts double)',
+    classes: ['melee', 'mounted', 'siege'], vsCity: 25, description: '+25% when attacking cities' },
+  { key: 'warden', name: 'Warden', icon: '🏰', need: 2, deed: 'repelled melee attacks in a city',
+    classes: ['melee', 'ranged'], cityDefense: 25, description: '+25% defense in cities' },
+  { key: 'horse_bane', name: 'Horse Bane', icon: '🐴', need: 2, deed: 'defeated or repelled mounted units',
+    classes: ['melee', 'mounted', 'ranged'], vsMounted: 40, description: '+40% against mounted units' },
+  { key: 'forced_march', name: 'Forced March', icon: '🥾', need: 10, deed: 'tiles traveled in foreign territory',
+    classes: LAND, moves: 1, description: '+1 movement' },
+  { key: 'tenacious', name: 'Tenacious', icon: '💪', need: 2, deed: 'fights survived badly wounded (below 35 HP)',
+    classes: [], selfHeal: 10, description: '+10 HP healing per turn, even after combat or movement' },
+  { key: 'marksman', name: 'Marksman', icon: '🎯', need: 4, deed: 'ranged attacks',
+    classes: ['ranged', 'siege', 'naval', 'air'], rangedPct: 20, description: '+20% ranged combat' },
+  { key: 'bulwark', name: 'Bulwark', icon: '🛡️', need: 2, deed: 'repelled melee attacks while fortified outside cities',
+    classes: ['melee', 'ranged', 'siege'], fortified: 25, description: '+25% defense when fortified' },
 ];
 
-/** Wie viele Auszeichnungen höchstens zur Wahl stehen. */
+/** Maximum number of awards offered to choose from. */
 export const AWARD_OFFER = 2;

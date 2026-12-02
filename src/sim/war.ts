@@ -10,7 +10,7 @@ import { UNIT_TYPES, UnitTypeId } from './rules/units';
 import { AwardId, AWARDS } from './rules/veterancy';
 import { addDeed, gainXp, rankOf, recordCombat } from './veterancy';
 
-/** Gold für das Ausheben eines Plündererlagers. */
+/** Gold for destroying a raider camp. */
 export const CAMP_REWARD = 25;
 export const XP_WIN = 3;
 export const XP_RANGED = 1;
@@ -42,7 +42,7 @@ export function fighterOf(u: Unit): Fighter {
   return { type: u.type, hp: u.hp, rank: rankOf(u), awards: u.awards, fortified: isFortified(u) };
 }
 
-/** Verteidigungsbonus einer Stadt in % (Gebäude + Wunder des Besitzers), null = keine Stadt. */
+/** A city's defense bonus in % (buildings + owner's wonders), null = no city. */
 export function cityDefenseAt(state: GameState, tile: number): number | null {
   const c = cityAt(state, tile);
   if (!c) return null;
@@ -55,15 +55,18 @@ export function cityDefenseAt(state: GameState, tile: number): number | null {
   return pct;
 }
 
-function playerName(state: GameState, id: number): string {
+function playerName(state: GameState, id: number, object = false): string {
   const p = state.players[id];
-  return p.barbarian ? 'Plünderer' : p.human ? 'Du' : p.name;
+  return p.barbarian ? 'Raiders' : p.human ? (object ? 'you' : 'You') : p.name;
 }
 
+/** Verb ending for the subject `id`: "You attack" vs. "Rome attacks". */
+const verbS = (state: GameState, id: number) => (state.players[id].human || state.players[id].barbarian ? '' : 's');
+
 /**
- * Fremde Einheiten auf dem Zielfeld, die gegen diesen Angreifer verteidigen bzw. angegriffen werden können:
- * nur dieselbe Sphäre (Land/See), keine Flugzeuge am Boden. Verladene Einheiten zählen nur im Hafen
- * (Landfeld = Stadt) – auf See verteidigt das Schiff für seine Ladung.
+ * Foreign units on the target tile that defend against or can be attacked by this attacker:
+ * same sphere only (land/sea), no aircraft on the ground. Loaded units only count in port
+ * (land tile = city) – at sea the ship defends for its cargo.
  */
 export function defendersAt(state: GameState, target: number, attacker: Unit): Unit[] {
   const naval = !!UNIT_TYPES[attacker.type].naval;
@@ -72,40 +75,40 @@ export function defendersAt(state: GameState, target: number, attacker: Unit): U
     !UNIT_TYPES[o.type].air && (!o.carriedBy || !atSea));
 }
 
-/** Grund, warum die Einheit dieses Ziel nicht angreifen kann – oder null. */
+/** Reason why the unit cannot attack this target – or null. */
 export function attackBlocker(state: GameState, u: Unit, target: number): string | null {
   const t = UNIT_TYPES[u.type];
-  if (t.strength <= 0 && t.ranged <= 0) return 'Diese Einheit kann nicht angreifen';
-  if (u.moves <= 0) return 'Keine Bewegung mehr übrig';
-  if (!state.players[u.owner].visible[target]) return 'Ziel ist nicht sichtbar';
-  if (u.carriedBy) return 'Von Bord aus kann nicht angegriffen werden';
-  if (t.air) return 'Flugzeuge fliegen Luftangriffe (Rechtsklick auf das Ziel)';
+  if (t.strength <= 0 && t.ranged <= 0) return 'This unit cannot attack';
+  if (u.moves <= 0) return 'No movement left';
+  if (!state.players[u.owner].visible[target]) return 'Target is not visible';
+  if (u.carriedBy) return 'Cannot attack from aboard a ship';
+  if (t.air) return 'Aircraft fly air strikes (right-click the target)';
   const dist = tileDistance(state.map, u.tile, target);
   const water = isWater(state.map.terrain[target]);
-  if (t.naval && !water) return 'Schiffe greifen nur Schiffe auf See an';
-  if (!t.naval && water) return 'Schiffe auf See können nur Schiffe angreifen';
-  // Flugzeuge am Boden verteidigen nicht und sind kein Ziel für Boden-/Seeangriffe.
+  if (t.naval && !water) return 'Ships only attack ships at sea';
+  if (!t.naval && water) return 'Ships at sea can only attack ships';
+    // Aircraft on the ground do not defend and are no target for ground/naval attacks.
   const enemies = defendersAt(state, target, u);
   const city = cityAt(state, target);
   const enemyCity = city && city.owner !== u.owner ? city : null;
   const camp = state.camps.some((c) => c.tile === target);
-  if (!enemies.length && !enemyCity && !camp) return 'Kein Gegner auf diesem Feld';
+  if (!enemies.length && !enemyCity && !camp) return 'No enemy on this tile';
   const owners = new Set([...enemies.map((o) => o.owner), ...(enemyCity ? [enemyCity.owner] : [])]);
   for (const o of owners) {
     if (!isHostile(state, u.owner, o)) {
-      return relation(state, u.owner, o).met ? `Kein Krieg mit ${state.players[o].name} – erst Krieg erklären` : 'Unbekannte Zivilisation';
+      return relation(state, u.owner, o).met ? `Not at war with ${state.players[o].name} – declare war first` : 'Unknown civilization';
     }
   }
   if (t.ranged > 0) {
-    if (dist < 1 || dist > t.range) return `Außer Reichweite (${t.range} Felder)`;
-    if (!enemies.some((o) => UNIT_TYPES[o.type].strength > 0)) return 'Kein Ziel für Fernkampf – Nahkämpfer nötig';
+    if (dist < 1 || dist > t.range) return `Out of range (${t.range} tiles)`;
+    if (!enemies.some((o) => UNIT_TYPES[o.type].strength > 0)) return 'No target for ranged attack – a melee unit is needed';
     return null;
   }
-  if (dist !== 1) return 'Nur benachbarte Felder angreifen';
+  if (dist !== 1) return 'Only adjacent tiles can be attacked';
   return null;
 }
 
-/** Angriff ausführen. Voraussetzung: attackBlocker(...) === null. */
+/** Carry out an attack. Precondition: attackBlocker(...) === null. */
 export function performAttack(state: GameState, u: Unit, target: number, events: TurnEvent[]): CombatEvent {
   const blocker = attackBlocker(state, u, target);
   if (blocker) throw new CommandError(blocker);
@@ -159,7 +162,7 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
     });
     const xp = (x: Unit, n: number) => gainXp(x, n, events, state.players[x.owner].barbarian === true);
     if (o.defenderDies) {
-      // Ein versenktes Schiff reißt seine Ladung mit.
+      // A sunk ship takes its cargo down with it.
       state.units = state.units.filter((x) => x !== d && x.carriedBy !== d.id);
       xp(u, ranged ? XP_RANGED + 1 : XP_WIN);
     } else {
@@ -170,10 +173,10 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
       state.units = state.units.filter((x) => x !== u && x.carriedBy !== u.id);
       xp(d, XP_WIN);
     }
-    const verdict = o.defenderDies ? `${dn} besiegt` : o.attackerDies ? `${an} gefallen` : `${dn} −${o.dmgDef} LP`;
-    const text = `${playerName(state, u.owner)} (${an}) greift ${playerName(state, d.owner)} (${dn}) an: ${verdict}`;
+    const verdict = o.defenderDies ? `${dn} defeated` : o.attackerDies ? `${an} fell` : `${dn} −${o.dmgDef} HP`;
+    const text = `${playerName(state, u.owner)} (${an}) attack${verbS(state, u.owner)} ${playerName(state, d.owner, true)} (${dn}): ${verdict}`;
     for (const p of new Set([u.owner, d.owner])) events.push({ player: p, text, tile: target });
-    // Frei ist das Feld, wenn kein weiterer Verteidiger nach denselben Regeln wie oben übrig ist.
+    // The tile is free if no further defender remains under the same rules as above.
     tileCleared = !ranged && o.defenderDies && !o.attackerDies &&
       !defendersAt(state, target, u).some((x) => UNIT_TYPES[x.type].strength > 0);
   }
@@ -186,29 +189,29 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
   return ev;
 }
 
-/** Lager auf dem Feld ausheben (Belohnung, außer für Plünderer selbst). true, wenn eines dort stand. */
+/** Destroy a camp on the tile (reward, except for raiders themselves). true if there was one. */
 export function razeCamp(state: GameState, owner: number, tile: number, events: TurnEvent[]): boolean {
   const idx = state.camps.findIndex((c) => c.tile === tile);
   if (idx < 0) return false;
   state.camps.splice(idx, 1);
   if (!state.players[owner].barbarian) {
     state.players[owner].gold += CAMP_REWARD;
-    events.push({ player: owner, text: `Plündererlager ausgehoben: +${CAMP_REWARD} Gold`, tile });
+    events.push({ player: owner, text: `Raider camp destroyed: +${CAMP_REWARD} gold`, tile });
   }
   return true;
 }
 
-/** Feld ohne Verteidiger einnehmen: Zivilisten fangen, Stadt erobern, Lager ausheben, hineinziehen. */
+/** Take a tile without defenders: capture civilians, conquer a city, destroy a camp, move in. */
 function occupyTile(state: GameState, u: Unit, target: number, ev: CombatEvent, events: TurnEvent[]): void {
   const barb = state.players[u.owner].barbarian;
   const civilians = state.units.filter((x) => x.tile === target && x.owner !== u.owner);
   for (const c of civilians) {
     if (barb || UNIT_TYPES[c.type].naval || UNIT_TYPES[c.type].air) {
-      // Plünderer machen keine Gefangenen; Schiffe und Flugzeuge in einer eroberten Stadt sind verloren.
+      // Raiders take no prisoners; ships and aircraft in a captured city are lost.
       state.units = state.units.filter((x) => x !== c);
     } else {
       c.owner = u.owner;
-      c.carriedBy = null; // das Schiff im Hafen geht verloren (s. o.)
+      c.carriedBy = null; // the ship in port is lost (see above)
       if (c.type === UnitTypeId.Settler) c.type = UnitTypeId.Worker;
       c.orders = Orders.None;
       c.path = null;
@@ -219,7 +222,7 @@ function occupyTile(state: GameState, u: Unit, target: number, ev: CombatEvent, 
   if (civilians.length) ev.capturedUnits = civilians.length;
   if (razeCamp(state, u.owner, target, events)) ev.destroyedCamp = true;
   u.tile = target;
-  // Ein nachrückendes Schiff nimmt seine Ladung mit.
+  // A ship moving in takes its cargo along.
   for (const c of cargoOf(state, u)) c.tile = target;
   const city = cityAt(state, target);
   if (city && city.owner !== u.owner) {
@@ -229,7 +232,7 @@ function occupyTile(state: GameState, u: Unit, target: number, ev: CombatEvent, 
   }
 }
 
-/** Stadt wechselt den Besitzer: −1 Größe, Bauliste leer, Palast zieht in die älteste verbleibende Stadt. */
+/** City changes owner: −1 size, build queue cleared, palace moves to the oldest remaining city. */
 export function captureCity(state: GameState, city: City, newOwner: number, events: TurnEvent[]): void {
   const old = city.owner;
   city.owner = newOwner;
@@ -244,7 +247,7 @@ export function captureCity(state: GameState, city: City, newOwner: number, even
     const next = state.cities.filter((c) => c.owner === old).sort((a, b) => a.id - b.id)[0];
     if (next) next.buildings.push(BuildingId.Palace);
   }
-  const text = `${playerName(state, newOwner)} erobert ${city.name}`;
+  const text = `${playerName(state, newOwner)} capture${verbS(state, newOwner)} ${city.name}`;
   for (const p of new Set([old, newOwner])) events.push({ player: p, text, tile: city.tile, city: city.id });
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);
@@ -254,9 +257,9 @@ export function captureCity(state: GameState, city: City, newOwner: number, even
 }
 
 /**
- * Völker ohne Stadt scheiden aus (Spieloption elimination = 'cities', Standard). Vor der ersten Gründung zählt
- * ein Siedler als Stadt in spe. Mit 'units' scheidet ein Volk erst aus, wenn es weder Städte noch Einheiten hat.
- * Restliche Einheiten und offene Angebote des Ausgeschiedenen verschwinden.
+ * Civilizations without a city are eliminated (game option elimination = 'cities', default). Before the first founding
+ * a settler counts as a city-to-be. With 'units' a civilization is only eliminated once it has neither cities nor units.
+ * The eliminated player's remaining units and open offers disappear.
  */
 export function checkEliminations(state: GameState, events: TurnEvent[]): void {
   const untilLastUnit = state.options.elimination === 'units';
@@ -267,11 +270,11 @@ export function checkEliminations(state: GameState, events: TurnEvent[]): void {
     p.alive = false;
     state.units = state.units.filter((x) => x.owner !== p.id);
     state.diplomacy.pending = state.diplomacy.pending.filter((x) => x.from !== p.id && x.to !== p.id);
-    for (const o of state.players) events.push({ player: o.id, text: `${p.name} wurde vernichtet`, tile: -1 });
+    for (const o of state.players) events.push({ player: o.id, text: `${p.name} has been destroyed`, tile: -1 });
   }
 }
 
-/** Heilung am Rundenbeginn für Einheiten, die in der letzten Runde nicht gekämpft oder sich bewegt haben. */
+/** Healing at the start of the turn for units that neither fought nor moved last turn. */
 export function healUnits(state: GameState): void {
   for (const u of state.units) {
     if (u.hp < 100) {

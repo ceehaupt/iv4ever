@@ -21,20 +21,20 @@ const flat = () => {
 };
 const fighter = (type: number, extra: Partial<Fighter> = {}): Fighter => ({ type, hp: 100, rank: 0, awards: [], fortified: false, ...extra });
 
-describe('Kampfformel', () => {
+describe('combat formula', () => {
   const m = flat();
   const bf: Battlefield = { map: m, attackerTile: 11, defenderTile: 12, cityDefense: null };
 
-  it('stärkere Einheit gewinnt häufiger, gleich starke etwa ausgeglichen', () => {
+  it('the stronger unit wins more often, equally strong ones roughly even', () => {
     const even = predictCombat(fighter(UnitTypeId.Warrior), fighter(UnitTypeId.Warrior), bf, false);
-    expect(even.win).toBeLessThan(0.2); // ein Kampf tötet selten sofort
+    expect(even.win).toBeLessThan(0.2); // one fight rarely kills immediately
     const strong = predictCombat(fighter(UnitTypeId.Swordsman), fighter(UnitTypeId.Warrior), bf, false);
-    // 3:1 überlegen: tötet meist (nicht immer) in einem Kampf.
+    // 3:1 superior: usually (not always) kills in one fight.
     expect(strong.win).toBeGreaterThan(0.75);
     expect(strong.dmgAtt[1]).toBeLessThan(strong.dmgDef[0]);
   });
 
-  it('Gelände, Befestigung, Stadt und Fluss stärken den Verteidiger', () => {
+  it('terrain, fortification, city and river strengthen the defender', () => {
     const att = fighter(UnitTypeId.Warrior);
     const base = defensePower(fighter(UnitTypeId.Warrior), att, bf, false);
     expect(defensePower(fighter(UnitTypeId.Warrior, { fortified: true }), att, bf, false)).toBeCloseTo(base * 1.25);
@@ -47,14 +47,14 @@ describe('Kampfformel', () => {
     m.feature[12] = Feature.None;
   });
 
-  it('Speerkämpfer kontern Berittene, Verletzte sind schwächer', () => {
+  it('spearmen counter mounted units, wounded units are weaker', () => {
     const vsHorse = predictCombat(fighter(UnitTypeId.Horseman), fighter(UnitTypeId.Spearman), bf, false);
     expect(vsHorse.defense).toBeGreaterThan(vsHorse.attack * 1.5);
     const hurt = defensePower(fighter(UnitTypeId.Warrior, { hp: 40 }), fighter(UnitTypeId.Warrior), bf, false);
     expect(hurt).toBeLessThan(defensePower(fighter(UnitTypeId.Warrior), fighter(UnitTypeId.Warrior), bf, false));
   });
 
-  it('ist deterministisch und Fernkampf verletzt den Angreifer nicht', () => {
+  it('is deterministic and ranged combat does not hurt the attacker', () => {
     const a = resolveCombat(fighter(UnitTypeId.Archer), fighter(UnitTypeId.Warrior), bf, true, new Rng(5));
     const b = resolveCombat(fighter(UnitTypeId.Archer), fighter(UnitTypeId.Warrior), bf, true, new Rng(5));
     expect(a).toEqual(b);
@@ -71,7 +71,7 @@ function atWar(s: GameState): void {
   r.war = true;
 }
 
-/** Spiel mit einer Landfläche neben dem eigenen Krieger zum Testen von Angriffen. */
+/** Game with a land tile next to the own warrior for testing attacks. */
 function battle(): { s: GameState; warrior: ReturnType<typeof addUnit>; target: number } {
   const s = createGame(generateWorld(opts), opts);
   const warrior = s.units.find((u) => u.owner === HUMAN && u.type === UnitTypeId.Warrior)!;
@@ -87,8 +87,8 @@ function battle(): { s: GameState; warrior: ReturnType<typeof addUnit>; target: 
   return { s, warrior, target };
 }
 
-describe('Angriff und Eroberung', () => {
-  it('besiegter Verteidiger macht das Feld frei, der Angreifer rückt nach und gewinnt Erfahrung', () => {
+describe('attack and conquest', () => {
+  it('a defeated defender frees the tile, the attacker moves in and gains experience', () => {
     const { s, warrior, target } = battle();
     const enemy = addUnit(s, s.barbarian, UnitTypeId.Warrior, target);
     enemy.hp = 1;
@@ -101,7 +101,7 @@ describe('Angriff und Eroberung', () => {
     expect(warrior.moves).toBe(0);
   });
 
-  it('Zivilisten werden gefangen genommen (Siedler werden Arbeiter)', () => {
+  it('civilians are captured (settlers become workers)', () => {
     const { s, warrior, target } = battle();
     const settler = addUnit(s, 1, UnitTypeId.Settler, target);
     atWar(s);
@@ -111,24 +111,24 @@ describe('Angriff und Eroberung', () => {
     expect(settler.type).toBe(UnitTypeId.Worker);
   });
 
-  it('eine unverteidigte fremde Stadt wird erobert', () => {
+  it('an undefended foreign city is captured', () => {
     const { s, warrior, target } = battle();
     s.cities.push({
-      id: 77, owner: 1, name: 'Fremdstadt', tile: target, size: 3, foodStored: 0, prodStored: 10, culture: 0,
+      id: 77, owner: 1, name: 'Foreign City', tile: target, size: 3, foodStored: 0, prodStored: 10, culture: 0,
       founded: 1, queue: [{ kind: 'unit', id: 3 }], buildings: [0], worked: [], locked: [],
     });
     atWar(s);
     refreshVision(s, HUMAN);
     const res = applyCommand(s, HUMAN, { type: 'attack', unit: warrior.id, target });
     const c = s.cities.find((x) => x.id === 77)!;
-    expect(res.combats![0].capturedCity).toBe('Fremdstadt');
+    expect(res.combats![0].capturedCity).toBe('Foreign City');
     expect(c.owner).toBe(HUMAN);
     expect(c.size).toBe(2);
     expect(c.queue).toHaveLength(0);
-    expect(c.buildings).not.toContain(0); // Palast verschwindet
+    expect(c.buildings).not.toContain(0); // the palace disappears
   });
 
-  it('Plündererlager ausheben bringt Gold', () => {
+  it('destroying a raider camp yields gold', () => {
     const { s, warrior, target } = battle();
     s.camps.push({ tile: target, timer: 0 });
     refreshVision(s, HUMAN);
@@ -138,7 +138,7 @@ describe('Angriff und Eroberung', () => {
     expect(s.players[HUMAN].gold).toBeGreaterThan(gold);
   });
 
-  it('Fernkampf braucht Reichweite und ein Kampfziel', () => {
+  it('ranged combat requires range and a combat target', () => {
     const { s, warrior, target } = battle();
     const archer = addUnit(s, HUMAN, UnitTypeId.Archer, warrior.tile);
     addUnit(s, s.barbarian, UnitTypeId.Worker, target);
@@ -147,8 +147,8 @@ describe('Angriff und Eroberung', () => {
   });
 });
 
-describe('Ränge, Auszeichnungen und Heilung', () => {
-  it('Erfahrung bringt den Rang automatisch, heilt und stärkt', () => {
+describe('ranks, awards and healing', () => {
+  it('experience grants rank automatically, heals and strengthens', () => {
     const { warrior } = battle();
     warrior.hp = 50;
     const events: { player: number; text: string; tile: number }[] = [];
@@ -164,7 +164,7 @@ describe('Ränge, Auszeichnungen und Heilung', () => {
       .toBeGreaterThan(defensePower(fighter(UnitTypeId.Warrior), att, bf, false));
   });
 
-  it('Auszeichnungen werden erst angeboten, wenn sie verdient sind', () => {
+  it('awards are only offered once they have been earned', () => {
     const { s, warrior } = battle();
     gainXp(warrior, xpForLevel(1));
     expect(awardChoices(warrior)).toEqual([]);
@@ -173,7 +173,7 @@ describe('Ränge, Auszeichnungen und Heilung', () => {
     warrior.deeds[AwardId.Woodsman] = 1;
     expect(awardChoices(warrior)).toEqual([AwardId.Warden]);
     warrior.deeds[AwardId.Woodsman] = 4;
-    // Die am weitesten übererfüllte Tat zuerst, höchstens zwei.
+    // The most over-fulfilled deed first, at most two.
     expect(awardChoices(warrior)).toEqual([AwardId.Woodsman, AwardId.Warden]);
     applyCommand(s, HUMAN, { type: 'award', unit: warrior.id, award: AwardId.Warden });
     expect(warrior.awards).toEqual([AwardId.Warden]);
@@ -181,7 +181,7 @@ describe('Ränge, Auszeichnungen und Heilung', () => {
     expect(awardChoices(warrior)).toEqual([]);
   });
 
-  it('Kämpfe werden als Taten verbucht – Beschuss zählt für den Verteidiger nicht', () => {
+  it('fights are recorded as deeds – bombardment does not count for the defender', () => {
     const { s, warrior } = battle();
     const foe = addUnit(s, s.barbarian, UnitTypeId.Horseman, warrior.tile);
     const facts = { ranged: false, city: true, rough: true, fortified: false, attackerDied: true, defenderDied: false };
@@ -197,7 +197,7 @@ describe('Ränge, Auszeichnungen und Heilung', () => {
     expect(foe.deeds[AwardId.Marksman]).toBe(1);
   });
 
-  it('Unverwüstlich heilt auch nach dem Kampf', () => {
+  it('Tenacious heals even after combat', () => {
     const { s, warrior } = battle();
     warrior.awards = [AwardId.Tenacious];
     warrior.hp = 40;
@@ -206,7 +206,7 @@ describe('Ränge, Auszeichnungen und Heilung', () => {
     expect(warrior.hp).toBeGreaterThanOrEqual(50);
   });
 
-  it('ruhende Einheiten heilen am Rundenbeginn', () => {
+  it('resting units heal at the start of the turn', () => {
     const { s, warrior } = battle();
     warrior.hp = 50;
     warrior.orders = Orders.Fortify;
@@ -215,8 +215,8 @@ describe('Ränge, Auszeichnungen und Heilung', () => {
   });
 });
 
-describe('Plünderer', () => {
-  it('errichten ab Runde 15 Lager fern der Zivilisationen und greifen nahe schwache Ziele an', () => {
+describe('raiders', () => {
+  it('set up camps far from civilizations from turn 15 on and attack nearby weak targets', () => {
     const s = createGame(generateWorld({ ...opts, width: 84, height: 52 }), { ...opts, width: 84, height: 52 });
     s.turn = BARB_START_TURN + 1;
     while (s.turn % 4 !== 0) s.turn++;
@@ -224,7 +224,7 @@ describe('Plünderer', () => {
     expect(s.camps.length).toBe(1);
     const camp = s.camps[0];
     for (const c of s.cities) expect(Math.abs(c.tile - camp.tile)).toBeGreaterThan(0);
-    // Ein menschlicher Arbeiter direkt neben einem Plünderer wird angegriffen.
+    // A human worker right next to a raider is attacked.
     const raider = s.units.find((u) => u.owner === s.barbarian)!;
     raider.orders = Orders.None;
     const next = neighborOf(s.map, raider.tile, 0);
@@ -238,8 +238,8 @@ describe('Plünderer', () => {
   });
 });
 
-describe('Speicherformat', () => {
-  it('erhält Lebenspunkte, Rang, Auszeichnungen, Lager; migriert v3', () => {
+describe('save format', () => {
+  it('keeps hit points, rank, awards, camps; migrates v3', () => {
     const { s, warrior } = battle();
     warrior.hp = 42;
     gainXp(warrior, xpForLevel(1));
@@ -264,22 +264,22 @@ describe('Speicherformat', () => {
     expect(migrated.units.every((u) => u.hp === 100 && u.awards.length === 0 && u.level === 0)).toBe(true);
   });
 
-  it('migriert Beförderungen aus Format 8 auf Rang und Auszeichnungen', () => {
+  it('migrates promotions from format 8 to rank and awards', () => {
     const { s, warrior } = battle();
     const v9 = structuredClone(toSaveData(s));
     const v8 = { ...v9, version: 8, units: v9.units.map(({ level: _l, picks: _k, awards: _w, deeds: _d, ...u }) =>
       u.id === warrior.id ? { ...u, xp: 16, promotions: [0, 3, 10] } : { ...u, promotions: [] }) } as unknown as typeof v9;
     const w = fromSaveData(v8).units.find((u) => u.id === warrior.id)!;
-    expect(w.level).toBe(2); // 16 EP = Elite
-    expect(w.awards).toEqual([AwardId.Woodsman, AwardId.Tenacious]); // Waldläufer, Feldscher
+    expect(w.level).toBe(2); // 16 XP = Elite
+    expect(w.awards).toEqual([AwardId.Woodsman, AwardId.Tenacious]); // ranger, field medic
     expect(w.picks).toBe(0);
     expect(w.deeds.length).toBe(AWARDS.length);
     expect('promotions' in w).toBe(false);
   });
 });
 
-describe('Kampfvorschau mit Einheit ohne Kampfkraft', () => {
-  it('endet und liefert eine Vorhersage (Arbeiter gegen Krieger)', () => {
+describe('combat preview with a unit without combat strength', () => {
+  it('finishes and returns a prediction (worker vs. warrior)', () => {
     const m = flat();
     const bf: Battlefield = { map: m, attackerTile: 11, defenderTile: 12, cityDefense: null };
     const p = predictCombat(fighter(UnitTypeId.Worker), fighter(UnitTypeId.Warrior), bf, false);
@@ -288,22 +288,22 @@ describe('Kampfvorschau mit Einheit ohne Kampfkraft', () => {
   });
 });
 
-describe('Wache halten', () => {
-  // Testwelt in Runde 1: Plünderer ziehen erst ab Runde 15, stehen also still.
-  it('verteidigt wie befestigt und wacht auf, sobald ein Gegner neu in Sicht kommt', () => {
+describe('sentry', () => {
+  // Test world in turn 1: raiders only move from turn 15 on, so they stand still.
+  it('defends like fortified and wakes up as soon as an enemy newly comes into sight', () => {
     const { s, warrior, target } = battle();
     applyCommand(s, HUMAN, { type: 'sentry', unit: warrior.id });
     expect(warrior.orders).toBe(Orders.Sentry);
-    expect(fighterOf(warrior).fortified).toBe(true); // Verteidigungsbonus wie beim Befestigen
+    expect(fighterOf(warrior).fortified).toBe(true); // defense bonus as when fortified
     endTurn(s);
-    expect(warrior.orders).toBe(Orders.Sentry); // ohne Gegner bleibt die Wache stehen
+    expect(warrior.orders).toBe(Orders.Sentry); // without enemies the sentry stays
     addUnit(s, s.barbarian, UnitTypeId.Warrior, target);
     const { events } = endTurn(s);
     expect(warrior.orders).toBe(Orders.None);
-    expect(events.some((e) => e.player === HUMAN && e.text.includes('auf Wache') && e.text.includes('Plünderer'))).toBe(true);
+    expect(events.some((e) => e.player === HUMAN && e.text.includes('on sentry') && e.text.includes('Raiders'))).toBe(true);
   });
 
-  it('ein Gegner, der schon beim Befehl in Sicht ist, weckt nicht jede Runde neu; Aufwecken beendet die Wache', () => {
+  it('an enemy already in sight when ordered does not wake it every turn; waking up ends the sentry', () => {
     const { s, warrior, target } = battle();
     addUnit(s, s.barbarian, UnitTypeId.Warrior, target);
     refreshVision(s, HUMAN);
@@ -315,7 +315,7 @@ describe('Wache halten', () => {
     expect(warrior.orders).toBe(Orders.None);
   });
 
-  it('fremde Einheiten im Frieden wecken nicht', () => {
+  it('foreign units in peace do not wake it', () => {
     const { s, warrior, target } = battle();
     applyCommand(s, HUMAN, { type: 'sentry', unit: warrior.id });
     const other = s.players.find((p) => !p.human && !p.barbarian)!;

@@ -5,7 +5,7 @@ const RELAY = `ws://localhost:${process.env.RELAY_PORT ?? 8790}`;
 async function openLobby(page: Page, name: string): Promise<void> {
   page.on('dialog', (d) => void d.accept());
   await page.goto('/?quickstart');
-  await expect(page.locator('#turn')).toHaveText('Runde 1', { timeout: 20_000 });
+  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
   await page.click('#newgamebtn');
   await page.selectOption('#mode', 'online');
   await page.click('#newmap');
@@ -13,7 +13,7 @@ async function openLobby(page: Page, name: string): Promise<void> {
   await page.fill('#onlinename', name);
 }
 
-/** Zwei Browser im selben Online-Raum; gestartet. `beforeStart` z. B. für die Wahl eines Spielstands. */
+/** Two browsers in the same online room; started. `beforeStart` e.g. for choosing a save game. */
 async function twoPlayers(browser: Browser, beforeStart?: (host: Page) => Promise<void>): Promise<{ host: Page; guest: Page }> {
   const host = await (await browser.newContext()).newPage();
   const guest = await (await browser.newContext()).newPage();
@@ -31,13 +31,13 @@ async function twoPlayers(browser: Browser, beforeStart?: (host: Page) => Promis
   return { host, guest };
 }
 
-/** Rundenknopf; ohne Forschungsziel führt er erst zum Technologiebaum – dann ein Ziel wählen. */
+/** Turn button; without a research goal it first leads to the technology tree – then choose a goal. */
 async function clickEndTurn(p: Page): Promise<void> {
-  if ((await p.locator('#endturn').textContent())?.includes('Forschung wählen')) {
+  if ((await p.locator('#endturn').textContent())?.includes('Choose research')) {
     await p.click('#endturn');
     await p.locator('#techpanel [data-tech]:not(.known)').first().click();
     await p.keyboard.press('Escape');
-    await expect(p.locator('#endturn')).toContainText('Runde beenden');
+    await expect(p.locator('#endturn')).toContainText('End turn');
   }
   await p.click('#endturn');
 }
@@ -45,61 +45,61 @@ async function clickEndTurn(p: Page): Promise<void> {
 async function endRound(host: Page, guest: Page, expected: number): Promise<void> {
   await clickEndTurn(host);
   await clickEndTurn(guest);
-  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText(`Runde ${expected}`, { timeout: 20_000 });
+  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText(`Turn ${expected}`, { timeout: 20_000 });
 }
 
-test('Online: Runde mit zwei Menschen, Chat, danach Abgang eines Spielers', async ({ browser }) => {
+test('online: turn with two humans, chat, then a player leaves', async ({ browser }) => {
   test.setTimeout(90_000);
   const { host, guest } = await twoPlayers(browser);
-  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Runde 1', { timeout: 20_000 });
+  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
   await expect(host.locator('#chat')).toBeVisible();
 
-  await guest.fill('#chatinput', 'Hallo!');
+  await guest.fill('#chatinput', 'Hello!');
   await guest.press('#chatinput', 'Enter');
-  await expect(host.locator('#chatlog')).toContainText('Bo: Hallo!');
+  await expect(host.locator('#chatlog')).toContainText('Bo: Hello!');
 
   await clickEndTurn(host);
-  await expect(host.locator('#toast')).toContainText('Warte auf', { timeout: 10_000 });
+  await expect(host.locator('#toast')).toContainText('Waiting for', { timeout: 10_000 });
   await clickEndTurn(guest);
-  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
+  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
 
-  // Gast geht; nach der Kulanzzeit übernimmt die KI und der Gastgeber spielt allein weiter.
+  // The guest leaves; after the grace period the AI takes over and the host keeps playing alone.
   await guest.context().close();
-  await expect(host.locator('#toast')).toContainText('Verbindung verloren', { timeout: 10_000 });
+  await expect(host.locator('#toast')).toContainText('lost the connection', { timeout: 10_000 });
   await clickEndTurn(host);
-  await expect(host.locator('#turn')).toHaveText('Runde 3', { timeout: 20_000 });
+  await expect(host.locator('#turn')).toHaveText('Turn 3', { timeout: 20_000 });
 });
 
-test('Online: Wiedereinstieg nach dem Neuladen der Seite', async ({ browser }) => {
+test('online: rejoining after reloading the page', async ({ browser }) => {
   test.setTimeout(90_000);
   const { host, guest } = await twoPlayers(browser);
   await endRound(host, guest, 2);
 
   await guest.reload();
-  await expect(guest.locator('#turn')).toHaveText('Runde 1', { timeout: 20_000 }); // frisches Einzelspiel nach dem Laden
+  await expect(guest.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 }); // fresh single-player game after loading
   await guest.click('#newgamebtn');
   await guest.selectOption('#mode', 'online');
   await guest.click('#newmap');
   await guest.click('[data-act="rejoin"]');
-  await expect(guest.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
-  await expect(host.locator('#toast')).toContainText('wieder da', { timeout: 10_000 });
+  await expect(guest.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
+  await expect(host.locator('#toast')).toContainText('is back', { timeout: 10_000 });
   await endRound(host, guest, 3);
 });
 
-test('Online: Gastgeber speichert, später geht das Spiel im neuen Raum weiter', async ({ browser }) => {
+test('online: the host saves, later the game continues in a new room', async ({ browser }) => {
   test.setTimeout(120_000);
   const first = await twoPlayers(browser);
   await endRound(first.host, first.guest, 2);
   await endRound(first.host, first.guest, 3);
   await first.host.keyboard.press('Control+s');
-  await expect(first.host.locator('#toast')).toContainText('Gespeichert', { timeout: 10_000 });
+  await expect(first.host.locator('#toast')).toContainText('Saved', { timeout: 10_000 });
   await first.guest.context().close();
-  // Gastgeber im selben Browser (gleiche IndexedDB) eröffnet einen neuen Raum und wählt den Spielstand.
+  // The host in the same browser (same IndexedDB) opens a new room and chooses the save game.
   const host = await first.host.context().newPage();
   await first.host.close();
   host.on('dialog', (d) => void d.accept());
   await host.goto('/?quickstart');
-  await expect(host.locator('#turn')).toHaveText('Runde 1', { timeout: 20_000 });
+  await expect(host.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
   await host.click('#newgamebtn');
   await host.selectOption('#mode', 'online');
   await host.click('#newmap');
@@ -111,9 +111,9 @@ test('Online: Gastgeber speichert, später geht das Spiel im neuen Raum weiter',
   await guest.fill('#onlineroom', code);
   await guest.click('[data-act="join"]');
   await expect(host.locator('#onlinepanel ol li')).toHaveCount(2);
-  const option = host.locator('#onlinesave option', { hasText: 'Runde 3' }).first();
+  const option = host.locator('#onlinesave option', { hasText: 'Turn 3' }).first();
   await host.selectOption('#onlinesave', (await option.getAttribute('value'))!);
   await host.click('[data-act="start"]');
-  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Runde 3', { timeout: 20_000 });
+  for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText('Turn 3', { timeout: 20_000 });
   await endRound(host, guest, 4);
 });

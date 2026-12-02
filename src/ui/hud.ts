@@ -22,38 +22,38 @@ export interface MapSize {
 }
 
 export const MAP_SIZES: readonly MapSize[] = [
-  { key: 'duel', name: 'Duell', width: 48, height: 30, players: 2 },
-  { key: 'small', name: 'Klein', width: 64, height: 40, players: 4 },
+  { key: 'duel', name: 'Duel', width: 48, height: 30, players: 2 },
+  { key: 'small', name: 'Small', width: 64, height: 40, players: 4 },
   { key: 'standard', name: 'Standard', width: 84, height: 52, players: 6 },
-  { key: 'large', name: 'Groß', width: 108, height: 68, players: 8 },
-  { key: 'huge', name: 'Riesig', width: 140, height: 88, players: 10 },
+  { key: 'large', name: 'Large', width: 108, height: 68, players: 8 },
+  { key: 'huge', name: 'Huge', width: 140, height: 88, players: 10 },
 ];
 
 const SCRIPTS: readonly [MapScript, string][] = [
-  ['continents', 'Kontinente'],
-  ['pangaea', 'Pangäa'],
-  ['archipelago', 'Archipel'],
+  ['continents', 'Continents'],
+  ['pangaea', 'Pangaea'],
+  ['archipelago', 'Archipelago'],
 ];
 const SEA_LEVELS: readonly [SeaLevel, string][] = [
-  ['low', 'niedrig'],
+  ['low', 'low'],
   ['normal', 'normal'],
-  ['high', 'hoch'],
+  ['high', 'high'],
 ];
 const CLIMATES: readonly [Climate, string][] = [
-  ['cool', 'kühl'],
-  ['temperate', 'gemäßigt'],
+  ['cool', 'cool'],
+  ['temperate', 'temperate'],
   ['warm', 'warm'],
 ];
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
-  if (!el) throw new Error(`#${id} fehlt in index.html`);
+  if (!el) throw new Error(`#${id} missing in index.html`);
   return el as T;
 }
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-/** Zuletzt gewählte Herrscher-Einstellungen (Volk, Namen, Farbe) – beim nächsten Spiel vorausgefüllt. */
+/** Last chosen leader settings (civilization, names, color) – prefilled for the next game. */
 const SETUP_KEY = 'iv4ever-setup';
 interface SetupMemory {
   leader?: number;
@@ -72,12 +72,12 @@ function fill(select: HTMLSelectElement, entries: readonly (readonly [string, st
   }
 }
 
-/** Kopfleiste (neues Spiel) und Feldinfo. */
+/** Header bar (new game) and tile info. */
 export class Hud {
   onNewMap: (options: NewGameOptions) => void = () => {};
-  /** Dialog wurde ohne Spielstart geschlossen. */
+  /** Dialog was closed without starting a game. */
   onDialogClosed: () => void = () => {};
-  /** Wird vor einem neuen Spiel gefragt; false bricht ab. */
+  /** Asked before a new game; false cancels. */
   confirmDiscard: () => boolean = () => true;
 
   private readonly size = $<HTMLSelectElement>('size');
@@ -91,9 +91,9 @@ export class Hud {
   private readonly colorPick = $('colorpick');
   private readonly leaderName = $<HTMLInputElement>('leadername');
   private readonly peopleName = $<HTMLInputElement>('peoplename');
-  /** Gewähltes Volk (Index in PERSONAS) bzw. -1 = zufällig. */
+  /** Chosen civilization (index in PERSONAS) or -1 = random. */
   private people = -1;
-  /** Gewählte Farbe (Palettenplatz) bzw. -1 = Farbe des Volks. */
+  /** Chosen color (palette slot) or -1 = the civilization's color. */
   private color = -1;
   private readonly mode = $<HTMLSelectElement>('mode');
   private readonly seed = $<HTMLInputElement>('seed');
@@ -102,7 +102,7 @@ export class Hud {
   private readonly opener = $<HTMLButtonElement>('newgamebtn');
   private readonly info = $('info');
   private pinned = -1;
-  /** Technologiestand des Spielers – beeinflusst Erträge in der Feldinfo. */
+  /** The player's technologies – affect the yields in the tile info. */
   knows: Knows = () => false;
 
   constructor() {
@@ -124,7 +124,7 @@ export class Hud {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-color]');
       if (b) this.pickColor(Number(b.dataset.color));
     });
-    // Pfeiltasten in den Auswahlgruppen (wie Radiobuttons).
+    // Arrow keys in the selection groups (like radio buttons).
     for (const [group, attr, pick] of [
       [this.peopleGrid, 'people', (v: number) => this.pickPeople(v)],
       [this.colorPick, 'color', (v: number) => this.pickColor(v)],
@@ -141,19 +141,19 @@ export class Hud {
       });
     }
     this.renderPickers();
-    fill(this.elimination, [['cities', 'ohne Städte'], ['units', 'ohne Städte und Einheiten']], 'cities');
-    fill(this.mode, [['single', 'Einzelspieler'], ['hotseat2', 'Hotseat (2)'], ['hotseat3', 'Hotseat (3)'], ['hotseat4', 'Hotseat (4)'], ['online', 'Online …']], 'single');
+    fill(this.elimination, [['cities', 'without cities'], ['units', 'without cities and units']], 'cities');
+    fill(this.mode, [['single', 'Single player'], ['hotseat2', 'Hotseat (2)'], ['hotseat3', 'Hotseat (3)'], ['hotseat4', 'Hotseat (4)'], ['online', 'Online …']], 'single');
     $('newmap').addEventListener('click', () => this.startFromDialog(true));
     this.seed.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.startFromDialog(false);
     });
     this.opener.addEventListener('click', () => (this.dialog.hidden ? this.openDialog() : this.closeDialog()));
-    // Schließen: ✕, „Schließen“ oder Klick auf den abgedunkelten Hintergrund.
+    // Close: ✕, "Close" or a click on the dimmed background.
     this.dialog.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t === this.dialog || t.closest('[data-close]')) this.closeDialog();
     });
-    // Tasten im Dialog nicht ans Spiel durchreichen; Esc schließt.
+    // Don't pass keys in the dialog on to the game; Esc closes.
     this.dialog.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Escape') this.closeDialog();
@@ -165,7 +165,7 @@ export class Hud {
   }
 
   openDialog(): void {
-    this.renderPickers(); // Farbpalette kann sich inzwischen geändert haben (Farbsehschwäche in ⚙)
+    this.renderPickers(); // the color palette may have changed in the meantime (color vision setting in ⚙)
     this.dialog.hidden = false;
     this.opener.setAttribute('aria-expanded', 'true');
     this.peopleGrid.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
@@ -197,7 +197,7 @@ export class Hud {
     this.renderPickers();
   }
 
-  /** Volkskarten und Farbfelder neu zeichnen (Auswahl, Platzhalter der Namensfelder). */
+  /** Redraw civilization cards and color swatches (selection, placeholders of the name fields). */
   private renderPickers(): void {
     const card = (i: number, badge: string, title: string, sub: string, extra: string) => {
       const on = this.people === i;
@@ -205,11 +205,11 @@ export class Hud {
         ${badge}<strong>${esc(title)}</strong><small>${esc(sub)}</small>
         <span class="traits">${extra}</span></button>`;
     };
-    // Wappen des Volks in seiner Farbe; „Zufällig“ zeigt einen Farbkreis.
+    // The civilization's emblem in its color; "Random" shows a color wheel.
     this.peopleGrid.innerHTML = [
       card(-1, '<span class="swatch" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)" aria-hidden="true"></span>',
-        'Zufällig', 'Überrasch mich', '🎲'),
-      // Das gewählte Volk zeigt sein Wappen in der gewählten Spielerfarbe.
+        'Random', 'Surprise me', '🎲'),
+      // The chosen civilization shows its emblem in the chosen player color.
       ...PERSONAS.map((p, i) => card(i, `<img class="emblem" alt="" src="${emblemUrl(i, slotColor(this.people === i && this.color >= 0 ? this.color : i))}">`, p.people, p.leader,
         `${p.traits.map((t) => TRAITS[t].icon).join('')} ${UNIT_TYPES[p.unique].icon}`)),
     ].join('');
@@ -218,20 +218,20 @@ export class Hud {
       const u = UNIT_TYPES[sel.unique];
       const base = UNIT_TYPES[u.replaces ?? sel.unique];
       const diff: string[] = [];
-      if (u.strength !== base.strength) diff.push(`Stärke ${u.strength} statt ${base.strength}`);
-      if (u.ranged !== base.ranged) diff.push(`Fernkampf ${u.ranged} statt ${base.ranged}`);
-      if (u.moves !== base.moves) diff.push(`Bewegung ${u.moves} statt ${base.moves}`);
-      if (u.workRate) diff.push(`arbeitet ${Math.round((u.workRate - 1) * 100)} % schneller`);
-      if (u.sight !== base.sight) diff.push(`Sicht ${u.sight} statt ${base.sight}`);
-      if ((u.cityDefense ?? 0) !== (base.cityDefense ?? 0)) diff.push(`+${(u.cityDefense ?? 0) - (base.cityDefense ?? 0)} % Verteidigung in Städten`);
-      if ((u.cargo ?? 0) !== (base.cargo ?? 0)) diff.push(`Ladung ${u.cargo ?? 0} statt ${base.cargo ?? 0}`);
-      if (u.trade && !base.trade) diff.push('kann Handelsrouten errichten');
-      if (u.startRank) diff.push(`startet als ${RANKS[u.startRank].name}`);
-      for (const a of u.startAwards ?? []) diff.push(`startet mit ${AWARDS[a].icon} ${AWARDS[a].name}`);
+      if (u.strength !== base.strength) diff.push(`strength ${u.strength} instead of ${base.strength}`);
+      if (u.ranged !== base.ranged) diff.push(`ranged ${u.ranged} instead of ${base.ranged}`);
+      if (u.moves !== base.moves) diff.push(`movement ${u.moves} instead of ${base.moves}`);
+      if (u.workRate) diff.push(`works ${Math.round((u.workRate - 1) * 100)}% faster`);
+      if (u.sight !== base.sight) diff.push(`sight ${u.sight} instead of ${base.sight}`);
+      if ((u.cityDefense ?? 0) !== (base.cityDefense ?? 0)) diff.push(`+${(u.cityDefense ?? 0) - (base.cityDefense ?? 0)}% defense in cities`);
+      if ((u.cargo ?? 0) !== (base.cargo ?? 0)) diff.push(`cargo ${u.cargo ?? 0} instead of ${base.cargo ?? 0}`);
+      if (u.trade && !base.trade) diff.push('can establish trade routes');
+      if (u.startRank) diff.push(`starts as ${RANKS[u.startRank].name}`);
+      for (const a of u.startAwards ?? []) diff.push(`starts with ${AWARDS[a].icon} ${AWARDS[a].name}`);
       this.peopleInfo.innerHTML = `<strong>${esc(sel.people)}</strong> – ${sel.traits.map((t) => `${TRAITS[t].icon} <b>${TRAITS[t].name}</b>: ${TRAITS[t].description}`).join(' ')}
-        <br>${u.icon} <b>${esc(u.name)}</b> ersetzt ${esc(base.name)} (${diff.join(', ')}). Hauptstadt: ${esc(sel.cities[0])}.`;
-    } else this.peopleInfo.textContent = 'Ein zufälliges Volk mit seinen Eigenschaften und seiner Spezialeinheit.';
-    // „Farbe des Volks“ zeigt die Farbe des gewählten Volks (bei Zufall ein Farbkreis).
+        <br>${u.icon} <b>${esc(u.name)}</b> replaces ${esc(base.name)} (${diff.join(', ')}). Capital: ${esc(sel.cities[0])}.`;
+    } else this.peopleInfo.textContent = 'A random civilization with its traits and its unique unit.';
+    // "Civilization color" shows the color of the chosen civilization (a color wheel for random).
     const own = this.people >= 0 ? `background: ${hex(slotColor(this.people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)';
     const dot = (c: number, style: string, label: string) => {
       const on = this.color === c;
@@ -239,12 +239,12 @@ export class Hud {
         style="${style}" title="${label}" aria-label="${label}"></button>`;
     };
     this.colorPick.innerHTML = [
-      dot(-1, own, 'Farbe des Volks'),
-      ...Array.from({ length: PLAYER_COLOR_COUNT }, (_, c) => dot(c, `background: ${hex(slotColor(c))}`, PLAYER_COLOR_NAMES[c] ?? `Farbe ${c + 1}`)),
+      dot(-1, own, 'Civilization color'),
+      ...Array.from({ length: PLAYER_COLOR_COUNT }, (_, c) => dot(c, `background: ${hex(slotColor(c))}`, PLAYER_COLOR_NAMES[c] ?? `Color ${c + 1}`)),
     ].join('');
     const p = PERSONAS[this.people];
-    this.leaderName.placeholder = p ? p.leader : 'nach Zufall';
-    this.peopleName.placeholder = p ? p.people : 'nach Zufall';
+    this.leaderName.placeholder = p ? p.leader : 'random';
+    this.peopleName.placeholder = p ? p.people : 'random';
   }
 
   private restoreSetup(): void {
@@ -255,7 +255,7 @@ export class Hud {
       this.leaderName.value = cleanName(m.leaderName) ?? '';
       this.peopleName.value = cleanName(m.peopleName) ?? '';
     } catch {
-      // Kaputte Einträge ignorieren.
+      // Ignore broken entries.
     }
   }
 
@@ -269,23 +269,23 @@ export class Hud {
     try {
       localStorage.setItem(SETUP_KEY, JSON.stringify(m));
     } catch {
-      // Speicher voll/gesperrt: dann eben ohne Erinnerung.
+      // Storage full/locked: then without remembering.
     }
   }
 
-  /** Neues Spiel. randomSeed = true würfelt neu, sonst wird der Seed aus dem Eingabefeld genommen. */
+  /** New game. randomSeed = true rolls a new seed, otherwise the seed is taken from the input field. */
   requestNewMap(randomSeed: boolean, ask = true): void {
     if (ask && !this.confirmDiscard()) return;
     let seed = Number.parseInt(this.seed.value, 10);
     if (randomSeed || !Number.isFinite(seed)) seed = Math.floor(Math.random() * 1_000_000);
     this.seed.value = String(seed);
-    // Fokus zurück aufs Spiel, sonst landen Tastenkürzel im Eingabefeld.
+    // Focus back to the game, otherwise shortcuts land in the input field.
     (document.activeElement as HTMLElement | null)?.blur();
     this.unpin();
     this.onNewMap(this.currentOptions(seed));
   }
 
-  /** Aktuelle Einstellungen der Kopfleiste (Seed aus dem Feld bzw. übergeben). */
+  /** Current settings of the header bar (seed from the field or passed in). */
   currentOptions(seedArg?: number): NewGameOptions {
     const seed = seedArg ?? (Number.parseInt(this.seed.value, 10) || Math.floor(Math.random() * 1_000_000));
     const s = MAP_SIZES.find((m) => m.key === this.size.value) ?? MAP_SIZES[2];
@@ -310,7 +310,7 @@ export class Hud {
     };
   }
 
-  /** Einstellungen eines geladenen Spiels in die Kopfleiste übernehmen. */
+  /** Apply the settings of a loaded game to the header bar. */
   showOptions(o: NewGameOptions): void {
     const s = MAP_SIZES.find((m) => m.width === o.width && m.height === o.height);
     if (s) this.size.value = s.key;
@@ -354,7 +354,7 @@ export class Hud {
     const r = (i / map.width) | 0;
     this.info.hidden = false;
     if (fog && fog[i] === 0) {
-      this.info.innerHTML = `<h2>Unerforschtes Gebiet</h2><dl><dt>Feld</dt><dd>${c}, ${r}</dd></dl>`;
+      this.info.innerHTML = `<h2>Unexplored territory</h2><dl><dt>Tile</dt><dd>${c}, ${r}</dd></dl>`;
       return;
     }
     const t = map.terrain[i];
@@ -369,26 +369,26 @@ export class Hud {
       let hint = '';
       if (!resourceActive(map, i, this.knows)) {
         hint = isWater(t)
-          ? ` <small>– braucht ${TECHS[TechId.Fishing].name}</small>`
-          : ` <small>– braucht ${IMPROVEMENTS[RESOURCE_IMPROVEMENT[res.key]]?.name ?? 'Verbesserung'}</small>`;
+          ? ` <small>– needs ${TECHS[TechId.Fishing].name}</small>`
+          : ` <small>– needs ${IMPROVEMENTS[RESOURCE_IMPROVEMENT[res.key]]?.name ?? 'an improvement'}</small>`;
       }
-      rows.push(`<dt>Ressource</dt><dd>${res.icon} ${res.name} <small>(${RESOURCE_KIND_NAME[res.kind]})</small>${hint}</dd>`);
+      rows.push(`<dt>Resource</dt><dd>${res.icon} ${res.name} <small>(${RESOURCE_KIND_NAME[res.kind]})</small>${hint}</dd>`);
     }
     const imp = IMPROVEMENTS[map.improvement[i]];
     if (imp || map.road[i]) {
-      rows.push(`<dt>Ausbau</dt><dd>${[imp ? `${imp.icon} ${imp.name}` : '', map.road[i] ? '🛤️ Straße' : ''].filter(Boolean).join(' · ')}</dd>`);
+      rows.push(`<dt>Development</dt><dd>${[imp ? `${imp.icon} ${imp.name}` : '', map.road[i] ? '🛤️ Road' : ''].filter(Boolean).join(' · ')}</dd>`);
     }
-    if (map.pollution[i]) rows.push(`<dt>Umwelt</dt><dd>verschmutzt: −1 auf jeden Ertrag (Arbeiter: Säubern)</dd>`);
-    if (touchesRiver(map, i)) rows.push(`<dt>Fluss</dt><dd>+1 Handel, +${RIVER_DEFENSE} % gegen Angriffe über den Fluss</dd>`);
-    rows.push(`<dt>Bewegung</dt><dd>${Number.isFinite(move) ? move : 'unpassierbar'}</dd>`);
-    rows.push(`<dt>Verteidigung</dt><dd>${def > 0 ? `+${def} %` : '–'}</dd>`);
-    rows.push(`<dt>Feld</dt><dd>${c}, ${r}${fog && fog[i] === 1 ? ' · im Nebel' : ''}</dd>`);
+    if (map.pollution[i]) rows.push(`<dt>Environment</dt><dd>polluted: −1 on every yield (workers: Clean Up)</dd>`);
+    if (touchesRiver(map, i)) rows.push(`<dt>River</dt><dd>+1 trade, +${RIVER_DEFENSE}% against attacks across the river</dd>`);
+    rows.push(`<dt>Movement</dt><dd>${Number.isFinite(move) ? move : 'impassable'}</dd>`);
+    rows.push(`<dt>Defense</dt><dd>${def > 0 ? `+${def}%` : '–'}</dd>`);
+    rows.push(`<dt>Tile</dt><dd>${c}, ${r}${fog && fog[i] === 1 ? ' · in the fog' : ''}</dd>`);
     this.info.innerHTML = `
       <h2>${tileName(t, rl, f)}</h2>
       <div class="yields">
-        <span title="Nahrung">🌾 ${y.food}</span>
-        <span title="Produktion">⚒️ ${y.prod}</span>
-        <span title="Handel">💰 ${y.trade}</span>
+        <span title="Food">🌾 ${y.food}</span>
+        <span title="Production">⚒️ ${y.prod}</span>
+        <span title="Trade">💰 ${y.trade}</span>
       </div>
       <dl>${rows.join('')}</dl>`;
   }

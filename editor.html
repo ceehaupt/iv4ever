@@ -1,28 +1,28 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>iv4ever – Karteneditor</title>
+    <title>iv4ever – Map editor</title>
   </head>
   <body class="editor">
     <div id="game"></div>
 
     <header id="topbar" class="panel">
       <strong class="brand">iv4ever · Editor</strong>
-      <label>Größe <select id="ed-size"></select></label>
-      <label>Typ <select id="ed-script"></select></label>
-      <button id="ed-random" type="button" title="Zufallskarte als Ausgangspunkt (ersetzt die aktuelle Karte)">Zufallskarte</button>
-      <button id="ed-blank" type="button" title="Leere Karte aus Ozean (ersetzt die aktuelle Karte)">Leere Karte</button>
+      <label>Size <select id="ed-size"></select></label>
+      <label>Type <select id="ed-script"></select></label>
+      <button id="ed-random" type="button" title="Random map as a starting point (replaces the current map)">Random map</button>
+      <button id="ed-blank" type="button" title="Empty map of ocean (replaces the current map)">Empty map</button>
       <span class="sep"></span>
-      <label class="filebtn">📂 Öffnen <input id="ed-open" type="file" accept=".json,application/json" /></label>
-      <button id="ed-save" type="button">💾 Als Datei speichern</button>
-      <button id="ed-play" type="button" class="primary">▶ Spielen</button>
-      <a class="btn" href="./">← Zum Spiel</a>
+      <label class="filebtn">📂 Open <input id="ed-open" type="file" accept=".json,application/json" /></label>
+      <button id="ed-save" type="button">💾 Save as file</button>
+      <button id="ed-play" type="button" class="primary">▶ Play</button>
+      <a class="btn" href="./">← To the game</a>
       <span id="stats"></span>
     </header>
 
-    <aside id="ed-tools" class="panel" aria-label="Werkzeuge"></aside>
+    <aside id="ed-tools" class="panel" aria-label="Tools"></aside>
 
     <aside id="ed-status" class="panel" aria-live="polite"></aside>
 

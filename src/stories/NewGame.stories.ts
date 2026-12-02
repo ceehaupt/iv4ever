@@ -10,10 +10,10 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-  title: 'Menüs/Neues Spiel',
+  title: 'Menus/New game',
   args: { onNewMap: fn(), onDialogClosed: fn() },
   render: (a, ctx) => {
-    // Hud bindet auch Kopfleiste (Öffner, Statistik) und Feldinfo.
+    // Hud also binds the header bar (opener, statistics) and the tile info.
     const root = stage(ctx, fromIndex('topbar', 'newgame', 'info'));
     const hud = new Hud();
     hud.onNewMap = a.onNewMap;

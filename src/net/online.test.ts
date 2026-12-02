@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RemoteAction } from '../protocol';
 import { type LoggedAction, OnlineClient, type OnlineEvents } from './online';
 
-/** Minimaler WebSocket-Ersatz: Nachrichten des „Servers“ werden direkt eingespeist. */
+/** Minimal WebSocket stand-in: the "server's" messages are fed in directly. */
 class FakeSocket {
   static last: FakeSocket;
   static OPEN = 1;
@@ -52,8 +52,8 @@ function events() {
   return { calls, ev };
 }
 
-describe('Online-Client', () => {
-  it('merkt sich die Sitzung für den Wiedereinstieg', async () => {
+describe('online client', () => {
+  it('remembers the session for rejoining', async () => {
     const { ev } = events();
     const c = new OnlineClient(ev);
     await c.connect('ws://x', 'Ada');
@@ -61,7 +61,7 @@ describe('Online-Client', () => {
     expect(JSON.parse(store.get('iv4ever-online-session')!)).toMatchObject({ room: 'ABCDE', seat: 1, token: 't0k', name: 'Ada' });
   });
 
-  it('Reparatur: Stand des Gastgebers laden, danach nur die späteren Aktionen erneut anwenden', async () => {
+  it('repair: load the host\'s state, then re-apply only the later actions', async () => {
     const { calls, ev } = events();
     const c = new OnlineClient(ev);
     await c.connect('ws://x', 'Bo');
@@ -70,17 +70,17 @@ describe('Online-Client', () => {
     s.emit({ t: 'act', seq: 0, seat: 0, action: { kind: 'endTurn' } });
     s.emit({ t: 'act', seq: 1, seat: 1, action: { kind: 'endTurn' } });
     s.emit({ t: 'act', seq: 2, seat: 0, action: { kind: 'endTurn' } });
-    s.emit({ t: 'resync', upto: 1, save: 'STAND' });
-    expect(calls).toEqual(['start', 'act:0:endTurn', 'act:1:endTurn', 'act:0:endTurn', 'resync:STAND', 'replay:2']);
+    s.emit({ t: 'resync', upto: 1, save: 'STATE' });
+    expect(calls).toEqual(['start', 'act:0:endTurn', 'act:1:endTurn', 'act:0:endTurn', 'resync:STATE', 'replay:2']);
     expect(c.lastSeq).toBe(2);
   });
 
-  it('meldet Aktionen außer der Reihe', async () => {
+  it('reports actions out of order', async () => {
     const { calls, ev } = events();
     const c = new OnlineClient(ev);
     await c.connect('ws://x', 'Bo');
     FakeSocket.last.emit({ t: 'start', options: {}, names: [] });
     FakeSocket.last.emit({ t: 'act', seq: 3, seat: 0, action: { kind: 'endTurn' } });
-    expect(calls.some((x) => x.startsWith('error:Aktion 3 außer der Reihe'))).toBe(true);
+    expect(calls.some((x) => x.startsWith('error:Action 3 out of order'))).toBe(true);
   });
 });

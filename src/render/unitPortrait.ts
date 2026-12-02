@@ -6,8 +6,8 @@ import type { UnitStyle } from './unitLayer';
 const cache = new Map<string, string>();
 
 /**
- * Einheitenbild für DOM-Oberflächen (Handbuch …) als Daten-URL – im gewählten Stil und in einer Spielerfarbe.
- * Pixelfiguren doppelt groß (64 px), per CSS `image-rendering: pixelated` verkleinern/vergrößern.
+ * Unit image for DOM UIs (handbook …) as a data URL – in the chosen style and in a player color.
+ * Pixel figures at double size (64 px), scale down/up via CSS `image-rendering: pixelated`.
  */
 export function unitPortraitUrl(type: number, style: UnitStyle, color: number): string {
   const key = `${type}|${style}|${color}`;
@@ -30,7 +30,7 @@ export function unitPortraitUrl(type: number, style: UnitStyle, color: number): 
       }
     });
   } else {
-    // Wie die Plakette auf der Karte: Scheibe in Spielerfarbe, dunkler Rand, weißes Symbol.
+    // Like the badge on the map: disc in the player color, dark rim, white symbol.
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, size * 0.42, 0, Math.PI * 2);
     ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;

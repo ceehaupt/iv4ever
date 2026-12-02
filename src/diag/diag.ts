@@ -2,15 +2,15 @@ import type { Crumb, DiagInfo, ToWorker } from '../protocol';
 import { Trail } from './trail';
 
 /**
- * Absturzprotokoll, Hauptthread-Seite. Größere Arbeiten werden mit track() umklammert; jeder Schritt geht
- * sofort an den Worker (der als Wachhund einen Hänger erkennt und meldet, siehe worker/watchdog.ts).
- * Fehler, lange Aufgaben und ein nicht mehr antwortender Worker werden von hier gemeldet.
- * Berichte landen über den Dev-Server in logs/ABSTURZ.md.
+ * Crash log, main thread side. Larger pieces of work are bracketed with track(); every step goes
+ * straight to the worker (which as a watchdog detects and reports a hang, see worker/watchdog.ts).
+ * Errors, long tasks and a worker that no longer responds are reported from here.
+ * Reports end up in logs/CRASH.md via the dev server.
  */
 
-/** Antwortet der Worker so lange nicht auf einen Befehl, gilt er als hängend. */
+/** If the worker doesn't answer a command for this long, it counts as hung. */
 const WORKER_STUCK_MS = 30_000;
-/** Ab dieser Dauer wird eine Aufgabe des Hauptthreads als „kurzer Hänger“ gemeldet (darunter nur vermerkt). */
+/** From this duration on, a main thread task is reported as a "short hang" (below that only noted). */
 const FREEZE_REPORT_MS = 2000;
 const LONG_TASK_NOTE_MS = 250;
 
@@ -20,7 +20,7 @@ let info: () => DiagInfo = () => FALLBACK;
 const mainTrail = new Trail(80);
 const workerTrail = new Trail(40);
 let pendingSince = 0;
-/** Zeitfenster offener Dialoge (performance.now) – blockieren den Hauptthread, sind aber kein Hänger. */
+/** Time windows of open dialogs (performance.now) – they block the main thread but are not a hang. */
 const dialogs: { start: number; end: number }[] = [];
 let workerStuckReported = false;
 const lastReport = new Map<string, number>();
@@ -29,31 +29,31 @@ export function initDiag(w: Worker, getInfo: () => Omit<DiagInfo, 'hidden'>): vo
   worker = w;
   info = () => ({ ...getInfo(), hidden: document.hidden });
   setInterval(beat, 1000);
-  // Sichtbarkeit sofort melden: Im Hintergrund schläft der Wachhund (gedrosselte Zeitgeber sind kein Hänger).
+  // Report visibility immediately: in the background the watchdog sleeps (throttled timers are not a hang).
   document.addEventListener('visibilitychange', beat);
-  window.addEventListener('error', (e) => reportError('Fehler', e.error ?? e.message));
-  window.addEventListener('unhandledrejection', (e) => reportError('Fehler (Promise)', e.reason));
-  // Der Worker selbst ist abgestürzt (Skriptfehler beim Laden o. Ä.) – er kann nichts mehr melden.
-  w.addEventListener('error', (e) => direct('Worker abgestürzt', `Worker-Fehler: ${e.message}`, `**Fehler:** ${e.message} (${e.filename}:${e.lineno})`));
+  window.addEventListener('error', (e) => reportError('Error', e.error ?? e.message));
+  window.addEventListener('unhandledrejection', (e) => reportError('Error (promise)', e.reason));
+  // The worker itself crashed (script error on load or similar) – it can no longer report anything.
+  w.addEventListener('error', (e) => direct('Worker crashed', `Worker error: ${e.message}`, `**Error:** ${e.message} (${e.filename}:${e.lineno})`));
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         const ms = Math.round(entry.duration);
         const from = entry.startTime;
         const to = entry.startTime + entry.duration;
-        if (dialogs.some((d) => d.start < to && d.end > from)) continue; // Dialog wartete auf den Spieler
+        if (dialogs.some((d) => d.start < to && d.end > from)) continue; // a dialog was waiting for the player
         if (ms >= FREEZE_REPORT_MS) {
           const open = mainTrail.openStep();
-          direct('Kurzer Hänger', `Hauptthread ${(ms / 1000).toFixed(1)} s blockiert`,
-            `**Was passiert ist:** Eine Aufgabe des Hauptthreads lief ${ms} ms am Stück (danach ging es weiter).\n\n` +
-            `Zuletzt begonnen: ${open ? `„${open}“` : 'unbekannt (siehe Spur)'}.`);
+          direct('Short hang', `Main thread blocked for ${(ms / 1000).toFixed(1)} s`,
+            `**What happened:** A main thread task ran for ${ms} ms in one go (then things continued).\n\n` +
+            `Last begun: ${open ? `"${open}"` : 'unknown (see trail)'}.`);
         } else if (ms >= LONG_TASK_NOTE_MS) {
-          note(`⚠ lange Aufgabe ${ms} ms`);
+          note(`⚠ long task ${ms} ms`);
         }
       }
     }).observe({ type: 'longtask', buffered: false });
   } catch {
-    // longtask gibt es nicht in jedem Browser
+    // longtask is not available in every browser
   }
 }
 
@@ -67,7 +67,7 @@ function crumb(name: string, phase: Crumb['phase'], ms?: number): void {
   post({ type: 'diagCrumb', crumb: c });
 }
 
-/** Bestätigungsdialog – in der Spur als „Dialog“ vermerkt, damit die Wartezeit nicht als Hänger zählt. */
+/** Confirmation dialog – noted in the trail as "Dialog" so the waiting time does not count as a hang. */
 export function confirmDialog(text: string): boolean {
   const name = `Dialog: ${text.slice(0, 40)}`;
   crumb(name, 'begin');
@@ -82,17 +82,17 @@ export function confirmDialog(text: string): boolean {
   }
 }
 
-/** Auffälligkeit melden, die kein Fehler im Code ist (z. B. Grafik). */
+/** Report an anomaly that is not a code error (e.g. graphics). */
 export function reportIssue(kind: string, title: string, details: string): void {
   direct(kind, title, details);
 }
 
-/** Einzelereignis in der Spur. */
+/** Single event in the trail. */
 export function note(name: string): void {
   crumb(name, 'note');
 }
 
-/** Arbeit umklammern: Beginn und Ende (mit Dauer) landen in der Spur – hängt sie, bleibt sie „offen“. */
+/** Bracket a piece of work: begin and end (with duration) go into the trail – if it hangs, it stays "open". */
 export function track<T>(name: string, fn: () => T): T {
   crumb(name, 'begin');
   const t0 = performance.now();
@@ -103,12 +103,12 @@ export function track<T>(name: string, fn: () => T): T {
   }
 }
 
-/** Spur des Workers (kommt mit seinen Nachrichten). */
+/** The worker's trail (arrives with its messages). */
 export function onWorkerCrumb(c: Crumb): void {
   workerTrail.add(c);
 }
 
-/** Ein Auftrag an den Worker ist unterwegs bzw. eine Antwort ist da. */
+/** A task to the worker is on its way, or an answer has arrived. */
 export function workerRequested(): void {
   if (!pendingSince) pendingSince = Date.now();
 }
@@ -129,13 +129,13 @@ function beat(): void {
   if (pendingSince && !workerStuckReported && Date.now() - pendingSince > WORKER_STUCK_MS) {
     workerStuckReported = true;
     const open = workerTrail.openStep();
-    direct('Worker hängt', `Simulation antwortet seit ${Math.round((Date.now() - pendingSince) / 1000)} s nicht`,
-      `**Was passiert ist:** Der Worker (Simulation, KI) hat auf einen Auftrag lange nicht geantwortet. Die Oberfläche läuft weiter.\n\n` +
-      `**Vermutlich hängt er hier:** ${open ? `„${open}“` : 'unbekannt'}.`);
+    direct('Worker hangs', `Simulation has not responded for ${Math.round((Date.now() - pendingSince) / 1000)} s`,
+      `**What happened:** The worker (simulation, AI) has not answered a task for a long time. The UI keeps running.\n\n` +
+      `**Probably hanging here:** ${open ? `"${open}"` : 'unknown'}.`);
   }
 }
 
-/** Speicher des JS-Heaps in MB (nur Chromium), sonst null. */
+/** JS heap memory in MB (Chromium only), otherwise null. */
 export function memoryMb(): number | null {
   const m = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
   return m ? Math.round(m.usedJSHeapSize / 1048576) : null;
@@ -151,12 +151,12 @@ function throttled(kind: string): boolean {
 function reportError(kind: string, err: unknown): void {
   if (throttled(kind)) return;
   const e = err instanceof Error ? err : new Error(String(err));
-  const details = `**Fehler im Hauptthread:** ${e.message}\n\n\`\`\`\n${e.stack ?? '(kein Stack)'}\n\`\`\``;
-  // Über den Worker, damit Spielstand und seine Spur dabei sind; der Hauptthread läuft ja noch.
-  post({ type: 'diagReport', kind, title: `Fehler: ${e.message}`, details });
+  const details = `**Error in the main thread:** ${e.message}\n\n\`\`\`\n${e.stack ?? '(no stack)'}\n\`\`\``;
+  // Via the worker so the save game and its trail are included; the main thread is still running after all.
+  post({ type: 'diagReport', kind, title: `Error: ${e.message}`, details });
 }
 
-/** Bericht direkt vom Hauptthread (wenn der Worker nicht helfen kann). */
+/** Report directly from the main thread (when the worker can't help). */
 function direct(kind: string, title: string, details: string): void {
   if (throttled(kind)) return;
   const now = Date.now();
@@ -166,13 +166,13 @@ function direct(kind: string, title: string, details: string): void {
   } catch {
     i = FALLBACK;
   }
-  const markdown = `${details}\n\n- Spielversion: ${__APP_VERSION__}\n\n### Darstellung\n\n- Kartenansicht: ${i.graphics}, Zoom ${i.zoom.toFixed(2)}, ${i.fps} Bilder/s\n- Grafik: ${i.gpu}\n` +
-    `- Speicher (JS-Heap): ${i.memoryMb === null ? 'unbekannt' : `${i.memoryMb} MB`}\n- Offene Fenster: ${i.openPanels || 'keine'}\n\n` +
-    `### Letzte Schritte des Hauptthreads (neueste unten)\n\n${mainTrail.markdown(now)}\n\n` +
-    `### Letzte Schritte des Workers (neueste unten)\n\n${workerTrail.markdown(now, 20)}\n`;
+  const markdown = `${details}\n\n- Game version: ${__APP_VERSION__}\n\n### Rendering\n\n- Map view: ${i.graphics}, zoom ${i.zoom.toFixed(2)}, ${i.fps} fps\n- Graphics: ${i.gpu}\n` +
+    `- Memory (JS heap): ${i.memoryMb === null ? 'unknown' : `${i.memoryMb} MB`}\n- Open panels: ${i.openPanels || 'none'}\n\n` +
+    `### Last steps of the main thread (newest at the bottom)\n\n${mainTrail.markdown(now)}\n\n` +
+    `### Last steps of the worker (newest at the bottom)\n\n${workerTrail.markdown(now, 20)}\n`;
   fetch('/__diag/report', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ kind, title, markdown }),
-  }).catch(() => console.warn(`[Absturzprotokoll] ${title}\n${markdown}`));
+  }).catch(() => console.warn(`[Crash log] ${title}\n${markdown}`));
 }

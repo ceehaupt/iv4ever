@@ -1,5 +1,5 @@
-// Automatische Arbeiter: Auswahl des nächsten Auftrags (Feld + Arbeit) – gemeinsam für KI und Mensch.
-// Rein und deterministisch; die Ausführung (Hinlaufen, Auftrag erteilen) übernehmen game.ts bzw. ai.ts.
+// Automated workers: choosing the next job (tile + work) – shared by AI and human.
+// Pure and deterministic; execution (walking there, issuing the job) is handled by game.ts and ai.ts.
 import { type City, cityReport, knowsFn, playerContext } from './city';
 import type { GameState, Unit } from './game';
 import { Orders } from './game';
@@ -13,15 +13,15 @@ import { Feature, type Yields } from './rules/terrain';
 import { MOVE_SCALE, UNIT_TYPES } from './rules/units';
 import { ALL_JOBS, applyJob, jobBlocker, jobTurns } from './work';
 
-/** Suchradius um den Arbeiter. */
+/** Search radius around the worker. */
 const SEARCH_RADIUS = 6;
-/** Wert eines Straßenfelds auf der Verbindung zwischen Städten (je Arbeitsrunde, in gewichteten Ertragspunkten). */
+/** Value of a road tile on the connection between cities (per work turn, in weighted yield points). */
 const CONNECT_ROAD_VALUE = 1.2;
-/** Zusatzwert, wenn eine Verbesserung eine Ressource erschließt (Luxus/strategisch). */
+/** Extra value when an improvement taps a resource (luxury/strategic). */
 const RESOURCE_BONUS = 2;
-/** Verschmutzung beseitigen: Zusatzwert (Gesundheit der Umgebung). */
+/** Removing pollution: extra value (health of the surroundings). */
 const CLEANUP_BONUS = 1.5;
-/** Mindestwert, unter dem ein Auftrag nicht lohnt. */
+/** Minimum value below which a job is not worthwhile. */
 const MIN_SCORE = 0.08;
 
 export interface WorkerTask {
@@ -30,7 +30,7 @@ export interface WorkerTask {
   score: number;
 }
 
-/** Straßenfelder, die nicht angebundene Städte mit der Hauptstadt verbinden würden. */
+/** Road tiles that would connect unconnected cities to the capital. */
 export function desiredRoads(state: GameState, pid: number): Set<number> {
   const out = new Set<number>();
   const cities = state.cities.filter((c) => c.owner === pid);
@@ -46,7 +46,7 @@ export function desiredRoads(state: GameState, pid: number): Set<number> {
   return out;
 }
 
-/** Felder, die andere eigene Arbeiter schon bearbeiten oder ansteuern. */
+/** Tiles that other own workers are already working on or heading to. */
 export function claimedWorkTiles(state: GameState, u: Unit): Set<number> {
   const out = new Set<number>();
   for (const o of state.units) {
@@ -57,7 +57,7 @@ export function claimedWorkTiles(state: GameState, u: Unit): Set<number> {
   return out;
 }
 
-/** Gewichte je Ertragsart nach dem Bedarf der Stadt: Hunger → Nahrung, schwache Produktion → Produktion. */
+/** Weights per yield type by the city's needs: hunger → food, weak production → production. */
 function needWeights(state: GameState, c: City | undefined): Yields {
   if (!c) return { food: 1.2, prod: 1.5, trade: 0.8 };
   const r = cityReport(state, c);
@@ -66,7 +66,7 @@ function needWeights(state: GameState, c: City | undefined): Yields {
   return { food, prod, trade: 0.9 };
 }
 
-/** Ertrag des Felds nach den gegebenen Aufträgen (auf einer Kopie der Feldwerte simuliert). */
+/** Tile yield after the given jobs (simulated on a copy of the tile values). */
 function yieldsAfter(state: GameState, t: number, jobs: JobKind[], knows: Knows): Yields {
   const m = state.map;
   const saved = [m.improvement[t], m.feature[t], m.road[t], m.pollution[t]] as const;
@@ -79,9 +79,9 @@ function yieldsAfter(state: GameState, t: number, jobs: JobKind[], knows: Knows)
 const weigh = (y: Yields, w: Yields) => y.food * w.food + y.prod * w.prod + y.trade * w.trade;
 
 /**
- * Bester nächster Auftrag für einen Arbeiter: Wert = gewichteter Mehrertrag je Arbeitsrunde (inkl. Weg).
- * Bewirtschaftete Felder zählen voll, unbewirtschaftete eigene Felder abgeschwächt. Roden nur zusammen mit einer
- * Folgeverbesserung, die mehr bringt als der Wald. Bestehende Verbesserungen werden nur für Ressourcen ersetzt.
+ * Best next job for a worker: value = weighted extra yield per work turn (including the way there).
+ * Worked tiles count fully, unworked own tiles reduced. Clearing only together with a
+ * follow-up improvement that yields more than the forest. Existing improvements are only replaced for resources.
  */
 export function chooseWorkerTask(
   state: GameState, u: Unit, roads: Set<number>, claimed: Set<number> = claimedWorkTiles(state, u), only?: number,
@@ -106,8 +106,8 @@ export function chooseWorkerTask(
     if (!ownTile && !roads.has(t)) continue;
     const cityId = state.tileCity[t];
     const city = cityId >= 0 ? state.cities.find((c) => c.id === cityId) : undefined;
-    const worked = city ? t === city.tile || city.worked.includes(t) : false; // Stadtfeld wird immer bewirtschaftet
-    // Unbewirtschaftete Felder bringen erst etwas, wenn die Stadt wächst.
+    const worked = city ? t === city.tile || city.worked.includes(t) : false; // the city tile is always worked
+    // Unworked tiles only pay off once the city grows.
     const relevance = worked ? 1 : city ? 0.55 : 0.3;
     const w = weightsFor(cityId);
     const now = weigh(tileYields(m, t, knows), w);
@@ -129,7 +129,7 @@ export function chooseWorkerTask(
         continue;
       }
       if (job === 'clear') {
-        // Roden lohnt nur mit Folgeverbesserung (z. B. Farm) – nie auf Ressourcenfeldern.
+        // Clearing only pays off with a follow-up improvement (e.g. farm) – never on resource tiles.
         if (res) continue;
         for (const next of ALL_JOBS) {
           if (next === 'road' || next === 'clear' || next === 'cleanup') continue;
@@ -145,7 +145,7 @@ export function chooseWorkerTask(
       }
       const imp = improvementForJob(job);
       const unlocks = res !== undefined && res !== null && RESOURCE_IMPROVEMENT[res.key] === imp;
-      // Vorhandene Verbesserung nur ersetzen, wenn die neue eine Ressource erschließt (kein Hin und Her).
+      // Replace an existing improvement only if the new one taps a resource (no back and forth).
       if (m.improvement[t] && !unlocks) continue;
       const gain = (weigh(yieldsAfter(state, t, [job], knows), w) - now) * relevance + (unlocks ? RESOURCE_BONUS : 0);
       if (gain > 0) consider(job, gain, jobTurns(job));

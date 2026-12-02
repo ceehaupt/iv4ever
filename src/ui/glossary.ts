@@ -1,7 +1,7 @@
 /**
- * Glossar für verschachtelte Tooltips: zu jedem Begriff (Eigenschaft, Einheit, Gebäude, Technologie, Rang,
- * Auszeichnung, Spielbegriff) ein Eintrag aus den Regeltabellen. Bekannte Begriffe in Texten werden automatisch zu
- * Verweisen (`<span data-tip="…">`), die selbst wieder einen Tooltip haben. Rein und ohne DOM.
+ * Glossary for nested tooltips: for every term (trait, unit, building, technology, rank, award, game concept)
+ * an entry from the rule tables. Known terms in texts automatically become links (`<span data-tip="…">`)
+ * that have a tooltip of their own. Pure and DOM-free.
  */
 import { BUILDINGS } from '../sim/rules/buildings';
 import { techUnlocks, unitTraits } from '../sim/rules/catalog';
@@ -13,74 +13,74 @@ import { AWARDS, RANKS, xpForLevel } from '../sim/rules/veterancy';
 export interface TipEntry {
   title: string;
   icon?: string;
-  /** Kurze Einordnung unter dem Titel (z. B. „Eigenschaft“, „Gebäude“). */
+  /** Short category below the title (e.g. "Trait", "Building"). */
   kind: string;
-  /** Text; Zeilen mit "\n" getrennt. Bekannte Begriffe werden beim Anzeigen verlinkt. */
+  /** Text; lines separated by "\n". Known terms are linked when displayed. */
   body: string;
 }
 
-/** Spielbegriffe ohne eigene Regeltabelle – Texte nach docs/REGELN.md. */
+/** Game concepts without a rule table of their own – texts follow docs/RULES.md. */
 const CONCEPTS: Record<string, TipEntry & { aliases: string[] }> = {
   experienced: {
-    title: 'Kampferfahren', kind: 'Begriff', aliases: ['kampferfahren', 'Kampferfahren'],
-    body: 'Neue Einheiten starten eine Stufe höher, also als Veteran.\nZusammen mit einer Kaserne starten sie als Elite.',
+    title: 'Battle-hardened', kind: 'Concept', aliases: ['battle-hardened', 'Battle-hardened'],
+    body: 'New units start one rank higher, i.e. as Veteran.\nTogether with Barracks they start as Elite.',
   },
   wonder: {
-    title: 'Weltwunder', kind: 'Begriff', aliases: ['Weltwunder'],
-    body: 'Gibt es nur einmal auf der Welt. Wird ein Weltwunder anderswo zuerst fertig, verschwindet es aus der Bauliste; die Produktion bleibt erhalten.',
+    title: 'World wonder', kind: 'Concept', aliases: ['World wonders', 'world wonders', 'World wonder', 'world wonder'],
+    body: 'Exists only once in the world. If a world wonder is completed elsewhere first, it disappears from the build queue; the production is kept.',
   },
   traderoute: {
-    title: 'Handelsroute', kind: 'Begriff', aliases: ['Handelsrouten', 'Handelsroute'],
-    body: 'Ein Händler errichtet sie in oder neben einer mindestens 6 Felder entfernten Stadt (je Stadt höchstens 2).\nErtrag: 2 + 1 je 8 Felder + 1 ins Ausland; die Zielstadt erhält +1.\nKrieg zerstört Handelsrouten zwischen den Kriegsparteien.',
+    title: 'Trade route', kind: 'Concept', aliases: ['Trade routes', 'trade routes', 'Trade route', 'trade route'],
+    body: 'A merchant establishes it in or next to a city at least 6 tiles away (at most 2 per city).\nYield: 2 + 1 per 8 tiles + 1 abroad; the destination city gets +1.\nWar destroys trade routes between the warring parties.',
   },
   faith: {
-    title: 'Glaube', kind: 'Begriff', aliases: ['Glauben', 'Glaube'],
-    body: 'Entsteht in Schrein (+1), Kathedrale (+2) und Ewiger Flamme (+2) je Runde.\nMit 40 Glauben und Mystik gründet ein Volk eine Religion.',
+    title: 'Faith', kind: 'Concept', aliases: ['Faith', 'faith'],
+    body: 'Produced by Shrine (+1), Cathedral (+2) and Eternal Flame (+2) per turn.\nWith 40 faith and Mysticism a civilization founds a religion.',
   },
   doctrine: {
-    title: 'Leitbildwechsel', kind: 'Begriff', aliases: ['Leitbildwechsel'],
-    body: 'Je Bereich gilt ein Leitbild. Wer es wechselt, durchlebt eine Runde Umbruch.\nAuswahl im Fenster „Leitbilder und Religion“ (P).',
+    title: 'Doctrine change', kind: 'Concept', aliases: ['doctrine changes', 'doctrine change', 'Doctrine change'],
+    body: 'One doctrine applies per category. Whoever changes it goes through one turn of upheaval.\nChosen in the "Doctrines and religion" window (P).',
   },
   upheaval: {
-    title: 'Umbruch', kind: 'Begriff', aliases: ['Umbruch'],
-    body: 'Folge eines Leitbildwechsels: eine Runde ohne Forschung und ohne Gold.',
+    title: 'Upheaval', kind: 'Concept', aliases: ['Upheaval', 'upheaval'],
+    body: 'Consequence of a doctrine change: one turn without research and without gold.',
   },
   award: {
-    title: 'Auszeichnung', kind: 'Begriff', aliases: ['Auszeichnungen', 'Auszeichnung'],
-    body: 'Dauerhafter Bonus einer Einheit, verdient durch Taten (z. B. Siege im Wald oder abgewehrte Angriffe in einer Stadt).\nJeder Rangaufstieg gibt eine freie Auszeichnung.',
+    title: 'Award', kind: 'Concept', aliases: ['Awards', 'awards', 'Award', 'award'],
+    body: 'Permanent bonus of a unit, earned through deeds (e.g. victories in the forest or repelled attacks in a city).\nEvery rank-up grants a free award.',
   },
 };
 
-/** Zusätzliche Schreibweisen (Mehrzahl) für Gebäude. */
-const BUILDING_PLURALS: Record<string, string[]> = { palisade: ['Palisaden'], castle: ['Burgen'], harbor: ['Häfen'] };
+/** Additional spellings (plural) for buildings. */
+const BUILDING_PLURALS: Record<string, string[]> = { palisade: ['palisades', 'Palisades'], castle: ['castles', 'Castles'], harbor: ['harbors', 'Harbors'] };
 
-const pct = (v: number) => `${v > 0 ? '+' : ''}${v} %`;
+const pct = (v: number) => `${v > 0 ? '+' : ''}${v}%`;
 
-/** Eintrag zu einer Tooltip-ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `concept:wonder`). */
+/** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `concept:wonder`). */
 export function tipEntry(id: string): TipEntry | null {
   const [kind, key] = id.split(':');
   switch (kind) {
     case 'trait': {
       const t = TRAITS[key as TraitKey];
-      return t ? { title: t.name, icon: t.icon, kind: 'Volkseigenschaft', body: t.description } : null;
+      return t ? { title: t.name, icon: t.icon, kind: 'Civilization trait', body: t.description } : null;
     }
     case 'unit': {
       const u = UNIT_TYPES[Number(key)];
       if (!u) return null;
       const lines = [
-        `${CLASS_NAMES[u.cls]} · Kosten ${u.cost}`,
-        `Stärke ${u.strength || '–'}${u.ranged ? ` · Fernkampf ${u.ranged} (Reichweite ${u.range})` : ''} · Bewegung ${u.moves}`,
-        u.tech !== null ? `Benötigt ${TECHS[u.tech].name}` : '',
+        `${CLASS_NAMES[u.cls]} · cost ${u.cost}`,
+        `Strength ${u.strength || '–'}${u.ranged ? ` · ranged ${u.ranged} (range ${u.range})` : ''} · movement ${u.moves}`,
+        u.tech !== null ? `Requires ${TECHS[u.tech].name}` : '',
         unitTraits(u) !== '–' ? unitTraits(u) : '',
-        u.replaces !== undefined ? `Ersetzt ${UNIT_TYPES[u.replaces].name}` : '',
+        u.replaces !== undefined ? `Replaces ${UNIT_TYPES[u.replaces].name}` : '',
       ];
-      return { title: u.name, kind: 'Einheit', body: lines.filter(Boolean).join('\n') };
+      return { title: u.name, kind: 'Unit', body: lines.filter(Boolean).join('\n') };
     }
     case 'building': {
       const b = BUILDINGS.find((x) => x.key === key);
       if (!b) return null;
-      const head = [b.buildable ? `Kosten ${b.cost}` : 'nicht baubar', b.tech !== null ? `benötigt ${TECHS[b.tech].name}` : ''].filter(Boolean).join(' · ');
-      return { title: b.name, icon: b.icon, kind: b.wonder ? 'Weltwunder' : 'Gebäude', body: `${head}\n${b.description}` };
+      const head = [b.buildable ? `Cost ${b.cost}` : 'not buildable', b.tech !== null ? `requires ${TECHS[b.tech].name}` : ''].filter(Boolean).join(' · ');
+      return { title: b.name, icon: b.icon, kind: b.wonder ? 'World wonder' : 'Building', body: `${head}\n${b.description}` };
     }
     case 'tech': {
       const id = Number(key);
@@ -88,9 +88,9 @@ export function tipEntry(id: string): TipEntry | null {
       if (!t) return null;
       const unlocks = techUnlocks(id);
       return {
-        title: t.name, kind: `Technologie · Stufe ${t.tier}`,
-        body: [`Kosten ${techCost(id)}`, t.prereqs.length ? `Voraussetzung: ${t.prereqs.map((p) => TECHS[p].name).join(', ')}` : '',
-          unlocks.length ? `Schaltet frei: ${unlocks.map((s) => s.replace(/^\S+\s/, '')).join(', ')}` : ''].filter(Boolean).join('\n'),
+        title: t.name, kind: `Technology · tier ${t.tier}`,
+        body: [`Cost ${techCost(id)}`, t.prereqs.length ? `Prerequisites: ${t.prereqs.map((p) => TECHS[p].name).join(', ')}` : '',
+          unlocks.length ? `Unlocks: ${unlocks.map((s) => s.replace(/^\S+\s/, '')).join(', ')}` : ''].filter(Boolean).join('\n'),
       };
     }
     case 'rank': {
@@ -98,13 +98,13 @@ export function tipEntry(id: string): TipEntry | null {
       const r = RANKS[level];
       if (!r || level === 0) return null;
       return {
-        title: r.name, icon: r.icon, kind: 'Rang',
-        body: `Ab ${xpForLevel(level)} Erfahrungspunkten, ${pct(r.strength)} Stärke.\nJeder Stufenaufstieg heilt +25 LP und gibt eine freie Auszeichnung.`,
+        title: r.name, icon: r.icon, kind: 'Rank',
+        body: `From ${xpForLevel(level)} experience points, ${pct(r.strength)} strength.\nEvery level-up heals +25 HP and grants a free award.`,
       };
     }
     case 'award': {
       const a = AWARDS.find((x) => x.key === key);
-      return a ? { title: a.name, icon: a.icon, kind: 'Auszeichnung', body: `${a.description}.\nVerdient durch: ${a.need}× ${a.deed}.` } : null;
+      return a ? { title: a.name, icon: a.icon, kind: 'Award', body: `${a.description}.\nEarned by: ${a.need}× ${a.deed}.` } : null;
     }
     case 'concept': {
       const c = CONCEPTS[key];
@@ -114,7 +114,7 @@ export function tipEntry(id: string): TipEntry | null {
   return null;
 }
 
-/** Schreibweise → Tooltip-ID; längere Begriffe zuerst, damit „Handelsrouten“ vor „Handel…“ greift. */
+/** Spelling → tooltip ID; longer terms first so "trade routes" wins over "trade route". */
 let aliasCache: { re: RegExp; ids: Map<string, string> } | null = null;
 function aliases(): { re: RegExp; ids: Map<string, string> } {
   if (aliasCache) return aliasCache;
@@ -138,12 +138,12 @@ function aliases(): { re: RegExp; ids: Map<string, string> } {
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
-/** Verweis auf einen Begriff mit eigenem Tooltip. */
+/** Link to a term with its own tooltip. */
 export function tipTerm(id: string, label: string): string {
   return `<span class="tt-term" data-tip="${esc(id)}" tabindex="0">${label}</span>`;
 }
 
-/** Text maskieren und bekannte Begriffe verlinken (außer `self`, dem Begriff des Tooltips selbst). */
+/** Escape text and link known terms (except `self`, the tooltip's own term). */
 export function linkify(text: string, self?: string): string {
   const { re, ids } = aliases();
   return esc(text).replace(re, (word) => {
@@ -152,7 +152,7 @@ export function linkify(text: string, self?: string): string {
   });
 }
 
-/** Fertiger Tooltip-Inhalt (HTML) zu einer ID. */
+/** Finished tooltip content (HTML) for an ID. */
 export function tipHtml(id: string): string {
   const e = tipEntry(id);
   if (!e) return '';

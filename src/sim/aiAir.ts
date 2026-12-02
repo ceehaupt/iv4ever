@@ -1,5 +1,5 @@
-// Luftwaffe der Computerspieler: Bomber greifen lohnende Ziele an (Abfanggefahr eingerechnet) und verlegen zur Front,
-// Jäger schützen vorrangig die eigenen Städte. Zustandslos je Runde geplant.
+// Computer players' air force: bombers attack worthwhile targets (risk of interception included) and rebase towards the front,
+// fighters primarily protect own cities. Planned statelessly each turn.
 import { airStrikeBlocker, isSurfaceFighter } from './air';
 import { type Out, run } from './aiCommon';
 import { cityAt } from './city';
@@ -10,7 +10,7 @@ import { tileDistance } from './hex';
 import { UNIT_TYPES } from './rules/units';
 import { cityDefenseAt, fighterOf } from './war';
 
-/** Feindliche Abwehr gegen einen Luftangriff auf `target`: Jäger im Radius plus Flugabwehr im Umkreis. */
+/** Enemy defense against an air strike on `target`: fighters within radius plus anti-air nearby. */
 export function airDefenseAt(state: GameState, pid: number, target: number): number {
   let threat = 0;
   for (const o of state.units) {
@@ -23,7 +23,7 @@ export function airDefenseAt(state: GameState, pid: number, target: number): num
   return threat;
 }
 
-/** Wert eines Luftangriffs: erwarteter Schaden, Bonus für Abschüsse und Ziele in Städten, Abzug für Abwehr. */
+/** Value of an air strike: expected damage, bonus for kills and targets in cities, penalty for defenses. */
 function strikeValue(state: GameState, u: Unit, target: number): number {
   const enemies = state.units.filter((o) => o.tile === target && o.owner !== u.owner && isSurfaceFighter(o));
   if (!enemies.length) return -Infinity;
@@ -38,7 +38,7 @@ function strikeValue(state: GameState, u: Unit, target: number): number {
   return best - risk * 25;
 }
 
-/** Ziel eines Bombers im Einsatzradius (oder -1). */
+/** A bomber's target within its operational radius (or -1). */
 function bestStrike(state: GameState, u: Unit, minValue: number): number {
   const p = state.players[u.owner];
   const range = UNIT_TYPES[u.type].range;
@@ -59,20 +59,20 @@ function bestStrike(state: GameState, u: Unit, minValue: number): number {
   return best;
 }
 
-/** Luftzug eines Computerspielers. `front` = Zielfeld eines Feldzugs (oder -1). */
+/** A computer player's air move. `front` = target tile of a campaign (or -1). */
 export function airTurn(state: GameState, p: Player, out: Out, front: number): void {
   const planes = state.units.filter((u) => u.owner === p.id && UNIT_TYPES[u.type].air);
   for (const u of planes) {
     if (!state.units.includes(u) || u.moves <= 0) continue;
     const t = UNIT_TYPES[u.type];
-    // Jäger greifen nur ohne Abfanggefahr an und bleiben sonst zur Abwehr.
+    // Fighters only attack without risk of interception and otherwise stay for defense.
     const target = bestStrike(state, u, t.interceptor ? 25 : 12);
     if (target >= 0 && (!t.interceptor || airDefenseAt(state, p.id, target) === 0)) {
       run(state, p.id, { type: 'airStrike', unit: u.id, target }, out);
       continue;
     }
     if (t.interceptor || front < 0) continue;
-    // Bomber ohne Ziel: in die eigene Stadt verlegen, die der Front am nächsten liegt.
+    // Bombers without a target: rebase to the own city closest to the front.
     const base = state.cities
       .filter((c) => c.owner === p.id && tileDistance(state.map, c.tile, u.tile) <= t.range * 2)
       .sort((a, b) => tileDistance(state.map, a.tile, front) - tileDistance(state.map, b.tile, front))[0];
@@ -82,7 +82,7 @@ export function airTurn(state: GameState, p: Player, out: Out, front: number): v
   }
 }
 
-/** Bauwunsch Luftwaffe: Jäger zur Abwehr, Bomber für Angriffe, Flugabwehr bei feindlichen Flugzeugen in der Nähe. */
+/** Air force build wish: fighters for defense, bombers for attacks, anti-air when enemy aircraft are nearby. */
 export function airBuildWish(state: GameState, p: Player, cityTile: number, cities: number, aggressive: boolean): 'fighter' | 'bomber' | 'flak' | null {
   const atWar = state.players.some((o) => o.id !== p.id && o.alive && !o.barbarian && isHostile(state, p.id, o.id));
   if (!atWar) return null;
