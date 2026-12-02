@@ -35,6 +35,9 @@ Wikipedia, CC BY-SA) and images (Commons, only public domain/CC0/CC BY/CC BY-SA)
   Two map views (⚙ → Display): simple (`mapView.ts`, Graphics, flat plane) and detailed (`satellite.ts`, own
   WebGL shader, procedural, no texture files) on a continuous heightfield (`heightfield.ts`). Never compute heights yourself:
   `liftOf`, `groundHeight`, `tileOutline`, `groundLine`, `pickTile` from `projection.ts` apply to both views.
+  The detailed view has quality levels (`quality.ts`, ⚙ → Display → Quality): low/medium/high switch shader details
+  (uniform `uQuality`) and the render resolution; "auto" steps down while scrolling renders below ≈ 30 fps.
+  Expensive new shader effects belong behind `uQuality` so older computers keep running.
   In the detailed view cities grow with their size and change their look with the owner's era (`rules/eras.ts`).
   Units (⚙ → Units): low-poly (default) or badges. Low-poly = 3D models made of primitives
   (`unitFigures.ts`, toolkit `figures3d.ts`), pre-rendered once in 6 facing directions (`figureBake.ts`, its own

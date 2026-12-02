@@ -50,3 +50,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Entdecken: nur erreichbare Unbekannte als Ziel (Land/Wasser je Einheit), feindliches Gebiet ausgenommen ✅ 2026-12-02
 - [ ] Arbeiter-Prioritäten in einem großen Reich im Spiel prüfen (ggf. `npm run autoplay` auf Balancing-Folgen)
 - [ ] Englische Namen (Einheiten, Gebäude, Technologien) vor einer Veröffentlichung nochmals gegen „Legal“ in der `CLAUDE.md` prüfen
+- [x] Grafik-Qualitätsstufen für die Detailansicht (niedrig/mittel/hoch/automatisch) und schönere Karte auf „hoch“ (Licht, Wasser, Waldschatten), Branch `graphics-quality` ✅ 2026-12-02
+- [ ] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe? Branch `graphics-quality` danach nach `main` mergen
