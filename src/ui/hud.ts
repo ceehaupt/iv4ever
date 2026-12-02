@@ -248,7 +248,7 @@ export class Hud {
         ${badge}<span class="people-name">${esc(name)}</span></button>`;
     };
     this.peopleGrid.innerHTML = [
-      row(-1, '<span class="swatch" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)" aria-hidden="true"></span>', 'Random'),
+      row(-1, '<span class="swatch" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #4482ee, #9b4de0, #e8453c)" aria-hidden="true"></span>', 'Random'),
       ...PERSONAS.map((p, i) => row(i, `<img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}">`, p.people)),
     ].join('');
     // Leader portrait from Wikimedia Commons (free license, see docs/SOURCES.md), otherwise a placeholder with the initial.
@@ -261,7 +261,7 @@ export class Hud {
     const sel = PERSONAS[this.people];
     this.leaderPick.hidden = !sel;
     if (!sel) {
-      this.peopleHead.innerHTML = `<span class="swatch big" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)" aria-hidden="true"></span>
+      this.peopleHead.innerHTML = `<span class="swatch big" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #4482ee, #9b4de0, #e8453c)" aria-hidden="true"></span>
         <div class="people-title"><strong>Random civilization</strong><small>Civilization and leader are drawn at the start.</small></div>`;
       this.peopleInfo.textContent = 'Every civilization has its own unique unit and its own cities; every leader brings two traits.';
     } else {
@@ -317,7 +317,7 @@ export class Hud {
         </div>`;
     }
     // "Civilization color" shows the color of the chosen civilization (a color wheel for random).
-    const own = this.people >= 0 ? `background: ${hex(slotColor(this.people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)';
+    const own = this.people >= 0 ? `background: ${hex(slotColor(this.people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #4482ee, #9b4de0, #e8453c)';
     const dot = (c: number, style: string, label: string) => {
       const on = this.color === c;
       return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-color="${c}" class="color-dot${c < 0 ? ' auto' : ''}"

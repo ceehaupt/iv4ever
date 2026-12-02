@@ -1,8 +1,8 @@
 import type { EconomyView, UnitView } from '../protocol';
 import type { TurnEvent } from '../sim/city';
 import { type JobKind, JOB_ICONS, JOB_NAMES } from '../sim/rules/improvements';
-import { toCss } from '../render/color';
 import { playerColor } from '../render/palette';
+import { unitPortraitUrl } from '../render/unitPortrait';
 import { Orders } from '../sim/game';
 import type { SaveMeta } from '../sim/save';
 import { saveButton } from './saveEntry';
@@ -280,14 +280,17 @@ export class GameUi {
       .map((u) => {
         const ut = UNIT_TYPES[u.type];
         const ready = u.owner === human && u.moves > 0 && u.orders === Orders.None;
-        return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" aria-label="${ut.name}">${tipTerm(`unit:${u.type}`, ut.icon, false)}</button>`;
+        // Same badge as on the map (player color, symbol light or dark by contrast)
+        const badge = `<img class="chip-badge" alt="" src="${unitPortraitUrl(u.type, 'badge', playerColor(u.owner))}">`;
+        return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" aria-label="${ut.name}">${tipTerm(`unit:${u.type}`, badge, false)}</button>`;
       })
       .join('');
-    const color = toCss(playerColor(selected.owner));
+    // Same badge as on the map: disc in the player color, symbol light on dark colors and dark on light ones
+    const badge = unitPortraitUrl(selected.type, 'badge', playerColor(selected.owner));
     this.unitPanel.hidden = false;
     this.unitPanel.innerHTML = `
       <div class="unit-head">
-        <span class="unit-icon" style="background:${color}">${t.icon}</span>
+        <img class="unit-icon" alt="" src="${badge}">
         <div>
           <strong>${tipTerm(`unit:${selected.type}`, t.name)}</strong> <small>${own ? status : 'foreign'}</small>
           <div class="unit-stats">

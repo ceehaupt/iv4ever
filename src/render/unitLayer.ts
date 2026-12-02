@@ -6,7 +6,7 @@ import { UNIT_TYPES } from '../sim/rules/units';
 import { DEFAULT_FACING, facingBetween } from './facing';
 import { FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y, FIGURE_SPRITE_SCALE, FigureAtlas } from './figureAtlas';
 import { ICON_CELL, type UnitAtlas } from './icons';
-import { playerColor } from './palette';
+import { inkOn, playerColor } from './palette';
 import { centerX, centerY, liftOf } from './projection';
 
 /** Diameter of a unit badge in world pixels. */
@@ -234,7 +234,8 @@ export class UnitLayer {
       disc.anchor.set(0.5);
       disc.scale.set(scale);
       disc.tint = playerColor(u.owner);
-      const icon = new Sprite(at.types[u.type]);
+      // Symbol light on dark player colors, dark on light ones (contrast, accessibility)
+      const icon = new Sprite((inkOn(playerColor(u.owner)) === 'dark' ? at.typesDark : at.types)[u.type]);
       icon.anchor.set(0.5);
       icon.scale.set(scale * 0.95);
       c.addChild(disc, icon);

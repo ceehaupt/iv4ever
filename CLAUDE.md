@@ -41,6 +41,8 @@ Wikipedia, CC BY-SA) and images (Commons, only public domain/CC0/CC BY/CC BY-SA)
   WebGL2 context) and drawn as sprites (`figureAtlas.ts`, base image + player color mask via tint). New unit → model
   in `unitFigures.ts` (a test checks completeness). Facing from the last move (`facing.ts`).
 - `src/ui/` – DOM UI (HUD, minimap).
+  Symbols or numbers on a player color (unit badges, city size): pick the ink with `inkOn`/`inkColor` (`render/palette.ts`,
+  WCAG contrast); a test requires ≥ 4.5:1 for every player color, so check new colors against it.
 - `editor.html` + `src/editor/` – map editor (separate page, uses the renderer); scenario format in `src/sim/scenario.ts`.
 - `.storybook/` + `src/stories/` – Storybook (`@storybook/html-vite`) for trying out UI building blocks. DOM panels: markup
   via `fromIndex('citypanel', …)` from `index.html`, then `stage()` (panels fetch their element by ID in the constructor).

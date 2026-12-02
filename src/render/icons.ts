@@ -90,14 +90,16 @@ export interface UnitAtlas {
   dot: Texture;
   /** Shield symbol for fortified units. */
   shield: Texture;
-  /** Symbol per unit type. */
+  /** Symbol per unit type, light ink (for dark player colors). */
   types: Texture[];
+  /** Symbol per unit type, dark ink (for light player colors, see inkOn). */
+  typesDark: Texture[];
   /** Soft ground spot under the figures (tinted in the player color). */
   ground: Texture;
 }
 
 export function createUnitAtlas(): UnitAtlas {
-  const count = 4 + UNIT_TYPES.length;
+  const count = 4 + 2 * UNIT_TYPES.length;
   const { canvas, ctx, cols } = atlasCanvas(count);
   const at = (k: number) => [(k % cols) * CELL + CELL / 2, Math.floor(k / cols) * CELL + CELL / 2] as const;
 
@@ -133,10 +135,13 @@ export function createUnitAtlas(): UnitAtlas {
   UNIT_TYPES.forEach((t, k) => {
     [x, y] = at(4 + k);
     drawUnitGlyph(ctx, t.key, x, y, CELL * 0.62);
+    [x, y] = at(4 + UNIT_TYPES.length + k);
+    drawUnitGlyph(ctx, t.key, x, y, CELL * 0.62, 'dark');
   });
 
   const tex = slice(canvas, cols, count);
-  return { disc: tex[0], dot: tex[1], shield: tex[2], ground: tex[3], types: tex.slice(4) };
+  const n = UNIT_TYPES.length;
+  return { disc: tex[0], dot: tex[1], shield: tex[2], ground: tex[3], types: tex.slice(4, 4 + n), typesDark: tex.slice(4 + n) };
 }
 
 export const ICON_CELL = CELL;

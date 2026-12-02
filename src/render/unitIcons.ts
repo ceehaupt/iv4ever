@@ -1,6 +1,7 @@
 /**
  * Our own unit pictograms, drawn with canvas paths (no third-party artwork, no emojis).
- * White with a dark outline so they are readable on every player color.
+ * Light ink: white with a dark outline (on dark player colors); dark ink: dark with a light outline (on light ones) –
+ * see `inkOn` in palette.ts.
  */
 type Glyph =
   | 'tent' | 'pick' | 'eye' | 'club' | 'spear' | 'bow' | 'horse' | 'sword' | 'catapult' | 'cannon' | 'sail' | 'steamship'
@@ -28,15 +29,19 @@ export function unitGlyph(key: string): Glyph | undefined {
 }
 
 /** Draws the pictogram centered at (x, y) in a square of side length s. */
-export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, s: number): void {
+export function drawUnitGlyph(
+  ctx: CanvasRenderingContext2D, key: string, x: number, y: number, s: number, ink: 'light' | 'dark' = 'light',
+): void {
   const glyph = GLYPH_BY_KEY[key] ?? 'club';
+  const FILL = ink === 'light' ? '#ffffff' : '#141820';
+  const EDGE = ink === 'light' ? '#141820' : '#ffffff';
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s / 100, s / 100);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#141820';
+  ctx.fillStyle = FILL;
+  ctx.strokeStyle = EDGE;
   ctx.lineWidth = 7;
   const shape = (draw: () => void, fill = true) => {
     ctx.beginPath();
@@ -49,12 +54,12 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
     ctx.moveTo(pts[0][0], pts[0][1]);
     for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
     ctx.lineWidth = width + 7;
-    ctx.strokeStyle = '#141820';
+    ctx.strokeStyle = EDGE;
     ctx.stroke();
     ctx.lineWidth = width;
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = FILL;
     ctx.stroke();
-    ctx.strokeStyle = '#141820';
+    ctx.strokeStyle = EDGE;
     ctx.lineWidth = 7;
   };
   switch (glyph) {
@@ -65,7 +70,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
         ctx.lineTo(34, 28);
         ctx.closePath();
       });
-      ctx.fillStyle = '#141820';
+      ctx.fillStyle = EDGE;
       ctx.beginPath();
       ctx.moveTo(-8, 28);
       ctx.lineTo(0, 6);
@@ -87,7 +92,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
         ctx.quadraticCurveTo(0, -32, 36, 0);
         ctx.quadraticCurveTo(0, 32, -36, 0);
       });
-      ctx.fillStyle = '#141820';
+      ctx.fillStyle = EDGE;
       ctx.beginPath();
       ctx.arc(0, 0, 11, 0, Math.PI * 2);
       ctx.fill();
@@ -117,9 +122,9 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.lineWidth = 15;
       ctx.stroke();
       ctx.lineWidth = 8;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = FILL;
       ctx.stroke();
-      ctx.strokeStyle = '#141820';
+      ctx.strokeStyle = EDGE;
       line([[-26, 0], [34, 0]], 5);
       shape(() => {
         ctx.moveTo(38, 0);
@@ -199,7 +204,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
         ctx.quadraticCurveTo(-34, 0, -4, -16);
         ctx.closePath();
       });
-      ctx.fillStyle = '#141820';
+      ctx.fillStyle = EDGE;
       ctx.font = 'bold 30px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -340,9 +345,9 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.lineWidth = 15;
       ctx.stroke();
       ctx.lineWidth = 8;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = FILL;
       ctx.stroke();
-      ctx.strokeStyle = '#141820';
+      ctx.strokeStyle = EDGE;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(19, -22);
@@ -380,7 +385,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       });
       shape(() => ctx.ellipse(10, -6, 9, 13, 0.2, 0, Math.PI * 2));
       line([[26, 2], [34, 10]], 4);
-      ctx.fillStyle = '#141820';
+      ctx.fillStyle = EDGE;
       ctx.beginPath();
       ctx.arc(22, -14, 3, 0, Math.PI * 2);
       ctx.fill();
@@ -440,9 +445,9 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       ctx.lineWidth = 13;
       ctx.stroke();
       ctx.lineWidth = 7;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = FILL;
       ctx.stroke();
-      ctx.strokeStyle = '#141820';
+      ctx.strokeStyle = EDGE;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(23, -20);
@@ -520,13 +525,13 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       });
       shape(() => ctx.ellipse(-4, 2, 20, 36, 0, 0, Math.PI * 2));
       line([[-4, -34], [-4, 38]], 4);
-      ctx.fillStyle = '#141820';
+      ctx.fillStyle = EDGE;
       for (const [x, y, r] of [[-12, -12, 5], [4, 14, 6], [-10, 22, 4]] as const) {
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = FILL;
       break;
     case 'javelins':
       // Two crossed javelins
@@ -558,7 +563,7 @@ export function drawUnitGlyph(ctx: CanvasRenderingContext2D, key: string, x: num
       line([[-6, 36], [-6, -30]], 7);
       line([[-6, -30], [14, -30], [14, -22]], 5);
       shape(() => ctx.roundRect(4, -20, 20, 26, 5));
-      ctx.fillStyle = '#141820';
+      ctx.fillStyle = EDGE;
       ctx.fillRect(10, -12, 8, 10);
       break;
   }

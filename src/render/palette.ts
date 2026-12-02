@@ -21,7 +21,7 @@ export const BACKGROUND = 0x0a1020;
 
 /** Player colors (slot = Player.color; count = PLAYER_COLOR_COUNT). */
 export const PLAYER_COLORS: readonly number[] = [
-  0xe8453c, 0x3c7be8, 0xf2c230, 0x9b4de0, 0x2fbf71, 0xf07f2a, 0x29c7d4, 0xe04da6, 0xf5f5f5, 0x7a5230, 0xa9d63a, 0x2a3f9e,
+  0xe8453c, 0x4482ee, 0xf2c230, 0x9b4de0, 0x2fbf71, 0xf07f2a, 0x29c7d4, 0xe04da6, 0xf5f5f5, 0x7a5230, 0xa9d63a, 0x2a3f9e,
   // 12–17: base colors of the European civilizations (French … Portuguese) and a spare
   0xb39ddb, 0x8a8f98, 0x9e1b32, 0xf4a582, 0x1b6e3a, 0x8ecbf0,
 ];
@@ -60,6 +60,37 @@ export function playerColor(owner: number): number {
   if (owner === barbarianId) return BARBARIAN_COLOR;
   const pal = colorblind ? COLORBLIND_COLORS : PLAYER_COLORS;
   return pal[(slots[owner] ?? owner) % pal.length];
+}
+
+/** Dark ink used on light backgrounds (same as the badge outlines). */
+export const DARK_INK = 0x141820;
+export const LIGHT_INK = 0xffffff;
+
+/** Relative luminance after WCAG 2 (0 = black, 1 = white). */
+export function luminance(color: number): number {
+  const ch = (v: number) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch((color >> 16) & 255) + 0.7152 * ch((color >> 8) & 255) + 0.0722 * ch(color & 255);
+}
+
+/** WCAG contrast ratio of two colors (1–21). */
+export function contrastRatio(a: number, b: number): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/**
+ * Symbols and numbers on a colored background (unit badges, city size): light on dark colors, dark on light ones –
+ * whichever has the higher contrast (accessibility).
+ */
+export function inkOn(background: number): 'light' | 'dark' {
+  return contrastRatio(background, LIGHT_INK) >= contrastRatio(background, DARK_INK) ? 'light' : 'dark';
+}
+
+export function inkColor(background: number): number {
+  return inkOn(background) === 'light' ? LIGHT_INK : DARK_INK;
 }
 
 /** Color of a palette slot (selection before the game starts). */

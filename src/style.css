@@ -305,13 +305,16 @@ button:disabled {
 }
 
 .unit-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 2px solid #141820;
-  font-size: 20px;
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.chip-badge {
+  display: block;
+  width: 24px;
+  height: 24px;
 }
 
 .unit-head small {

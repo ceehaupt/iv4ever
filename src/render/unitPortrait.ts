@@ -2,6 +2,7 @@ import { UNIT_TYPES } from '../sim/rules/units';
 import { bakeFigure } from './figureBake';
 import { lowPolyMesh } from './figures3d';
 import { drawUnitGlyph } from './unitIcons';
+import { inkOn } from './palette';
 import { unitFigure } from './unitFigures';
 import type { UnitStyle } from './unitLayer';
 
@@ -26,7 +27,7 @@ export function unitPortraitUrl(type: number, style: UnitStyle, color: number): 
     cache.set(key, url);
     return url;
   }
-  // Like the badge on the map: disc in the player color, dark rim, white symbol.
+  // Like the badge on the map: disc in the player color, dark rim, symbol light or dark by contrast.
   ctx.beginPath();
   ctx.arc(size / 2, size / 2, size * 0.42, 0, Math.PI * 2);
   ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
@@ -34,7 +35,7 @@ export function unitPortraitUrl(type: number, style: UnitStyle, color: number): 
   ctx.lineWidth = size * 0.07;
   ctx.strokeStyle = '#141820';
   ctx.stroke();
-  drawUnitGlyph(ctx, unit.key, size / 2, size / 2, size * 0.6);
+  drawUnitGlyph(ctx, unit.key, size / 2, size / 2, size * 0.6, inkOn(color));
   const url = canvas.toDataURL();
   cache.set(key, url);
   return url;
