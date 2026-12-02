@@ -8,9 +8,9 @@ import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { leaderOf, PERSONAS } from './sim/rules/leaders';
-import { TRAITS } from './sim/rules/traits';
+import { leaderOf } from './sim/rules/leaders';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
+import { showCivBadge } from './ui/civBadge';
 import { leaderBio, leaderImageUrl } from './ui/leaderBios';
 import { installTooltips, setTooltipUnitLook } from './ui/tooltip';
 import type { GameMap } from './sim/map';
@@ -35,7 +35,6 @@ import { Hud } from './ui/hud';
 import { TitleScreen } from './ui/titleScreen';
 import type { TitleGlobe } from './render/globe';
 import { hexTopoUrl } from './render/titleBackground';
-import { emblemUrl } from './render/emblems';
 import { Minimap } from './ui/minimap';
 import { type KeyAction, Keymap } from './ui/keymap';
 import { describeTile } from './ui/describe';
@@ -683,36 +682,8 @@ function refreshCityPanel(): void {
 
 /** Eigenes Volk (Herrscher, Name, Farbe) oben im Rundenfeld. */
 function showCivName(v: GameView): void {
-  const el = document.getElementById('civname')!;
   const me = v.players.find((p) => p.id === v.human);
-  el.hidden = !me;
-  if (!me) return;
-  (el.firstElementChild as HTMLElement).style.background = `#${playerColor(me.id).toString(16).padStart(6, '0')}`;
-  el.lastElementChild!.textContent = me.leader ? `${me.leader} · ${me.name}` : me.name;
-  const people = me.slot !== undefined ? PERSONAS[me.slot] : undefined;
-  // Wappen oben links in der Kopfleiste – in der eigenen Spielerfarbe
-  const emblem = document.getElementById('civemblem') as HTMLImageElement;
-  emblem.hidden = !people;
-  if (people && me.slot !== undefined) {
-    emblem.src = emblemUrl(me.slot, playerColor(me.id), 80);
-    emblem.alt = `Wappen: ${me.name}`;
-    emblem.title = me.leader ? `${me.leader} · ${me.name}` : me.name;
-  }
-  const ruler = leaderOf(me);
-  // Herrscherbild daneben; Urheber und Lizenz im Titel (Nachweis wie im Handbuch).
-  const face = document.getElementById('civleader') as HTMLImageElement;
-  const faceUrl = ruler ? leaderImageUrl(ruler.name) : undefined;
-  const faceImg = ruler ? leaderBio(ruler.name)?.image : undefined;
-  face.hidden = !faceUrl;
-  if (faceUrl && faceImg) {
-    face.src = faceUrl;
-    face.alt = `Herrscher: ${me.leader ?? ruler!.name}`;
-    face.title = `${me.leader ?? ruler!.name} · ${me.name}
-Bild: ${faceImg.artist}, ${faceImg.license}`;
-  }
-  el.title = people && ruler
-    ? `${ruler.name}: ${ruler.traits.map((t) => `${TRAITS[t].name} (${TRAITS[t].description})`).join(', ')}\nSpezialeinheit: ${UNIT_TYPES[people.unique].name}`
-    : '';
+  showCivBadge(me && { name: me.name, leader: me.leader, slot: me.slot, ruler: me.ruler, color: playerColor(me.id) });
 }
 
 /** Spielstand oder Szenario aus einer Datei laden – am Dateikennzeichen erkennen. */

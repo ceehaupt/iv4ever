@@ -9,8 +9,11 @@
     <div id="game"></div>
 
     <header id="topbar" class="panel">
-      <img id="civemblem" class="civ-emblem" alt="" hidden />
-      <img id="civleader" class="civ-leader" alt="" hidden />
+      <!-- Reichsplakette (laufende Partie): Herrscherbild mit Wappen als Siegel, Reichstitel und Herrscher -->
+      <div id="civbadge" class="civ-badge" hidden>
+        <span class="civ-portrait"><img id="civleader" class="civ-leader" alt="" hidden /><img id="civemblem" class="civ-emblem" alt="" /></span>
+        <span class="civ-text"><strong id="civtitle"></strong><small id="civsub"></small></span>
+      </div>
       <strong class="brand">iv4ever</strong>
       <span id="stats"></span>
       <!-- Menü (Speichern, Laden, Handbuch, Einstellungen, Hauptmenü) rechts – es gehört nicht zum Spielgeschehen -->

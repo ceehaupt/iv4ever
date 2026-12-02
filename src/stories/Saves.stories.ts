@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { fn } from 'storybook/test';
+import { slotColor } from '../render/palette';
+import { PERSONAS } from '../sim/rules/leaders';
+import { showCivBadge } from '../ui/civBadge';
 import { GameUi } from '../ui/gameUi';
 import { saveList } from './fixtures';
 import { fromIndex, stage } from './helpers';
@@ -35,6 +38,8 @@ const meta: Meta<Args> = {
       onIdleCity: fn(),
     });
     ui.showSaves(saveList(a.saves));
+    // Kopfleiste und Rundenfeld wie im laufenden Spiel (Reichsplakette, Herrscherzeile).
+    showCivBadge({ name: PERSONAS[0].people, slot: 0, ruler: 0, color: slotColor(0) });
     return root;
   },
 };

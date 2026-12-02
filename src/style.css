@@ -57,24 +57,83 @@ body {
   padding: 8px 12px;
 }
 
-/* Wappen des eigenen Volks ganz links in der Kopfleiste (laufende Partie) */
-.civ-emblem {
-  width: 34px;
-  height: 34px;
-  margin: -6px -6px -6px -4px;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+/*
+ * Reichsplakette ganz links (laufende Partie): Herrscherbild im Rahmen der Spielerfarbe ragt unter die Kopfleiste,
+ * das Wappen sitzt als Siegel auf der unteren Ecke; daneben Reichstitel und Herrscher.
+ */
+.civ-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -8px 0;
 }
 
-/* Bild des eigenen Herrschers neben dem Wappen (Wikimedia Commons, siehe docs/QUELLEN.md) */
+.civ-badge[hidden] {
+  display: none;
+}
+
+/* Im Spiel ersetzt die Plakette den Schriftzug */
+.civ-badge:not([hidden]) + .brand {
+  display: none;
+}
+
+.civ-portrait {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 46px; /* Höhe in der Leiste; das Bild ragt darunter hinaus */
+}
+
+/* Bild des eigenen Herrschers (Wikimedia Commons, siehe docs/QUELLEN.md) */
 .civ-leader {
-  width: 30px;
-  height: 38px;
-  margin: -8px 0 -8px -2px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 58px;
+  height: 72px;
   object-fit: cover;
   object-position: center 20%;
-  border-radius: 5px;
-  border: 1px solid rgb(255 255 255 / 0.25);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+  border-radius: 8px;
+  border: 3px solid var(--civ-color, var(--accent));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.6);
+  background: #0b1220;
+}
+
+/* Wappen als Siegel auf der unteren Ecke (ohne Herrscherbild: an dessen Stelle) */
+.civ-emblem {
+  position: absolute;
+  left: 38px;
+  top: 46px;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.7));
+}
+
+.civ-leader[hidden] + .civ-emblem {
+  left: 4px;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+}
+
+.civ-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  padding-left: 6px;
+}
+
+.civ-text strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.civ-text small {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .brand {

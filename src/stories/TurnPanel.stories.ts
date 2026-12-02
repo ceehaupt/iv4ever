@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { fn } from 'storybook/test';
+import { slotColor } from '../render/palette';
+import { PERSONAS } from '../sim/rules/leaders';
+import { showCivBadge } from '../ui/civBadge';
 import { GameUi } from '../ui/gameUi';
 import { TechPanel } from '../ui/techPanel';
 import { research, tech } from './fixtures';
@@ -61,6 +64,8 @@ const meta: Meta<Args> = {
     });
     ui.setResearch(TechPanel.summary(r), !a.researchChosen);
     ui.setDiplomacy(a.offers);
+    // Kopfleiste und Rundenfeld wie im laufenden Spiel (Reichsplakette, Herrscherzeile).
+    showCivBadge({ name: PERSONAS[0].people, slot: 0, ruler: 0, color: slotColor(0) });
     ui.setIdleCities(a.idleCities);
     return root;
   },
