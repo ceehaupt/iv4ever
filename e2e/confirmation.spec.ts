@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+
+test('disband confirmation cancels, contains keyboard focus, and only acts on approval', async ({ page }) => {
+  const browserDialogs: string[] = [];
+  page.on('dialog', (dialog) => { browserDialogs.push(dialog.type()); void dialog.dismiss(); });
+  await page.goto('/?quickstart');
+  await expect(page.locator('#ready')).toContainText('unit', { timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  const disband = page.locator('#unitpanel [data-action="disband"]');
+  await expect(disband).toBeVisible();
+  const unitId = await disband.getAttribute('data-unit-id');
+  await disband.click();
+  const modal = page.getByRole('alertdialog', { name: 'Disband this unit?' });
+  await expect(modal).toBeVisible();
+  await expect(modal.getByRole('button', { name: 'Keep unit' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(modal.getByRole('button', { name: 'Close confirmation' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(modal.getByRole('button', { name: 'Disband unit' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveCount(0);
+  await expect(disband).toBeFocused();
+  await expect(disband).toHaveAttribute('data-unit-id', unitId!);
+  await disband.click();
+  await page.getByRole('button', { name: 'Disband unit', exact: true }).click();
+  await expect(page.locator('#actionmodal')).toHaveCount(0);
+  await expect(page.locator(`#unitpanel [data-unit-id="${unitId}"]`)).toHaveCount(0);
+  expect(browserDialogs).toEqual([]);
+});
+
+test('online links and game removal use the shared UI modals', async ({ page }) => {
+  const browserDialogs: string[] = [];
+  page.on('dialog', (dialog) => { browserDialogs.push(dialog.type()); void dialog.dismiss(); });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('Clipboard unavailable')) } });
+  });
+  await page.goto('/');
+  await page.click('#title [data-act="online"]');
+  await page.fill('#onlinename', 'Ada');
+  await page.press('#onlinename', 'Tab');
+  await page.click('[data-act="create"]');
+  await expect(page.locator('.room-invite b')).toBeVisible();
+  const code = await page.locator('.room-invite b').textContent();
+  await page.click('[data-act="invite"]');
+  const linkModal = page.getByRole('dialog', { name: 'Copy link', exact: true });
+  await expect(linkModal).toBeVisible();
+  await expect(linkModal.getByRole('textbox', { name: 'Link' })).toHaveValue(new RegExp(`#join=${code}$`));
+  await expect(linkModal.getByRole('textbox')).toBeFocused();
+  await linkModal.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.locator('[data-act="invite"]')).toBeFocused();
+  await page.click('[data-act="leave"]');
+  const game = page.locator('ul.games li', { hasText: code! });
+  await game.locator('[data-act="forget"]').click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Remove game?' });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Keep game' }).click();
+  await expect(game).toBeVisible();
+  await game.locator('[data-act="forget"]').click();
+  await confirmation.getByRole('button', { name: 'Remove game', exact: true }).click();
+  await expect(game).toHaveCount(0);
+  expect(browserDialogs).toEqual([]);
+});

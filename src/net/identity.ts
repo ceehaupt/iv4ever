@@ -78,14 +78,14 @@ export function seatLink(key: SeatKey): string {
   return `${base()}#seat=${key.gameId}:${key.seat}:${key.token}`;
 }
 
-/** Read an invitation or seat link from the address and then remove it from the address bar. */
-export function takeLinkFromUrl(): { join?: string; seat?: SeatKey } {
+/** Read a link and remove it; invitations can stay until the player enters from the main menu. */
+export function takeLinkFromUrl(keepInvitation = false): { join?: string; seat?: SeatKey } {
   const h = location.hash;
   let out: { join?: string; seat?: SeatKey } = {};
   const join = /^#join=([A-Za-z0-9]{8})$/.exec(h);
   const seat = /^#seat=([A-Za-z0-9]{8}):(\d+):([0-9a-f]{32})$/.exec(h);
   if (join) out = { join: join[1].toUpperCase() };
   else if (seat) out = { seat: { gameId: seat[1].toUpperCase(), seat: Number(seat[2]), token: seat[3] } };
-  if (join || seat) history.replaceState(null, '', base() + location.search);
+  if ((join && !keepInvitation) || seat) history.replaceState(null, '', base() + location.search);
   return out;
 }

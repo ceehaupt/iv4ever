@@ -97,6 +97,7 @@ export class GameRoom {
     const s = this.session;
     if (!s) {
       this.broadcastLobby();
+      conn.send({ t: 'chatLog', lines: this.meta.chat });
       return;
     }
     // Handed to the AI by the creator – whoever comes back plays again themselves.

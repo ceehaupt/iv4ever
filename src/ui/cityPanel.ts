@@ -6,6 +6,7 @@ import { BUILDINGS } from '../sim/rules/buildings';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { tipTerm } from './glossary';
 import { closeTooltips, installTooltips } from './tooltip';
+import { escapeUi, gameClose, gameIcon, replaceWindowContents } from './gameChrome';
 
 export interface CityPanelHandlers {
   onClose(): void;
@@ -52,6 +53,10 @@ export class CityPanel {
   private cityId = -1;
 
   constructor(h: CityPanelHandlers) {
+    this.el.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); h.onClose(); }
+      else if (['Tab', 'Enter', ' '].includes(event.key)) event.stopPropagation();
+    });
     this.el.addEventListener('click', (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>('[data-close],[data-build],[data-unqueue],[data-unit]');
       if (!t) return;
@@ -70,6 +75,7 @@ export class CityPanel {
 
   hide(): void {
     closeTooltips();
+    if (this.el.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     this.cityId = -1;
     this.el.hidden = true;
   }
@@ -79,6 +85,7 @@ export class CityPanel {
     if (!o) return;
     installTooltips(); // units and buildings with nested tooltips (image, values, prerequisites)
     closeTooltips(); // content is redrawn
+    const opening = this.cityId !== c.id;
     this.cityId = c.id;
     const r = o.report;
     const y = r.yields;
@@ -91,7 +98,7 @@ export class CityPanel {
     const queue = o.queue
       .map(
         (q, k) => `<li>${itemIcon(q)} ${named(q, true)} <small>${k === 0 ? `${o.prodStored}/${buildCost(q)}` : buildCost(q)}</small>
-          <button type="button" class="x" data-unqueue="${k}" title="Remove">✕</button></li>`,
+          <button type="button" class="ui-close" data-unqueue="${k}" title="Remove from queue" aria-label="Remove ${escapeUi(buildName(q))} from queue">${gameIcon('close')}</button></li>`,
       )
       .join('');
     const options = o.available
@@ -127,11 +134,11 @@ export class CityPanel {
         : 'all content';
 
     this.el.hidden = false;
-    this.el.innerHTML = `
-      <header>
-        <h2>${c.capital ? '★ ' : ''}${c.name} <small>size ${c.size}</small></h2>
-        <button type="button" class="x" data-close title="Close (Esc)">✕</button>
-      </header>
+    replaceWindowContents(this.el, `
+      <header class="city-header">
+        <div><h2>${escapeUi(c.name)}</h2><p>${c.capital ? 'Capital city' : 'Your city'} · Population ${c.size}</p></div>
+        ${gameClose('Close city')}
+      </header><div class="city-content">
       <section>
         <div class="row"><span>🌾 Food ${y.food} − ${r.foodUpkeep} = <b>${r.surplus >= 0 ? '+' : ''}${r.surplus}</b></span><small>${growth}</small></div>
         ${bar(o.foodStored, r.foodToGrow, 'food')}
@@ -160,6 +167,7 @@ export class CityPanel {
       <section><h3>Buildings</h3><div class="tags">${buildings}</div></section>
       ${o.routes.length ? `<section><h3>Trade routes</h3><div class="tags">${o.routes.map((r) => `<span class="tag">${r}</span>`).join('')}</div></section>` : ''}
       ${units ? `<section><h3>Units in the city</h3>${units}</section>` : ''}
-      <p class="hint">Click tiles on the map: lock them as worked or release them again.${units ? ' Clicking the city again selects the units in it.' : ''}</p>`;
+      <p class="hint">Click tiles on the map to assign citizens or release them. Shift+click a build order to add it to the queue.${units ? ' Click the city again to select its units.' : ''}</p></div>`);
+    if (opening) this.el.querySelector<HTMLElement>('.city-header .ui-close')?.focus();
   }
 }

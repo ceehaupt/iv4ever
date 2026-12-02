@@ -364,10 +364,14 @@ export class GameRenderer {
   }
 
   centerOn(wx: number, wy: number): void {
-    this.camera.x = wx;
-    this.camera.y = wy;
+    const focus = this.focusPoint?.();
+    this.camera.x = wx + (focus ? (this.app.screen.width / 2 - focus.x) / this.camera.zoom : 0);
+    this.camera.y = wy + (focus ? (this.app.screen.height / 2 - focus.y) / this.camera.zoom : 0);
     this.dirty = true;
   }
+
+  /** Optional screen position for camera focus, accounting for a compact game's HUD. */
+  focusPoint: (() => { x: number; y: number } | null) | null = null;
 
   /** Is the tile (with margin) within the visible area? */
   isTileOnScreen(i: number, margin = 80): boolean {

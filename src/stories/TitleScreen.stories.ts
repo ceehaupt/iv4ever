@@ -50,7 +50,10 @@ const meta: Meta<Args> = {
     });
     title.setSaves(saveList(a.saves));
     title.show();
-    if (a.savesOpen) root.querySelector<HTMLElement>('.title-saves')!.hidden = false;
+    if (a.savesOpen) {
+      root.querySelector<HTMLElement>('.title-saves')!.hidden = false;
+      root.querySelector('[data-act="load"]')!.setAttribute('aria-expanded', 'true');
+    }
 
     const el = root.querySelector<HTMLElement>('#title')!;
     if (a.background === 'topo') {

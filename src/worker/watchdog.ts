@@ -80,8 +80,6 @@ export function reportFromMain(kind: string, title: string, details: string): vo
 function check(): void {
   // Tab in the background: heartbeats arrive throttled (about once a minute) – that's not a hang.
   if (!lastBeat || hangReported || busy || info?.hidden) return;
-  // An open confirmation dialog is waiting for the player – that's not a hang.
-  if (mainTrail.openStep()?.startsWith('Dialog')) return;
   const now = Date.now();
   if (now - idleSince < GRACE_MS) return;
   const silent = now - lastBeat;

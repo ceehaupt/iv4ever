@@ -3,12 +3,18 @@ import { generateWorld } from '../src/sim/mapgen';
 import { encodeScenario } from '../src/sim/scenario';
 
 test('map editor: paint, check, play right away', async ({ page }) => {
-  page.on('dialog', (d) => void d.accept());
   await page.goto('/editor.html');
   // First visit: random map with start tiles → playable.
   await expect(page.locator('#ed-status')).toContainText('Playable', { timeout: 30_000 });
   // Empty map: not playable, Play disabled.
   await page.click('#ed-blank');
+  await expect(page.getByRole('alertdialog')).toContainText('Replace the current map?');
+  await expect(page.getByRole('button', { name: 'Keep map', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#actionmodal')).toHaveCount(0);
+  await expect(page.locator('#ed-status')).toContainText('Playable');
+  await page.click('#ed-blank');
+  await page.getByRole('button', { name: 'Replace map', exact: true }).click();
   await expect(page.locator('#ed-status')).toContainText('land 0%');
   await expect(page.locator('#ed-status')).toContainText('Place at least 2 start tiles');
   await expect(page.locator('#ed-play')).toBeDisabled();
@@ -23,6 +29,7 @@ test('map editor: paint, check, play right away', async ({ page }) => {
   await expect(page.locator('#ed-status')).toContainText('land 0%');
   // Back to the random map and play.
   await page.click('#ed-random');
+  await page.getByRole('button', { name: 'Replace map', exact: true }).click();
   await expect(page.locator('#ed-status')).toContainText('Playable');
   await page.fill('#ed-name', 'Test scenario');
   await page.click('#ed-play');
@@ -33,7 +40,6 @@ test('map editor: paint, check, play right away', async ({ page }) => {
 });
 
 test('start a scenario file via "Load"', async ({ page }) => {
-  page.on('dialog', (d) => void d.accept());
   await page.goto('/?quickstart');
   await expect(page.locator('#ready')).toContainText('unit', { timeout: 30_000 });
   const w = generateWorld({ width: 48, height: 30, seed: 42, players: 2 });
