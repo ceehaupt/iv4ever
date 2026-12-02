@@ -84,7 +84,8 @@ test('Online: Wiedereinstieg nach dem Neuladen der Seite', async ({ browser }) =
   await guest.click('#newmap');
   await guest.click('[data-act="rejoin"]');
   await expect(guest.locator('#turn')).toHaveText('Runde 2', { timeout: 20_000 });
-  await expect(host.locator('#toast')).toContainText('wieder da', { timeout: 10_000 });
+  // Gastgeber erfährt von der Rückkehr: „… ist wieder da“ oder – hatte die KI schon übernommen – „… ist zurück“.
+  await expect(host.locator('#toast')).toContainText(/wieder da|ist zurück/, { timeout: 10_000 });
   await endRound(host, guest, 3);
 });
 
