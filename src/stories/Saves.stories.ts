@@ -32,6 +32,7 @@ const meta: Meta<Args> = {
       onExport: a.onExport,
       onImport: a.onImport,
       onEventClick: fn(),
+      onIdleCity: fn(),
     });
     ui.showSaves(saveList(a.saves));
     return root;

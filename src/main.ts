@@ -276,6 +276,7 @@ const ui = new GameUi({
   },
   onOpenTech: () => techPanel.toggle(),
   onOpenDiplomacy: () => diploPanel.toggle(),
+  onIdleCity: openNextIdleCity,
 });
 const techPanel = new TechPanel((tech) => send({ type: 'command', command: { type: 'research', tech } }));
 const diploPanel = new DiploPanel({
@@ -590,8 +591,24 @@ function autoEndBlocker(v: GameView): string | null {
   if (v.victory.winner) return 'Sieg';
   if (v.diplomacy.pending.length) return 'offenes Angebot';
   if (researchMissing(v)) return 'kein Forschungsziel gewählt';
-  const idle = v.cities.find((c) => c.owner === v.human && c.own && !c.own.queue.length);
+  const idle = idleCities(v)[0];
   return idle ? `${idle.name} baut nichts` : null;
+}
+
+/** Eigene Städte ohne Bauauftrag (in fester Reihenfolge). */
+function idleCities(v: GameView): CityView[] {
+  return v.cities.filter((c) => c.owner === v.human && c.own && !c.own.queue.length);
+}
+
+/** Reihum zur nächsten Stadt ohne Bauauftrag (nach der gerade offenen), Karte dorthin, Stadtfenster auf. */
+function openNextIdleCity(): void {
+  if (!view) return;
+  const idle = idleCities(view);
+  if (!idle.length) return;
+  const at = idle.findIndex((c) => c.id === cityPanel.openCityId);
+  const next = idle[(at + 1) % idle.length];
+  renderer.centerOnTile(next.tile);
+  openCity(next.id);
 }
 /** Zuletzt gemeldeter Grund (je Runde nur einmal melden). */
 let autoEndNotice = '';
@@ -1158,6 +1175,7 @@ function onWorkerMessage(msg: FromWorker): void {
       if (msg.reason === 'command' || msg.reason === 'turn' || msg.reason === 'handoff') scheduleAutoEnd(animMs + 500);
       minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
       ui.setTurn(view.turn, readyUnits().length);
+      ui.setIdleCities(idleCities(view).length);
       ui.setEconomy(view.economy);
       if (msg.reason === 'turn' || msg.reason === 'new' || msg.reason === 'load') ui.showEvents(msg.events);
       if (msg.foundedCity !== undefined) {

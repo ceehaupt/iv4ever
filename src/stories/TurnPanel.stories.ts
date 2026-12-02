@@ -11,6 +11,7 @@ interface Args {
   gold: number;
   researchChosen: boolean;
   offers: number;
+  idleCities: number;
   onEndTurn: () => void;
   onOpenTech: () => void;
   onOpenDiplomacy: () => void;
@@ -25,12 +26,13 @@ const meta: Meta<Args> = {
     gold: 34,
     researchChosen: true,
     offers: 0,
+    idleCities: 0,
     onEndTurn: fn(),
     onOpenTech: fn(),
     onOpenDiplomacy: fn(),
     onRate: fn(),
   },
-  argTypes: { readyUnits: { control: { type: 'range', min: 0, max: 9 } } },
+  argTypes: { readyUnits: { control: { type: 'range', min: 0, max: 9 } }, idleCities: { control: { type: 'range', min: 0, max: 9 } } },
   render: (a, ctx) => {
     // GameUi bindet auch Einheiten-, Speicher- und Meldungsfelder – alle aus index.html.
     const root = stage(ctx, fromIndex('topbar', 'saves', 'unitpanel', 'turnpanel', 'log', 'toast'));
@@ -47,6 +49,7 @@ const meta: Meta<Args> = {
       onExport: fn(),
       onImport: fn(),
       onEventClick: fn(),
+      onIdleCity: fn(),
     });
     const r = a.researchChosen
       ? research({ known: [tech('agriculture')], current: tech('pottery'), goal: tech('pottery'), progress: 10 })
@@ -58,6 +61,7 @@ const meta: Meta<Args> = {
     });
     ui.setResearch(TechPanel.summary(r), !a.researchChosen);
     ui.setDiplomacy(a.offers);
+    ui.setIdleCities(a.idleCities);
     return root;
   },
 };
@@ -68,4 +72,5 @@ type Story = StoryObj<Args>;
 export const Standard: Story = {};
 export const OhneForschungsziel: Story = { name: 'Ohne Forschungsziel', args: { researchChosen: false } };
 export const AlleBefehleErteilt: Story = { name: 'Alle Befehle erteilt', args: { readyUnits: 0 } };
+export const StaedteOhneAuftrag: Story = { name: 'Städte ohne Auftrag', args: { idleCities: 2 } };
 export const DiplomatieAngebot: Story = { name: 'Diplomatie-Angebot', args: { offers: 2 } };

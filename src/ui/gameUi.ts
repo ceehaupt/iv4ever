@@ -34,6 +34,8 @@ export interface GameUiHandlers {
   onEventClick(tile: number): void;
   onOpenTech(): void;
   onOpenDiplomacy(): void;
+  /** Zur nächsten eigenen Stadt ohne Bauauftrag springen. */
+  onIdleCity(): void;
 }
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -71,6 +73,7 @@ export class GameUi {
   private readonly logEl = $('log');
   private readonly researchEl = $<HTMLButtonElement>('research');
   private readonly diploEl = $<HTMLButtonElement>('diplobtn');
+  private readonly idleCitiesEl = $<HTMLButtonElement>('idlecities');
   private toastTimer = 0;
   /** Kein Forschungsziel gewählt: Rundenknopf zeigt „Forschung wählen“ (onEndTurn öffnet dann den Technologiebaum). */
   private researchMissing = false;
@@ -80,6 +83,7 @@ export class GameUi {
     this.endTurn.addEventListener('click', () => h.onEndTurn());
     this.researchEl.addEventListener('click', () => h.onOpenTech());
     this.diploEl.addEventListener('click', () => h.onOpenDiplomacy());
+    this.idleCitiesEl.addEventListener('click', () => h.onIdleCity());
     this.rateEl.addEventListener('input', () => (this.rateVal.textContent = `${this.rateEl.value} %`));
     this.rateEl.addEventListener('change', () => h.onRate(Number(this.rateEl.value)));
     this.logEl.addEventListener('click', (e) => {
@@ -144,6 +148,12 @@ export class GameUi {
   setDiplomacy(pending: number): void {
     this.diploEl.textContent = pending ? `🤝 Diplomatie (${pending} Angebot${pending > 1 ? 'e' : ''})` : '🤝 Diplomatie';
     this.diploEl.classList.toggle('pulse', pending > 0);
+  }
+
+  /** Knopf „Städte ohne Auftrag“ – nur sichtbar, wenn es welche gibt. */
+  setIdleCities(count: number): void {
+    this.idleCitiesEl.hidden = count === 0;
+    this.idleCitiesEl.textContent = count === 1 ? '🏗️ 1 Stadt ohne Auftrag' : `🏗️ ${count} Städte ohne Auftrag`;
   }
 
   setResearch(summary: string, missing: boolean): void {
