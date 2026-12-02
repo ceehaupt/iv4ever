@@ -52,3 +52,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Englische Namen (Einheiten, Gebäude, Technologien) vor einer Veröffentlichung nochmals gegen „Legal“ in der `CLAUDE.md` prüfen
 - [x] Neues Spiel: Ressourcen-Menge als Auswahl (wenig/normal/viel), „Seed“ heißt jetzt „Map number“ mit 🎲-Knopf, leeres Feld = zufällige Karte ✅ 2026-12-02
 - [x] Einheiten-Badges: Einheitenfeld zeigt dasselbe Badge wie die Karte; Symbol und Stadtgröße hell auf dunklen, dunkel auf hellen Spielerfarben (WCAG-Kontrast ≥ 4,5:1, Blau leicht aufgehellt) ✅ 2026-12-02
+- [x] Abschiedsdialog: besiegter Herrscher verabschiedet sich, wenn sein Volk ausscheidet (Branch `leader-farewell`) ✅ 2026-12-02
+- [ ] Abschiedsdialog im Spiel ansehen und Branch `leader-farewell` nach `main` mergen

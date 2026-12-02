@@ -75,6 +75,10 @@ export interface TurnEvent {
   text: string;
   tile: number;
   city?: number;
+  /** Set when a civilization was eliminated: its player ID (the UI shows the leader's farewell). */
+  eliminated?: number;
+  /** Who took the last city (missing when the civilization died out otherwise, e.g. its last settler fell). */
+  by?: number;
 }
 
 /** Everything a city's accounting needs to know about its player (computed once per turn). */
