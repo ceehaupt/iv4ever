@@ -8,7 +8,7 @@ import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { PERSONAS } from './sim/rules/leaders';
+import { leaderOf, PERSONAS } from './sim/rules/leaders';
 import { TRAITS } from './sim/rules/traits';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
 import type { GameMap } from './sim/map';
@@ -660,8 +660,9 @@ function showCivName(v: GameView): void {
     emblem.alt = `Wappen: ${me.name}`;
     emblem.title = me.leader ? `${me.leader} · ${me.name}` : me.name;
   }
-  el.title = people
-    ? `${people.traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].description}`).join('\n')}\nSpezialeinheit: ${UNIT_TYPES[people.unique].name}`
+  const ruler = leaderOf(me);
+  el.title = people && ruler
+    ? `${ruler.name}: ${ruler.traits.map((t) => `${TRAITS[t].name} (${TRAITS[t].description})`).join(', ')}\nSpezialeinheit: ${UNIT_TYPES[people.unique].name}`
     : '';
 }
 
@@ -1128,7 +1129,8 @@ function onWorkerMessage(msg: FromWorker): void {
       // Farben vor allem Zeichnen setzen (Grenzen, Städte, Einheiten).
       setPlayerSlots(view.players.map((p) => p.color ?? p.slot));
       showCivName(view);
-      setCityPanelPeople(view.players.find((p) => p.id === view!.human)?.slot);
+      const me = view.players.find((p) => p.id === view!.human);
+      setCityPanelPeople(me?.slot, me?.ruler);
       setBarbarianId(view.barbarian);
       busy = false;
       ui.setBusy(false);

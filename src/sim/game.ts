@@ -22,7 +22,7 @@ import { markVisible } from './vision';
 import { DEFAULT_DOCTRINES, DOCTRINES } from './rules/doctrines';
 import { tileDistance } from './hex';
 import { randomEvents } from './events';
-import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, playerTraits, unitForPeople } from './rules/leaders';
+import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, personaOf, playerTraits, rulerFor, slotFor, unitForPeople } from './rules/leaders';
 import { applyJob, jobBlocker, jobTurns } from './work';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
 import { sailable, unitCost } from './naval';
@@ -119,8 +119,10 @@ export interface Player {
   upheaval: number;
   /** Angesammelter Glaube (Religion gründen). */
   faith?: number;
-  /** Platz in PERSONAS: bestimmt Volk, Herrscher und Farbe (fehlt in älteren Spielständen → Farbe nach ID). */
+  /** Platz in PERSONAS: bestimmt Volk (Spezialeinheit, Städte) und Farbe (fehlt in älteren Spielständen → Farbe nach ID). */
   slot?: number;
+  /** Herrscher im Volk (Index in PERSONAS[slot].leaders), bestimmt die Eigenschaften; fehlt in älteren Spielständen → erster. */
+  ruler?: number;
   /** Farbe (Platz in der Spielerpalette); fehlt in älteren Spielständen → slot. */
   color?: number;
   /** Selbst gewählter Herrschername (nur Menschen). */
@@ -248,19 +250,25 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
   // Völker verteilen: Der erste Mensch kann seines wählen (options.leader), alle anderen bekommen eines nach Seed.
   const isHuman = world.starts.map((_, id) => id < humans);
   const slots = humans === 0
-    ? world.starts.map((_, id) => PERSONAS.indexOf(personaFor(options.seed, id)))
+    ? world.starts.map((_, id) => slotFor(options.seed, id))
     : assignSlots(options.seed, isHuman, [options.leader]);
   const colors = assignColors(slots, humans > 0 ? [options.color] : []);
+  // Herrscher: der erste Mensch wählt ihn zum gewählten Volk, alle anderen (und „zufällig“) nach Seed.
+  const chosenRuler = (slot: number) => {
+    const r = options.ruler;
+    return r !== undefined && Number.isInteger(r) && r >= 0 && r < PERSONAS[slot].leaders.length ? r : undefined;
+  };
+  const rulers = slots.map((slot, id) => (id === 0 && humans > 0 && slot === options.leader ? chosenRuler(slot) : undefined) ?? rulerFor(options.seed, slot));
   const players: Player[] = world.starts.map((_, id) => {
-    const persona = PERSONAS[slots[id]];
+    const persona = personaOf(slots[id], rulers[id]);
     if (id < humans) {
       // Eigene Namen gelten für den ersten Menschen (wie die Volkswahl).
       const people = (id === 0 ? cleanName(options.peopleName) : undefined) ?? persona.people;
       const leaderName = id === 0 ? cleanName(options.leaderName) : undefined;
       const name = humans > 1 ? `Spieler ${id + 1} (${people})` : people;
-      return { ...newPlayer(id, n, name, true), slot: slots[id], color: colors[id], ...(leaderName ? { leaderName } : {}) };
+      return { ...newPlayer(id, n, name, true), slot: slots[id], ruler: rulers[id], color: colors[id], ...(leaderName ? { leaderName } : {}) };
     }
-    return { ...newPlayer(id, n, persona.people, false), persona, slot: slots[id], color: colors[id] };
+    return { ...newPlayer(id, n, persona.people, false), persona, slot: slots[id], ruler: rulers[id], color: colors[id] };
   });
   const barbarian = players.length;
   players.push({ ...newPlayer(barbarian, n, 'Plünderer', false), barbarian: true });
@@ -304,7 +312,7 @@ export function handOverToAi(state: GameState, id: number): void {
   if (!p || !p.human) return;
   p.human = false;
   // Die KI führt das Volk mit dessen eigener Persönlichkeit weiter (ältere Stände ohne Platz: nach Seed).
-  p.persona = p.slot !== undefined ? PERSONAS[p.slot] : personaFor(state.options.seed, id - 1 + state.players.length);
+  p.persona = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0) : personaFor(state.options.seed, id - 1 + state.players.length);
   p.name = `${p.name} (KI)`;
 }
 

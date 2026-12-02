@@ -31,6 +31,8 @@ export interface MapGenOptions {
   elimination?: Elimination;
   /** Gewähltes Volk des ersten Menschen (Index in PERSONAS), fehlt = nach Seed. */
   leader?: number;
+  /** Gewählter Herrscher des ersten Menschen (Index in PERSONAS[leader].leaders), fehlt = nach Seed. */
+  ruler?: number;
   /** Selbst gewählter Herrscher- und Volksname des ersten Menschen (fehlt = Namen des Volks). */
   leaderName?: string;
   peopleName?: string;

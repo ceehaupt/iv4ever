@@ -77,10 +77,11 @@ export function catalog(tab: CatalogTab): CatalogTable {
     case 'peoples':
       return {
         title: 'Völker',
-        head: ['Volk', 'Herrscher', 'Eigenschaften', 'Spezialeinheit', 'Hauptstadt'],
+        // Eigenschaften gehören zum Herrscher, die Spezialeinheit zum Volk.
+        head: ['Volk', 'Herrscher und Eigenschaften', 'Spezialeinheit', 'Hauptstadt'],
         rows: PERSONAS.map((p) => {
           const u = UNIT_TYPES[p.unique];
-          return [p.people, p.leader, p.traits.map((t) => `${TRAITS[t].icon} ${TRAITS[t].name}: ${TRAITS[t].description}`).join('\n'),
+          return [p.people, p.leaders.map((l) => `${l.name}: ${l.traits.map((t) => `${TRAITS[t].icon} ${TRAITS[t].name}`).join(', ')}`).join('\n'),
             `${u.icon} ${u.name} (statt ${UNIT_TYPES[u.replaces ?? p.unique].name})`, p.cities[0]];
         }),
       };

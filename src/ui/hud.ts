@@ -6,13 +6,15 @@ import { isWater } from '../sim/rules/terrain';
 import type { Climate, Elimination, MapScript, SeaLevel } from '../sim/mapgen';
 import { cleanName, type Difficulty, DIFFICULTY_NAMES, PERSONAS, PLAYER_COLOR_COUNT } from '../sim/rules/leaders';
 import { emblemUrl } from '../render/emblems';
+import { unitPortraitUrl } from '../render/unitPortrait';
 import { PLAYER_COLOR_NAMES, slotColor } from '../render/palette';
 import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS } from '../sim/rules/veterancy';
 import { RESOURCE_KIND_NAME, RESOURCES } from '../sim/rules/resources';
 import { RIVER_DEFENSE, tileDefense, tileMoveCost, tileName } from '../sim/rules/terrain';
-import { linkify, tipTerm } from './glossary';
+import { tipTerm } from './glossary';
+import { leaderBio, leaderImageUrl } from './leaderBios';
 import { closeTooltips, installTooltips } from './tooltip';
 
 export interface MapSize {
@@ -58,10 +60,11 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`
 
 /** Symbol auf einer Volkskarte mit Tooltip (nur Zeiger – die Karte selbst ist der Knopf, daher nicht fokussierbar). */
 const cardTip = (id: string, icon: string): string => `<span class="tt-term card-tip" data-tip="${id}">${icon}</span>`;
-/** Zuletzt gewählte Herrscher-Einstellungen (Volk, Namen, Farbe) – beim nächsten Spiel vorausgefüllt. */
+/** Zuletzt gewählte Einstellungen (Volk, Herrscher, Namen, Farbe) – beim nächsten Spiel vorausgefüllt. */
 const SETUP_KEY = 'iv4ever-setup';
 interface SetupMemory {
   leader?: number;
+  ruler?: number;
   leaderName?: string;
   peopleName?: string;
   color?: number;
@@ -93,11 +96,16 @@ export class Hud {
   private readonly elimination = $<HTMLSelectElement>('elimination');
   private readonly peopleGrid = $('peoplegrid');
   private readonly peopleInfo = $('peopleinfo');
+  private readonly leaderPick = $('leaderpick');
+  private readonly peopleHead = $('peoplehead');
+  private readonly leaderBioEl = $('leaderbio');
   private readonly colorPick = $('colorpick');
   private readonly leaderName = $<HTMLInputElement>('leadername');
   private readonly peopleName = $<HTMLInputElement>('peoplename');
   /** Gewähltes Volk (Index in PERSONAS) bzw. -1 = zufällig. */
   private people = -1;
+  /** Gewählter Herrscher (Index in PERSONAS[people].leaders) bzw. -1 = zufällig. */
+  private ruler = -1;
   /** Gewählte Farbe (Palettenplatz) bzw. -1 = Farbe des Volks. */
   private color = -1;
   private readonly mode = $<HTMLSelectElement>('mode');
@@ -125,6 +133,10 @@ export class Hud {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-people]');
       if (b) this.pickPeople(Number(b.dataset.people));
     });
+    this.leaderPick.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ruler]');
+      if (b) this.pickRuler(Number(b.dataset.ruler));
+    });
     this.colorPick.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-color]');
       if (b) this.pickColor(Number(b.dataset.color));
@@ -132,6 +144,7 @@ export class Hud {
     // Pfeiltasten in den Auswahlgruppen (wie Radiobuttons).
     for (const [group, attr, pick] of [
       [this.peopleGrid, 'people', (v: number) => this.pickPeople(v)],
+      [this.leaderPick, 'ruler', (v: number) => this.pickRuler(v)],
       [this.colorPick, 'color', (v: number) => this.pickColor(v)],
     ] as const) {
       group.addEventListener('keydown', (e) => {
@@ -195,7 +208,16 @@ export class Hud {
   }
 
   private pickPeople(i: number): void {
-    this.people = i >= 0 && i < PERSONAS.length ? i : -1;
+    const next = i >= 0 && i < PERSONAS.length ? i : -1;
+    // Neues Volk: erster Herrscher vorgewählt (bei zufälligem Volk ist auch der Herrscher zufällig).
+    if (next !== this.people) this.ruler = next >= 0 ? 0 : -1;
+    this.people = next;
+    this.renderPickers();
+  }
+
+  private pickRuler(r: number): void {
+    const n = PERSONAS[this.people]?.leaders.length ?? 0;
+    this.ruler = r >= 0 && r < n ? r : -1;
     this.renderPickers();
   }
 
@@ -204,27 +226,40 @@ export class Hud {
     this.renderPickers();
   }
 
-  /** Volkskarten und Farbfelder neu zeichnen (Auswahl, Platzhalter der Namensfelder). */
+  /** Völkerliste, Steckbrief mit Herrscherwahl und Farbfelder neu zeichnen (Auswahl, Platzhalter der Namensfelder). */
   private renderPickers(): void {
     closeTooltips(); // Begriffe der alten Auswahl verschwinden
-    const card = (i: number, badge: string, title: string, sub: string, extra: string) => {
+    // Links die Völkerliste (Wappen, Name), rechts der Steckbrief des gewählten Volks mit seinen Herrschern.
+    const row = (i: number, badge: string, name: string) => {
       const on = this.people === i;
-      return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-people="${i}" class="people-card">
-        ${badge}<strong>${esc(title)}</strong><small>${esc(sub)}</small>
-        <span class="traits">${extra}</span></button>`;
+      return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-people="${i}" class="people-row">
+        ${badge}<span class="people-name">${esc(name)}</span></button>`;
     };
-    // Wappen des Volks in seiner Farbe; „Zufällig“ zeigt einen Farbkreis.
     this.peopleGrid.innerHTML = [
-      card(-1, '<span class="swatch" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)" aria-hidden="true"></span>',
-        'Zufällig', 'Überrasch mich', '🎲'),
-      // Das gewählte Volk zeigt sein Wappen in der gewählten Spielerfarbe.
-      ...PERSONAS.map((p, i) => card(i, `<img class="emblem" alt="" src="${emblemUrl(i, slotColor(this.people === i && this.color >= 0 ? this.color : i))}">`, p.people, p.leader,
-        [...p.traits.map((t) => cardTip(`trait:${t}`, TRAITS[t].icon)), cardTip(`unit:${p.unique}`, UNIT_TYPES[p.unique].icon)].join(''))),
+      row(-1, '<span class="swatch" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)" aria-hidden="true"></span>', 'Zufällig'),
+      ...PERSONAS.map((p, i) => row(i, `<img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}">`, p.people)),
     ].join('');
+    // Herrscherbild aus Wikimedia Commons (freie Lizenz, siehe docs/QUELLEN.md), sonst Platzhalter mit Anfangsbuchstaben.
+    const face = (name: string, size: 'small' | 'big') => {
+      const url = leaderImageUrl(name);
+      return url
+        ? `<img class="leader-face ${size}" alt="" src="${url}">`
+        : `<span class="leader-face ${size} none" aria-hidden="true">${esc(name.charAt(0))}</span>`;
+    };
     const sel = PERSONAS[this.people];
-    if (sel) {
+    this.leaderPick.hidden = !sel;
+    if (!sel) {
+      this.peopleHead.innerHTML = `<span class="swatch big" style="background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)" aria-hidden="true"></span>
+        <div class="people-title"><strong>Zufälliges Volk</strong><small>Volk und Herrscher werden beim Start ausgelost.</small></div>`;
+      this.peopleInfo.textContent = 'Jedes Volk hat eine eigene Spezialeinheit und eigene Städte; jeder Herrscher bringt zwei Eigenschaften mit.';
+    } else {
+      // Steckbrief: Wappen und Spezialeinheit (3D-Figur) in der gewählten Farbe.
+      const color = slotColor(this.color >= 0 ? this.color : this.people);
       const u = UNIT_TYPES[sel.unique];
       const base = UNIT_TYPES[u.replaces ?? sel.unique];
+      this.peopleHead.innerHTML = `<img class="emblem big" alt="" src="${emblemUrl(this.people, color, 96)}">
+        <div class="people-title"><strong>${esc(sel.people)}</strong><small>${sel.leaders.length} Herrscher zur Wahl · Hauptstadt ${esc(sel.cities[0])}</small></div>
+        <figure class="people-unit"><img alt="" src="${unitPortraitUrl(sel.unique, 'lowpoly', color)}"><figcaption>${esc(u.name)}</figcaption></figure>`;
       const diff: string[] = [];
       if (u.strength !== base.strength) diff.push(`Stärke ${u.strength} statt ${base.strength}`);
       if (u.ranged !== base.ranged) diff.push(`Fernkampf ${u.ranged} statt ${base.ranged}`);
@@ -236,10 +271,39 @@ export class Hud {
       if (u.trade && !base.trade) diff.push('kann Handelsrouten errichten');
       if (u.startRank) diff.push(`startet als ${tipTerm(`rank:${u.startRank}`, esc(RANKS[u.startRank].name))}`);
       for (const a of u.startAwards ?? []) diff.push(`startet mit ${AWARDS[a].icon} ${tipTerm(`award:${AWARDS[a].key}`, esc(AWARDS[a].name))}`);
-      // Verschachtelte Tooltips: Eigenschaften, Spezialeinheit, ersetzte Einheit und bekannte Begriffe in den Texten.
-      this.peopleInfo.innerHTML = `<strong>${esc(sel.people)}</strong> – ${sel.traits.map((t) => `${TRAITS[t].icon} <b>${tipTerm(`trait:${t}`, esc(TRAITS[t].name))}</b>: ${linkify(TRAITS[t].description)}`).join(' ')}
-        <br>${u.icon} <b>${tipTerm(`unit:${sel.unique}`, esc(u.name))}</b> ersetzt ${tipTerm(`unit:${u.replaces ?? sel.unique}`, esc(base.name))} (${diff.join(', ')}). Hauptstadt: ${esc(sel.cities[0])}.`;
-    } else this.peopleInfo.textContent = 'Ein zufälliges Volk mit seinen Eigenschaften und seiner Spezialeinheit.';
+      // Verschachtelte Tooltips: Spezialeinheit, ersetzte Einheit, Rang und Auszeichnungen.
+      this.peopleInfo.innerHTML = `<b>Spezialeinheit:</b> ${u.icon} ${tipTerm(`unit:${sel.unique}`, esc(u.name))} statt ${tipTerm(`unit:${u.replaces ?? sel.unique}`, esc(base.name))}${diff.length ? ` – ${diff.join(', ')}` : ''}.
+        <br><b>Städte:</b> ${sel.cities.slice(0, 5).map(esc).join(', ')} …`;
+      // Herrscherwahl: kompakte Knöpfe (Bild, Name, Eigenschafts-Symbole), dazu „Zufällig“.
+      const opt = (r: number, name: string, extra: string, img: string) => {
+        const on = this.ruler === r;
+        return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-ruler="${r}" class="leader-card">
+          ${img}<span class="leader-text"><strong>${name}</strong><span class="leader-traits">${extra}</span></span></button>`;
+      };
+      this.leaderPick.innerHTML = [
+        ...sel.leaders.map((l, r) => opt(r, esc(l.name), l.traits.map((t) => cardTip(`trait:${t}`, TRAITS[t].icon)).join(''), face(l.name, 'small'))),
+        opt(-1, 'Zufällig', '', '<span class="leader-face small none" aria-hidden="true">🎲</span>'),
+      ].join('');
+    }
+    // Steckbrief des gewählten Herrschers: großes Bild, Eigenschaften mit Wirkung, Kurztext (englische Wikipedia,
+    // CC BY-SA) samt Quellen- und Bildnachweis – alles in einem Block, damit klar ist, wozu der Text gehört.
+    const ruler = sel?.leaders[this.ruler];
+    this.leaderBioEl.hidden = !ruler;
+    if (ruler) {
+      const bio = leaderBio(ruler.name);
+      const credit = bio
+        ? `<small class="leader-credit">Text: <a href="${bio.url}" target="_blank" rel="noopener">Wikipedia – ${esc(bio.article)}</a>${bio.shortened ? ' (gekürzt)' : ''},
+          <a href="${bio.textLicense.url}" target="_blank" rel="noopener">${esc(bio.textLicense.name)}</a>${bio.image
+            ? ` · Bild: ${esc(bio.image.artist)}, <a href="${bio.image.source}" target="_blank" rel="noopener">${esc(bio.image.license)}</a>` : ''}</small>`
+        : '';
+      this.leaderBioEl.innerHTML = `${face(ruler.name, 'big')}
+        <div class="leader-about">
+          <strong class="leader-title">${esc(ruler.name)}</strong>
+          ${ruler.traits.map((t) => `<div class="trait-line">${TRAITS[t].icon} <b>${tipTerm(`trait:${t}`, esc(TRAITS[t].name))}</b> – ${esc(TRAITS[t].description)}</div>`).join('')}
+          ${bio ? `<p lang="en">${esc(bio.text)}</p>` : ''}
+          ${credit}
+        </div>`;
+    }
     // „Farbe des Volks“ zeigt die Farbe des gewählten Volks (bei Zufall ein Farbkreis).
     const own = this.people >= 0 ? `background: ${hex(slotColor(this.people))}` : 'background: conic-gradient(#e8453c, #f2c230, #2fbf71, #3c7be8, #9b4de0, #e8453c)';
     const dot = (c: number, style: string, label: string) => {
@@ -252,7 +316,7 @@ export class Hud {
       ...Array.from({ length: PLAYER_COLOR_COUNT }, (_, c) => dot(c, `background: ${hex(slotColor(c))}`, PLAYER_COLOR_NAMES[c] ?? `Farbe ${c + 1}`)),
     ].join('');
     const p = PERSONAS[this.people];
-    this.leaderName.placeholder = p ? p.leader : 'nach Zufall';
+    this.leaderName.placeholder = p?.leaders[this.ruler]?.name ?? 'nach Zufall';
     this.peopleName.placeholder = p ? p.people : 'nach Zufall';
   }
 
@@ -260,6 +324,8 @@ export class Hud {
     try {
       const m = JSON.parse(localStorage.getItem(SETUP_KEY) ?? '{}') as SetupMemory;
       this.people = typeof m.leader === 'number' && m.leader >= 0 && m.leader < PERSONAS.length ? m.leader : -1;
+      const n = PERSONAS[this.people]?.leaders.length ?? 0;
+      this.ruler = typeof m.ruler === 'number' && m.ruler >= 0 && m.ruler < n ? m.ruler : this.people >= 0 && m.ruler === undefined ? 0 : -1;
       this.color = typeof m.color === 'number' && m.color >= 0 && m.color < PLAYER_COLOR_COUNT ? m.color : -1;
       this.leaderName.value = cleanName(m.leaderName) ?? '';
       this.peopleName.value = cleanName(m.peopleName) ?? '';
@@ -271,6 +337,7 @@ export class Hud {
   private saveSetup(): void {
     const m: SetupMemory = {
       ...(this.people >= 0 ? { leader: this.people } : {}),
+      ...(this.people >= 0 ? { ruler: this.ruler } : {}),
       ...(this.color >= 0 ? { color: this.color } : {}),
       ...(cleanName(this.leaderName.value) ? { leaderName: cleanName(this.leaderName.value) } : {}),
       ...(cleanName(this.peopleName.value) ? { peopleName: cleanName(this.peopleName.value) } : {}),
@@ -313,6 +380,7 @@ export class Hud {
       difficulty: this.difficulty.value as Difficulty,
       elimination: this.elimination.value as Elimination,
       ...(this.people >= 0 ? { leader: this.people } : {}),
+      ...(this.people >= 0 && this.ruler >= 0 ? { ruler: this.ruler } : {}),
       ...(this.color >= 0 ? { color: this.color } : {}),
       ...(cleanName(this.leaderName.value) ? { leaderName: cleanName(this.leaderName.value) } : {}),
       ...(cleanName(this.peopleName.value) ? { peopleName: cleanName(this.peopleName.value) } : {}),
@@ -329,6 +397,7 @@ export class Hud {
     this.difficulty.value = o.difficulty ?? 'normal';
     this.elimination.value = o.elimination ?? 'cities';
     this.people = o.leader ?? -1;
+    this.ruler = o.leader !== undefined ? (o.ruler ?? -1) : -1;
     this.color = o.color ?? -1;
     this.leaderName.value = o.leaderName ?? '';
     this.peopleName.value = o.peopleName ?? '';

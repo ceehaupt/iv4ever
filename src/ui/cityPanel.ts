@@ -1,6 +1,6 @@
 import type { CityView, UnitView } from '../protocol';
 import { type BuildItem, buildCost as baseCost, buildName as baseName } from '../sim/city';
-import { type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
+import { leaderOf, type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
 import { NO_TRAITS, type TraitFx, traitFx } from '../sim/rules/traits';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { UNIT_TYPES } from '../sim/rules/units';
@@ -12,12 +12,12 @@ export interface CityPanelHandlers {
   onSelectUnit(unitId: number): void;
 }
 
-/** Eigenes Volk: Spezialeinheit statt Standardeinheit anzeigen, Kosten mit seinen Eigenschaften. */
+/** Eigenes Volk: Spezialeinheit statt Standardeinheit anzeigen, Kosten mit den Eigenschaften des Herrschers. */
 let people: People | undefined;
 let fx: TraitFx = NO_TRAITS;
-export function setCityPanelPeople(slot: number | undefined): void {
+export function setCityPanelPeople(slot: number | undefined, ruler?: number): void {
   people = slot !== undefined ? PERSONAS[slot] : undefined;
-  fx = traitFx(people?.traits);
+  fx = traitFx(leaderOf({ slot, ruler })?.traits);
 }
 
 /** Tatsächlich gebaute Einheit (Spezialeinheit des Volks) bzw. das Gebäude. */

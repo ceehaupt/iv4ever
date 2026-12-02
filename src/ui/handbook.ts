@@ -90,11 +90,11 @@ function content(tab: Tab): string {
       // Wappen vor dem Volksnamen; Spezialeinheit mit Bild und Sprung zur Einheitenliste
       const t = catalog(tab);
       const col = t.head.indexOf('Spezialeinheit');
-      const traitCol = t.head.indexOf('Eigenschaften');
+      const leaderCol = t.head.indexOf('Herrscher und Eigenschaften');
       const rows = t.rows.map((r, i) => {
         const out = [`<span class="unit-name"><img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}"><span>${r[0]}</span></span>`, ...r.slice(1)];
-        // Eigenschaften nur mit Titel – die volle Wirkung zeigt der (verschachtelte) Tooltip
-        out[traitCol] = `<span class="trait-list">${PERSONAS[i].traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${TRAITS[k].name}`)).join('')}</span>`;
+        // Je Herrscher seine Eigenschaften, nur mit Titel – die volle Wirkung zeigt der (verschachtelte) Tooltip
+        out[leaderCol] = PERSONAS[i].leaders.map((l) => `<div class="leader-row"><b>${l.name}</b><span class="trait-list">${l.traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${TRAITS[k].name}`)).join('')}</span></div>`).join('');
         const u = PERSONAS[i].unique;
         const base = UNIT_TYPES[UNIT_TYPES[u].replaces ?? u];
         out[col] = `<button type="button" class="unit-link" data-goto-unit="${u}" title="In der Einheitenliste zeigen">

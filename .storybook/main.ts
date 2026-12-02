@@ -26,6 +26,8 @@ const config: StorybookConfig = {
   stories: ['../src/stories/**/*.stories.ts'],
   framework: { name: '@storybook/html-vite', options: {} },
   core: { disableTelemetry: true },
+  // Herrscherbilder (public/leaders) wie im Spiel unter /leaders/… erreichbar
+  staticDirs: ['../public'],
   viteFinal(config) {
     // vite.config.ts baut zwei Seiten (Spiel, Editor) – Storybook bringt eigene Einstiege mit.
     if (config.build?.rollupOptions) delete config.build.rollupOptions.input;

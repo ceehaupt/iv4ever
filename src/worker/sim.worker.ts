@@ -1,4 +1,4 @@
-import { PERSONAS, peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
+import { leaderOf, peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
 import type { CityView, FromWorker, GameView, NewGameOptions, RemoteAction, ToWorker, ViewReason } from '../protocol';
 import { availableItems, lockedUnits, buildCost, buildName, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
 import {
@@ -169,7 +169,7 @@ function sendView(
     waitingFor: mode === 'online' ? aliveHumans(s).filter((h) => !ended.has(h)) : [],
     fog,
     players: s.players.map((pl) => ({
-      id: pl.id, name: pl.name, human: pl.human, barbarian: !!pl.barbarian, alive: pl.alive, leader: pl.leaderName ?? pl.persona?.leader ?? (pl.human && pl.slot !== undefined ? PERSONAS[pl.slot]?.leader : undefined), slot: pl.slot, color: pl.color ?? pl.slot,
+      id: pl.id, name: pl.name, human: pl.human, barbarian: !!pl.barbarian, alive: pl.alive, leader: pl.leaderName ?? pl.persona?.leader ?? (pl.human ? leaderOf(pl)?.name : undefined), slot: pl.slot, ruler: pl.ruler, color: pl.color ?? pl.slot,
     })),
     units: s.units
       .filter((u) => u.owner === viewer || p.visible[u.tile])

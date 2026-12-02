@@ -9,7 +9,9 @@ UI-Sprache Deutsch, Code-Bezeichner Englisch, Kommentare Deutsch.
 
 Genre-Mechaniken sind erlaubt, ein Nachbau eines bestehenden Spiels nicht. Daher **nicht** übernehmen:
 Spielnamen, Herrscher/Persönlichkeiten, Technologiebaum-Struktur und Zahlenwerte im Detail, Zitate,
-Enzyklopädie-Texte, Grafiken, UI-Layout/-Look, Musik, Sounds, Szenarien. Historische Begriffe
+Enzyklopädie-Texte, Grafiken, UI-Layout/-Look, Musik, Sounds, Szenarien. Ausnahme mit Lizenz: Herrscher-Kurztexte (englische
+Wikipedia, CC BY-SA) und -Bilder (Commons, nur gemeinfrei/CC0/CC BY/CC BY-SA) über `npm run leaders`
+(`scripts/fetch-leaders.mjs`, holt nur Fehlendes); Nachweis im Spiel unter dem Text und in `docs/QUELLEN.md`. Historische Begriffe
 (Bronzeverarbeitung, Speerkämpfer, Pyramiden …) sind frei. Balancing und Inhalte entwerfen wir selbst.
 
 ## Architektur

@@ -6,7 +6,7 @@ import { DOCTRINES } from './rules/doctrines';
 import { UNIT_TYPES, UnitTypeId } from './rules/units';
 import { AwardId, xpForLevel } from './rules/veterancy';
 import { generateWorld } from './mapgen';
-import { assignColors, cleanName, PERSONAS, PLAYER_COLOR_COUNT, playerTraits } from './rules/leaders';
+import { assignColors, cleanName, leaderOf, PERSONAS, PLAYER_COLOR_COUNT, playerTraits, rulerFor } from './rules/leaders';
 import { fromSaveData, toSaveData } from './save';
 
 const opts = { width: 48, height: 30, seed: 5, players: 4 };
@@ -95,9 +95,51 @@ describe('Historische Völker: Eigenschaften, Spezialeinheit, Städtenamen', () 
   });
 });
 
+describe('Herrscher', () => {
+  it('jedes Volk hat mehrere Herrscher mit je zwei Eigenschaften, untereinander verschieden', () => {
+    for (const p of PERSONAS) {
+      expect(p.leaders.length, p.people).toBeGreaterThanOrEqual(2);
+      for (const l of p.leaders) expect(new Set(l.traits).size, l.name).toBe(2);
+      const combos = p.leaders.map((l) => [...l.traits].sort().join('+'));
+      expect(new Set(combos).size, p.people).toBe(p.leaders.length);
+    }
+  });
+
+  it('der gewählte Herrscher bestimmt die Eigenschaften, die Spezialeinheit bleibt beim Volk; Spielstand behält ihn', () => {
+    const rome = PERSONAS.findIndex((p) => p.people === 'Römer');
+    const a = createGame(generateWorld(opts), { ...opts, leader: rome, ruler: 0 });
+    const b = createGame(generateWorld(opts), { ...opts, leader: rome, ruler: 1 });
+    expect(leaderOf(a.players[HUMAN])!.name).toBe('Augustus');
+    expect(leaderOf(b.players[HUMAN])!.name).toBe('Hadrian');
+    expect(playerTraits(a.players[HUMAN]).veteranLand).toBe(true);
+    expect(playerTraits(b.players[HUMAN]).veteranLand).toBe(false);
+    expect(playerTraits(b.players[HUMAN]).cityDefensePct).toBeGreaterThan(0);
+    for (const s of [a, b]) expect(s.units.some((u) => u.owner === HUMAN && u.type === UnitTypeId.Warrior)).toBe(true);
+    expect(fromSaveData(toSaveData(b)).players[HUMAN].ruler).toBe(1);
+  });
+
+  it('ältere Spielstände ohne Herrscher bekommen den ersten (den bisherigen)', () => {
+    const s = createGame(generateWorld(opts), { ...opts, leader: 1, ruler: 1 });
+    const data = toSaveData(s);
+    data.version = 9;
+    for (const p of data.players) delete p.ruler;
+    const back = fromSaveData(data);
+    expect(leaderOf(back.players[HUMAN])).toBe(PERSONAS[1].leaders[0]);
+  });
+
+  it('ohne Wahl wird der Herrscher je Seed bestimmt, auch für die KI', () => {
+    const s = createGame(generateWorld(opts), opts);
+    for (const p of s.players.filter((x) => !x.barbarian)) {
+      expect(p.ruler).toBe(rulerFor(opts.seed, p.slot!));
+      if (!p.human) expect(p.persona!.leader).toBe(leaderOf(p)!.name);
+    }
+  });
+});
+
 describe('Europäische Völker', () => {
   it('haben je eine eigene Eigenschaftspaarung und eine Spezialeinheit; Farben reichen für alle Völker', () => {
-    const combos = PERSONAS.map((p) => [...p.traits].sort().join('+'));
+    // Erste Herrscher (die Völker von früher) haben je eine eigene Eigenschaftspaarung.
+    const combos = PERSONAS.map((p) => [...p.leaders[0].traits].sort().join('+'));
     expect(new Set(combos).size).toBe(PERSONAS.length);
     for (const name of ['Franzosen', 'Deutsche', 'Engländer', 'Spanier', 'Portugiesen']) {
       const p = PERSONAS.find((x) => x.people === name)!;

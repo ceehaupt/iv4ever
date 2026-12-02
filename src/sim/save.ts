@@ -6,7 +6,7 @@ import type { Victory } from './victory';
 import { DEFAULT_RATE, type GameState, newPlayer, refreshVision, type TradeRoute, type Unit } from './game';
 import { DEFAULT_DOCTRINES } from './rules/doctrines';
 import { TECHS } from './rules/techs';
-import { type Persona, personaFor } from './rules/leaders';
+import { type Persona, personaFor, personaOf } from './rules/leaders';
 import type { GameMap } from './map';
 import type { MapGenOptions } from './mapgen';
 import { Rng } from './rng';
@@ -27,7 +27,7 @@ import { migrateLegacyUnit } from './veterancy';
  * 8 – Religion: Religionen, Glaube je Spieler (Stadtreligion steckt in den Städten)
  * 9 – Ränge und Auszeichnungen statt Beförderungen (Stufe, offene Wahlen, Auszeichnungen, Taten je Einheit)
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 interface SavedPlayer {
   id: number;
@@ -47,6 +47,7 @@ interface SavedPlayer {
   faith?: number;
   foundedCity?: boolean;
   slot?: number;
+  ruler?: number;
   color?: number;
   leaderName?: string;
 }
@@ -122,6 +123,7 @@ export function toSaveData(s: GameState): SaveData {
       faith: p.faith ?? 0,
       ...(p.foundedCity ? { foundedCity: true } : {}),
       ...(p.slot !== undefined ? { slot: p.slot } : {}),
+      ...(p.ruler !== undefined ? { ruler: p.ruler } : {}),
       ...(p.color !== undefined ? { color: p.color } : {}),
       ...(p.leaderName ? { leaderName: p.leaderName } : {}),
     })),
@@ -202,6 +204,10 @@ function migrate(d: SaveData): SaveData {
     for (const u of units) migrateLegacyUnit(u);
     d = { ...d, version: 9, units };
   }
+  if (d.version === 9) {
+    // Herrscherwahl: fehlender Herrscher = erster des Volks (genau der bisherige) – nichts umzurechnen.
+    d = { ...d, version: 10 };
+  }
   return d;
 }
 
@@ -254,7 +260,7 @@ export function fromSaveData(raw: SaveData): GameState {
   };
   // Ältere Stände ohne KI-Persönlichkeit nachrüsten.
   for (const p of state.players) {
-    if (!p.human && !p.barbarian && !p.persona) p.persona = personaFor(d.options.seed, p.id - 1);
+    if (!p.human && !p.barbarian && !p.persona) p.persona = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0) : personaFor(d.options.seed, p.id - 1);
   }
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);

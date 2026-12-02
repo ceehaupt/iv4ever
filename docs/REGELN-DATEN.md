@@ -4,25 +4,25 @@ Automatisch aus `src/sim/rules/` erzeugt (`npm run docs`). Nicht von Hand bearbe
 
 ## Völker
 
-| Volk | Herrscher | Eigenschaften | Spezialeinheit | Hauptstadt |
-|---|---|---|---|---|
-| Römer | Augustus | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>🏛️ Baumeister: Weltwunder kosten 20 % weniger. | 🛡️ Legionär (statt Schwertkämpfer) | Rom |
-| Griechen | Perikles | 📜 Gelehrt: +15 % Forschung.<br>⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren. | 🏺 Hoplit (statt Speerkämpfer) | Athen |
-| Ägypter | Hatschepsut | 🏛️ Baumeister: Weltwunder kosten 20 % weniger.<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🛞 Streitwagen (statt Reiter) | Memphis |
-| Perser | Kyros II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🌙 Unsterbliche (statt Speerkämpfer) | Pasargadae |
-| Azteken | Itzcóatl | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🐆 Jaguarkrieger (statt Krieger) | Tenochtitlan |
-| Inder | Chandragupta | 🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch.<br>💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %. | 🐘 Kriegselefant (statt Ritter) | Pataliputra |
-| Osmanen | Mehmed II. | 💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🪖 Janitschar (statt Musketier) | Istanbul |
-| Inka | Túpac Yupanqui | 🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | ⛰️ Terrassenbauer (statt Arbeiter) | Cusco |
-| Japaner | Tokugawa Ieyasu | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🎎 Samurai (statt Pikenier) | Kyoto |
-| Mongolen | Kublai Khan | ⚔️ Kriegerisch: Neue Landeinheiten sind kampferfahren (starten eine Stufe höher, z. B. als Veteran).<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
-| Chinesen | Kangxi | 📜 Gelehrt: +15 % Forschung.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🏹 Armbrustschütze (statt Langbogenschütze) | Changan |
-| Nordmänner | Harald Schönhaar | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🐉 Langschiff (statt Kriegsgaleere) | Trondheim |
-| Franzosen | Heinrich IV. | 🏛️ Baumeister: Weltwunder kosten 20 % weniger.<br>🌾 Ackerbauern: Arbeiter arbeiten 25 % schneller. | 🐎 Gendarm (statt Ritter) | Paris |
-| Deutsche | Otto I. | 📜 Gelehrt: +15 % Forschung.<br>🛡️ Wehrhaft: Städte +25 % Verteidigung, Palisaden und Burgen kosten die Hälfte. | 🎯 Arkebusier (statt Musketier) | Aachen |
-| Engländer | Alfred der Große | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>💰 Händler: +1 Handel in jeder Stadt, Handelsrouten +50 %. | 🚢 Ostindienfahrer (statt Fregatte) | Winchester |
-| Spanier | Karl V. | 🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch.<br>⛺ Siedlervolk: Siedler kosten 20 % weniger. | 🗡️ Almogávar (statt Schwertkämpfer) | Toledo |
-| Portugiesen | Manuel I. | ⚓ Seefahrer: Schiffe und Häfen kosten 30 % weniger, neue Schiffe sind kampferfahren.<br>🙏 Fromm: +50 % Glaube, Leitbildwechsel ohne Umbruch. | 🧗 Bandeirante (statt Späher) | Lissabon |
+| Volk | Herrscher und Eigenschaften | Spezialeinheit | Hauptstadt |
+|---|---|---|---|
+| Römer | Augustus: ⚔️ Kriegerisch, 🏛️ Baumeister<br>Hadrian: 🛡️ Wehrhaft, 💰 Händler | 🛡️ Legionär (statt Schwertkämpfer) | Rom |
+| Griechen | Perikles: 📜 Gelehrt, ⚓ Seefahrer<br>Themistokles: ⚓ Seefahrer, ⚔️ Kriegerisch | 🏺 Hoplit (statt Speerkämpfer) | Athen |
+| Ägypter | Hatschepsut: 🏛️ Baumeister, 🙏 Fromm<br>Thutmosis III.: ⚔️ Kriegerisch, ⛺ Siedlervolk | 🛞 Streitwagen (statt Reiter) | Memphis |
+| Perser | Kyros II.: 💰 Händler, ⛺ Siedlervolk<br>Schapur I.: ⚔️ Kriegerisch, 🏛️ Baumeister | 🌙 Unsterbliche (statt Speerkämpfer) | Pasargadae |
+| Azteken | Itzcóatl: ⚔️ Kriegerisch, 🙏 Fromm<br>Ahuitzotl: ⛺ Siedlervolk, 🏛️ Baumeister | 🐆 Jaguarkrieger (statt Krieger) | Tenochtitlan |
+| Inder | Chandragupta: 🙏 Fromm, 💰 Händler<br>Harsha: 📜 Gelehrt, 🙏 Fromm | 🐘 Kriegselefant (statt Ritter) | Pataliputra |
+| Osmanen | Mehmed II.: 💰 Händler, 🛡️ Wehrhaft<br>Murad II.: ⚔️ Kriegerisch, 🏛️ Baumeister | 🪖 Janitschar (statt Musketier) | Istanbul |
+| Inka | Túpac Yupanqui: 🌾 Ackerbauern, 🛡️ Wehrhaft<br>Viracocha Inca: ⛺ Siedlervolk, 🏛️ Baumeister | ⛰️ Terrassenbauer (statt Arbeiter) | Cusco |
+| Japaner | Tokugawa Ieyasu: ⚔️ Kriegerisch, 🛡️ Wehrhaft<br>Toyotomi Hideyoshi: 💰 Händler, 🏛️ Baumeister | 🎎 Samurai (statt Pikenier) | Kyoto |
+| Mongolen | Kublai Khan: ⚔️ Kriegerisch, ⛺ Siedlervolk<br>Möngke Khan: 💰 Händler, ⚔️ Kriegerisch | 🏇 Pferdebogner (statt Bogenschütze) | Karakorum |
+| Chinesen | Kangxi: 📜 Gelehrt, 🌾 Ackerbauern<br>Tang Taizong: ⛺ Siedlervolk, 💰 Händler | 🏹 Armbrustschütze (statt Langbogenschütze) | Changan |
+| Nordmänner | Harald Schönhaar: ⚓ Seefahrer, ⛺ Siedlervolk<br>Knut der Große: 💰 Händler, ⚔️ Kriegerisch | 🐉 Langschiff (statt Kriegsgaleere) | Trondheim |
+| Franzosen | Heinrich IV.: 🏛️ Baumeister, 🌾 Ackerbauern<br>Ludwig IX.: 🙏 Fromm, 🛡️ Wehrhaft | 🐎 Gendarm (statt Ritter) | Paris |
+| Deutsche | Otto I.: 📜 Gelehrt, 🛡️ Wehrhaft<br>Karl IV.: 🏛️ Baumeister, 💰 Händler | 🎯 Arkebusier (statt Musketier) | Aachen |
+| Engländer | Alfred der Große: ⚓ Seefahrer, 💰 Händler<br>Heinrich II.: 🌾 Ackerbauern, 🛡️ Wehrhaft | 🚢 Ostindienfahrer (statt Fregatte) | Winchester |
+| Spanier | Karl V.: 🙏 Fromm, ⛺ Siedlervolk<br>Ferdinand III.: ⚔️ Kriegerisch, 🙏 Fromm | 🗡️ Almogávar (statt Schwertkämpfer) | Toledo |
+| Portugiesen | Manuel I.: ⚓ Seefahrer, 🙏 Fromm<br>Johann II.: ⚓ Seefahrer, 📜 Gelehrt | 🧗 Bandeirante (statt Späher) | Lissabon |
 
 ## Gelände
 

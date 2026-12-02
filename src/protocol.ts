@@ -21,6 +21,8 @@ export interface NewGameOptions {
   elimination?: Elimination;
   /** Gewähltes Volk des ersten Menschen (Index in PERSONAS), fehlt = nach Seed. */
   leader?: number;
+  /** Gewählter Herrscher des ersten Menschen (Index in PERSONAS[leader].leaders), fehlt = nach Seed. */
+  ruler?: number;
   /** Selbst gewählter Herrscher- und Volksname des ersten Menschen. */
   leaderName?: string;
   peopleName?: string;
@@ -120,6 +122,8 @@ export interface PlayerView {
   leader?: string;
   /** Platz des Volks; fehlt in älteren Spielständen. */
   slot?: number;
+  /** Herrscher im Volk (Index in PERSONAS[slot].leaders); fehlt = erster. */
+  ruler?: number;
   /** Farbe (Platz in der Spielerpalette); fehlt in älteren Spielständen → Platz des Volks. */
   color?: number;
 }

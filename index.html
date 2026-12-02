@@ -43,11 +43,18 @@
     <div id="newgame" class="overlay" hidden>
       <div class="panel settings-box newgame-box" role="dialog" aria-modal="true" aria-labelledby="newgame-title">
         <header><h2 id="newgame-title">Neues Spiel</h2><button type="button" class="x" data-close aria-label="Schließen">✕</button></header>
-        <section><h3>Volk</h3>
-          <div id="peoplegrid" class="people-grid" role="radiogroup" aria-label="Volk"></div>
-          <p id="peopleinfo" class="people-info" aria-live="polite"></p>
+        <section><h3>Volk und Herrscher</h3>
+          <div class="people-pick">
+            <div id="peoplegrid" class="people-list" role="radiogroup" aria-label="Volk"></div>
+            <div class="people-detail" aria-live="polite">
+              <div id="peoplehead" class="people-head"></div>
+              <p id="peopleinfo" class="people-info"></p>
+              <div id="leaderpick" class="leader-pick" role="radiogroup" aria-label="Herrscher" hidden></div>
+              <div id="leaderbio" class="leader-bio" hidden></div>
+            </div>
+          </div>
         </section>
-        <section><h3>Herrscher</h3>
+        <section><h3>Namen und Farbe</h3>
           <label>Name des Herrschers <input id="leadername" type="text" maxlength="24" autocomplete="off" /></label>
           <label>Name des Volks <input id="peoplename" type="text" maxlength="24" autocomplete="off" /></label>
           <div class="color-field"><span id="colorlabel">Farbe</span><div id="colorpick" class="color-pick" role="radiogroup" aria-labelledby="colorlabel"></div></div>

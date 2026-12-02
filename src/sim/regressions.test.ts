@@ -10,7 +10,7 @@ import { UnitTypeId } from './rules/units';
 import { fromSaveData, toSaveData } from './save';
 import { checkVictory } from './victory';
 import { attackBlocker, performAttack } from './war';
-import { assignSlots, PERSONAS, personaFor } from './rules/leaders';
+import { assignSlots, PERSONAS, personaFor, personaOf } from './rules/leaders';
 import { applyCommand, refreshVision } from './game';
 import { barbarianTurn } from './barbarians';
 import { CAMP_REWARD } from './war';
@@ -205,7 +205,7 @@ describe('Volkswahl', () => {
     expect(s.players[HUMAN].slot).toBe(5);
     expect(s.players[HUMAN].name).toBe(PERSONAS[5].people);
     const ai = s.players.filter((p) => !p.human && !p.barbarian);
-    expect(ai.every((p) => p.slot !== 5 && p.persona === PERSONAS[p.slot!])).toBe(true);
+    expect(ai.every((p) => p.slot !== 5 && p.persona === personaOf(p.slot!, p.ruler!))).toBe(true);
     expect(new Set(s.players.filter((p) => !p.barbarian).map((p) => p.slot)).size).toBe(ai.length + 1);
   });
 

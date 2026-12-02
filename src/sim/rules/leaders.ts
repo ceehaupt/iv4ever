@@ -2,13 +2,15 @@ import { type TraitFx, type TraitKey, traitFx } from './traits';
 import { UNIT_TYPES, UnitTypeId } from './units';
 
 /**
- * Historische Völker mit eigenen Eigenschaften, einer Spezialeinheit und Städtenamen.
+ * Historische Völker mit Spezialeinheit, Städtenamen und mehreren Herrschern. Jeder Herrscher bringt eigene
+ * Eigenschaften und eine eigene KI-Persönlichkeit mit; die Spezialeinheit gehört dem Volk.
  * Herrscher sind historische Personen (frei änderbar); Werte und Eigenschaften sind eigene Entwürfe.
- * Persönlichkeitswerte 0–1 steuern die KI. Reihenfolge = Platz (bestimmt auch die Grundfarbe) – nur hinten anhängen.
+ * Reihenfolge der Völker = Platz (bestimmt auch die Grundfarbe), Reihenfolge der Herrscher = Index im Spielstand –
+ * jeweils nur hinten anhängen. Der erste Herrscher ist der aus Spielständen vor der Herrscherwahl.
  */
-export interface Persona {
-  leader: string;
-  people: string;
+
+/** Persönlichkeitswerte 0–1, sie steuern die KI. */
+export interface Personality {
   /** Neigung zu Krieg und Militär. */
   aggression: number;
   /** Wunsch nach vielen Städten. */
@@ -19,69 +21,84 @@ export interface Persona {
   builder: number;
 }
 
-export interface People extends Persona {
+export interface Leader extends Personality {
+  name: string;
   traits: readonly TraitKey[];
+}
+
+/** KI-Persönlichkeit eines Spielers (steht so im Spielstand): Herrscher, Volk und Persönlichkeitswerte. */
+export interface Persona extends Personality {
+  leader: string;
+  people: string;
+}
+
+export interface People {
+  people: string;
   /** Spezialeinheit (UnitTypeId); sie ersetzt UNIT_TYPES[unique].replaces. */
   unique: number;
+  /** Herrscher zur Wahl (mindestens einer). */
+  leaders: readonly Leader[];
   /** Städtenamen in Gründungsreihenfolge (die erste ist die Hauptstadt). */
   cities: readonly string[];
 }
 
 const U = UnitTypeId;
+const L = (name: string, traits: TraitKey[], aggression: number, expansion: number, science: number, builder: number): Leader =>
+  ({ name, traits, aggression, expansion, science, builder });
 
 export const PERSONAS: readonly People[] = [
-  { people: 'Römer', leader: 'Augustus', aggression: 0.7, expansion: 0.8, science: 0.4, builder: 0.6,
-    traits: ['martial', 'builder'], unique: U.Legionary,
+  { people: 'Römer', unique: U.Legionary,
+    leaders: [L('Augustus', ['martial', 'builder'], 0.7, 0.8, 0.4, 0.6), L('Hadrian', ['defensive', 'trader'], 0.4, 0.5, 0.5, 0.8)],
     cities: ['Rom', 'Ostia', 'Capua', 'Ravenna', 'Mediolanum', 'Aquileia', 'Verona', 'Neapolis', 'Brundisium', 'Pompeji', 'Ariminum', 'Tarraco', 'Lugdunum', 'Londinium'] },
-  { people: 'Griechen', leader: 'Perikles', aggression: 0.3, expansion: 0.75, science: 0.9, builder: 0.6,
-    traits: ['scholarly', 'seafaring'], unique: U.Hoplite,
+  { people: 'Griechen', unique: U.Hoplite,
+    leaders: [L('Perikles', ['scholarly', 'seafaring'], 0.3, 0.75, 0.9, 0.6), L('Themistokles', ['seafaring', 'martial'], 0.6, 0.7, 0.5, 0.4)],
     cities: ['Athen', 'Sparta', 'Korinth', 'Theben', 'Argos', 'Delphi', 'Milet', 'Ephesos', 'Rhodos', 'Syrakus', 'Olympia', 'Megara', 'Massalia', 'Byzantion'] },
-  { people: 'Ägypter', leader: 'Hatschepsut', aggression: 0.3, expansion: 0.5, science: 0.4, builder: 0.95,
-    traits: ['builder', 'devout'], unique: U.Chariot,
+  { people: 'Ägypter', unique: U.Chariot,
+    leaders: [L('Hatschepsut', ['builder', 'devout'], 0.3, 0.5, 0.4, 0.95), L('Thutmosis III.', ['martial', 'expansive'], 0.7, 0.7, 0.3, 0.5)],
     cities: ['Memphis', 'Waset', 'Alexandria', 'Gizeh', 'Abydos', 'Heliopolis', 'Assuan', 'Edfu', 'Sais', 'Tanis', 'Amarna', 'Bubastis', 'Elephantine', 'Hermopolis'] },
-  { people: 'Perser', leader: 'Kyros II.', aggression: 0.5, expansion: 0.8, science: 0.5, builder: 0.5,
-    traits: ['trader', 'expansive'], unique: U.Immortal,
+  { people: 'Perser', unique: U.Immortal,
+    leaders: [L('Kyros II.', ['trader', 'expansive'], 0.5, 0.8, 0.5, 0.5), L('Schapur I.', ['martial', 'builder'], 0.7, 0.6, 0.4, 0.6)],
     cities: ['Pasargadae', 'Persepolis', 'Susa', 'Ekbatana', 'Isfahan', 'Schiras', 'Tabriz', 'Rey', 'Hamadan', 'Kerman', 'Yazd', 'Merw', 'Baktra', 'Sardes'] },
-  { people: 'Azteken', leader: 'Itzcóatl', aggression: 0.9, expansion: 0.6, science: 0.3, builder: 0.4,
-    traits: ['martial', 'devout'], unique: U.JaguarWarrior,
+  { people: 'Azteken', unique: U.JaguarWarrior,
+    leaders: [L('Itzcóatl', ['martial', 'devout'], 0.9, 0.6, 0.3, 0.4), L('Ahuitzotl', ['expansive', 'builder'], 0.7, 0.8, 0.3, 0.6)],
     cities: ['Tenochtitlan', 'Texcoco', 'Tlacopan', 'Tlatelolco', 'Xochimilco', 'Cholula', 'Coyoacán', 'Chalco', 'Azcapotzalco', 'Tula', 'Culhuacán', 'Tepeyac', 'Iztapalapa', 'Malinalco'] },
-  { people: 'Inder', leader: 'Chandragupta', aggression: 0.2, expansion: 0.6, science: 0.6, builder: 0.7,
-    traits: ['devout', 'trader'], unique: U.WarElephant,
+  { people: 'Inder', unique: U.WarElephant,
+    leaders: [L('Chandragupta', ['devout', 'trader'], 0.2, 0.6, 0.6, 0.7), L('Harsha', ['scholarly', 'devout'], 0.2, 0.5, 0.8, 0.6)],
     cities: ['Pataliputra', 'Ujjain', 'Taxila', 'Varanasi', 'Mathura', 'Kannauj', 'Delhi', 'Agra', 'Madurai', 'Vijayanagara', 'Kanchipuram', 'Ayodhya', 'Nalanda', 'Pratishthana'] },
-  { people: 'Osmanen', leader: 'Mehmed II.', aggression: 0.6, expansion: 0.6, science: 0.5, builder: 0.6,
-    traits: ['trader', 'defensive'], unique: U.Janissary,
+  { people: 'Osmanen', unique: U.Janissary,
+    leaders: [L('Mehmed II.', ['trader', 'defensive'], 0.6, 0.6, 0.5, 0.6), L('Murad II.', ['martial', 'builder'], 0.7, 0.6, 0.4, 0.6)],
     cities: ['Istanbul', 'Bursa', 'Edirne', 'Konya', 'Izmir', 'Ankara', 'Trabzon', 'Sinop', 'Amasya', 'Kayseri', 'Selanik', 'Iznik', 'Sivas', 'Antalya'] },
-  { people: 'Inka', leader: 'Túpac Yupanqui', aggression: 0.4, expansion: 0.7, science: 0.4, builder: 0.7,
-    traits: ['agrarian', 'defensive'], unique: U.TerraceBuilder,
+  { people: 'Inka', unique: U.TerraceBuilder,
+    leaders: [L('Túpac Yupanqui', ['agrarian', 'defensive'], 0.4, 0.7, 0.4, 0.7), L('Viracocha Inca', ['expansive', 'builder'], 0.5, 0.8, 0.3, 0.7)],
     cities: ['Cusco', 'Machu Picchu', 'Quito', 'Cajamarca', 'Vilcabamba', 'Ollantaytambo', 'Pisac', 'Huánuco', 'Tumbes', 'Chan Chan', 'Vilcashuamán', 'Tiwanaku', 'Jauja', 'Tomebamba'] },
-  { people: 'Japaner', leader: 'Tokugawa Ieyasu', aggression: 0.8, expansion: 0.4, science: 0.4, builder: 0.4,
-    traits: ['martial', 'defensive'], unique: U.Samurai,
+  { people: 'Japaner', unique: U.Samurai,
+    leaders: [L('Tokugawa Ieyasu', ['martial', 'defensive'], 0.8, 0.4, 0.4, 0.4), L('Toyotomi Hideyoshi', ['trader', 'builder'], 0.7, 0.6, 0.4, 0.6)],
     cities: ['Kyoto', 'Nara', 'Edo', 'Osaka', 'Kamakura', 'Nagasaki', 'Sendai', 'Kanazawa', 'Hiroshima', 'Nagoya', 'Sakai', 'Hakata', 'Himeji', 'Kagoshima'] },
-  { people: 'Mongolen', leader: 'Kublai Khan', aggression: 0.95, expansion: 0.8, science: 0.2, builder: 0.1,
-    traits: ['martial', 'expansive'], unique: U.HorseArcher,
+  { people: 'Mongolen', unique: U.HorseArcher,
+    leaders: [L('Kublai Khan', ['martial', 'expansive'], 0.95, 0.8, 0.2, 0.1), L('Möngke Khan', ['trader', 'martial'], 0.8, 0.7, 0.3, 0.2)],
     cities: ['Karakorum', 'Avarga', 'Shangdu', 'Khanbaliq', 'Sarai', 'Almalyk', 'Kara-Khoto', 'Khovd', 'Uliastai', 'Tsetserleg', 'Otrar', 'Kharkhorum'] },
-  { people: 'Chinesen', leader: 'Kangxi', aggression: 0.3, expansion: 0.6, science: 0.8, builder: 0.6,
-    traits: ['scholarly', 'agrarian'], unique: U.Crossbowman,
+  { people: 'Chinesen', unique: U.Crossbowman,
+    leaders: [L('Kangxi', ['scholarly', 'agrarian'], 0.3, 0.6, 0.8, 0.6), L('Tang Taizong', ['expansive', 'trader'], 0.5, 0.8, 0.6, 0.5)],
     cities: ['Changan', 'Luoyang', 'Peking', 'Nanjing', 'Kaifeng', 'Hangzhou', 'Chengdu', 'Xianyang', 'Guangzhou', 'Suzhou', 'Datong', 'Anyang', 'Yangzhou', 'Wuchang'] },
-  { people: 'Nordmänner', leader: 'Harald Schönhaar', aggression: 0.8, expansion: 0.7, science: 0.3, builder: 0.2,
-    traits: ['seafaring', 'expansive'], unique: U.Longship,
+  { people: 'Nordmänner', unique: U.Longship,
+    leaders: [L('Harald Schönhaar', ['seafaring', 'expansive'], 0.8, 0.7, 0.3, 0.2), L('Knut der Große', ['trader', 'martial'], 0.6, 0.6, 0.4, 0.3)],
     cities: ['Trondheim', 'Bergen', 'Uppsala', 'Birka', 'Haithabu', 'Ribe', 'Roskilde', 'Kaupang', 'Sigtuna', 'Oslo', 'Jelling', 'Stavanger', 'Tønsberg', 'Lund'] },
   // [01.12.2026] Mittel- und westeuropäische Völker. Herrscher bewusst nicht die naheliegendsten aus bekannten
   // Genre-Titeln; Spezialeinheiten eigene Entwürfe (siehe docs/OFFENE-PUNKTE.md → Rechtliches).
-  { people: 'Franzosen', leader: 'Heinrich IV.', aggression: 0.5, expansion: 0.6, science: 0.5, builder: 0.75,
-    traits: ['builder', 'agrarian'], unique: U.Gendarme,
+  { people: 'Franzosen', unique: U.Gendarme,
+    leaders: [L('Heinrich IV.', ['builder', 'agrarian'], 0.5, 0.6, 0.5, 0.75), L('Ludwig IX.', ['devout', 'defensive'], 0.4, 0.5, 0.5, 0.7)],
     cities: ['Paris', 'Orléans', 'Reims', 'Lyon', 'Bordeaux', 'Marseille', 'Rouen', 'Tours', 'Toulouse', 'Chartres', 'Amiens', 'Avignon', 'Nantes', 'Dijon'] },
-  { people: 'Deutsche', leader: 'Otto I.', aggression: 0.5, expansion: 0.75, science: 0.8, builder: 0.6,
-    traits: ['scholarly', 'defensive'], unique: U.Arquebusier,
+  { people: 'Deutsche', unique: U.Arquebusier,
+    leaders: [L('Otto I.', ['scholarly', 'defensive'], 0.5, 0.75, 0.8, 0.6), L('Karl IV.', ['builder', 'trader'], 0.3, 0.6, 0.7, 0.7)],
     cities: ['Aachen', 'Magdeburg', 'Köln', 'Mainz', 'Regensburg', 'Nürnberg', 'Lübeck', 'Frankfurt', 'Augsburg', 'Hamburg', 'Worms', 'Quedlinburg', 'Erfurt', 'Bremen'] },
-  { people: 'Engländer', leader: 'Alfred der Große', aggression: 0.5, expansion: 0.65, science: 0.45, builder: 0.5,
-    traits: ['seafaring', 'trader'], unique: U.EastIndiaman,
+  { people: 'Engländer', unique: U.EastIndiaman,
+    leaders: [L('Alfred der Große', ['seafaring', 'trader'], 0.5, 0.65, 0.45, 0.5), L('Heinrich II.', ['agrarian', 'defensive'], 0.6, 0.7, 0.4, 0.5)],
     cities: ['Winchester', 'London', 'York', 'Canterbury', 'Bristol', 'Oxford', 'Norwich', 'Exeter', 'Lincoln', 'Chester', 'Plymouth', 'Southampton', 'Durham', 'Cambridge'] },
-  { people: 'Spanier', leader: 'Karl V.', aggression: 0.7, expansion: 0.85, science: 0.4, builder: 0.6,
-    traits: ['devout', 'expansive'], unique: U.Almogavar,
+  { people: 'Spanier', unique: U.Almogavar,
+    leaders: [L('Karl V.', ['devout', 'expansive'], 0.7, 0.85, 0.4, 0.6), L('Ferdinand III.', ['martial', 'devout'], 0.8, 0.8, 0.3, 0.5)],
     cities: ['Toledo', 'Madrid', 'Sevilla', 'Granada', 'Córdoba', 'Valladolid', 'Burgos', 'Salamanca', 'Saragossa', 'Valencia', 'Barcelona', 'Cádiz', 'León', 'Santiago de Compostela'] },
-  { people: 'Portugiesen', leader: 'Manuel I.', aggression: 0.4, expansion: 0.8, science: 0.55, builder: 0.55,
-    traits: ['seafaring', 'devout'], unique: U.Bandeirante,
+  { people: 'Portugiesen', unique: U.Bandeirante,
+    leaders: [L('Manuel I.', ['seafaring', 'devout'], 0.4, 0.8, 0.55, 0.55), L('Johann II.', ['seafaring', 'scholarly'], 0.4, 0.75, 0.7, 0.5)],
     cities: ['Lissabon', 'Porto', 'Coimbra', 'Braga', 'Évora', 'Guimarães', 'Sagres', 'Lagos', 'Faro', 'Setúbal', 'Tomar', 'Aveiro', 'Viseu', 'Funchal'] },
 ];
 
@@ -90,9 +107,36 @@ export function peopleOf(p: { slot?: number; barbarian?: boolean }): People | un
   return p.barbarian || p.slot === undefined ? undefined : PERSONAS[p.slot];
 }
 
-/** Gebündelte Eigenschaften eines Spielers (keine für Plünderer). */
-export function playerTraits(p: { slot?: number; barbarian?: boolean }): TraitFx {
-  return traitFx(peopleOf(p)?.traits);
+/** Herrscher eines Spielers (Index `ruler` im Volk; fehlt in älteren Spielständen → erster Herrscher). */
+export function leaderOf(p: { slot?: number; ruler?: number; barbarian?: boolean }): Leader | undefined {
+  const people = peopleOf(p);
+  return people ? (people.leaders[p.ruler ?? 0] ?? people.leaders[0]) : undefined;
+}
+
+/** Gebündelte Eigenschaften eines Spielers – sie gehören zum Herrscher (keine für Plünderer). */
+export function playerTraits(p: { slot?: number; ruler?: number; barbarian?: boolean }): TraitFx {
+  return traitFx(leaderOf(p)?.traits);
+}
+
+const personaCache = new Map<string, Persona>();
+
+/** KI-Persönlichkeit aus Volk und Herrscher (gleiche Eingabe → dasselbe Objekt). */
+export function personaOf(slot: number, ruler: number): Persona {
+  const key = `${slot}:${ruler}`;
+  let p = personaCache.get(key);
+  if (!p) {
+    const people = PERSONAS[slot];
+    const l = people.leaders[ruler] ?? people.leaders[0];
+    p = { leader: l.name, people: people.people, aggression: l.aggression, expansion: l.expansion, science: l.science, builder: l.builder };
+    personaCache.set(key, p);
+  }
+  return p;
+}
+
+/** Herrscher für einen Platz, wenn niemand wählt (Computerspieler, Zufall): deterministisch je Seed. */
+export function rulerFor(seed: number, slot: number): number {
+  const n = PERSONAS[slot]?.leaders.length ?? 1;
+  return (Math.floor(seed / PERSONAS.length) + slot) % n;
 }
 
 /** Einheit, die ein Volk statt `type` erhält (seine Spezialeinheit), sonst `type`. */
@@ -146,7 +190,7 @@ export const DIFFICULTY_NAMES: Record<Difficulty, string> = {
 export const AI_BONUS: Record<Difficulty, number> = { easy: 0.8, normal: 1, hard: 1.25, expert: 1.5 };
 
 /**
- * Platz in PERSONAS (Herrscher, Volk, Farbe) je Spieler, deterministisch je Seed und ohne Wiederholung.
+ * Platz in PERSONAS (Volk, Farbe) je Spieler, deterministisch je Seed und ohne Wiederholung.
  * chosen[i] = vom Menschen gewählter Platz (oder undefined). Computerspieler bekommen der Reihe nach die Plätze
  * ab dem Seed-Versatz – wie personaFor, nur ohne die gewählten –, danach Menschen ohne Wahl die übrigen.
  */
@@ -177,10 +221,15 @@ export function assignSlots(seed: number, human: readonly boolean[], chosen: rea
   return slots;
 }
 
+/** Platz (Volk) für Spieler-Index nach Seed, ohne Wiederholung (reine KI-Partien). */
+export function slotFor(seed: number, index: number): number {
+  return ((seed % PERSONAS.length) + index) % PERSONAS.length;
+}
+
 /** Persönlichkeit für Spieler-Index (deterministisch je Seed, ohne Wiederholung). */
-export function personaFor(seed: number, index: number): People {
-  const offset = seed % PERSONAS.length;
-  return PERSONAS[(offset + index) % PERSONAS.length];
+export function personaFor(seed: number, index: number): Persona {
+  const slot = slotFor(seed, index);
+  return personaOf(slot, rulerFor(seed, slot));
 }
 
 /** Verhalten der KI je Schwierigkeitsgrad (zusätzlich zum Ertragsfaktor AI_BONUS). */
