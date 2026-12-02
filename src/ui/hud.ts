@@ -112,7 +112,6 @@ export class Hud {
   private readonly seed = $<HTMLInputElement>('seed');
   private readonly stats = $('stats');
   private readonly dialog = $('newgame');
-  private readonly opener = $<HTMLButtonElement>('newgamebtn');
   private readonly info = $('info');
   private pinned = -1;
   /** Technologiestand des Spielers – beeinflusst Erträge in der Feldinfo. */
@@ -165,7 +164,6 @@ export class Hud {
     this.seed.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.startFromDialog(false);
     });
-    this.opener.addEventListener('click', () => (this.dialog.hidden ? this.openDialog() : this.closeDialog()));
     // Schließen: ✕, „Schließen“ oder Klick auf den abgedunkelten Hintergrund.
     this.dialog.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
@@ -186,7 +184,6 @@ export class Hud {
     installTooltips();
     this.renderPickers(); // Farbpalette kann sich inzwischen geändert haben (Farbsehschwäche in ⚙)
     this.dialog.hidden = false;
-    this.opener.setAttribute('aria-expanded', 'true');
     this.peopleGrid.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
   }
 
@@ -194,9 +191,8 @@ export class Hud {
     if (this.dialog.hidden) return;
     closeTooltips();
     this.dialog.hidden = true;
-    this.opener.setAttribute('aria-expanded', 'false');
-    this.opener.focus();
-    this.opener.blur();
+    // Fokus zurück aufs Spiel, sonst landen Tastenkürzel im Dialog.
+    (document.activeElement as HTMLElement | null)?.blur();
     if (!started) this.onDialogClosed();
   }
 

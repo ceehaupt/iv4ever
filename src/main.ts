@@ -11,6 +11,7 @@ import { UNIT_TYPES } from './sim/rules/units';
 import { leaderOf, PERSONAS } from './sim/rules/leaders';
 import { TRAITS } from './sim/rules/traits';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
+import { leaderBio, leaderImageUrl } from './ui/leaderBios';
 import type { GameMap } from './sim/map';
 import { findPath, roadStepCost } from './sim/path';
 import { unitCost } from './sim/naval';
@@ -396,14 +397,14 @@ let globeLoading = false;
  * Erst nach dem ersten Bild laden, damit das Menü sofort steht.
  */
 function showTitleBackdrop(): void {
-  if (globe || globeLoading || view || settings.titleGlobeOff) return;
+  if (globe || globeLoading || !title.visible || settings.titleGlobeOff) return;
   globeLoading = true;
   requestAnimationFrame(() => setTimeout(() => void (async () => {
     try {
       const { TitleGlobe } = await import('./render/globe');
       const g = await TitleGlobe.create(document.getElementById('globe') as HTMLCanvasElement);
       // Spiel hat inzwischen begonnen oder die Erde wurde abgeschaltet
-      if (view || settings.titleGlobeOff) return g.destroy();
+      if (!title.visible || settings.titleGlobeOff) return g.destroy();
       globe = g;
       g.setAnimate(settings.animations !== 'off');
       title.setBackdrop(g);
@@ -427,7 +428,7 @@ let topoDrawn = false;
 
 /** Hintergrund des sichtbaren Startbildschirms: 3D-Erde oder, wenn abgeschaltet, Hexraster mit Höhenlinien. */
 function updateTitleBackground(): void {
-  if (view || !title.visible) return;
+  if (!title.visible) return;
   if (!settings.titleGlobeOff) {
     showTitleBackdrop();
     return;
@@ -478,6 +479,32 @@ async function toggleHandbook(): Promise<void> {
   openHandbook(handbookEl, { unitStyle: settings.unitStyle, ...(view ? { color: playerColor(view.human) } : {}) });
 }
 document.getElementById('handbookbtn')!.addEventListener('click', () => void toggleHandbook());
+document.getElementById('mainmenubtn')!.addEventListener('click', toMainMenu);
+
+/**
+ * Zum Hauptmenü: Einzel- und Hotseat-Spiele werden vorher gespeichert (Autosave), „Weiterspielen“ setzt genau hier fort.
+ * Online wird der Raum nach Rückfrage verlassen. Das Spiel bleibt im Worker, bis ein anderes geladen oder gestartet wird.
+ */
+function toMainMenu(): void {
+  if (view && onlineGame) {
+    if (!confirmDialog('Online-Spiel verlassen und zum Hauptmenü?')) return;
+    onlineGame = false;
+    online.close();
+    chat.el.hidden = true;
+    turnDeadline = 0;
+  } else if (view) worker.postMessage({ type: 'save', slot: 'auto', label: 'Autosave' });
+  closeCity();
+  selectUnit(-1, false);
+  ui.hideEvents();
+  techPanel.hide();
+  diploPanel.hide();
+  doctrinePanel.hide();
+  handbookEl.hidden = true;
+  title.show();
+  updateTitleBackground();
+  // Erst nach dem Speichern auflisten, damit „Weiterspielen“ den neuen Stand zeigt (der Worker arbeitet der Reihe nach).
+  worker.postMessage({ type: 'listSaves' });
+}
 // Audio darf erst nach einer Nutzereingabe starten; Klicks auf Knöpfe klingen leise.
 const unlockAudio = () => sound.unlock();
 window.addEventListener('pointerdown', unlockAudio, { once: true });
@@ -661,6 +688,17 @@ function showCivName(v: GameView): void {
     emblem.title = me.leader ? `${me.leader} · ${me.name}` : me.name;
   }
   const ruler = leaderOf(me);
+  // Herrscherbild daneben; Urheber und Lizenz im Titel (Nachweis wie im Handbuch).
+  const face = document.getElementById('civleader') as HTMLImageElement;
+  const faceUrl = ruler ? leaderImageUrl(ruler.name) : undefined;
+  const faceImg = ruler ? leaderBio(ruler.name)?.image : undefined;
+  face.hidden = !faceUrl;
+  if (faceUrl && faceImg) {
+    face.src = faceUrl;
+    face.alt = `Herrscher: ${me.leader ?? ruler!.name}`;
+    face.title = `${me.leader ?? ruler!.name} · ${me.name}
+Bild: ${faceImg.artist}, ${faceImg.license}`;
+  }
   el.title = people && ruler
     ? `${ruler.name}: ${ruler.traits.map((t) => `${TRAITS[t].name} (${TRAITS[t].description})`).join(', ')}\nSpezialeinheit: ${UNIT_TYPES[people.unique].name}`
     : '';
@@ -678,7 +716,8 @@ function importText(text: string): void {
 }
 
 function confirmDiscard(): boolean {
-  return !view || view.turn <= 1 || confirmDialog('Das laufende Spiel wird verworfen. Fortfahren?');
+  // Vom Hauptmenü aus ist das Spiel schon gesichert (siehe toMainMenu).
+  return !view || view.turn <= 1 || title.visible || confirmDialog('Das laufende Spiel wird verworfen. Fortfahren?');
 }
 
 // --- Auswahl -------------------------------------------------------------------
