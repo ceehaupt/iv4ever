@@ -3,7 +3,7 @@ import { type GameMap, type Knows, resourceActive, tileYields, touchesRiver } fr
 import { IMPROVEMENTS, RESOURCE_IMPROVEMENT } from '../sim/rules/improvements';
 import { TECHS, TechId } from '../sim/rules/techs';
 import { isWater } from '../sim/rules/terrain';
-import type { Climate, Elimination, MapScript, SeaLevel } from '../sim/mapgen';
+import type { Climate, Elimination, MapScript, ResourceAmount, SeaLevel } from '../sim/mapgen';
 import { cleanName, type Difficulty, DIFFICULTY_NAMES, PERSONAS, PLAYER_COLOR_COUNT } from '../sim/rules/leaders';
 import { emblemUrl } from '../render/emblems';
 import { unitPortraitUrl } from '../render/unitPortrait';
@@ -39,6 +39,11 @@ const SCRIPTS: readonly [MapScript, string][] = [
   ['archipelago', 'Archipelago'],
 ];
 const SEA_LEVELS: readonly [SeaLevel, string][] = [
+  ['low', 'low'],
+  ['normal', 'normal'],
+  ['high', 'high'],
+];
+const RESOURCE_AMOUNTS: readonly [ResourceAmount, string][] = [
   ['low', 'low'],
   ['normal', 'normal'],
   ['high', 'high'],
@@ -92,6 +97,9 @@ export class Hud {
   private readonly script = $<HTMLSelectElement>('script');
   private readonly sea = $<HTMLSelectElement>('sea');
   private readonly climate = $<HTMLSelectElement>('climate');
+  private readonly resources = $<HTMLSelectElement>('resources');
+  /** Map number of the running game (shown as a hint in the empty field). */
+  private lastSeed: number | null = null;
   private readonly difficulty = $<HTMLSelectElement>('difficulty');
   private readonly elimination = $<HTMLSelectElement>('elimination');
   private readonly peopleGrid = $('peoplegrid');
@@ -126,6 +134,7 @@ export class Hud {
     fill(this.script, SCRIPTS, 'continents');
     fill(this.sea, SEA_LEVELS, 'normal');
     fill(this.climate, CLIMATES, 'temperate');
+    fill(this.resources, RESOURCE_AMOUNTS, 'normal');
     fill(this.difficulty, Object.entries(DIFFICULTY_NAMES) as [Difficulty, string][], 'normal');
     this.restoreSetup();
     this.peopleGrid.addEventListener('click', (e) => {
@@ -160,9 +169,12 @@ export class Hud {
     this.renderPickers();
     fill(this.elimination, [['cities', 'without cities'], ['units', 'without cities and units']], 'cities');
     fill(this.mode, [['single', 'Single player'], ['hotseat2', 'Hotseat (2)'], ['hotseat3', 'Hotseat (3)'], ['hotseat4', 'Hotseat (4)'], ['online', 'Online …']], 'single');
-    $('newmap').addEventListener('click', () => this.startFromDialog(true));
+    $('newmap').addEventListener('click', () => this.startFromDialog());
+    $('seeddice').addEventListener('click', () => {
+      this.seed.value = String(Math.floor(Math.random() * 1_000_000));
+    });
     this.seed.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') this.startFromDialog(false);
+      if (e.key === 'Enter') this.startFromDialog();
     });
     // Close: ✕, "Close" or a click on the dimmed background.
     this.dialog.addEventListener('click', (e) => {
@@ -183,6 +195,9 @@ export class Hud {
   openDialog(): void {
     installTooltips();
     this.renderPickers(); // the color palette may have changed in the meantime (color vision setting in ⚙)
+    // Map number: empty = new random map; the running game's number is shown as a hint (to replay or share it).
+    this.seed.value = '';
+    this.seed.placeholder = this.lastSeed !== null ? `random (current: ${this.lastSeed})` : 'random';
     this.dialog.hidden = false;
     this.peopleGrid.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
   }
@@ -196,11 +211,12 @@ export class Hud {
     if (!started) this.onDialogClosed();
   }
 
-  private startFromDialog(randomSeed: boolean): void {
+  /** Start from the dialog: with the typed map number, or a random one if the field is empty. */
+  private startFromDialog(): void {
     if (!this.confirmDiscard()) return;
     this.saveSetup();
     this.closeDialog(true);
-    this.requestNewMap(randomSeed, false);
+    this.requestNewMap(false, false);
   }
 
   private pickPeople(i: number): void {
@@ -351,6 +367,7 @@ export class Hud {
     let seed = Number.parseInt(this.seed.value, 10);
     if (randomSeed || !Number.isFinite(seed)) seed = Math.floor(Math.random() * 1_000_000);
     this.seed.value = String(seed);
+    this.lastSeed = seed;
     // Focus back to the game, otherwise shortcuts land in the input field.
     (document.activeElement as HTMLElement | null)?.blur();
     this.unpin();
@@ -373,6 +390,7 @@ export class Hud {
       script: this.script.value as MapScript,
       seaLevel: this.sea.value as SeaLevel,
       climate: this.climate.value as Climate,
+      resources: this.resources.value as ResourceAmount,
       difficulty: this.difficulty.value as Difficulty,
       elimination: this.elimination.value as Elimination,
       ...(this.people >= 0 ? { leader: this.people } : {}),
@@ -390,6 +408,7 @@ export class Hud {
     this.script.value = o.script;
     this.sea.value = o.seaLevel;
     this.climate.value = o.climate;
+    this.resources.value = o.resources ?? 'normal';
     this.difficulty.value = o.difficulty ?? 'normal';
     this.elimination.value = o.elimination ?? 'cities';
     this.people = o.leader ?? -1;
@@ -399,6 +418,7 @@ export class Hud {
     this.peopleName.value = o.peopleName ?? '';
     this.renderPickers();
     this.seed.value = String(o.seed);
+    this.lastSeed = o.seed;
   }
 
   setStats(text: string): void {

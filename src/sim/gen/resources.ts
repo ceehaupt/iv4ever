@@ -3,9 +3,12 @@ import type { GameMap } from '../map';
 import { hash2, type Rng } from '../rng';
 import { RESOURCES, ResourceKind, resourceFits, resourcesOfKind, type ResourceKindId } from '../rules/resources';
 import { Feature, Relief, Terrain } from '../rules/terrain';
+import type { ResourceAmount } from '../mapgen';
 
 /** Share of suitable tiles that receive a resource of the respective kind. */
 const DENSITY = { bonus: 0.1, luxury: 0.03, strategic: 0.025 };
+/** Game option "Resources": factor on all densities (normal = 1 keeps maps of older seeds identical). */
+export const RESOURCE_FACTOR: Record<ResourceAmount, number> = { low: 0.6, normal: 1, high: 1.6 };
 /** Luxury goods cluster regionally (incentive to trade): region size in tiles. */
 const LUXURY_REGION = { cols: 7, rows: 6 };
 
@@ -31,7 +34,11 @@ function pickWeighted(rng: Rng, ids: number[]): number {
   return ids[ids.length - 1];
 }
 
-export function placeResources(m: GameMap, rng: Rng): void {
+export function placeResources(m: GameMap, rng: Rng, amount: ResourceAmount = 'normal'): void {
+  const f = RESOURCE_FACTOR[amount];
+  const pBonus = DENSITY.bonus * f;
+  const pLuxury = pBonus + DENSITY.luxury * f;
+  const pStrategic = pLuxury + DENSITY.strategic * f;
   const n = m.width * m.height;
   const order = Array.from({ length: n }, (_, i) => i);
   for (let k = n - 1; k > 0; k--) {
@@ -48,9 +55,9 @@ export function placeResources(m: GameMap, rng: Rng): void {
 
     const roll = rng.next();
     let kind: ResourceKindId | -1 = -1;
-    if (roll < DENSITY.bonus) kind = ResourceKind.Bonus;
-    else if (roll < DENSITY.bonus + DENSITY.luxury) kind = ResourceKind.Luxury;
-    else if (roll < DENSITY.bonus + DENSITY.luxury + DENSITY.strategic) kind = ResourceKind.Strategic;
+    if (roll < pBonus) kind = ResourceKind.Bonus;
+    else if (roll < pLuxury) kind = ResourceKind.Luxury;
+    else if (roll < pStrategic) kind = ResourceKind.Strategic;
     if (kind < 0) continue;
 
     if (kind === ResourceKind.Luxury) {

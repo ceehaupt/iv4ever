@@ -1,7 +1,7 @@
 import type { BuildItem, CityReport, TurnEvent } from './sim/city';
 import type { Command, Economy, MoveEvent } from './sim/game';
 import type { GameMap } from './sim/map';
-import type { Climate, Elimination, MapScript, SeaLevel } from './sim/mapgen';
+import type { Climate, Elimination, MapScript, ResourceAmount, SeaLevel } from './sim/mapgen';
 import type { JobKind } from './sim/rules/improvements';
 import type { Difficulty } from './sim/rules/leaders';
 import type { CombatEvent } from './sim/war';
@@ -16,6 +16,8 @@ export interface NewGameOptions {
   script: MapScript;
   seaLevel: SeaLevel;
   climate: Climate;
+  /** Amount of resources (missing in older save games = normal). */
+  resources?: ResourceAmount;
   difficulty: Difficulty;
   /** When a civilization is eliminated (missing in older save games = 'cities'). */
   elimination?: Elimination;

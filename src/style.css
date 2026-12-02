@@ -1859,6 +1859,25 @@ button:disabled {
   max-width: 62%;
 }
 
+/* Map number: input field with a dice button next to it */
+.seed-field {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  max-width: 62%;
+}
+
+.seed-field input {
+  max-width: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.seed-field button {
+  flex: none;
+  padding: 2px 6px;
+}
+
 /* Civilization choice: list on the left, on the right the profile of the chosen civilization with its leaders */
 .people-pick {
   display: grid;

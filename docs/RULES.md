@@ -39,6 +39,9 @@ Away from the boundaries there are old, eroded hill country areas. Mountains sti
 **Resources only take effect with their improvement** (wheat/rice → farm, cattle/sheep/horses → pasture, game/furs → hunting camp,
 stone → quarry, copper/iron/gems/gold/salt → mine, dates/wine/spices/silk → plantation);
 fish and pearls take effect with the Fishing technology.
+Game option **Resources** (new game → Map): low ×0.6, normal ×1, high ×1.6 of the usual resource density
+(still at most one resource per tile and never on directly neighboring tiles). The **map number** fixes the map: empty = random,
+the same number with the same settings always gives the same map.
 
 ## Terrain improvements (workers)
 

@@ -89,7 +89,10 @@
           <label>Type <select id="script"></select></label>
           <label>Sea <select id="sea"></select></label>
           <label>Climate <select id="climate"></select></label>
-          <label>Seed <input id="seed" type="text" inputmode="numeric" size="10" title="Same seed = same map; Enter starts" /></label>
+          <label>Resources <select id="resources"></select></label>
+          <label>Map number <span class="seed-field"><input id="seed" type="text" inputmode="numeric" size="10" placeholder="random"
+            title="Empty = a new random map. The same number always gives the same map (to replay it or share it); Enter starts." />
+            <button id="seeddice" type="button" class="icon" title="Roll a random map number" aria-label="Roll a random map number">🎲</button></span></label>
         </section>
         <section><h3>Game</h3>
           <label>Computer opponents <select id="difficulty"></select></label>
