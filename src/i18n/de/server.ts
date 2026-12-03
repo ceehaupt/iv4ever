@@ -2,6 +2,7 @@ import type { server as en } from '../en/server';
 import type { Translation } from '../types';
 
 export const server: Translation<typeof en> = {
+  'server.lobbyExpired': 'Diese Lobby ist abgelaufen, bevor das Spiel gestartet wurde. Erstelle eine neue Lobby zum Spielen.',
   'server.rate': 'Zu viele Nachrichten',
   'server.unreadable': 'Unlesbare Nachricht',
   'server.writeSlower': 'Bitte langsamer schreiben',

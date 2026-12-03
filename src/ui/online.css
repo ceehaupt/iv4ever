@@ -125,6 +125,9 @@ body.online-open #title { pointer-events: none; }
 .waiting-host { color: #e8ce94; font-size: 12px; }
 .room-heading { display: flex; justify-content: space-between; align-items: center; gap: 30px; padding: 22px 28px; border-bottom: 1px solid var(--ui-line); flex-shrink: 0; }
 .room-heading p { margin: 8px 0 0; color: var(--ui-muted); font-size: 11px; }
+#onlinepanel .lobby-expiry { margin: 8px 0 0; color: var(--ui-gold); font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#onlinepanel .lobby-expiry.is-expired { color: var(--ui-danger); }
+body.large-text #onlinepanel .lobby-expiry { font-size: 16px; }
 .room-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 18px; row-gap: 8px; }
 .room-invite > span { width: 100%; text-align: right; color: var(--ui-muted); font-size: 10px; }
 .room-invite h2 { font-size: 0 !important; }

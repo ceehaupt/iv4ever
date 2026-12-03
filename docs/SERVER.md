@@ -68,7 +68,11 @@ personal **seat link** (`…/#seat=CODE:seat:key`, "My games" → "Link") – do
 - New game versions read old save games (`SAVE_VERSION` migration). Browsers with an old version are asked to reload
   (protocol and version must match). Exception: pages from the Vite dev server (`npm run dev`) report `<version>+dev` and
   only need a matching protocol, because Vite fixes its version at startup and it would stop matching after every commit.
-- Cleanup: lobbies never started after 14 days, finished games after 90 days, games without activity after 180 days.
+- Unstarted lobbies expire 24 hours after creation, even if players are connected or have changed settings or chatted.
+  The online menu and lobby show a live countdown. After the deadline, joining and starting are rejected; periodic
+  cleanup (every 30 seconds) notifies connected players and removes the lobby and its stored files. Startup also removes
+  expired lobbies, so a restart never extends their lifetime. Started games no longer have this lobby deadline.
+- Other cleanup: finished games after 90 days, running games without activity after 180 days (when nobody is connected).
 - Unexpected error in the simulation: the game is reset to the last saved state, a report with the save game
   goes to `crash/`.
 

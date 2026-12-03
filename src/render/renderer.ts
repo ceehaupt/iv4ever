@@ -42,6 +42,12 @@ const ICON_MIN_ZOOM = 0.38;
 const START_ZOOM = 1;
 const DRAG_THRESHOLD = 5;
 const KEY_PAN_SPEED = 900; // screen pixels per second
+/** Smooth scroll to the next unit/city: duration grows with the on-screen distance. */
+const GLIDE_MIN_MS = 220;
+const GLIDE_MAX_MS = 650;
+const GLIDE_MS_PER_PX = 0.35;
+/** Duration factor for animations "fast". */
+const GLIDE_FAST = 0.5;
 
 /**
  * Renders only when needed ("dirty"): without input and animation the GPU stays idle.
@@ -115,6 +121,8 @@ export class GameRenderer {
   /** Time of the last rendered frame, if the previous animation frame rendered too (-1 = no continuous rendering). */
   private lastRenderAt = -1;
   private drag: { id: number; x: number; y: number; moved: boolean; long: boolean } | null = null;
+  /** Running smooth camera scroll (scrollToTile); the player's own panning or zooming cancels it. */
+  private glide: { x: number; y: number; dx: number; dy: number; start: number; ms: number } | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -415,9 +423,60 @@ export class GameRenderer {
   }
 
   centerOn(wx: number, wy: number): void {
+    this.glide = null;
+    const t = this.cameraTarget(wx, wy);
+    this.camera.x = t.x;
+    this.camera.y = t.y;
+    this.dirty = true;
+  }
+
+  /** Speed of scrollToTile, from the "Animations" setting ('off' = jump). */
+  scrollSpeed: 'fast' | 'normal' | 'off' = 'normal';
+
+  /** Like centerOnTile, but scrolls the camera there smoothly (jumps with animations off). */
+  scrollToTile(i: number): void {
+    if (!this.map) return;
+    if (this.scrollSpeed === 'off') {
+      this.centerOnTile(i);
+      return;
+    }
+    const c = i % this.map.width;
+    const r = (i / this.map.width) | 0;
+    const t = this.cameraTarget(centerX(c, r), centerY(r) - liftOf(this.map, i));
+    let dx = t.x - this.camera.x;
+    const dy = t.y - this.camera.y;
+    // The world wraps east-west: take the shorter way around.
+    if (this.map.wrapX) {
+      const ww = worldSize(this.map).width;
+      dx = ((dx % ww) + ww * 1.5) % ww - ww / 2;
+    }
+    const screenDist = Math.sqrt(dx * dx + dy * dy) * this.camera.zoom;
+    if (screenDist < 1) {
+      this.glide = null;
+      return;
+    }
+    const ms = Math.min(GLIDE_MAX_MS, GLIDE_MIN_MS + screenDist * GLIDE_MS_PER_PX) * (this.scrollSpeed === 'fast' ? GLIDE_FAST : 1);
+    this.glide = { x: this.camera.x, y: this.camera.y, dx, dy, start: performance.now(), ms };
+    this.dirty = true;
+  }
+
+  /** Camera position that puts the world point at the focus point (screen center or a compact game's focus). */
+  private cameraTarget(wx: number, wy: number): { x: number; y: number } {
     const focus = this.focusPoint?.();
-    this.camera.x = wx + (focus ? (this.app.screen.width / 2 - focus.x) / this.camera.zoom : 0);
-    this.camera.y = wy + (focus ? (this.app.screen.height / 2 - focus.y) / this.camera.zoom : 0);
+    return {
+      x: wx + (focus ? (this.app.screen.width / 2 - focus.x) / this.camera.zoom : 0),
+      y: wy + (focus ? (this.app.screen.height / 2 - focus.y) / this.camera.zoom : 0),
+    };
+  }
+
+  private applyGlide(now: number): void {
+    const g = this.glide;
+    if (!g) return;
+    const p = Math.min(1, (now - g.start) / g.ms);
+    const e = p < 0.5 ? 4 * p * p * p : 1 - ((2 - 2 * p) ** 3) / 2; // ease in-out cubic
+    this.camera.x = g.x + g.dx * e;
+    this.camera.y = g.y + g.dy * e;
+    if (p >= 1) this.glide = null;
     this.dirty = true;
   }
 
@@ -452,6 +511,7 @@ export class GameRenderer {
     const dt = Math.min(0.05, (time - this.lastTime) / 1000 || 0);
     this.lastTime = time;
     this.applyKeyboard(dt);
+    this.applyGlide(performance.now());
     if (this.units.animating) {
       track('Unit animation', () => this.units.tick(performance.now()));
       this.dirty = true;
@@ -613,6 +673,7 @@ export class GameRenderer {
   }
 
   private zoomAt(sx: number, sy: number, factor: number): void {
+    this.glide = null;
     const before = this.screenToWorld(sx, sy);
     this.camera.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.camera.zoom * factor));
     const { width, height } = this.app.screen;
@@ -671,6 +732,7 @@ export class GameRenderer {
         const dy = e.offsetY - d.y;
         if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
         d.moved = true;
+        this.glide = null;
         d.x = e.offsetX;
         d.y = e.offsetY;
         this.camera.x -= dx / this.camera.zoom;
@@ -732,6 +794,7 @@ export class GameRenderer {
     if (dirs.has('up')) dy -= 1;
     if (dirs.has('down')) dy += 1;
     if (dx === 0 && dy === 0) return;
+    this.glide = null;
     const step = (KEY_PAN_SPEED * dt) / this.camera.zoom;
     this.camera.x += dx * step;
     this.camera.y += dy * step;

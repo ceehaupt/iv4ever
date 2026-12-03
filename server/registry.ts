@@ -17,7 +17,7 @@ export interface RegistryLimits {
   maxGamesPerIpHour: number;
   /** Unload idle games (no connection) from memory after this time. */
   idleUnloadMs: number;
-  /** Cleanup: lobbies never started, finished games, games without activity (days). */
+  /** Lobby lifetime from creation; finished/running retention from last activity (days). */
   lobbyDays: number;
   finishedDays: number;
   inactiveDays: number;
@@ -28,7 +28,7 @@ export const DEFAULT_LIMITS: RegistryLimits = {
   maxLoaded: 200,
   maxGamesPerIpHour: 20,
   idleUnloadMs: 10 * 60 * 1000,
-  lobbyDays: 14,
+  lobbyDays: 1,
   finishedDays: 90,
   inactiveDays: 180,
 };
@@ -54,17 +54,19 @@ export class GameRegistry {
   constructor(
     private readonly store: GameStore,
     private readonly limits: RegistryLimits,
-    private readonly deps: Omit<RoomDeps, 'store' | 'onBroken'> & { appVersion: string },
+    private readonly deps: Omit<RoomDeps, 'store' | 'onBroken' | 'lobbyLifetimeMs'> & { appVersion: string },
   ) {}
 
   async init(): Promise<void> {
     for (const m of await this.store.listMeta()) this.metas.set(m.gameId, m);
+    await this.cleanup(this.deps.now());
     this.deps.log(`${this.metas.size} games found`);
   }
 
   private roomDeps(): RoomDeps {
     return {
       store: this.store,
+      lobbyLifetimeMs: this.limits.lobbyDays * DAY,
       now: this.deps.now,
       log: this.deps.log,
       onBroken: (room) => {
@@ -117,16 +119,18 @@ export class GameRegistry {
   }
 
   checkSeat(key: SeatKey): boolean {
-    const seat = this.metas.get(key.gameId)?.seats[key.seat];
+    const meta = this.metas.get(key.gameId);
+    if (!meta || this.lobbyExpired(meta)) return false;
+    const seat = meta.seats[key.seat];
     return !!seat && !seat.resigned && tokenMatches(key.token, seat.tokenHash);
   }
 
   /** Get a room (load it from disk if needed); null = does not exist or cannot be loaded. */
   getRoom(gameId: string): Promise<GameRoom | null> {
+    const meta = this.metas.get(gameId);
+    if (!meta || this.lobbyExpired(meta)) return Promise.resolve(null);
     const loaded = this.rooms.get(gameId);
     if (loaded) return Promise.resolve(loaded);
-    const meta = this.metas.get(gameId);
-    if (!meta) return Promise.resolve(null);
     let p = this.loading.get(gameId);
     if (!p) {
       p = (async () => {
@@ -161,6 +165,7 @@ export class GameRegistry {
         yourTurn: m.status === 'running' && waitingFor.includes(k.seat),
         waitingFor: waitingFor.map((s) => names[s] ?? '?'),
         deadline: session ? session.deadline : (m.session?.deadline ?? 0),
+        expiresAt: m.status === 'lobby' ? m.createdAt + this.limits.lobbyDays * DAY : 0,
         lastActivity: m.lastActivity, players: names,
       });
     }
@@ -194,8 +199,17 @@ export class GameRegistry {
 
   private async cleanup(now: number): Promise<void> {
     for (const m of [...this.metas.values()]) {
+      if (m.status === 'lobby') {
+        if (!this.lobbyExpired(m, now)) continue;
+        this.rooms.get(m.gameId)?.expireLobby();
+        this.rooms.delete(m.gameId);
+        this.metas.delete(m.gameId);
+        await this.store.remove(m.gameId);
+        this.deps.log(`Lobby ${m.gameId} expired without being started`);
+        continue;
+      }
       const age = (now - m.lastActivity) / DAY;
-      const limit = m.status === 'lobby' ? this.limits.lobbyDays : m.status === 'finished' ? this.limits.finishedDays : this.limits.inactiveDays;
+      const limit = m.status === 'finished' ? this.limits.finishedDays : this.limits.inactiveDays;
       if (age < limit || this.rooms.get(m.gameId)?.conns.size) continue;
       this.rooms.get(m.gameId)?.dispose();
       this.rooms.delete(m.gameId);
@@ -203,6 +217,10 @@ export class GameRegistry {
       await this.store.remove(m.gameId);
       this.deps.log(`Game ${m.gameId} cleaned up (${Math.floor(age)} days without activity)`);
     }
+  }
+
+  private lobbyExpired(meta: GameMeta, now = this.deps.now()): boolean {
+    return meta.status === 'lobby' && now >= meta.createdAt + this.limits.lobbyDays * DAY;
   }
 
   /** Shutdown: save everything. */
