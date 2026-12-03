@@ -38,17 +38,16 @@ describe('live figure rigs', () => {
       expect(rig.blendBones.every(Number.isFinite)).toBe(true);
     }
   });
-  it('every unit fits the GPU bone budget and retains skin and faction-color materials', () => {
-    for (const unit of UNIT_TYPES) {
-      const rig = rigFigure(unitFigure(unit.key, { people: 'Japanese', era: 5 }));
-      expect(rig.boneCount, unit.key).toBeLessThanOrEqual(MAX_FIGURE_BONES);
-      expect(rig.data.every(Number.isFinite), unit.key).toBe(true);
-      expect(rig.bones.every((b) => b >= 0 && b < rig.boneCount), unit.key).toBe(true);
-      expect(rig.data.length).toBe(rig.bones.length * VERTEX_FLOATS);
-      expect(rig.blendBones.length).toBe(rig.bones.length*2);
-      expect(rig.blendBones.every((v,i)=>i%2===0 ? Number.isInteger(v)&&v>=0&&v<rig.boneCount : v>=0&&v<=0.5)).toBe(true);
-      for (const clip of Object.values(rig.clips)) expect(clip.every((m) => m.every(Number.isFinite)), unit.key).toBe(true);
-    }
+  // Compile each unit in a separate case so the full roster does not share one timeout.
+  it.each(UNIT_TYPES)('$key fits the GPU bone budget and retains skin and faction-color materials', (unit) => {
+    const rig = rigFigure(unitFigure(unit.key, { people: 'Japanese', era: 5 }));
+    expect(rig.boneCount, unit.key).toBeLessThanOrEqual(MAX_FIGURE_BONES);
+    expect(rig.data.every(Number.isFinite), unit.key).toBe(true);
+    expect(rig.bones.every((b) => b >= 0 && b < rig.boneCount), unit.key).toBe(true);
+    expect(rig.data.length).toBe(rig.bones.length * VERTEX_FLOATS);
+    expect(rig.blendBones.length).toBe(rig.bones.length*2);
+    expect(rig.blendBones.every((v,i)=>i%2===0 ? Number.isInteger(v)&&v>=0&&v<rig.boneCount : v>=0&&v<=0.5)).toBe(true);
+    for (const clip of Object.values(rig.clips)) expect(clip.every((m) => m.every(Number.isFinite)), unit.key).toBe(true);
   });
   it('interpolates sub-frame walking transforms without replacing geometry, with a continuous loop', () => {
     const rig = rigFigure(unitFigure('spearman', { people: 'Romans' }));
