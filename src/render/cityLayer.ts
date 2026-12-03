@@ -381,17 +381,21 @@ export class CityLayer {
     const item = o.producing;
     // Conversions never finish: no turn count.
     const finite = !!item && item.item.kind !== 'process';
+    // No build order: a small gold hint instead of a full production plate.
+    const idle = !item;
     const label = new BitmapText({
       text: item ? buildItemName(item.item) : t('map.nothingToBuild'),
-      style: { fontFamily: 'system-ui', fontSize: 11 * theme.textScale, fill: item ? theme.text : theme.gold, fontWeight: 'bold' },
+      style: { fontFamily: 'system-ui', fontSize: (idle ? 9 : 11) * theme.textScale, fill: item ? theme.text : theme.gold, fontWeight: 'bold' },
     });
     const turns = finite ? new BitmapText({
       text: String(o.turnsToBuild ?? '–'),
       style: { fontFamily: 'system-ui', fontSize: 11 * theme.textScale, fill: theme.muted },
     }) : null;
-    const rowHeight = Math.ceil(Math.max(label.height, turns?.height ?? 0) + 7);
+    const rowHeight = Math.ceil(Math.max(label.height, turns?.height ?? 0) + (idle ? 3 : 7));
     const h = rowHeight + (finite ? 6 : 0);
-    const w = Math.max(60, Math.ceil(label.width + (turns ? turns.width + 12 : 0) + 14));
+    const w = idle
+      ? Math.ceil(label.width + 10)
+      : Math.max(60, Math.ceil(label.width + (turns ? turns.width + 12 : 0) + 14));
     const bg = plate(w, h, theme, item ? theme.edge : theme.gold);
     const rowY = (rowHeight - h) / 2;
     if (turns) {
