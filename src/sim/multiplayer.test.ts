@@ -84,8 +84,8 @@ describe('multiplayer', () => {
     declareWar(s, 0, 1, events);
     makePeace(s, 0, 1, events);
     const textFor = (p: number) => events.filter((e) => e.player === p).map((e) => textOf(e, s, p));
-    expect(textFor(0)).toEqual([`You declare war on ${leaderOfName(partsOf(b))}!`, `Peace between you and ${b.name}`]);
-    expect(textFor(1)).toEqual([`${leaderOfName(partsOf(a))} declares war on you!`, `Peace between ${a.name} and you`]);
+    expect(textFor(0)).toEqual([`You declare war on ${leaderOfName(partsOf(b))}!`, `Peace between you and ${leaderOfName(partsOf(b))}`]);
+    expect(textFor(1)).toEqual([`${leaderOfName(partsOf(a))} declares war on you!`, `Peace between ${leaderOfName(partsOf(a))} and you`]);
   });
 
   it('if a human leaves the game, the AI takes over – deterministically', () => {

@@ -11,6 +11,9 @@ const subj = (p: PlayerArg) => (p.you ? 'You' : p.name);
 const obj = (p: PlayerArg) => (p.you ? 'you' : p.name);
 /** Verb ending: "You declare", "Raiders attack" (plural) – but "Rome declares". */
 const s = (p: PlayerArg, plural = false) => (p.you || plural ? '' : 's');
+/** Leader (one person: "Hatshepsut offers") instead of the people name ("Egyptians" – plural, needs an article). */
+const who = (p: PlayerArg) => p.leader || p.name;
+const whoObj = (p: PlayerArg) => (p.you ? 'you' : who(p));
 
 export const events = {
   'event.gameStarted': 'Your empire’s chronicle begins.',
@@ -43,14 +46,14 @@ export const events = {
     `${subj(p.ally)} join${s(p.ally)} the war as an ally of ${obj(p.attacked)} against ${obj(p.aggressor)}`,
   'event.routeCut': (p: { from: string; to: string }) => `Trade route ${p.from} → ${p.to} destroyed by the war`,
   'event.allianceCancelled': (p: { a: PlayerArg; b: PlayerArg }) => `${subj(p.a)} cancel${s(p.a)} the alliance with ${obj(p.b)}`,
-  'event.peace': (p: { a: PlayerArg; b: PlayerArg }) => `Peace between ${obj(p.a)} and ${obj(p.b)}`,
+  'event.peace': (p: { a: PlayerArg; b: PlayerArg }) => `Peace between ${whoObj(p.a)} and ${whoObj(p.b)}`,
   'event.aiOffer': (p: { from: PlayerArg; kind: 'alliance' | 'demand' | 'offer' }) =>
-    `${p.from.name} ${p.kind === 'alliance' ? 'offers you an alliance' : p.kind === 'demand' ? 'makes a demand' : 'makes you an offer'} (🤝 Diplomacy)`,
-  'event.aiOffersPeace': (p: { from: PlayerArg }) => `${p.from.name} offers peace (🤝 Diplomacy)`,
-  'event.alliance': (p: { a: PlayerArg; b: PlayerArg }) => `Alliance between ${obj(p.a)} and ${obj(p.b)} – shared vision, assistance against attacks`,
+    `${who(p.from)} ${p.kind === 'alliance' ? 'offers you an alliance' : p.kind === 'demand' ? 'makes a demand' : 'makes you an offer'} (🤝 Diplomacy)`,
+  'event.aiOffersPeace': (p: { from: PlayerArg }) => `${who(p.from)} offers peace (🤝 Diplomacy)`,
+  'event.alliance': (p: { a: PlayerArg; b: PlayerArg }) => `Alliance between ${whoObj(p.a)} and ${whoObj(p.b)} – shared vision, assistance against attacks`,
   'event.demandMet': (p: { giver: PlayerArg; demander: PlayerArg }) => `${subj(p.giver)} meet${s(p.giver)} the demand of ${obj(p.demander)}`,
-  'event.openBorders': (p: { a: PlayerArg; b: PlayerArg }) => `Open borders between ${obj(p.a)} and ${obj(p.b)}`,
-  'event.trade': (p: { a: PlayerArg; b: PlayerArg }) => `Trade between ${obj(p.a)} and ${obj(p.b)} concluded`,
+  'event.openBorders': (p: { a: PlayerArg; b: PlayerArg }) => `Open borders between ${whoObj(p.a)} and ${whoObj(p.b)}`,
+  'event.trade': (p: { a: PlayerArg; b: PlayerArg }) => `Trade between ${whoObj(p.a)} and ${whoObj(p.b)} concluded`,
 
   'event.combat': (p: {
     att: PlayerArg; attPlural: boolean; attUnit: Ref<'unit'>; def: PlayerArg; defUnit: Ref<'unit'>;

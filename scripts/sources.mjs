@@ -11,7 +11,7 @@ export const TECH_DATA = 'src/ui/techImages.json';
 
 const cell = (s) => String(s).replace(/\|/g, '/');
 const imageCells = (e) => e.image
-  ? `[${e.image.title}](${e.image.source}) | ${cell(e.image.artist)} | ${e.image.licenseUrl ? `[${e.image.license}](${e.image.licenseUrl})` : e.image.license}`
+  ? `[${e.image.title}](${e.image.source}) | ${cell(e.image.artist || 'unknown')} | ${e.image.licenseUrl ? `[${e.image.license}](${e.image.licenseUrl})` : e.image.license}`
   : `– (${e.imageSkipped ?? 'missing'}) | – | –`;
 
 /** Music is added by hand (public/music/), not fetched – keep this list in step with the files. */

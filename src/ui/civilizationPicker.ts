@@ -87,7 +87,7 @@ export function civilizationPicker(people: number, rulerIndex: number, colorInde
     const credit = bio
       ? `<small class="leader-credit">${esc(t('civ.text'))} <a href="${bio.url}" target="_blank" rel="noopener">Wikipedia – ${esc(bio.article)}</a>${bio.shortened ? ` ${esc(t('civ.shortened'))}` : ''},
         <a href="${bio.textLicense.url}" target="_blank" rel="noopener">${esc(bio.textLicense.name)}</a>${bio.image
-          ? ` · ${esc(t('civ.image'))} ${esc(bio.image.artist)}, <a href="${bio.image.source}" target="_blank" rel="noopener">${esc(bio.image.license)}</a>` : ''}</small>`
+          ? ` · ${esc(t('civ.image'))} ${esc(bio.image.artist || t('ui.unknownArtist'))}, <a href="${bio.image.source}" target="_blank" rel="noopener">${esc(bio.image.license)}</a>` : ''}</small>`
       : '';
     // The biography is the English Wikipedia text – other languages say so.
     const bioLang = lang() === 'en' ? '' : ` <small class="leader-bio-lang">(${esc(t('civ.bioLanguage'))})</small>`;

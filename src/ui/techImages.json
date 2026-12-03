@@ -14,7 +14,7 @@
       "file": "techs/hunting.jpg",
       "title": "File:Lascaux2.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Lascaux2.jpg",
-      "artist": "unknown",
+      "artist": "",
       "license": "Public domain",
       "licenseUrl": ""
     }
@@ -324,7 +324,7 @@
       "file": "techs/navigation.jpg",
       "title": "File:Andalusian astrolabe 420 AH.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Andalusian_astrolabe_420_AH.jpg",
-      "artist": "unknown",
+      "artist": "",
       "license": "CC0",
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
     }
@@ -394,7 +394,7 @@
       "file": "techs/steam.jpg",
       "title": "File:Engineering; a Newcomen steam-engine. Engraving, 174-. Wellcome V0024483ER.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Engineering;_a_Newcomen_steam-engine._Engraving,_174-._Wellcome_V0024483ER.jpg",
-      "artist": "unknown",
+      "artist": "",
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
     }
@@ -414,7 +414,7 @@
       "file": "techs/railroad.jpg",
       "title": "File:Stephenson's Rocket drawing.jpg",
       "source": "https://commons.wikimedia.org/wiki/File:Stephenson%27s_Rocket_drawing.jpg",
-      "artist": "unknown",
+      "artist": "",
       "license": "Public domain",
       "licenseUrl": ""
     }

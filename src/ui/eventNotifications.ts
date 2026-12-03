@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { say } from '../i18n/say';
-import { displayName } from '../i18n/render';
+import { displayName, leaderOfName } from '../i18n/render';
+import type { PlayerView } from '../protocol';
 import { unitName } from '../i18n/rules';
 import { emblemUrl } from '../render/emblems';
 import { playerColor } from '../render/palette';
@@ -216,7 +217,7 @@ export class EventNotifications {
       <div class="event-body"><figure class="event-picture">
         ${face ? `<img class="event-leader" src="${escapeUi(face.url)}" alt=""><figcaption>${escapeUi(face.credit)}</figcaption>` : ''}
         ${emblem ? `<img class="event-emblem${face ? ' with-leader' : ''}" src="${escapeUi(emblem)}" alt="">` : !face ? gameIcon(n.kind === 'war' ? 'shield' : n.kind === 'trade' ? 'trade' : 'diplomacy') : ''}
-      </figure><div class="event-message"><p id="eventmodal-message">${escapeUi(say(n.message))}</p>
+      </figure><div class="event-message"><p id="eventmodal-message">${escapeUi(this.messageText(n, player))}</p>
       ${n.proposal !== undefined ? `<p class="event-offer-hint">${escapeUi(t('notice.offerHint'))}</p>` : ''}</div></div>
       <footer class="ui-footer">${n.proposal !== undefined ? `<button type="button" class="ui-button quiet" data-close>${escapeUi(t('notice.later'))}</button>` : ''}
       ${n.proposal !== undefined ? `<div class="ui-footer-actions"><button type="button" class="ui-button" data-respond="decline">${escapeUi(t('diploPanel.decline'))}</button><button type="button" class="ui-button primary" data-respond="accept">${escapeUi(t('diploPanel.accept'))}</button></div>` : `<button type="button" class="ui-button primary" data-close>${escapeUi(t('notice.continue'))}</button>`}</footer></div>`;
@@ -225,6 +226,13 @@ export class EventNotifications {
     this.modal.querySelector<HTMLElement>('.ui-footer [data-close]')?.focus();
     this.animate(this.modal.querySelector<HTMLElement>('.event-dialog')!, 'major');
     this.refreshResponseButtons();
+  }
+
+  /** Offers arrive as the diplomacy window's fragments ("offers peace.") – put the leader in front, as it does. */
+  private messageText(n: MajorNotice, player: PlayerView | undefined): string {
+    if (n.proposal === undefined) return say(n.message);
+    const name = player ? leaderOfName(player) || displayName(player) : t('diploPanel.someone');
+    return t('diploPanel.pendingLine', { name, text: say(n.message) });
   }
 
   private refreshResponseButtons(): void {

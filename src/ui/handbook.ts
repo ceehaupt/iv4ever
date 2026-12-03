@@ -62,7 +62,7 @@ function leaderCredits(): string {
   const items = PERSONAS.flatMap((p, slot) => p.leaders.map((l, r) => ({ l, shown: N.leaderName(slot, r) }))).flatMap(({ l, shown }) => {
     const b = leaderBio(l.name);
     return b?.image
-      ? [`<li>${esc(shown)}: ${esc(b.image.artist)}, <a href="${b.image.source}" target="_blank" rel="noopener">${esc(b.image.license)}</a></li>`]
+      ? [`<li>${esc(shown)}: ${esc(b.image.artist || t('ui.unknownArtist'))}, <a href="${b.image.source}" target="_blank" rel="noopener">${esc(b.image.license)}</a></li>`]
       : [];
   });
   return items.length

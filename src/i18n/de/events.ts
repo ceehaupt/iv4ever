@@ -4,6 +4,9 @@ import type { PlayerArg, Translation } from '../types';
 /** "Du" / Name als Subjekt, "dir" (Dativ) und "dich" (Akkusativ). */
 const dat = (p: PlayerArg) => (p.you ? 'dir' : p.name);
 const acc = (p: PlayerArg) => (p.you ? 'dich' : p.name);
+/** Herrscher (eine Person: „Hatschepsut bietet“) statt Volksname („Ägypter“ – Plural, bräuchte Artikel und Dativ). */
+const wer = (p: PlayerArg) => p.leader || p.name;
+const werDat = (p: PlayerArg) => (p.you ? 'dir' : wer(p));
 /** Verb in 2. Person (du), 3. Person Plural (Plünderer) oder Singular: verb(p, 'erobert', 'eroberst', 'erobern'). */
 const verb = (p: PlayerArg, third: string, second: string, plural?: string, isPlural = false) =>
   p.you ? `Du ${second}` : `${p.name} ${isPlural && plural ? plural : third}`;
@@ -38,14 +41,14 @@ export const events: Translation<typeof en> = {
     `${verb(p.ally, 'tritt', 'trittst')} ${p.attacked.you ? 'an deiner Seite' : `an der Seite von ${p.attacked.name}`} gegen ${acc(p.aggressor)} in den Krieg ein`,
   'event.routeCut': (p) => `Handelsroute ${p.from} → ${p.to} durch den Krieg zerstört`,
   'event.allianceCancelled': (p) => `${verb(p.a, 'kündigt', 'kündigst')} das Bündnis mit ${dat(p.b)}`,
-  'event.peace': (p) => `Frieden zwischen ${dat(p.a)} und ${dat(p.b)}`,
+  'event.peace': (p) => `Frieden zwischen ${werDat(p.a)} und ${werDat(p.b)}`,
   'event.aiOffer': (p) =>
-    `${p.from.name} ${p.kind === 'alliance' ? 'bietet dir ein Bündnis an' : p.kind === 'demand' ? 'stellt eine Forderung' : 'macht dir ein Angebot'} (🤝 Diplomatie)`,
-  'event.aiOffersPeace': (p) => `${p.from.name} bietet Frieden an (🤝 Diplomatie)`,
-  'event.alliance': (p) => `Bündnis zwischen ${dat(p.a)} und ${dat(p.b)} – gemeinsame Sicht, Beistand bei Angriffen`,
+    `${wer(p.from)} ${p.kind === 'alliance' ? 'bietet dir ein Bündnis an' : p.kind === 'demand' ? 'stellt eine Forderung' : 'macht dir ein Angebot'} (🤝 Diplomatie)`,
+  'event.aiOffersPeace': (p) => `${wer(p.from)} bietet Frieden an (🤝 Diplomatie)`,
+  'event.alliance': (p) => `Bündnis zwischen ${werDat(p.a)} und ${werDat(p.b)} – gemeinsame Sicht, Beistand bei Angriffen`,
   'event.demandMet': (p) => `${verb(p.giver, 'erfüllt', 'erfüllst')} ${p.demander.you ? 'deine Forderung' : `die Forderung von ${p.demander.name}`}`,
-  'event.openBorders': (p) => `Offene Grenzen zwischen ${dat(p.a)} und ${dat(p.b)}`,
-  'event.trade': (p) => `Handel zwischen ${dat(p.a)} und ${dat(p.b)} abgeschlossen`,
+  'event.openBorders': (p) => `Offene Grenzen zwischen ${werDat(p.a)} und ${werDat(p.b)}`,
+  'event.trade': (p) => `Handel zwischen ${werDat(p.a)} und ${werDat(p.b)} abgeschlossen`,
 
   'event.combat': (p) => `${verb(p.att, 'greift', 'greifst', 'greifen', p.attPlural)} (${p.attUnit}) ${acc(p.def)} (${p.defUnit}) an: ${
     p.outcome === 'defeated' ? `${p.defUnit} besiegt` : p.outcome === 'fell' ? `${p.attUnit} gefallen` : `${p.defUnit} −${p.dmg} LP`}`,
