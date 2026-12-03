@@ -2,6 +2,12 @@ import type { common as en } from '../en/common';
 import type { Translation } from '../types';
 
 export const common: Translation<typeof en> = {
+  'meta.gameTitle': 'IV4ever — Rundenbasierte 4X-Strategie',
+  'meta.gameDescription': 'Baue eine Zivilisation auf, erkunde eine Hex-Welt und gestalte Geschichte durch Forschung, Handel und Diplomatie. Spiele allein, im Hotseat oder online im Browser.',
+  'meta.editorTitle': 'IV4ever — Karteneditor',
+  'meta.editorDescription': 'Erstelle eigene Hex-Karten und Szenarien für IV4ever. Gestalte Gelände, platziere Städte und Einheiten und spiele anschließend deine Welt.',
+  'meta.previewAlt': 'Der IV4ever-Schriftzug neben einer illustrierten Hex-Karte mit Küsten, Bergen und Städten.',
+  'meta.previewModes': 'Einzelspieler · Hotseat · Online',
   'player.raiders': 'Plünderer',
   'player.unknown': 'Unbekannte Zivilisation',
   'player.userPeople': (p) => `${p.user} (${p.people})`,

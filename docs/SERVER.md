@@ -38,6 +38,23 @@ password travels in plain text without TLS – on the internet only behind the r
 
 `GET /healthz` answers `ok` (Docker health check), `GET /api/info` returns version and protocol.
 
+## Sharing previews
+
+Set `VITE_SITE_URL=https://game.example.org` in `.env` before building. Use the public HTTP(S) origin without a
+path, query string, or fragment. `docker compose` passes it as a build argument; a direct Docker build can use
+`--build-arg VITE_SITE_URL=https://game.example.org`. Rebuild after changing it (`npm run build` or
+`docker compose up -d --build`); this is a build setting, not a server runtime setting.
+
+The game and map editor emit descriptions, Open Graph metadata, large-image card metadata, and a 1200×630 PNG
+preview directly in their HTML. Configuring the origin makes preview-image URLs absolute and adds canonical URLs.
+Without it, local development uses a relative preview-image path and omits canonical URLs; configure it for reliable
+public sharing. Private seat links and lobby fragments are never copied into this metadata.
+
+Browser metadata follows the selected English/German language. Crawlers that do not execute JavaScript receive the
+English fallback. Regenerate the favicon sizes and sharing image after changing the branding with
+`npm run brand-assets` (requires the Playwright Chromium browser, installed with `npx playwright install chromium`).
+Basic-auth-protected deployments require public access before external services can retrieve their previews.
+
 ## Course of a game
 
 - **Create:** "Online games" (title screen). Map, civilization and color come from the "New game" dialog, plus the turn

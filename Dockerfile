@@ -10,6 +10,8 @@ COPY . .
 # Version for browser and server (no .git in the build); stale tabs are asked to reload after an update.
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
+ARG VITE_SITE_URL=
+ENV VITE_SITE_URL=${VITE_SITE_URL}
 RUN npm run build
 
 FROM node:26-alpine

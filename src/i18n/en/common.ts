@@ -5,6 +5,12 @@ import type { PlayerArg } from '../types';
  * translation in ../de/common.ts (type check) – see docs/I18N.md.
  */
 export const common = {
+  'meta.gameTitle': 'IV4ever — Turn-based 4X strategy',
+  'meta.gameDescription': 'Build a civilization, explore a hex world, and shape history through research, trade and diplomacy. Play solo, hotseat or online in your browser.',
+  'meta.editorTitle': 'IV4ever — Map editor',
+  'meta.editorDescription': 'Create custom hex maps and scenarios for IV4ever. Shape terrain, place cities and units, then play your world.',
+  'meta.previewAlt': 'The IV4ever wordmark beside an illustrated hex map with coasts, mountains and cities.',
+  'meta.previewModes': 'Single player · Hotseat · Online',
   'player.raiders': 'Raiders',
   'player.unknown': 'Unknown civilization',
   'player.userPeople': (p: { user: string; people: string }) => `${p.user} (${p.people})`,

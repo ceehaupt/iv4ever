@@ -6,6 +6,7 @@ services:
       context: .
       args:
         APP_VERSION: ${APP_VERSION:-dev}
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
     ports:
       - "8080:8080"
     volumes:
