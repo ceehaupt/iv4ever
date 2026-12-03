@@ -83,6 +83,10 @@ component instead of introducing a new type scale. Reuse the existing 8–28px s
 Glass must remain readable over bright terrain and the Earth. Keep fields and research cards sufficiently solid.
 Do not add blur to every nested card: put the shared backdrop filter on the containing glass surface.
 
+City name and production plates are drawn in Pixi. They read the shared navy, text, brass, border, and control-radius
+tokens when labels rebuild. Player colors stay on the population badges with contrasting ink. Map plates use
+`--ui-map-plate-opacity` and become opaque in high contrast or with reduced transparency.
+
 ## Visualize buttons consistently
 
 For new standalone buttons, use the explicit `.ui-button` skin from `gameTheme.css`. It supplies the navy raised

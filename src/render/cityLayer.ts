@@ -13,6 +13,38 @@ import { CORNER_X, CORNER_Y, centerX, centerY, groundLine, liftOf, tileOutline }
 const EDGE_CORNERS: readonly (readonly [number, number])[] = [[5, 0], [4, 5], [3, 4], [2, 3], [1, 2], [0, 1]];
 const BORDER_INSET = 0.9;
 
+/** Read the shared HUD palette once per label rebuild, outside the render loop. */
+function cityPlateTheme() {
+  const css = getComputedStyle(document.body);
+  const token = (name: string) => css.getPropertyValue(`--ui-${name}`).trim();
+  const color = (name: string) => Number.parseInt(token(name).slice(1), 16);
+  return {
+    base: document.body.classList.contains('high-contrast') ? 0x000000 : color('base'),
+    edge: color('edge'),
+    line: color('line'),
+    heading: color('heading'),
+    text: color('text'),
+    muted: color('muted'),
+    gold: color('gold'),
+    radius: Number.parseFloat(token('radius-control')),
+    opacity: Number(token('map-plate-opacity')),
+    displayFont: token('font-display').split(',').map((family) => family.trim().replaceAll("'", '')),
+    textScale: document.body.classList.contains('large-text') ? 1.2 : 1,
+  };
+}
+
+type CityPlateTheme = ReturnType<typeof cityPlateTheme>;
+
+function plate(w: number, h: number, theme: CityPlateTheme, edge = theme.edge): Graphics {
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2 + 2, w, h, theme.radius).fill({ color: 0x000000, alpha: 0.24 });
+  g.roundRect(-w / 2, -h / 2, w, h, theme.radius)
+    .fill({ color: theme.base, alpha: theme.opacity }).stroke({ width: 1, color: edge });
+  g.moveTo(-w / 2 + theme.radius, -h / 2 + 1).lineTo(w / 2 - theme.radius, -h / 2 + 1)
+    .stroke({ width: 1, color: theme.text, alpha: 0.12 });
+  return g;
+}
+
 function tileCenter(map: GameMap, i: number): { x: number; y: number } {
   const c = i % map.width;
   const r = (i / map.width) | 0;
@@ -91,11 +123,12 @@ export class CityLayer {
     for (const t of camps) this.drawCamp(map, t);
     for (const t of villages) this.drawVillage(map, t);
     this.prodLabels = [];
+    const theme = cityPlateTheme();
     for (const copy of this.labelCopies) {
       copy.removeChildren().forEach((ch) => ch.destroy({ children: true }));
       for (const c of cities) {
-        copy.addChild(this.banner(map, c));
-        const prod = this.production(map, c);
+        copy.addChild(this.banner(map, c, theme));
+        const prod = this.production(map, c, theme);
         if (prod) {
           prod.visible = c.id !== this.focusId;
           copy.addChild(prod);
@@ -283,68 +316,83 @@ export class CityLayer {
     g.circle(p.x + 11, p.y - 18, 2.8).fill({ color: 0xdedede, alpha: 0.4 });
   }
 
-  private banner(map: GameMap, c: CityView): Container {
+  private banner(map: GameMap, c: CityView, theme: CityPlateTheme): Container {
     const p = tileCenter(map, c.tile);
     const box = new Container();
     const color = playerColor(c.owner);
     const name = new BitmapText({
       text: c.capital ? `★ ${c.name}` : c.name,
-      style: { fontFamily: 'Arial', fontSize: 11, fill: 0xffffff, fontWeight: 'bold' },
+      style: { fontFamily: theme.displayFont, fontSize: 13 * theme.textScale, fill: theme.heading, fontWeight: 'bold' },
     });
     // Size number light on dark player colors, dark on light ones (contrast, accessibility)
     const size = new BitmapText({
       text: String(c.size),
-      style: { fontFamily: 'Arial', fontSize: 11, fill: 0xffffff, fontWeight: 'bold' },
+      style: { fontFamily: 'system-ui', fontSize: 11 * theme.textScale, fill: 0xffffff, fontWeight: 'bold' },
     });
     size.tint = inkColor(color);
     // Own city connected to the capital (trade network): chain link after the name.
     const linked = !c.capital && !!c.own?.connected;
-    const w = name.width + 26 + (linked ? 13 : 0);
-    const bg = new Graphics();
-    bg.roundRect(-w / 2, -8, w, 16, 8).fill({ color: 0x10151f, alpha: 0.82 }).stroke({ width: 1.5, color });
-    bg.circle(-w / 2 + 8, 0, 7).fill(color);
+    const badgeWidth = Math.max(16, size.width + 8);
+    const badgeHeight = Math.max(15, size.height + 2);
+    const h = Math.ceil(Math.max(name.height, badgeHeight) + 6);
+    const nameOffset = badgeWidth + 9;
+    const w = Math.ceil(name.width + nameOffset + (linked ? 22 : 8));
+    const bg = plate(w, h, theme, c.capital ? theme.gold : theme.edge);
+    bg.roundRect(-w / 2 + 3, -badgeHeight / 2, badgeWidth, badgeHeight, 4).fill(color);
     if (linked) {
-      const lx = -w / 2 + 18 + name.width + 9;
-      bg.roundRect(lx - 5.5, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: 0xf2c230 });
-      bg.roundRect(lx - 1, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: 0xf2c230 });
+      const lx = w / 2 - 11;
+      bg.roundRect(lx - 5.5, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: theme.gold });
+      bg.roundRect(lx - 1, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: theme.gold });
     }
     size.anchor.set(0.5);
-    size.position.set(-w / 2 + 8, 0);
+    size.position.set(-w / 2 + 3 + badgeWidth / 2, 0);
     name.anchor.set(0, 0.5);
-    name.position.set(-w / 2 + 18, 0);
+    name.position.set(-w / 2 + nameOffset, 0);
     box.addChild(bg, size, name);
     // Above the unit badge so both stay readable.
-    box.position.set(p.x, p.y - 42);
+    box.position.set(p.x, p.y - 34 - h / 2);
     return box;
   }
 
   /** Own cities: current item with a progress bar below the city (not while the city is open). */
-  private production(map: GameMap, c: CityView): Container | null {
+  private production(map: GameMap, c: CityView, theme: CityPlateTheme): Container | null {
     const o = c.own;
     if (!o) return null;
     const p = tileCenter(map, c.tile);
     const box = new Container();
     const item = o.producing;
     // Conversions never finish: no turn count.
-    const turns = item?.item.kind === 'process' ? '' : o.turnsToBuild !== null ? ` · ${o.turnsToBuild}` : ' · –';
+    const finite = !!item && item.item.kind !== 'process';
     const label = new BitmapText({
-      text: item ? `${buildItemName(item.item)}${turns}` : t('map.nothingToBuild'),
-      style: { fontFamily: 'Arial', fontSize: 10, fill: item ? 0xffffff : 0xffb74a, fontWeight: 'bold' },
+      text: item ? buildItemName(item.item) : t('map.nothingToBuild'),
+      style: { fontFamily: 'system-ui', fontSize: 11 * theme.textScale, fill: item ? theme.text : theme.gold, fontWeight: 'bold' },
     });
-    const w = Math.max(60, label.width + 12);
-    const bg = new Graphics();
-    if (item) {
-      const frac = Math.max(0, Math.min(1, o.prodStored / Math.max(1, item.cost)));
-      bg.roundRect(-w / 2, -8, w, 20, 4).fill({ color: 0x10151f, alpha: 0.82 });
-      bg.rect(-w / 2 + 4, 6, w - 8, 3).fill(0x3a3f4a);
-      if (frac > 0) bg.rect(-w / 2 + 4, 6, (w - 8) * frac, 3).fill(0xe0913f);
-    } else {
-      bg.roundRect(-w / 2, -8, w, 15, 4).fill({ color: 0x10151f, alpha: 0.82 }).stroke({ width: 1, color: 0xffb74a });
+    const turns = finite ? new BitmapText({
+      text: String(o.turnsToBuild ?? '–'),
+      style: { fontFamily: 'system-ui', fontSize: 11 * theme.textScale, fill: theme.muted },
+    }) : null;
+    const rowHeight = Math.ceil(Math.max(label.height, turns?.height ?? 0) + 7);
+    const h = rowHeight + (finite ? 6 : 0);
+    const w = Math.max(60, Math.ceil(label.width + (turns ? turns.width + 12 : 0) + 14));
+    const bg = plate(w, h, theme, item ? theme.edge : theme.gold);
+    const rowY = (rowHeight - h) / 2;
+    if (turns) {
+      const divider = w / 2 - turns.width - 13;
+      bg.moveTo(divider, rowY - 5).lineTo(divider, rowY + 5).stroke({ width: 1, color: theme.edge });
+      turns.anchor.set(1, 0.5);
+      turns.position.set(w / 2 - 7, rowY);
     }
-    label.anchor.set(0.5);
-    label.position.set(0, -1);
+    if (finite) {
+      const frac = Math.max(0, Math.min(1, o.prodStored / Math.max(1, item.cost)));
+      const trackWidth = w - 14;
+      bg.roundRect(-trackWidth / 2, h / 2 - 7, trackWidth, 3, 1.5).fill(theme.line);
+      if (frac > 0) bg.roundRect(-trackWidth / 2, h / 2 - 7, trackWidth * frac, 3, 1.5).fill(theme.gold);
+    }
+    label.anchor.set(turns ? 0 : 0.5, 0.5);
+    label.position.set(turns ? -w / 2 + 7 : 0, rowY);
     box.addChild(bg, label);
-    box.position.set(p.x, p.y + 20);
+    if (turns) box.addChild(turns);
+    box.position.set(p.x, p.y + 12 + h / 2);
     return box;
   }
 
