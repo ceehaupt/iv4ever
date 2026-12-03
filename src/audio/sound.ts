@@ -1,6 +1,7 @@
 /**
- * Sound without audio files: effects are synthesized with WebAudio, the music is generative
- * (calm chord pads and a pentatonic melody). So there are no licensing questions and nothing to load.
+ * Effects are synthesized with WebAudio (no audio files). The background music is a looped track
+ * ("Shakkar" by Chris Murphy, CC0, see docs/SOURCES.md), loaded only once music first plays
+ * and looped gaplessly as an AudioBuffer.
  * The AudioContext only starts after the first user input (browser requirement).
  */
 export type Sfx = 'click' | 'move' | 'hit' | 'found' | 'turn' | 'tech' | 'victory' | 'error';
@@ -12,8 +13,9 @@ export interface SoundSettings {
   musicOn: boolean;
 }
 
-const PENTA = [0, 2, 4, 7, 9];
-const ROOTS = [57, 60, 55, 62]; // A, C, G, D (MIDI)
+const MUSIC_URL = `${import.meta.env.BASE_URL}music/shakkar.ogg`;
+/** Fade in of the music in seconds (fade out takes a third of it). */
+const MUSIC_FADE = 1.5;
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -22,8 +24,12 @@ export class SoundEngine {
   private masterGain!: GainNode;
   private sfxGain!: GainNode;
   private musicGain!: GainNode;
-  private musicTimer = 0;
-  private bar = 0;
+  /** Decoded track (resolves to null when loading failed). */
+  private musicBuffer: Promise<AudioBuffer | null> | null = null;
+  private musicSource: AudioBufferSourceNode | null = null;
+  private musicFade!: GainNode;
+  /** Wanted state – loading is asynchronous, so a later stop must win over an earlier start. */
+  private musicWanted = false;
   private settings: SoundSettings = { master: 0.7, sfx: 0.8, music: 0.35, musicOn: true };
 
   /** Call on the first click/key press. */
@@ -38,8 +44,9 @@ export class SoundEngine {
     this.masterGain = this.ctx.createGain();
     this.sfxGain = this.ctx.createGain();
     this.musicGain = this.ctx.createGain();
+    this.musicFade = this.ctx.createGain();
     this.sfxGain.connect(this.masterGain);
-    this.musicGain.connect(this.masterGain);
+    this.musicFade.connect(this.musicGain).connect(this.masterGain);
     this.masterGain.connect(this.ctx.destination);
     this.apply(this.settings);
   }
@@ -49,7 +56,7 @@ export class SoundEngine {
     if (!this.ctx) return;
     this.masterGain.gain.value = s.master;
     this.sfxGain.gain.value = s.sfx;
-    this.musicGain.gain.value = s.music * 0.5;
+    this.musicGain.gain.value = s.music;
     if (s.musicOn && s.music > 0) this.startMusic();
     else this.stopMusic();
   }
@@ -119,43 +126,47 @@ export class SoundEngine {
     }
   }
 
-  private startMusic(): void {
-    if (!this.ctx || this.musicTimer) return;
-    const step = () => {
-      if (!this.ctx) return;
-      const t = this.ctx.currentTime + 0.05;
-      const root = ROOTS[this.bar % ROOTS.length];
-      // Chord pad (root, fifth, octave) with a long swell and fade
-      for (const s of [0, 7, 12]) this.pad(midi(root - 12 + s), t, 7.5);
-      // Pentatonic melody, sparse
-      for (let k = 0; k < 4; k++) {
-        if (Math.random() < 0.55) {
-          const n = root + PENTA[Math.floor(Math.random() * PENTA.length)] + (Math.random() < 0.3 ? 12 : 0);
-          this.tone(midi(n), t + k * 1.8 + Math.random() * 0.3, 1.6, 'sine', 0.05, this.musicGain);
-        }
-      }
-      this.bar++;
-    };
-    step();
-    this.musicTimer = window.setInterval(step, 7200);
+  private loadMusic(): Promise<AudioBuffer | null> {
+    this.musicBuffer ??= fetch(MUSIC_URL)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${MUSIC_URL}`))))
+      .then((data) => this.ctx!.decodeAudioData(data))
+      .catch((err: unknown) => {
+        // Without music (offline, format not supported) the game simply plays on silently.
+        console.warn('Music could not be loaded:', err);
+        return null;
+      });
+    return this.musicBuffer;
   }
 
-  private pad(freq: number, start: number, dur: number): void {
-    const ctx = this.ctx!;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(0.04, start + 2.5);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    o.connect(g).connect(this.musicGain);
-    o.start(start);
-    o.stop(start + dur + 0.1);
+  private startMusic(): void {
+    if (!this.ctx || this.musicWanted) return;
+    this.musicWanted = true;
+    void this.loadMusic().then((buffer) => {
+      const ctx = this.ctx;
+      if (!ctx || !buffer || !this.musicWanted || this.musicSource) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.connect(this.musicFade);
+      const t = ctx.currentTime;
+      this.musicFade.gain.cancelScheduledValues(t);
+      this.musicFade.gain.setValueAtTime(0, t);
+      this.musicFade.gain.linearRampToValueAtTime(1, t + MUSIC_FADE);
+      src.start(t);
+      this.musicSource = src;
+    });
   }
 
   private stopMusic(): void {
-    clearInterval(this.musicTimer);
-    this.musicTimer = 0;
+    this.musicWanted = false;
+    const src = this.musicSource;
+    if (!src || !this.ctx) return;
+    this.musicSource = null;
+    const t = this.ctx.currentTime;
+    const end = t + MUSIC_FADE / 3;
+    this.musicFade.gain.cancelScheduledValues(t);
+    this.musicFade.gain.setValueAtTime(this.musicFade.gain.value, t);
+    this.musicFade.gain.linearRampToValueAtTime(0, end);
+    src.stop(end);
   }
 }

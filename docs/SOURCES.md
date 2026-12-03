@@ -103,3 +103,9 @@ Only public domain files or files under CC0, CC BY or CC BY-SA are used (scaled 
 | combustion | [Internal combustion engine](https://en.wikipedia.org/wiki/Internal_combustion_engine) | [File:Four_stroke_engine_diagram.jpg](https://commons.wikimedia.org/wiki/File:Four_stroke_engine_diagram.jpg) | User:Wapcaplet | [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/) |
 | ideologies | [Ideology](https://en.wikipedia.org/wiki/Ideology) | – (no page image) | – | – |
 | radio | [Radio](https://en.wikipedia.org/wiki/Radio) | [File:Radio_towers_on_Sandia_Peak_-_closeup.jpg](https://commons.wikimedia.org/wiki/File:Radio_towers_on_Sandia_Peak_-_closeup.jpg) | Maveric149 (Daniel Mayer) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+
+## Music
+
+| Track | File | Author | License |
+|---|---|---|---|
+| [Shakkar](https://opengameart.org/content/shakkar) (OpenGameArt) | public/music/shakkar.ogg | Chris Murphy (zesona) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |

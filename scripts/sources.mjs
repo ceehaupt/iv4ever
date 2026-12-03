@@ -14,6 +14,16 @@ const imageCells = (e) => e.image
   ? `[${e.image.title}](${e.image.source}) | ${cell(e.image.artist)} | ${e.image.licenseUrl ? `[${e.image.license}](${e.image.licenseUrl})` : e.image.license}`
   : `– (${e.imageSkipped ?? 'missing'}) | – | –`;
 
+/** Music is added by hand (public/music/), not fetched – keep this list in step with the files. */
+const MUSIC_SECTION = [
+  '## Music',
+  '',
+  '| Track | File | Author | License |',
+  '|---|---|---|---|',
+  '| [Shakkar](https://opengameart.org/content/shakkar) (OpenGameArt) | public/music/shakkar.ogg | Chris Murphy (zesona) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |',
+  '',
+];
+
 async function load(file) {
   return existsSync(file) ? JSON.parse(await readFile(file, 'utf8')) : {};
 }
@@ -46,6 +56,7 @@ export async function writeSources() {
     '|---|---|---|---|---|',
     ...Object.entries(techs).map(([key, e]) => `| ${key} | ${e.article ? `[${e.article}](${e.url})` : '–'} | ${imageCells(e)} |`),
     '',
+    ...MUSIC_SECTION,
   ];
   await writeFile('docs/SOURCES.md', lines.join('\n'));
 }
