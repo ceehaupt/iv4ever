@@ -116,12 +116,34 @@ export function attitudeLabel(v: number): string {
   return v >= 5 ? 'friendly' : v >= 2 ? 'favorable' : v > -2 ? 'neutral' : v > -5 ? 'suspicious' : 'hostile';
 }
 
-function name(p: Player, object = false): string {
-  return p.human ? (object ? 'you' : 'You') : p.name;
+/**
+ * Does an event text address the recipient themselves? Only humans – texts to computer players stay in the third
+ * person (evaluations in tools/autoplay read them). Every recipient gets their own text, so that with several
+ * humans nobody reads the other one as "You".
+ */
+function isYou(p: Player, recipient: number): boolean {
+  return p.human && p.id === recipient;
 }
 
-/** Verb ending for subject `p`: "You declare" vs. "Rome declares". */
-const s = (p: Player) => (p.human ? '' : 's');
+/** Name from the recipient's view; for the recipient themselves "You" (or "you" as object). */
+function nameFor(p: Player, recipient: number, object = false): string {
+  return isYou(p, recipient) ? (object ? 'you' : 'You') : p.name;
+}
+
+/** Verb ending for subject `p` from the recipient's view: "You declare" vs. "Rome declares". */
+function sFor(p: Player, recipient: number): string {
+  return isYou(p, recipient) ? '' : 's';
+}
+
+/** The same event for several recipients, text per recipient. */
+function tell(events: TurnEvent[], recipients: Iterable<number>, text: (r: number) => string, tile = -1): void {
+  for (const r of new Set(recipients)) events.push({ player: r, text: text(r), tile });
+}
+
+/** "A and B" from the recipient's view ("you and B"). */
+function between(state: GameState, a: number, b: number, recipient: number): string {
+  return `${nameFor(state.players[a], recipient, true)} and ${nameFor(state.players[b], recipient, true)}`;
+}
 
 function civs(state: GameState): Player[] {
   return state.players.filter((p) => !p.barbarian && p.alive);
@@ -142,8 +164,8 @@ export function updateContacts(state: GameState, events: TurnEvent[]): void {
       if (sees(a, b) || sees(b, a)) {
         r.met = true;
         r.since = state.turn;
-        events.push({ player: a.id, text: `First contact: ${name(b)}${b.persona ? ` (${b.persona.leader})` : ''}`, tile: -1 });
-        events.push({ player: b.id, text: `First contact: ${name(a)}${a.persona ? ` (${a.persona.leader})` : ''}`, tile: -1 });
+        events.push({ player: a.id, text: `First contact: ${b.name}${b.persona ? ` (${b.persona.leader})` : ''}`, tile: -1 });
+        events.push({ player: b.id, text: `First contact: ${a.name}${a.persona ? ` (${a.persona.leader})` : ''}`, tile: -1 });
       }
     }
   }
@@ -165,8 +187,8 @@ export function declareWar(state: GameState, a: number, b: number, events: TurnE
   }
   const an = state.players[a];
   const bn = state.players[b];
-  const text = an.human ? `You declare war on ${bn.name}!` : bn.human ? `${an.name} declares war on you!` : `${an.name} declares war on ${bn.name}!`;
-  for (const p of [a, b]) events.push({ player: p, text, tile: -1 });
+  tell(events, [a, b], (r) =>
+    isYou(an, r) ? `You declare war on ${bn.name}!` : isYou(bn, r) ? `${an.name} declares war on you!` : `${an.name} declares war on ${bn.name}!`);
   // Alliance case: allies of the attacked party join on its side (not vice versa – purely defensive alliance).
   for (const ally of alliesOf(state, b)) {
     if (ally === a) continue;
@@ -178,8 +200,9 @@ export function declareWar(state: GameState, a: number, b: number, events: TurnE
     ra.alliance = false;
     ra.since = state.turn;
     ra.aggressor = a;
-    const t = `${name(state.players[ally])} join${s(state.players[ally])} the war as an ally of ${name(bn, true)} against ${name(an, true)}`;
-    for (const p of [ally, a, b]) events.push({ player: p, text: t, tile: -1 });
+    const al = state.players[ally];
+    tell(events, [ally, a, b], (r) =>
+      `${nameFor(al, r)} join${sFor(al, r)} the war as an ally of ${nameFor(bn, r, true)} against ${nameFor(an, r, true)}`);
   }
   cutWarRoutes(state, events);
 }
@@ -205,7 +228,8 @@ export function cancelAlliance(state: GameState, a: number, b: number, events: T
   if (!r.alliance) return;
   r.alliance = false;
   remember(state, b, a, -3);
-  for (const p of [a, b]) events.push({ player: p, text: `${name(state.players[a])} cancel${s(state.players[a])} the alliance with ${name(state.players[b], true)}`, tile: -1 });
+  const pa = state.players[a];
+  tell(events, [a, b], (r) => `${nameFor(pa, r)} cancel${sFor(pa, r)} the alliance with ${nameFor(state.players[b], r, true)}`);
 }
 
 /** Make peace: foreign troops leave the respective territory (to their nearest own city). */
@@ -232,7 +256,7 @@ export function makePeace(state: GameState, a: number, b: number, events: TurnEv
     }
   }
   for (const p of [a, b]) refreshVision(state, p);
-  for (const p of [a, b]) events.push({ player: p, text: `Peace between ${name(state.players[a])} and ${name(state.players[b], true)}`, tile: -1 });
+  tell(events, [a, b], (r) => `Peace between ${between(state, a, b, r)}`);
 }
 
 /** AI makes an offer: to humans as a pending offer, to AIs directly (with a reaction to rejection). */
@@ -361,25 +385,26 @@ export function execute(state: GameState, from: number, to: number, p: Proposal,
   if (p.kind === 'alliance') {
     r.alliance = true;
     r.openBorders = true;
-    for (const x of [from, to]) events.push({ player: x, text: `Alliance between ${name(state.players[from])} and ${name(state.players[to], true)} – shared vision, assistance against attacks`, tile: -1 });
+    tell(events, [from, to], (r) => `Alliance between ${between(state, from, to, r)} – shared vision, assistance against attacks`);
     return;
   }
   if (p.kind === 'demand') {
     for (const i of p.get) transferItem(state, to, from, i);
     remember(state, to, from, -2);
-    for (const x of [from, to]) events.push({ player: x, text: `${name(state.players[to])} meet${s(state.players[to])} the demand of ${name(state.players[from], true)}`, tile: -1 });
+    const pt = state.players[to];
+    tell(events, [from, to], (r) => `${nameFor(pt, r)} meet${sFor(pt, r)} the demand of ${nameFor(state.players[from], r, true)}`);
     return;
   }
   if (p.kind === 'openBorders') {
     r.openBorders = true;
-    for (const x of [from, to]) events.push({ player: x, text: `Open borders between ${name(state.players[from])} and ${name(state.players[to], true)}`, tile: -1 });
+    tell(events, [from, to], (r) => `Open borders between ${between(state, from, to, r)}`);
     return;
   }
   for (const i of p.give) transferItem(state, from, to, i);
   for (const i of p.get) transferItem(state, to, from, i);
   remember(state, to, from, 1);
   remember(state, from, to, 1);
-  for (const x of [from, to]) events.push({ player: x, text: `Trade between ${name(state.players[from])} and ${name(state.players[to], true)} concluded`, tile: -1 });
+  tell(events, [from, to], (r) => `Trade between ${between(state, from, to, r)} concluded`);
 }
 
 /** Every MEMORY_FADE turns each memory moves 1 towards 0 (grudges and gratitude fade). */

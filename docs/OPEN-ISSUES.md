@@ -9,15 +9,19 @@ Labels: **[Done]** = implemented · **[Bug]** = behavior is wrong or blocks the 
 
 ## Online multiplayer
 
-- **[Done] Leaving blocks the game.** The relay queues leaving as an action; the AI takes over at the same point on all machines.
-- **[Done] Rejoining** with a token and grace period; the server replays all actions, the AI returns the seat.
-- **[Done] Saving/resuming online:** the host saves, resuming in a new room (missing humans → AI).
-- **[Done] Repair on desync:** the host automatically distributes their state, everyone re-applies later actions.
-- **[Done] Version check** (package version + git revision); other versions cannot join.
-- **[Done] Relay hardened:** message validation, size and rate limits, room limit, tokens; TLS via a reverse proxy (`docs/SERVER.md`).
-- **[Limit] Lockstep trusts the clients:** every client knows the full state. Cheating (reading the fog) is technically possible.
-- **[Done]** Up to 8 humans online.
-- **[Done]** Chat in the game and a time limit per turn (chosen by the host, enforced by the server).
+- **[Done] Game server instead of lockstep (M11):** the server computes the game, every browser only receives its own view –
+  reading the fog is no longer possible (former [Limit]). One server runs many games, persistent across restarts.
+- **[Done] Games over days:** absent players keep their seat, "My games", turn times up to 3 days, seat link for other devices.
+- **[Done] Version check** (protocol + package version + git revision); old tabs are asked to reload.
+- **[Done] Server hardened:** validation of all commands (fuzz test), size and rate limits, limits for new games per IP,
+  seat keys stored only as a hash; TLS via a reverse proxy (`docs/SERVER.md`).
+- **[Done]** Up to 8 humans online (depending on map size), chat in the game, lobby with civilization and color per seat.
+- **[Limit] No accounts:** whoever deletes their browser data without keeping the seat link can no longer reach their seat
+  (the creator can hand it to the AI).
+- **[Limit] Residual information:** sequential unit/city numbers reveal approximate totals; colors of unknown
+  civilizations, the timing of other players' moves and the cargo of foreign ships in sight are visible.
+- **[Limit]** No notification outside the page (email/push) when it is your turn.
+- **[Limit]** Continuing a local save game online is no longer possible (formerly the host loaded it into a new room).
 
 ## Computer players (AI)
 

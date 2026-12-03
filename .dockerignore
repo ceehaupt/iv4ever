@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-server
+data
+logs
+reports
+test-results
+playwright-report
+storybook-static
+.git
+.idea
+.vscode
+*.log
+.env

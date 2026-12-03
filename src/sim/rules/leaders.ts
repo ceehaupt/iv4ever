@@ -153,6 +153,20 @@ export const PLAYER_COLOR_COUNT = 18;
 /** Maximum length of custom names (leader, civilization). */
 export const MAX_NAME_LENGTH = 24;
 
+/** Choice of a human seat in an online game (civilization, color, names); missing values are assigned by seed. */
+export interface SeatChoice {
+  /** Civilization (index in PERSONAS). */
+  leader?: number;
+  /** Leader within the civilization (index in its leaders). */
+  ruler?: number;
+  /** Color (slot in the player palette). */
+  color?: number;
+  leaderName?: string;
+  peopleName?: string;
+  /** Name of the player in the lobby. */
+  user?: string;
+}
+
 /** Sanitize a custom name: no HTML special characters, whitespace collapsed, truncated; empty = undefined. */
 export function cleanName(raw: string | undefined): string | undefined {
   if (typeof raw !== 'string') return undefined;

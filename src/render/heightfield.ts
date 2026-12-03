@@ -72,6 +72,13 @@ export class HeightField {
   private readonly centers = new Map<number, number>();
   /** Cache for at() (outlines and lines query the same points again and again), grid 1/8 pixel. */
   private readonly memo = new Map<number, number>();
+  /**
+   * Known tiles (1) – unknown ones contribute nothing to the height: the main thread only has empty values there (terrain 0
+   * = ocean), otherwise the edge of the explored area would drop towards the sea. null = everything known (editor, debug reveal).
+   */
+  private known: Uint8Array | null = null;
+  /** Counts every change of the heights – derived caches (satellite.ts) discard themselves by it. */
+  generation = 0;
 
   constructor(private readonly map: GameMap) {
     this.wrap = map.wrapX;
@@ -86,6 +93,35 @@ export class HeightField {
     ({ f: this.fFine, p: this.pFine } = fit(1 / 9));
     this.elev = new Float32Array(map.width * map.height);
     for (let i = 0; i < this.elev.length; i++) this.elev[i] = elevation(map, i);
+  }
+
+  /**
+   * Take over the fog (fog > 0 = known). Tiles that became known are re-evaluated; redrawing the rows is up to
+   * the caller (changedRows).
+   */
+  setKnown(fog: Uint8Array | null): void {
+    const prev = this.known;
+    if (!fog) {
+      this.known = null;
+      if (prev) this.invalidate([]);
+      return;
+    }
+    const next = new Uint8Array(fog.length);
+    const changed: number[] = [];
+    for (let i = 0; i < fog.length; i++) {
+      next[i] = fog[i] ? 1 : 0;
+      if (!prev || prev[i] !== next[i]) changed.push(i);
+    }
+    this.known = next;
+    if (changed.length) this.invalidate(changed);
+  }
+
+  /** Tiles have changed (newly explored, climate change): new base height, clear caches. */
+  invalidate(tiles: readonly number[]): void {
+    for (const t of tiles) this.elev[t] = elevation(this.map, t);
+    this.memo.clear();
+    this.centers.clear();
+    this.generation++;
   }
 
   /** Height at the tile center (for units, cities, markers). */
@@ -131,7 +167,9 @@ export class HeightField {
     let sm = 0;
     let sh = 0;
     let sl = 0;
+    const known = this.known;
     const add = (t: number) => {
+      if (known && !known[t]) return;
       const c = t % map.width;
       const r = (t / map.width) | 0;
       let dx = COL_W * (c + 0.5 * (r & 1)) - gx;

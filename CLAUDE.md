@@ -1,6 +1,6 @@
 # iv4ever
 
-Turn-based 4X strategy game in the browser (hex tiles, 2.5D) against the AI, in hotseat or online in lockstep.
+Turn-based 4X strategy game in the browser (hex tiles, 2.5D) against the AI, in hotseat or online via the game server.
 Plan and milestones: `docs/ROADMAP.md`, open issues: `docs/OPEN-ISSUES.md`, concrete next steps: `docs/AUFGABEN.md` (checkboxes, synced with the Second Brain – keep this file name and its task texts in German), game rules: `docs/RULES.md` (keep up to date when rules change).
 `docs/RULES-DATA.md` is generated from the rule tables (`npm run docs`); a test fails if it is out of date.
 Language: UI, code identifiers, comments and docs in English.
@@ -16,10 +16,13 @@ Wikipedia, CC BY-SA) and images (Commons, only public domain/CC0/CC BY/CC BY-SA)
 
 ## Architecture
 
-- `src/sim/` – game logic, pure and deterministic, no DOM/Pixi, no `Math.random()` (only `Rng`). Runs in the worker.
-  Also platform-identical for online lockstep: no `Math.pow/exp/log/hypot/sin/cos` in the simulation – use `sim/detmath.ts` or `Math.sqrt`.
+- `src/sim/` – game logic, pure and deterministic, no DOM/Pixi, no `Math.random()` (only `Rng`). Runs in the worker and on the game server (Node).
+  Also platform-identical (crash reports/test games reproducible): no `Math.pow/exp/log/hypot/sin/cos` in the simulation – use `sim/detmath.ts` or `Math.sqrt`.
 - `src/sim/ai.ts` – AI; `diplomacy.ts`, `victory.ts`, `events.ts`, `naval.ts`; `rules/doctrines.ts`, `rules/leaders.ts`.
-- `src/net/online.ts` + `server/relay.mjs` – online multiplayer (the server only orders actions, it computes nothing).
+- `src/host/` – shared by worker and server: `view.ts` (view per player: fog, memory, event filter), `session.ts` (turn flow with several humans).
+- `server/` – game server (Node, `npm run server`, Docker): computes online games itself, many games, storage in `DATA_DIR`;
+  `room.ts` (one game), `registry.ts` (all games), `store.ts` (storage), `validate.ts` (validate every input!). Docs: `docs/SERVER.md`.
+- `src/net/` – browser side: `backend.ts` (local/server host), `identity.ts` (seat keys), `viewDelta.ts`, `wire.ts`.
 - `src/sim/rules/` – game data (terrain, resources, units, buildings, technologies, doctrines …) as tables; `catalog.ts` turns them into the tables for the handbook and `RULES-DATA.md`.
 - `src/sim/gen/` – world generation: plate tectonics (`tectonics.ts`, mountain ranges), rivers (downhill only), resources, start positions; entry point `src/sim/mapgen.ts`.
 - The world wraps east-west: neighbors/distances always via `src/sim/hex.ts` (`tileAt`, `neighborOf`, `tileDistance`), never compute `c ± 1` yourself.
@@ -27,10 +30,11 @@ Wikipedia, CC BY-SA) and images (Commons, only public domain/CC0/CC BY/CC BY-SA)
 - `src/sim/city.ts` – cities: founding, tile ownership, worked tiles, growth, production, mood/supply.
 - `src/sim/work.ts` – worker jobs (checking/applying, also used by the UI); `rules/techs.ts`, `rules/improvements.ts`, `rules/buildings.ts` (only append indices at the end – they are stored in save games).
 - `src/sim/combat.ts` – combat formula (pure, also used for the prediction in the UI); `war.ts` – attack, conquest, healing; `barbarians.ts` – raiders.
-- `src/sim/game.ts` – game state, commands, turn change, economy, research; `path.ts` (A*), `vision.ts` (line of sight), `save.ts` (versioned save format – increase `SAVE_VERSION` on changes).
+- `src/sim/game.ts` – game state, commands, turn change, economy, research; `path.ts` (A*), `vision.ts` (line of sight), `memory.ts` (last seen state in the fog), `save.ts` (versioned save format – increase `SAVE_VERSION` on changes; the server loads old saves).
 - `src/worker/` – worker entry point, holds the game state; `storage.ts` = IndexedDB.
-- The main thread only gets `GameView` (the human's view, fog!) – never the full state.
-- `src/protocol.ts` – the only interface worker ↔ main thread.
+- The main thread only gets `GameView` (the human's view, fog!) – never the full state, only explored map tiles, no world seed.
+- `src/protocol.ts` – the only interface worker/server ↔ main thread (FromWorker, ClientMsg/ServerMsg).
+- Create event texts per recipient ("You" only for the human addressed).
 - `src/render/` – PixiJS renderer. Projection/constants in `projection.ts`; drawing order row by row back → front.
   Two map views (⚙ → Display): simple (`mapView.ts`, Graphics, flat plane) and detailed (`satellite.ts`, own
   WebGL shader, procedural, no texture files) on a continuous heightfield (`heightfield.ts`). Never compute heights yourself:
@@ -73,7 +77,8 @@ Node via nvm (`.nvmrc` = 26):
 ```bash
 npm run dev        # dev server
 npm run build      # typecheck + production build
-npm test           # Vitest (simulation)
+npm test           # Vitest (simulation, game server)
+npm run server     # build and start the game server (port 8787, page from dist/ + WebSocket /ws)
 npm run docs       # regenerate docs/RULES-DATA.md
 npm run storybook  # Storybook on http://localhost:6006 (try out UI building blocks individually)
 ```

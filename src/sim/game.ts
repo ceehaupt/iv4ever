@@ -1,4 +1,5 @@
 import { foundBlocker, foundReligion, missionize, type Religion, religionTurn, stateReligion, TENETS, type TenetKey } from './religion';
+import { createMemory, type PlayerMemory, rememberTiles } from './memory';
 import { environmentTurn } from './environment';
 import { frontierTiles, hasUnexplored } from './explore';
 import { airStrike, rebase } from './air';
@@ -22,7 +23,7 @@ import { markVisible } from './vision';
 import { DEFAULT_DOCTRINES, DOCTRINES } from './rules/doctrines';
 import { tileDistance } from './hex';
 import { randomEvents } from './events';
-import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, personaOf, playerTraits, rulerFor, slotFor, unitForPeople } from './rules/leaders';
+import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, personaOf, playerTraits, rulerFor, type SeatChoice, slotFor, unitForPeople } from './rules/leaders';
 import { applyJob, jobBlocker, jobTurns } from './work';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
 import { sailable, unitCost } from './naval';
@@ -129,6 +130,8 @@ export interface Player {
   leaderName?: string;
   /** Has had a city before (after that the civilization is eliminated without cities, see checkEliminations). */
   foundedCity?: boolean;
+  /** Last seen state in the fog (humans only, only for the view – see memory.ts). */
+  memory?: PlayerMemory;
 }
 
 /** A player's economic balance per turn. */
@@ -247,25 +250,31 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
   const n = world.map.width * world.map.height;
   // humans: 0 = pure AI game (automated test games), otherwise at least one human.
   const humans = options.humans === 0 ? 0 : Math.max(1, Math.min(world.starts.length, options.humans ?? 1));
-  // Assign civilizations: the first human may choose theirs (options.leader), everyone else gets one by seed.
+  // Assign civilizations: humans may choose theirs (online per seat: options.seats, otherwise the first: options.leader),
+  // everyone else gets one by seed.
   const isHuman = world.starts.map((_, id) => id < humans);
+  const seats: SeatChoice[] = options.seats ??
+    [{ leader: options.leader, ruler: options.ruler, color: options.color, leaderName: options.leaderName, peopleName: options.peopleName }];
   const slots = humans === 0
     ? world.starts.map((_, id) => slotFor(options.seed, id))
-    : assignSlots(options.seed, isHuman, [options.leader]);
-  const colors = assignColors(slots, humans > 0 ? [options.color] : []);
-  // Leader: the first human picks one for the chosen civilization, everyone else (and "random") by seed.
-  const chosenRuler = (slot: number) => {
-    const r = options.ruler;
-    return r !== undefined && Number.isInteger(r) && r >= 0 && r < PERSONAS[slot].leaders.length ? r : undefined;
+    : assignSlots(options.seed, isHuman, seats.map((x) => x.leader));
+  const colors = assignColors(slots, humans > 0 ? seats.map((x) => x.color) : []);
+  // Leader: each human seat picks one for the chosen civilization, everyone else (and "random") by seed.
+  const chosenRuler = (id: number, slot: number) => {
+    const seat = id < humans ? seats[id] : undefined;
+    const r = seat?.ruler;
+    return seat && slot === seat.leader && r !== undefined && Number.isInteger(r) && r >= 0 && r < PERSONAS[slot].leaders.length ? r : undefined;
   };
-  const rulers = slots.map((slot, id) => (id === 0 && humans > 0 && slot === options.leader ? chosenRuler(slot) : undefined) ?? rulerFor(options.seed, slot));
+  const rulers = slots.map((slot, id) => chosenRuler(id, slot) ?? rulerFor(options.seed, slot));
   const players: Player[] = world.starts.map((_, id) => {
     const persona = personaOf(slots[id], rulers[id]);
     if (id < humans) {
-      // Custom names apply to the first human (like the civilization choice).
-      const people = (id === 0 ? cleanName(options.peopleName) : undefined) ?? persona.people;
-      const leaderName = id === 0 ? cleanName(options.leaderName) : undefined;
-      const name = humans > 1 ? `Player ${id + 1} (${people})` : people;
+      // Custom names apply to the seat that chose them (like the civilization choice).
+      const seat = seats[id];
+      const people = cleanName(seat?.peopleName) ?? persona.people;
+      const leaderName = cleanName(seat?.leaderName);
+      const user = cleanName(seat?.user);
+      const name = user ? `${user} (${people})` : humans > 1 ? `Player ${id + 1} (${people})` : people;
       return { ...newPlayer(id, n, name, true), slot: slots[id], ruler: rulers[id], color: colors[id], ...(leaderName ? { leaderName } : {}) };
     }
     return { ...newPlayer(id, n, persona.people, false), persona, slot: slots[id], ruler: rulers[id], color: colors[id] };
@@ -304,13 +313,14 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
 }
 
 /**
- * A human leaves the online game: the AI takes over their civilization. Deterministic (personality from seed and slot)
- * so all machines keep the same state in lockstep.
+ * A human leaves the online game: the AI takes over their civilization (with its own personality).
  */
 export function handOverToAi(state: GameState, id: number): void {
   const p = state.players[id];
   if (!p || !p.human) return;
   p.human = false;
+  // The memory goes stale while the AI plays; on return it is recreated from the explored tiles.
+  delete p.memory;
   // The AI continues the civilization with its own personality (older saves without a slot: by seed).
   p.persona = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0) : personaFor(state.options.seed, id - 1 + state.players.length);
   p.name = `${p.name} (AI)`;
@@ -359,6 +369,9 @@ function computeVision(state: GameState, playerId: number, allies: number[]): vo
   const vis = p.visible;
   const explored = p.explored;
   const owner = state.tileOwner;
+  // Humans remember how tiles looked when they left their sight (state until now, then the newly visible).
+  const mem = p.human ? (p.memory ??= createMemory(state, p)) : undefined;
+  if (mem) rememberTiles(state, p, mem, vis);
   vis.fill(0);
   for (const u of state.units) {
     if (src[u.owner] === 1) markVisible(state.map, u.tile, UNIT_TYPES[u.type].sight, vis);
@@ -372,6 +385,7 @@ function computeVision(state: GameState, playerId: number, allies: number[]): vo
     if (o >= 0 && src[o] === 1) vis[i] = 1;
     if (vis[i] === 1) explored[i] = 1;
   }
+  if (mem) rememberTiles(state, p, mem, vis);
 }
 
 /** Tile → owner of the units standing there (-1 = empty). Stacks can only be of one color. */
@@ -1091,7 +1105,7 @@ export function endTurn(state: GameState): { moves: MoveEvent[]; events: TurnEve
   const won = checkVictory(state);
   if (won) {
     const w = state.players[won.player];
-    for (const p of state.players) turnEvents.push({ player: p.id, text: `${w.human ? 'You have' : `${w.name} has`} won!`, tile: -1 });
+    for (const p of state.players) turnEvents.push({ player: p.id, text: `${w.human && w.id === p.id ? 'You have' : `${w.name} has`} won!`, tile: -1 });
   }
   return { moves: events, events: turnEvents, combats };
 }

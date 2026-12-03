@@ -55,7 +55,7 @@ test('switching the quality swaps the map shader without errors', async ({ page 
     await page.locator('#settingsbtn').click();
     await page.locator('#settings-tab-display').click();
     await page.locator('select[name="graphicsQuality"]').selectOption(q);
-    await page.locator('#settingspanel [data-close]').click();
+    await page.getByRole('button', { name: 'Close settings' }).click();
     await page.waitForTimeout(800);
     shots.push(await map.screenshot());
   }

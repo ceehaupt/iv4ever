@@ -1,6 +1,6 @@
 // Computer players' seafaring: bringing settlers to other landmasses, invasions across the sea, naval combat.
 // Planned statelessly (anew each turn from the game state), targets live only in Unit.aiTarget – so a plan
-// survives saving/loading and stays deterministic in online lockstep.
+// survives saving/loading and stays deterministic.
 import { predictCombat } from './combat';
 import { cargoOf, type GameState, Orders, pathFor, type Player, type Unit } from './game';
 import { forEachNeighbor, tileDistance } from './hex';

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { PERSONAS } from './rules/leaders';
 import { applyCommand, type Command, CommandError, createGame, endTurn, type GameState, handOverToAi } from './game';
 import { generateWorld } from './mapgen';
-import { relation } from './diplomacy';
+import { declareWar, makePeace, relation } from './diplomacy';
+import type { TurnEvent } from './city';
 import { UnitTypeId } from './rules/units';
 import { toSaveData } from './save';
 
@@ -12,8 +13,8 @@ function fresh(): GameState {
   return createGame(generateWorld(opts), opts);
 }
 
-/** Same command sequence on two separate states – like two machines in lockstep. */
-function lockstep(actions: (s: GameState) => [number, Command][], turns: number): [GameState, GameState] {
+/** Same command sequence on two separate states (determinism: crash reports and save games reproducible). */
+function replay(actions: (s: GameState) => [number, Command][], turns: number): [GameState, GameState] {
   const a = fresh();
   const b = fresh();
   for (let t = 0; t < turns; t++) {
@@ -38,7 +39,7 @@ describe('multiplayer', () => {
     expect(s.players[0].name).toBe(`Player 1 (${PERSONAS[s.players[0].slot!].people})`);
   });
 
-  it('lockstep: the same commands yield the same state on two machines', () => {
+  it('determinism: the same commands yield the same state', () => {
     const actions = (s: GameState): [number, Command][] => {
       const out: [number, Command][] = [];
       for (const h of [0, 1]) {
@@ -52,7 +53,7 @@ describe('multiplayer', () => {
       }
       return out;
     };
-    const [a, b] = lockstep(actions, 25);
+    const [a, b] = replay(actions, 25);
     const da = toSaveData(a);
     const db = toSaveData(b);
     expect(da.units).toEqual(db.units);
@@ -73,7 +74,19 @@ describe('multiplayer', () => {
     expect(s.players[1].gold).toBe(30);
   });
 
-  it('if a human leaves the game, the AI takes over – identically on all machines', () => {
+  it('event texts address only the respective recipient as "You"', () => {
+    const s = fresh();
+    const [a, b] = [s.players[0], s.players[1]];
+    relation(s, 0, 1).met = true;
+    const events: TurnEvent[] = [];
+    declareWar(s, 0, 1, events);
+    makePeace(s, 0, 1, events);
+    const textFor = (p: number) => events.filter((e) => e.player === p).map((e) => e.text);
+    expect(textFor(0)).toEqual([`You declare war on ${b.name}!`, `Peace between you and ${b.name}`]);
+    expect(textFor(1)).toEqual([`${a.name} declares war on you!`, `Peace between ${a.name} and you`]);
+  });
+
+  it('if a human leaves the game, the AI takes over – deterministically', () => {
     const run = () => {
       const s = fresh();
       for (let t = 0; t < 5; t++) endTurn(s);

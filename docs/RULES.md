@@ -323,12 +323,13 @@ Costs, prerequisites and effects: [`RULES-DATA.md`](RULES-DATA.md#buildings) and
 ## Multiplayer
 
 - **Hotseat:** 2–4 humans on the same device; between turns a handoff screen hides the map. Saving and loading possible.
-- **Online (2–8 humans):** deterministic lockstep via a relay server that only fixes the order of actions.
-  Every machine computes the simulation itself; a checksum per turn reveals desyncs, then the host distributes
-  their state. The turn ends when all humans have pressed "End turn" – or when the host's time limit runs out.
-- **Disconnect:** after a grace period (default 30 s) the AI takes over the civilization ("… (AI)"), at the same point of the
-  action sequence on all machines. On rejoining, the human plays again.
-- **Saving:** in online games the host saves; the game is resumed in a new room, the AI plays for missing humans.
+- **Online (2–8 humans):** the game server computes the game; everyone only sees what they have explored, in the fog as they
+  last saw it (foreign cities, roads and improvements only change there at the next look). Humans move simultaneously;
+  the turn ends when all living humans have pressed "End turn" (can be taken back while others are still moving) –
+  or when the turn time runs out (off, 1–10 minutes or 1 hour to 3 days). Then only move orders and automation continue.
+- **Absence:** whoever leaves keeps their seat; the game waits. The AI only takes over when someone resigns (permanently) or
+  the creator hands over the seat of an absent player – when they return, they play again themselves.
+- **Saving:** the server saves online games itself (after every turn); there is no export as a file online.
 - Offers between humans (peace, open borders, trade) must be accepted by the other side.
 
 ## Map editor and scenarios

@@ -1,6 +1,7 @@
 // Map editor: paint the map, place start tiles, save as a scenario or play right away.
 // Separate page (editor.html), uses the game's renderer; the simulation doesn't run here.
 import '../style.css';
+import { confirmAction } from '../ui/actionModal';
 import type { UnitView } from '../protocol';
 import { GameRenderer, isTyping } from '../render/renderer';
 import { tileDistance, tilesAround } from '../sim/hex';
@@ -327,8 +328,8 @@ $('ed-play').addEventListener('click', () => {
   location.href = './?scenario';
 });
 
-function newMap(random: boolean): void {
-  if (!window.confirm('Replace the current map? (Ctrl/⌘+Z brings it back)')) return;
+async function newMap(random: boolean): Promise<void> {
+  if (!await confirmAction({ title: 'Replace the current map?', message: 'Your map will be replaced. You can restore it with Undo (Ctrl/⌘+Z).', confirmLabel: 'Replace map', cancelLabel: 'Keep map' })) return;
   const size = MAP_SIZES.find((s) => s.key === ($('ed-size') as HTMLSelectElement).value) ?? MAP_SIZES[1];
   snapshot();
   sc = random

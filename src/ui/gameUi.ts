@@ -10,6 +10,8 @@ import { CLASS_NAMES, MOVE_SCALE, UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS } from '../sim/rules/veterancy';
 import { tipTerm } from './glossary';
 import { closeTooltips } from './tooltip';
+import { gameClose, gameIcon } from './gameChrome';
+
 
 export type UnitAction =
   | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `award:${number}`;
@@ -70,10 +72,10 @@ export function economyHtml(e: EconomyView): string {
   const upkeep = e.cityUpkeep + e.unitUpkeep;
   const net = `<small class="${e.net > 0 ? 'up' : e.net < 0 ? 'down' : ''}">${sign(e.net)}</small>`;
   return `
-    <span class="res" title="Gold: stock and surplus per turn (income ${e.goldIncome}, upkeep ${upkeep}). If gold runs short, it is covered from research.">💰 <b>${e.gold}</b> ${net}</span>
-    <span class="res" title="Research per turn (accumulated for the current goal: ${e.researchTotal}); share of trade via the slider in the turn panel">🔬 <b>+${e.research}</b></span>
-    <span class="res" title="Trade per turn, split into research (${e.rate}%) and gold">⚖️ <b>${e.trade}</b></span>
-    ${upkeep ? `<span class="res muted" title="Upkeep per turn: cities ${e.cityUpkeep}, units ${e.unitUpkeep} (free: ${e.freeUnits})">🏛️ −${upkeep}</span>` : ''}`;
+    <span class="res" title="Gold: stock and surplus per turn (income ${e.goldIncome}, upkeep ${upkeep}). If gold runs short, it is covered from research.">${gameIcon('gold')}<span class="res-value"><small>Gold</small><span><b>${e.gold}</b>${net}</span></span></span>
+    <span class="res" title="Research per turn (accumulated for the current goal: ${e.researchTotal}); share of trade via the slider in the turn panel">${gameIcon('research')}<span class="res-value"><small>Research</small><span><b>+${e.research}</b></span></span></span>
+    <span class="res" title="Trade per turn, split into research (${e.rate}%) and gold">${gameIcon('trade')}<span class="res-value"><small>Trade</small><span><b>${e.trade}</b></span></span></span>
+    ${upkeep ? `<span class="res muted" title="Upkeep per turn: cities ${e.cityUpkeep}, units ${e.unitUpkeep} (free: ${e.freeUnits})">${gameIcon('city')}<span class="res-value"><small>Upkeep</small><span><b>−${upkeep}</b></span></span></span>` : ''}`;
 }
 
 /** Unit panel, turn display, save games and messages (DOM). */
@@ -94,9 +96,10 @@ export class GameUi {
   private toastTimer = 0;
   /** No research goal chosen: the turn button shows "Choose research" (onEndTurn then opens the technology tree). */
   private researchMissing = false;
-  private readonly endTurnHtml = this.endTurn.innerHTML;
+  private readonly endTurnHtml = `<span>End turn</span><span class="turn-advance"><kbd>⏎</kbd>${gameIcon('arrow')}</span>`;
 
   constructor(h: GameUiHandlers) {
+    this.endTurn.innerHTML = this.endTurnHtml;
     this.endTurn.addEventListener('click', () => h.onEndTurn());
     this.researchEl.addEventListener('click', () => h.onOpenTech());
     this.diploEl.addEventListener('click', () => h.onOpenDiplomacy());
@@ -122,6 +125,7 @@ export class GameUi {
     });
     this.savesPanel.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
+      if (t.closest('[data-close]')) { this.savesPanel.hidden = true; return; }
       if (t.closest('[data-file="export"]')) {
         this.savesPanel.hidden = true;
         h.onExport();
@@ -159,22 +163,22 @@ export class GameUi {
   }
 
   setDiplomacy(pending: number): void {
-    this.diploEl.textContent = pending ? `🤝 Diplomacy (${pending} offer${pending > 1 ? 's' : ''})` : '🤝 Diplomacy';
+    this.diploEl.innerHTML = `${gameIcon('diplomacy')}<span>Diplomacy${pending ? ` (${pending} offer${pending > 1 ? 's' : ''})` : ''}</span>`;
     this.diploEl.classList.toggle('pulse', pending > 0);
   }
 
   /** Button "Cities without orders" – only visible if there are any. */
   setIdleCities(count: number): void {
     this.idleCitiesEl.hidden = count === 0;
-    this.idleCitiesEl.textContent = count === 1 ? '🏗️ 1 city without orders' : `🏗️ ${count} cities without orders`;
+    this.idleCitiesEl.innerHTML = `${gameIcon('city')}<span>${count === 1 ? '1 city without orders' : `${count} cities without orders`}</span>`;
   }
 
   setResearch(summary: string, missing: boolean): void {
-    this.researchEl.textContent = `🔬 ${summary}`;
+    this.researchEl.innerHTML = `${gameIcon('research')}<span>${escapeHtml(summary)}</span>`;
     this.researchEl.classList.toggle('pulse', missing);
     if (missing !== this.researchMissing) {
       this.researchMissing = missing;
-      this.endTurn.innerHTML = missing ? this.endTurnHtml.replace('End turn', '🔬 Choose research') : this.endTurnHtml;
+      this.endTurn.innerHTML = missing ? this.endTurnHtml.replace('End turn', 'Choose research') : this.endTurnHtml;
       this.endTurn.title = missing ? 'No research goal chosen – opens the technology tree' : '';
     }
   }
@@ -189,7 +193,7 @@ export class GameUi {
       return;
     }
     this.logEl.innerHTML =
-      `<header><strong>This turn</strong><button type="button" class="x" data-close>✕</button></header>` +
+      `<header><strong>This turn</strong>${gameClose('Close turn events')}</header>` +
       events
         // Events without a tile (research) open the technology tree on click (tile = -1).
         .map((e) => `<button type="button" class="event" data-tile="${e.tile}">${escapeHtml(e.text)}</button>`)
@@ -199,6 +203,18 @@ export class GameUi {
 
   setBusy(busy: boolean): void {
     this.endTurn.disabled = busy;
+  }
+
+  /** Online: turn ended, others are still moving – the turn button takes back the end of turn. */
+  setWaiting(on: boolean): void {
+    if (on) {
+      this.endTurn.disabled = false;
+      this.endTurn.innerHTML = '↩ Take back turn';
+      this.endTurn.title = 'The others are still moving – resume the turn';
+    } else {
+      this.endTurn.innerHTML = this.researchMissing ? this.endTurnHtml.replace('End turn', 'Choose research') : this.endTurnHtml;
+      this.endTurn.title = this.researchMissing ? 'No research goal chosen – opens the tech tree' : '';
+    }
   }
 
   /** Shows the selected unit and the rest of its stack; foundBlocker: null = founding a city possible. */
@@ -285,14 +301,14 @@ export class GameUi {
         return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" aria-label="${ut.name}">${tipTerm(`unit:${u.type}`, badge, false)}</button>`;
       })
       .join('');
-    // Same badge as on the map: disc in the player color, symbol light on dark colors and dark on light ones
     const badge = unitPortraitUrl(selected.type, 'badge', playerColor(selected.owner));
     this.unitPanel.hidden = false;
     this.unitPanel.innerHTML = `
       <div class="unit-head">
-        <img class="unit-icon" alt="" src="${badge}">
+        <span class="unit-portrait"><img alt="" src="${unitPortraitUrl(selected.type, 'lowpoly', playerColor(selected.owner))}" /><img class="unit-map-badge" alt="" src="${badge}" />${t.strength > 0 ? `<span class="unit-health" role="meter" aria-label="Hit points" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${selected.hp}"><i style="width:${selected.hp}%"></i></span>` : ''}</span>
+
         <div>
-          <strong>${tipTerm(`unit:${selected.type}`, t.name)}</strong> <small>${own ? status : 'foreign'}</small>
+          <strong>${tipTerm(`unit:${selected.type}`, t.name)}</strong> <small class="unit-status">${own ? status : 'foreign'}</small>
           <div class="unit-stats">
             <span title="Movement">👣 ${formatMoves(selected.moves)}/${formatMoves(selected.maxMoves)}</span>
             <span title="Strength">⚔️ ${t.strength}</span>
@@ -322,9 +338,9 @@ export class GameUi {
   }
 
   showSaves(saves: SaveMeta[]): void {
-    this.savesPanel.innerHTML = saves.length
+    this.savesPanel.innerHTML = '<header class="saves-heading"><strong>Saved games</strong>' + gameClose('Close saved games') + '</header>' + (saves.length
       ? saves.map(saveButton).join('')
-      : '<p>No save games yet.</p>';
+      : '<p>No save games yet.</p>');
     this.savesPanel.insertAdjacentHTML('beforeend', `<div class="file-row">
       <button type="button" data-file="export">💾 Save current game to a file</button>
       <label class="filebtn">📂 Load save game or scenario from file <input type="file" accept=".json,application/json" data-file="import" /></label></div>`);

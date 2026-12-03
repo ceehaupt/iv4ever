@@ -1,0 +1,72 @@
+/* Shared local and online civilization selection. */
+:is(#newgame, #onlinepanel) .civ-picker .people-list { flex: 1; min-height: 0; max-height: none; overflow-y: auto; gap: 3px; padding: 4px; scrollbar-color: #4a6378 #13202e; }
+:is(#newgame, #onlinepanel) .civ-picker .people-row { grid-template-columns: 27px minmax(0, 1fr); gap: 9px; padding: 8px 10px; min-height: 43px; border: 1px solid transparent; border-radius: 4px; color: #c7d5e0; font-size: 12px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-row:hover { background: #1d3143; color: #fff; }
+:is(#newgame, #onlinepanel) .civ-picker .people-row .emblem { width: 27px; height: 27px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-row[aria-checked="true"], :is(#newgame, #onlinepanel) .civ-picker .leader-card[aria-checked="true"] { outline: none; color: #f0d496; border-color: #786947; background: #2e3540; }
+:is(#newgame, #onlinepanel) .civ-picker .people-row:focus-visible, :is(#newgame, #onlinepanel) .civ-picker .leader-card:focus-visible { outline: 2px solid var(--ui-gold); outline-offset: 2px; }
+.random-crest { display: grid; place-items: center; width: 25px; height: 27px; border: 1px solid #93825e; border-radius: 4px 4px 10px 10px; color: var(--ui-gold); font: 20px/1 var(--ui-font-display); }
+.random-crest.big { width: 56px; height: 62px; font-size: 40px; border-radius: 6px 6px 20px 20px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-detail { padding: 0; border: 0; border-radius: 0; background: none; gap: 22px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-head { grid-template-columns: auto minmax(0, 1fr) auto; gap: 15px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-title strong { color: var(--ui-heading); font: 400 30px/1.15 var(--ui-font-display); letter-spacing: -.4px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-title small { color: var(--ui-muted); font-size: 11px; line-height: 1.7; margin-top: 8px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-head .emblem.big { width: 64px; height: 70px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-unit img { width: 64px; height: 64px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-unit figcaption { color: #b7c8d6; font-size: 10px; max-width: 90px; text-align: center; }
+:is(#newgame, #onlinepanel) .civ-picker .people-info { margin: 0; padding: 18px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); background: rgb(23 42 58 / .4); color: #b7c8d6; line-height: 1.85; font-size: 12px; }
+:is(#newgame, #onlinepanel) .civ-picker .people-info b { color: #dde4e8; font-weight: 500; }
+.newgame-random-emblems { display: flex; justify-content: center; gap: 28px; padding: 12px 0 24px; }
+.newgame-random-emblems img { width: 64px; height: 70px; }
+:is(#newgame, #onlinepanel) .civ-picker .tt-term { color: var(--ui-gold); }
+:is(#newgame, #onlinepanel) .civ-picker .leader-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 80px; gap: 10px; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-card { min-width: 0; gap: 10px; padding: 8px; background: var(--ui-panel-material); border: 1px solid #405363; border-radius: var(--ui-radius-control); color: #dae3e9; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-card:hover { background: #223b4e; border-color: #647d8e; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-card:last-child { flex-direction: column; justify-content: center; min-height: 35px; padding: 7px; gap: 4px; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-card:last-child .leader-face.small { width: 20px; height: 20px; font: 18px var(--ui-font-display); border: 0; background: transparent; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-card:last-child .leader-text strong { font-weight: 400; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-card .leader-face.small { width: 34px; height: 44px; border-radius: 3px; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-text { min-width: 0; gap: 6px; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-text strong { font-size: 12px; overflow-wrap: anywhere; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-traits { font-size: 12px; gap: 6px; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-bio { grid-template-columns: auto minmax(0, 1fr); gap: 18px; padding: 22px 0 0; border-top: 1px solid var(--ui-line); border-radius: 0; background: none; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-face.big { width: 92px; height: 120px; border-radius: var(--ui-radius-control); border-color: var(--ui-edge); }
+:is(#newgame, #onlinepanel) .civ-picker .leader-about { gap: 10px; font-size: 12px; line-height: 1.7; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-title { color: #e9ddc0; font: 400 22px/1.2 var(--ui-font-display); }
+:is(#newgame, #onlinepanel) .civ-picker .trait-line { color: #b7c8d6; font-size: 11px; line-height: 1.7; }
+.leader-history { margin-top: 3px; color: #b7c8d6; font-size: 11px; }
+.leader-history summary { cursor: pointer; color: #d6c18d; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-history p { line-height: 1.8; margin-top: 12px; }
+:is(#newgame, #onlinepanel) .civ-picker .leader-credit { display: block; margin-top: 10px; line-height: 1.65; font-size: 10px; color: #92aabd; }
+:is(#newgame, #onlinepanel) .civ-picker .color-field { flex-direction: column; align-items: stretch; gap: 16px; margin-top: 25px; }
+:is(#newgame, #onlinepanel) .civ-picker .color-pick { justify-content: flex-start; gap: 10px; padding: 3px; }
+:is(#newgame, #onlinepanel) .civ-picker .color-dot { position: relative; width: 25px; height: 25px; min-height: 0; border-color: #98a7af; }
+:is(#newgame, #onlinepanel) .civ-picker .color-dot[aria-checked="true"] { outline: 2px solid #f1e4c8; outline-offset: 3px; border-color: #fff; }
+:is(#newgame, #onlinepanel) .civ-picker .color-dot[aria-checked="true"]::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 14px; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+body.large-text #newgame label, body.large-text #newgame input, body.large-text #newgame select, body.large-text :is(#newgame, #onlinepanel) .civ-picker .people-info { font-size: 16px; }
+body.large-text :is(#newgame, #onlinepanel) .civ-picker .people-row, body.large-text :is(#newgame, #onlinepanel) .civ-picker .trait-line, body.large-text :is(#newgame, #onlinepanel) .civ-picker .leader-text strong { font-size: 14px; }
+@media (max-width: 1120px) {
+  :is(#newgame, #onlinepanel) .civ-picker .people-unit { display: none; }
+  :is(#newgame, #onlinepanel) .civ-picker .people-head { grid-template-columns: auto minmax(0, 1fr); }
+  :is(#newgame, #onlinepanel) .civ-picker .people-title strong { font-size: 26px; }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-bio { grid-template-columns: minmax(0, 1fr); }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-bio > .leader-face { display: none; }
+}
+@media (max-width: 860px) {
+  :is(#newgame, #onlinepanel) .civ-picker .leader-bio { grid-template-columns: auto minmax(0, 1fr); }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-bio > .leader-face { display: block; }
+}
+@media (max-width: 600px) {
+  :is(#newgame, #onlinepanel) .civ-picker .people-list { display: grid; grid-template-columns: 1fr 1fr; max-height: 168px; gap: 5px; }
+  :is(#newgame, #onlinepanel) .civ-picker .people-row { padding: 7px 8px; font-size: 11px; gap: 8px; }
+  :is(#newgame, #onlinepanel) .civ-picker .people-title strong { font-size: 26px; }
+  :is(#newgame, #onlinepanel) .civ-picker .people-head .emblem.big { width: 53px; height: 60px; }
+  :is(#newgame, #onlinepanel) .civ-picker .people-detail { gap: 20px; }
+  :is(#newgame, #onlinepanel) .civ-picker .people-info { padding: 15px; font-size: 12px; }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-card .leader-face.small { width: 30px; height: 40px; }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-card:last-child { flex-direction: row; grid-column: 1 / -1; }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-text strong { font-size: 11px; }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-bio { grid-template-columns: minmax(0, 1fr); }
+  :is(#newgame, #onlinepanel) .civ-picker .leader-bio > .leader-face { display: none; }
+}

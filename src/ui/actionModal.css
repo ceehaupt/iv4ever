@@ -1,0 +1,36 @@
+#actionmodal.ui-screen {
+  --ui-header-padding: 22px 24px;
+  position: fixed;
+  inset: 0;
+  width: min(520px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  overflow: visible;
+}
+#actionmodal::backdrop { background: var(--ui-overlay); }
+#actionmodal .action-dialog { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; border: 1px solid var(--ui-edge); }
+#actionmodal .ui-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-shrink: 0; }
+#actionmodal .ui-heading { display: flex; align-items: center; min-width: 0; }
+#actionmodal .ui-heading > svg { flex-shrink: 0; }
+#actionmodal.ui-screen .ui-heading h2 { margin: 0; font-size: 27px; line-height: 1.15; }
+#actionmodal .is-danger .ui-heading > svg { color: #eab49c; border-color: rgb(234 180 156 / .25); background: rgb(234 180 156 / .06); }
+.action-modal-body { padding: 24px; overflow-y: auto; }
+.action-modal-body > p { margin: 0; color: var(--ui-text); font-size: 13px; line-height: 1.8; }
+.action-modal-body > label { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; color: var(--ui-muted); font-size: 12px; }
+#actionmodal input { min-width: 0; width: 100%; padding: 12px; border: 1px solid var(--ui-edge); font: inherit; }
+#actionmodal .ui-footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
+#actionmodal button { min-height: 40px; padding: 10px 20px; border: 1px solid var(--ui-edge); border-radius: var(--ui-radius-control); background: var(--ui-button-material); color: var(--ui-text); font: 400 13px/1.3 system-ui, sans-serif; cursor: pointer; }
+#actionmodal button:hover { background: var(--ui-button-hover); border-color: #93a6b6; }
+#actionmodal :focus-visible { outline: 2px solid var(--ui-gold); outline-offset: 3px; }
+@media (max-width: 520px) {
+  #actionmodal.ui-screen { --ui-header-padding: 20px; }
+  #actionmodal.ui-screen .ui-heading h2 { font-size: 24px; }
+  .action-modal-body { padding: 22px 20px; }
+  #actionmodal .ui-footer { padding: 16px 20px; flex-wrap: wrap; }
+  #actionmodal .ui-footer button { flex: 1; padding-inline: 14px; }
+}

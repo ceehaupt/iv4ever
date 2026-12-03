@@ -12,8 +12,9 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    title: 'Welcome to iv4ever',
+    title: 'Welcome to IV4ever',
     text: 'Drag the map with the mouse or WASD, zoom with the mouse wheel. A left click selects units, cities and tiles; a right click moves the selected unit there (or attacks). On touch screens: long press.',
+
   },
   {
     title: 'Found your capital',

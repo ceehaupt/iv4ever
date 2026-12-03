@@ -3,6 +3,8 @@ import { saveButton } from './saveEntry';
 
 export interface TitleHandlers {
   onNew: () => void;
+  /** Online games (game server): my games, new game, joining. */
+  onOnline: () => void;
   onLoad: (slot: string) => void;
   onImport: (text: string) => void;
   onHandbook: () => void;
@@ -37,8 +39,12 @@ export class TitleScreen {
         case 'new':
           h.onNew();
           break;
+        case 'online':
+          h.onOnline();
+          break;
         case 'load':
           this.savesEl.hidden = !this.savesEl.hidden;
+          this.el.querySelector('[data-act="load"]')?.setAttribute('aria-expanded', String(!this.savesEl.hidden));
           break;
         case 'handbook':
           h.onHandbook();
@@ -62,15 +68,25 @@ export class TitleScreen {
   }
 
   show(): void {
+    document.body.classList.remove('in-game', 'hud-tools-open');
     this.el.hidden = false;
     this.backdrop?.start();
     this.render();
-    this.el.querySelector<HTMLElement>(this.continueBtn.hidden ? '[data-act="new"]' : '[data-act="continue"]')?.focus();
+    if (document.getElementById('onlinepanel')?.hidden ?? true) {
+      this.el.querySelector<HTMLElement>(this.continueBtn.hidden ? '[data-act="online"]' : '[data-act="continue"]')?.focus();
+    }
   }
 
   hide(): void {
+    document.body.classList.add('in-game');
     this.el.hidden = true;
     this.backdrop?.stop();
+  }
+
+  /** Invite links still land on the main menu, with a clear action to enter online play. */
+  setOnlineEntry(label: string, detail = ''): void {
+    this.el.querySelector<HTMLElement>('.title-online-label')!.textContent = label;
+    this.el.querySelector<HTMLElement>('.title-online-detail')!.textContent = detail || 'Gather your players. Build a world together.';
   }
 
   /** Backdrop behind the menu (planet); runs only while the title screen is visible. */
@@ -93,6 +109,6 @@ export class TitleScreen {
     this.savesEl.innerHTML = `${this.saves.length
       ? this.saves.map(saveButton).join('')
       : '<p>No save games yet.</p>'}
-      <label class="filebtn">📂 Load save game or scenario from file <input type="file" accept=".json,application/json" /></label>`;
+      <label class="filebtn">Load a save or scenario from file <input type="file" accept=".json,application/json" /></label>`;
   }
 }

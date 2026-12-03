@@ -6,7 +6,7 @@ import { forEachNeighbor, neighborOf } from './hex';
 import { createMap, type GameMap } from './map';
 import { WrapNoise } from './noise';
 import { hash2, Rng } from './rng';
-import type { Difficulty } from './rules/leaders';
+import type { Difficulty, SeatChoice } from './rules/leaders';
 import { Feature, Relief, Terrain } from './rules/terrain';
 
 export type MapScript = 'continents' | 'pangaea' | 'archipelago';
@@ -43,10 +43,11 @@ export interface MapGenOptions {
   color?: number;
   /** Name of the scenario if the map comes from the editor. */
   scenario?: string;
-  /** Multiplayer: mode, number of humans, own seat (online). */
+  /** Multiplayer: mode and number of humans (seats 0 … humans−1). */
   mode?: 'single' | 'hotseat' | 'online';
   humans?: number;
-  seat?: number;
+  /** Online: choice per human seat (replaces leader/ruler/color/leaderName/peopleName of the first human). */
+  seats?: SeatChoice[];
 }
 
 export interface GeneratedWorld {

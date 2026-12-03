@@ -1,7 +1,11 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
-const RELAY_PORT = Number(process.env.RELAY_PORT ?? 8790);
-process.env.RELAY_PORT = String(RELAY_PORT);
+const SERVER_PORT = Number(process.env.GAME_SERVER_PORT ?? 8790);
+process.env.GAME_SERVER_PORT = String(SERVER_PORT);
+// Fresh game storage per run, so that "My games" only shows the games of this run.
+const DATA_DIR = join(tmpdir(), `iv4ever-e2e-${process.pid}`);
 
 // UI tests (e2e/). The determinism test runs in all three engines, the others only in Chromium.
 export default defineConfig({
@@ -15,8 +19,15 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: 'http://localhost:5199', trace: 'retain-on-failure' },
   webServer: [
+    // Vite forwards /ws to the game server (vite.config.ts) – the same origin as in production.
     { command: 'npx vite --port 5199 --strictPort', url: 'http://localhost:5199', reuseExistingServer: !process.env.CI },
-    { command: `node server/relay.mjs`, env: { PORT: String(RELAY_PORT), GRACE_MS: '3000' }, port: RELAY_PORT, reuseExistingServer: !process.env.CI },
+    {
+      command: 'npx vite build --config vite.server.config.ts --logLevel warn && node dist-server/server.mjs',
+      env: { PORT: String(SERVER_PORT), DATA_DIR },
+      url: `http://localhost:${SERVER_PORT}/healthz`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
   ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

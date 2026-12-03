@@ -845,11 +845,13 @@ const TEMPLATE = (() => {
 })();
 
 /** Height, light and steepness per template point and tile – depend only on the map, hence cached. */
-const sampleCache = new WeakMap<HeightField, Map<number, Float32Array>>();
+const sampleCache = new WeakMap<HeightField, { generation: number; tiles: Map<number, Float32Array> }>();
 
 function tileSamples(field: HeightField, i: number, cx: number, cy0: number): Float32Array {
-  let perField = sampleCache.get(field);
-  if (!perField) sampleCache.set(field, (perField = new Map()));
+  let cache = sampleCache.get(field);
+  // Heights changed (newly explored tiles, climate change) → resample everything.
+  if (!cache || cache.generation !== field.generation) sampleCache.set(field, (cache = { generation: field.generation, tiles: new Map() }));
+  const perField = cache.tiles;
   let s = perField.get(i);
   if (!s) {
     const n = TEMPLATE.points.length;

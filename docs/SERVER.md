@@ -1,54 +1,92 @@
-# Relay server for online games
+# Game server for online games
 
-The relay server (`server/relay.mjs`) computes nothing. It puts the actions of all players into a fixed order and
-distributes them; every browser computes the game itself (deterministic lockstep).
+The game server (`server/`, built into `dist-server/server.mjs`) runs any number of online games at the same time. It
+**computes the game itself** (the same simulation as in the browser, `src/sim/`) and sends each player only what they
+may see: explored tiles (in the fog as last seen), own cities in detail, foreign units only when in sight. The world seed
+stays on the server. Single player and hotseat still run locally in the browser (also offline).
+
+The same server also serves the browser part (`dist/`) – one port for page and WebSocket (`/ws`).
 
 ## Starting
 
 ```bash
-npm run server                       # ws://localhost:8787
-PORT=9000 GRACE_MS=60000 npm run server
+npm run build && npm run server       # http://localhost:8787 (page + /ws), games in ./data
+npm run dev                           # development: Vite forwards /ws to the game server (run npm run server alongside)
+docker compose up -d --build          # operation: port 8080, games in the volume iv4ever-data
 ```
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PORT` | 8787 | Port of the WebSocket server |
-| `GRACE_MS` | 30000 | Grace period after a disconnect before the AI takes over the seat |
-| `MAX_PLAYERS` | 8 | Humans per room (additionally limited by the map's start positions) |
+| `PORT` | 8787 (Docker: 8080) | Port for HTTP and WebSocket |
+| `DATA_DIR` | `./data` (Docker: `/data`) | Storage of the games (`games/<code>/`) and crash reports (`crash/`) |
+| `STATIC_DIR` | `./dist` | Built browser part |
+| `TRUST_PROXY` | off | `1` behind a reverse proxy: sender IP from `X-Forwarded-For` (for the limit on new games) |
+| `MAX_GAMES` | 2000 | Games in total (including idle ones) |
+| `MAX_LOADED` | 200 | Games held in memory at the same time |
+| `MAX_GAMES_PER_IP_HOUR` | 20 | New games per IP and hour |
+| `IDLE_UNLOAD_MS` | 600000 | Unload idle games (nobody connected) from memory after this time |
+| `BASIC_AUTH_USER`, `BASIC_AUTH_PASSWORD` | – | Login (HTTP basic auth) in front of page, API and WebSocket; both empty = no login. `/healthz` stays open |
 
-## Features
+The variables can also go into a `.env` file in the working directory (template: `.env.example`, not in git); variables
+already set take precedence. `docker compose` passes `.env` to the container, and the Vite dev server (`npm run dev`)
+forwards the login to the game server itself, so the browser only asks for it on the game server's own page. The
+password travels in plain text without TLS – on the internet only behind the reverse proxy (see below).
 
-- **Rooms** with a 5-character code; the first player is the host and starts the game.
-- **Version check:** only browsers with the same game version (package version + git revision, shown in the dialog) may join.
-- **Rejoining:** every seat has a secret token (stored in the browser). After a disconnect or reload,
-  "Online …" → "Rejoin". The server sends the start data and all previous actions, and the browser replays them.
-  Within the grace period nobody notices anything; after that the AI has taken over and returns the seat on rejoining.
-- **Saving and resuming:** the host saves with Ctrl/⌘ + S. To resume, open a new room, choose
-  "Resume save game" in the dialog and start. Seats are assigned in the order of joining; the AI plays for missing humans.
-- **Repair:** if the checksums differ at the end of a turn, the host automatically distributes their save game; everyone loads it
-  and re-applies the actions after it.
-- **Time limit per turn** (chosen by the host): when time is up, the server ends the turn for everyone who isn't done yet.
-- **Chat** in the game (bottom left).
+`GET /healthz` answers `ok` (Docker health check), `GET /api/info` returns version and protocol.
+
+## Course of a game
+
+- **Create:** "Online games" (title screen). Map, civilization and color come from the "New game" dialog, plus the turn
+  time. The server assigns an 8-character code and rolls the world seed.
+- **Join:** via invite link (`…/#join=CODE`) or code. In the lobby everyone chooses civilization and color; the creator starts.
+  The AI takes over free civilizations.
+- **Play:** everyone moves simultaneously; once all living humans are done, the server evaluates the turn (AI, economy …).
+  "End turn" can be taken back while others are still moving.
+- **Playing over days:** whoever leaves loses nothing – the seat stays human, the game waits. "My games" shows where it is
+  your turn. Turn times: off, 1–10 minutes (in one sitting) or 1 hour to 3 days. When time runs out, the server ends the turn
+  for everyone still moving (move orders and automation continue).
+- **AI takeover** only on request: "Resign" (permanent) or the creator hands over the seat of an absent player
+  ("AI takes over") – when they return, they play again themselves.
+- **Chat** in the game (the last 100 lines are kept).
+
+## Identity
+
+There are no accounts. Whoever joins gets a secret seat key that the browser stores (localStorage
+`iv4ever-games`); the server only knows its sha256. For another device or after deleting browser data there is the
+personal **seat link** (`…/#seat=CODE:seat:key`, "My games" → "Link") – do not pass it on.
+
+## Storage and operation
+
+- Per game `games/<code>/meta.json` (seats, session, chat, summary) and `state.iv4save.gz` (save game, same format as the
+  file export), plus `state.prev.iv4save.gz` (state of the previous turn as a fallback). Writes are atomic.
+- Saved immediately after every turn, batched after commands (at the latest after 15 seconds) and on shutdown
+  (`SIGTERM`, e.g. `docker stop`). Backup = copy the `DATA_DIR` folder.
+- New game versions read old save games (`SAVE_VERSION` migration). Browsers with an old version are asked to reload
+  (protocol and version must match). Exception: pages from the Vite dev server (`npm run dev`) report `<version>+dev` and
+  only need a matching protocol, because Vite fixes its version at startup and it would stop matching after every commit.
+- Cleanup: lobbies never started after 14 days, finished games after 90 days, games without activity after 180 days.
+- Unexpected error in the simulation: the game is reset to the last saved state, a report with the save game
+  goes to `crash/`.
 
 ## Security
 
-- Messages are validated: clients can only send their own game actions (`command`, `endTurn`); `leave`/`rejoin`
-  are generated only by the server. Only the host may trigger repairs.
-- Limits: 32 MB per message (save games), 60 messages per second and connection, 500 rooms.
-- Names are stripped of HTML special characters; chat texts are only displayed as text in the browser.
-- **Limit of the lockstep approach:** every browser knows the complete game state. Anyone who wants to can use developer tools
-  to look behind the fog. For games among friends that is accepted; a server that computes everything would be a rewrite.
+- Every message is validated (`server/validate.ts`): commands only in valid form, only for the player's own seat; map sizes
+  only from the list; names without HTML special characters. Invalid commands never reach the simulation (fuzz test).
+- Limits: 1 MB per message, 20 messages/s per connection (bursts up to 40), chat 5 lines per 10 s, new games per IP.
+- Fog: the browser only receives what is explored and visible. Known residual information: sequential unit/city numbers
+  (reveal approximate totals), colors of unknown civilizations, when other players move.
 
-## Encryption (wss://) with a reverse proxy
+## Encryption (https/wss) with a reverse proxy
 
-The relay itself only speaks unencrypted `ws://`. For running it on the internet, put a reverse proxy with TLS in front,
-e.g. Caddy (obtains certificates automatically):
+The server itself only speaks HTTP/`ws://`. On the internet, put a reverse proxy with TLS in front and set `TRUST_PROXY=1`,
+e.g. Caddy (obtains certificates automatically, forwards WebSockets by itself):
 
 ```caddyfile
 game.example.org {
-	reverse_proxy localhost:8787
+	reverse_proxy localhost:8080
 }
 ```
 
-Then enter `wss://game.example.org` as the server in the game. With nginx, correspondingly `proxy_pass http://localhost:8787;`
-plus `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` and `proxy_set_header Connection "upgrade";`.
+With nginx: `proxy_pass http://localhost:8080;` plus `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;`,
+`proxy_set_header Connection "upgrade";` and `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`
+(generous `proxy_read_timeout`, e.g. `1h`).

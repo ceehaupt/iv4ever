@@ -17,7 +17,6 @@ const SCOUT_OR_WARRIOR = new RegExp([...namesOf(UnitTypeId.Scout), ...namesOf(Un
  * still ran against the old game, and the new map overwrote the turn change.)
  */
 async function newGame(page: Page, { research = true } = {}): Promise<void> {
-  page.on('dialog', (d) => void d.accept());
   await page.goto('/?quickstart');
   await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
   await expect(page.locator('#ready')).toContainText('unit', { timeout: 30_000 });
@@ -28,6 +27,7 @@ async function newGame(page: Page, { research = true } = {}): Promise<void> {
 async function chooseResearch(page: Page): Promise<void> {
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
+  await expect(page.locator('#techpanel [data-tech].current')).toHaveCount(1);
   await page.keyboard.press('t');
   await expect(page.locator('#techpanel')).toBeHidden();
   await expect(page.locator('#endturn')).toContainText('End turn');
@@ -157,6 +157,21 @@ test('handbook opens with F1 and shows the technologies', async ({ page }) => {
   await expect(page.locator('#handbook')).toBeVisible();
   await page.click('#handbook [data-tab="techs"]');
   await expect(page.locator('#handbook tbody tr')).toHaveCount(TECH_COUNT);
+  await page.fill('#hb-search', 'Settler');
+  await expect(page.locator('.hb-search-results')).toBeVisible();
+  await page.locator('.hb-search-results [data-result-tab="units"]').first().click();
+  await expect(page.locator('#hb-chapter-title')).toHaveText('Units');
+  await expect(page.locator(`#handbook tr[data-unit="${UnitTypeId.Settler}"]`)).toBeFocused();
+  await page.fill('#hb-search', 'nothing-matches-this-rule');
+  await expect(page.locator('.hb-no-results')).toContainText('No matching entries');
+  await page.locator('.hb-no-results [data-clear-search]').click();
+  await expect(page.locator('#handbook tbody tr')).toHaveCount(UNIT_TYPES.length);
+  await page.click('#handbook [data-tab="peoples"]');
+  await page.locator('#handbook [data-goto-unit]').first().click();
+  await expect(page.locator('#hb-chapter-title')).toHaveText('Units');
+  await expect(page.locator('#handbook tr.flash')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#handbook')).toBeHidden();
 });
 
 test('export a save game as a file and import it again', async ({ page }) => {
@@ -178,6 +193,13 @@ test('export a save game as a file and import it again', async ({ page }) => {
   // The list comes asynchronously from the worker and replaces the (hidden) old input – set the file only afterwards.
   await expect(page.locator('#saves')).toBeVisible();
   await page.setInputFiles('[data-file="import"]', file);
+  await expect(page.getByRole('alertdialog', { name: 'Replace your current game?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Keep playing', exact: true }).click();
+  await expect(page.locator('#turn')).toHaveText('Turn 3');
+  await page.click('#load');
+  await expect(page.locator('#saves')).toBeVisible();
+  await page.setInputFiles('[data-file="import"]', file);
+  await page.getByRole('button', { name: 'Replace game', exact: true }).click();
   try {
     await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
   } catch (e) {
@@ -258,12 +280,19 @@ test('title screen: choose civilization, names and color and start the game', as
   await page.click('#title [data-act="new"]');
   await expect(page.locator('#newgame')).toBeVisible();
   await page.click('#peoplegrid [data-people="2"]');
+  await page.click('#leaderpick [data-ruler="1"]');
+  await expect(page.locator('#leaderbio')).toContainText('Thutmose III');
   await expect(page.locator('#leadername')).toHaveAttribute('placeholder', /\S/);
   await page.fill('#leadername', 'Queen Ada');
   await page.fill('#peoplename', 'Adarians');
   await page.click('#colorpick [data-color="5"]');
+  await page.fill('#seed', '12345');
+  await page.selectOption('#resources', 'low');
+  await expect(page.locator('#newgame-summary')).toContainText('Adarians');
   await page.click('#newmap');
   await expect(page.locator('#title')).toBeHidden({ timeout: 30_000 });
   await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
   await expect(page.locator('#civname')).toHaveText(/Queen Ada · Adarians/);
+  await expect(page.locator('#seed')).toHaveValue('12345');
+  await expect(page.locator('#resources')).toHaveValue('low');
 });

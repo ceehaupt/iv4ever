@@ -55,13 +55,15 @@ export function cityDefenseAt(state: GameState, tile: number): number | null {
   return pct;
 }
 
-function playerName(state: GameState, id: number, object = false): string {
+/** Name from the recipient's view: "You" only for the human recipient themselves (text per recipient). */
+function playerName(state: GameState, id: number, recipient: number, object = false): string {
   const p = state.players[id];
-  return p.barbarian ? 'Raiders' : p.human ? (object ? 'you' : 'You') : p.name;
+  return p.barbarian ? 'Raiders' : p.human && id === recipient ? (object ? 'you' : 'You') : p.name;
 }
 
-/** Verb ending for the subject `id`: "You attack" vs. "Rome attacks". */
-const verbS = (state: GameState, id: number) => (state.players[id].human || state.players[id].barbarian ? '' : 's');
+/** Verb ending for the subject `id` from the recipient's view: "You attack" vs. "Rome attacks". */
+const verbS = (state: GameState, id: number, recipient: number) =>
+  state.players[id].barbarian || (state.players[id].human && id === recipient) ? '' : 's';
 
 /**
  * Foreign units on the target tile that defend against or can be attacked by this attacker:
@@ -174,8 +176,10 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
       xp(d, XP_WIN);
     }
     const verdict = o.defenderDies ? `${dn} defeated` : o.attackerDies ? `${an} fell` : `${dn} −${o.dmgDef} HP`;
-    const text = `${playerName(state, u.owner)} (${an}) attack${verbS(state, u.owner)} ${playerName(state, d.owner, true)} (${dn}): ${verdict}`;
-    for (const p of new Set([u.owner, d.owner])) events.push({ player: p, text, tile: target });
+    for (const p of new Set([u.owner, d.owner])) {
+      const text = `${playerName(state, u.owner, p)} (${an}) attack${verbS(state, u.owner, p)} ${playerName(state, d.owner, p, true)} (${dn}): ${verdict}`;
+      events.push({ player: p, text, tile: target });
+    }
     // The tile is free if no further defender remains under the same rules as above.
     tileCleared = !ranged && o.defenderDies && !o.attackerDies &&
       !defendersAt(state, target, u).some((x) => UNIT_TYPES[x.type].strength > 0);
@@ -247,8 +251,9 @@ export function captureCity(state: GameState, city: City, newOwner: number, even
     const next = state.cities.filter((c) => c.owner === old).sort((a, b) => a.id - b.id)[0];
     if (next) next.buildings.push(BuildingId.Palace);
   }
-  const text = `${playerName(state, newOwner)} capture${verbS(state, newOwner)} ${city.name}`;
-  for (const p of new Set([old, newOwner])) events.push({ player: p, text, tile: city.tile, city: city.id });
+  for (const p of new Set([old, newOwner])) {
+    events.push({ player: p, text: `${playerName(state, newOwner, p)} capture${verbS(state, newOwner, p)} ${city.name}`, tile: city.tile, city: city.id });
+  }
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);
   for (const p of [old, newOwner]) refreshVision(state, p);

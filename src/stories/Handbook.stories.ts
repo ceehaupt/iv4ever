@@ -9,11 +9,12 @@ interface Args {
   tab: (typeof TABS)[number];
   unitStyle: 'badge' | 'lowpoly';
   color: string;
+  query: string;
 }
 
 const meta: Meta<Args> = {
   title: 'Menus/Handbook',
-  args: { tab: 'basics', unitStyle: 'badge', color: PLAYER_COLOR_NAMES[0] },
+  args: { tab: 'basics', unitStyle: 'badge', color: PLAYER_COLOR_NAMES[0], query: '' },
   argTypes: {
     tab: { control: 'select', options: TABS },
     unitStyle: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
@@ -25,6 +26,11 @@ const meta: Meta<Args> = {
     openHandbook(el, { unitStyle: a.unitStyle, color: PLAYER_COLORS[Math.max(0, PLAYER_COLOR_NAMES.indexOf(a.color))] });
     // Select the tab as if clicked (the handbook remembers the selection itself).
     el.querySelector<HTMLElement>(`[data-tab="${a.tab}"]`)?.click();
+    if (a.query) {
+      const search = el.querySelector<HTMLInputElement>('#hb-search')!;
+      search.value = a.query;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     return root;
   },
 };
@@ -36,3 +42,5 @@ export const Basics: Story = {};
 export const Units: Story = { args: { tab: 'units' } };
 export const UnitsLowPoly: Story = { name: 'Units (low-poly)', args: { tab: 'units', unitStyle: 'lowpoly', color: PLAYER_COLOR_NAMES[2] } };
 export const Technologies: Story = { args: { tab: 'techs' } };
+export const SearchResults: Story = { args: { query: 'Navigation' } };
+export const NoResults: Story = { args: { query: 'Unknown discovery' } };

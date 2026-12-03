@@ -5,7 +5,8 @@ import { playerColor } from '../render/palette';
 import type { Proposal, TradeItem } from '../sim/diplomacy';
 import { TECHS } from '../sim/rules/techs';
 import { CULTURE_CITIES, CULTURE_PER_CITY, DOMINATION_LAND, DOMINATION_POP, VICTORY_NAMES } from '../sim/victory';
-import { confirmDialog } from '../diag/diag';
+import { confirmAction } from './actionModal';
+import { bindWindowFocus, gameHeader, gameIcon, replaceWindowContents } from './gameChrome';
 
 export interface DiploHandlers {
   onDeclareWar(civ: number): void;
@@ -25,6 +26,7 @@ export class DiploPanel {
   private readonly el = document.getElementById('diplopanel')!;
   private diplo: DiplomacyView | null = null;
   private victory: VictoryView | null = null;
+  private returnFocus: HTMLElement | null = null;
 
   /** A player's civilization slot (from the game view) – for the emblem; undefined = color swatch instead of emblem. */
   slotOf: (player: number) => number | undefined = () => undefined;
@@ -46,7 +48,8 @@ export class DiploPanel {
   }
 
   constructor(private readonly h: DiploHandlers) {
-    this.el.addEventListener('click', (e) => {
+    bindWindowFocus(this.el);
+    this.el.addEventListener('click', async (e) => {
       const t = e.target as HTMLElement;
       if (t === this.el || t.closest('[data-close]')) {
         this.hide();
@@ -57,7 +60,7 @@ export class DiploPanel {
       const civ = Number(b.dataset.civ);
       switch (b.dataset.act) {
         case 'war':
-          if (confirmDialog('Really declare war?')) h.onDeclareWar(civ);
+          if (await confirmAction({ title: 'Declare war?', message: 'Peace will end and your civilizations will become enemies.', confirmLabel: 'Declare war', cancelLabel: 'Stay at peace', danger: true })) h.onDeclareWar(civ);
           break;
         case 'peace':
           h.onPropose(civ, { kind: 'peace' });
@@ -75,7 +78,7 @@ export class DiploPanel {
           h.onPropose(civ, { kind: 'alliance' });
           break;
         case 'cancel-alliance':
-          if (confirmDialog('Really cancel the alliance? The partner will not forget this.')) h.onCancelAlliance(civ);
+          if (await confirmAction({ title: 'End this alliance?', message: 'Your partner will remember that you broke the alliance.', confirmLabel: 'End alliance', cancelLabel: 'Keep alliance', danger: true })) h.onCancelAlliance(civ);
           break;
         case 'accept':
         case 'decline':
@@ -92,13 +95,17 @@ export class DiploPanel {
   toggle(): void {
     if (this.open) this.hide();
     else {
+      this.returnFocus = document.activeElement as HTMLElement | null;
       this.el.hidden = false;
       this.render();
+      this.el.querySelector<HTMLElement>('.ui-close')?.focus();
     }
   }
 
   hide(): void {
+    if (this.el.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     this.el.hidden = true;
+    this.returnFocus?.focus({ preventScroll: true });
   }
 
   update(d: DiplomacyView, v: VictoryView): void {
@@ -172,24 +179,25 @@ export class DiploPanel {
           </div>`}
         </article>`)
           .join('')
-      : '<p class="hint">No other civilizations met yet.</p>';
+      : `<div class="diplomacy-empty">${gameIcon('compass')}<div><h3>A wider world awaits</h3><p>Explore the map to meet other civilizations. New encounters open the door to trade, alliances and diplomacy.</p></div></div>`;
     const pr = v.progress;
     const ranking = v.ranking.map((r) => `<li${r.name === 'You' ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${r.name} – ${r.score}</li>`).join('');
-    this.el.innerHTML = `
-      <div class="diplo-box panel">
-        <header><h2>Diplomacy</h2><button type="button" class="x" data-close title="Close (Esc)">✕</button></header>
+    replaceWindowContents(this.el, `
+      <div class="diplo-box panel ui-dialog">
+        ${gameHeader('Diplomacy', 'Build alliances. Shape the balance of power.', 'diplomacy')}
+        <div class="window-content">
         ${pending ? `<section class="pendings">${pending}</section>` : ''}
         <section class="civs">${civs}</section>
         <section class="victory">
           <h3>Victory conditions</h3>
-          <ul>
-            <li>${VICTORY_NAMES.domination}: Land ${pct(pr.landShare)} / ${pct(DOMINATION_LAND)}, population ${pct(pr.popShare)} / ${pct(DOMINATION_POP)}</li>
-            <li>${VICTORY_NAMES.culture}: ${pr.cultureCities} / ${CULTURE_CITIES} cities with ${CULTURE_PER_CITY} culture</li>
-            <li>${VICTORY_NAMES.conquest}: destroy all other civilizations</li>
-            <li>${VICTORY_NAMES.score}: rank ${pr.rank} with ${pr.score} points – ${pr.turnsLeft} turns left (limit ${v.turnLimit})</li>
-          </ul>
+          <div class="victory-goals">
+            <article><span>${VICTORY_NAMES.domination}</span><strong>${pct(pr.landShare)} <small>of the world</small></strong><p>Control ${pct(DOMINATION_LAND)} of the land and ${pct(DOMINATION_POP)} of the population. Your population: ${pct(pr.popShare)}.</p><div class="goal-progress"><i style="width:${Math.min(100, 100 * Math.min(pr.landShare / DOMINATION_LAND, pr.popShare / DOMINATION_POP))}%"></i></div></article>
+            <article><span>${VICTORY_NAMES.culture}</span><strong>${pr.cultureCities} <small>/ ${CULTURE_CITIES} cities</small></strong><p>Bring ${CULTURE_CITIES} cities to ${CULTURE_PER_CITY} culture each.</p><div class="goal-progress"><i style="width:${Math.min(100, pr.cultureCities / CULTURE_CITIES * 100)}%"></i></div></article>
+            <article><span>${VICTORY_NAMES.score}</span><strong>${pr.score} <small>points</small></strong><p>Rank ${pr.rank}. ${pr.turnsLeft} turns remain until the final score at turn ${v.turnLimit}.</p></article>
+            <article><span>${VICTORY_NAMES.conquest}</span>${gameIcon('shield')}<p>Become the last civilization standing.</p></article>
+          </div>
           <ol class="ranking">${ranking}</ol>
-        </section>
-      </div>`;
+        </section></div><footer class="ui-footer"><span>Agreements, trade and the race for victory.</span><button type="button" class="primary" data-close>Back to world</button></footer>
+      </div>`);
   }
 }
