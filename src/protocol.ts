@@ -348,6 +348,8 @@ export interface SeatInfo {
 /** Lobby before the start, as a seat sees it. */
 export interface LobbyView {
   gameId: string;
+  /** Automatic deletion deadline if the lobby is not started (epoch ms). */
+  expiresAt: number;
   /** Own seat. */
   seat: number;
   /** The creator (seat 0) may change settings and start. */
@@ -379,6 +381,8 @@ export interface GameSummary {
   /** Names of the players being waited for. */
   waitingFor: string[];
   deadline: number;
+  /** Automatic deletion deadline for unstarted lobbies; 0 once started. */
+  expiresAt: number;
   lastActivity: number;
   players: string[];
 }

@@ -23,6 +23,7 @@ export interface Conn {
 
 export interface RoomDeps {
   store: GameStore;
+  lobbyLifetimeMs: number;
   now(): number;
   log(text: string): void;
   /** Internal error: discard the room, reload it from the last saved state when next opened. */
@@ -59,6 +60,21 @@ export class GameRoom {
     return this.meta.gameId;
   }
 
+  get lobbyExpiresAt(): number { return this.meta.createdAt + this.deps.lobbyLifetimeMs; }
+
+  /** Close an expired lobby before its registry entry and stored files are removed. */
+  expireLobby(): void {
+    this.broken = true;
+    this.dispose();
+    for (const c of this.conns) {
+      c.send({ t: 'closed', reason: message('server.lobbyExpired') });
+      c.room = null;
+      c.seat = -1;
+      c.lastView = null;
+    }
+    this.conns.clear();
+  }
+
   // --- Seats ---------------------------------------------------------------------------------------------------
 
   /** Maximum number of seats: civilizations on this map size. */
@@ -68,6 +84,7 @@ export class GameRoom {
 
   canJoin(): Msg | null {
     if (this.meta.status !== 'lobby') return message('server.joinRunning');
+    if (this.deps.now() >= this.lobbyExpiresAt) return message('server.lobbyExpired');
     if (this.meta.seats.length >= this.maxSeats()) return message('server.seatsTaken');
     return null;
   }
@@ -135,6 +152,10 @@ export class GameRoom {
 
   handle(conn: Conn, msg: ClientMsg): void {
     if (this.broken) return;
+    if (this.meta.status === 'lobby' && this.deps.now() >= this.lobbyExpiresAt) {
+      conn.send({ t: 'error', code: 'state', msg: message('server.lobbyExpired') });
+      return;
+    }
     try {
       this.dispatch(conn, msg);
     } catch (e) {
@@ -383,7 +404,7 @@ export class GameRoom {
     const seats = this.seatInfos();
     const options = publicOptions(this.meta.options, true);
     for (const c of this.conns) {
-      const lobby: LobbyView = { gameId: this.gameId, seat: c.seat, creator: c.seat === 0, options, turnSeconds: this.meta.turnSeconds, seats };
+      const lobby: LobbyView = { gameId: this.gameId, expiresAt: this.lobbyExpiresAt, seat: c.seat, creator: c.seat === 0, options, turnSeconds: this.meta.turnSeconds, seats };
       c.send({ t: 'lobby', lobby });
     }
   }

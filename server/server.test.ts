@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -104,6 +104,91 @@ async function twoPlayers(turnSeconds = 0) {
 }
 
 describe('game server', () => {
+  it('unstarted lobbies expire after 24 hours despite activity and connected players', async () => {
+    const a = await client();
+    a.send({ t: 'create', name: 'Ada', options: OPTIONS, turnSeconds: 0, choice: {} });
+    const keyA = seatKey(await a.next('joined'));
+    const expiresAt = (await a.next('lobby')).lobby.expiresAt;
+    expect(expiresAt).toBe(clock + 24 * 3600_000);
+    const b = await client();
+    b.send({ t: 'join', gameId: keyA.gameId, name: 'Bo' });
+    const keyB = seatKey(await b.next('joined'));
+    expect((await b.next('lobby')).lobby.expiresAt).toBe(expiresAt);
+    const room = server.registry.rooms.get(keyA.gameId)!;
+    clock = expiresAt - 1000;
+    a.send({ t: 'chat', text: 'Still planning' });
+    await b.next('chat');
+    a.send({ t: 'settings', options: OPTIONS, turnSeconds: 300 });
+    expect((await b.next('lobby', (m) => m.lobby.turnSeconds === 300)).lobby.expiresAt).toBe(expiresAt);
+    a.send({ t: 'games', seats: [keyA] });
+    expect((await a.next('gameList')).games[0].expiresAt).toBe(expiresAt);
+    await server.tick();
+    expect(server.registry.metas.has(keyA.gameId)).toBe(true);
+
+    clock = expiresAt;
+    // The deadline is authoritative even between cleanup ticks.
+    a.send({ t: 'start' });
+    expect((await a.next('error')).msg.key).toBe('server.lobbyExpired');
+    expect(await server.registry.getRoom(keyA.gameId)).toBeNull();
+    await server.tick();
+    for (const c of [a, b]) expect((await c.next('closed')).reason.key).toBe('server.lobbyExpired');
+    expect(room.conns.size).toBe(0);
+    expect(server.registry.rooms.has(keyA.gameId)).toBe(false);
+    expect(server.registry.metas.has(keyA.gameId)).toBe(false);
+    await expect(readFile(join(dataDir, 'games', keyA.gameId, 'meta.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+    a.send({ t: 'games', seats: [keyA, keyB] });
+    expect((await a.next('gameList')).games).toEqual([]);
+    a.send({ t: 'chat', text: 'Too late' });
+    expect((await a.next('error')).msg.key).toBe('server.noGameOpen');
+    b.send({ t: 'join', gameId: keyA.gameId, name: 'Bo' });
+    expect((await b.next('error')).code).toBe('notFound');
+  });
+
+  it('a restart preserves the lobby deadline and removes expired lobbies on startup', async () => {
+    const a = await client();
+    a.send({ t: 'create', name: 'Ada', options: OPTIONS, turnSeconds: 0, choice: {} });
+    const key = seatKey(await a.next('joined'));
+    const expiresAt = (await a.next('lobby')).lobby.expiresAt;
+    await server.close();
+    clock = expiresAt - 1000;
+    await boot();
+    const back = await client();
+    back.send({ t: 'open', ...key });
+    expect((await back.next('lobby')).lobby.expiresAt).toBe(expiresAt);
+    await server.close();
+    clock = expiresAt;
+    await boot();
+    expect(server.registry.metas.has(key.gameId)).toBe(false);
+    await expect(readFile(join(dataDir, 'games', key.gameId, 'meta.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('expired unloaded lobbies are removed without being recreated by pending saves', async () => {
+    await server.close();
+    await boot({ limits: { idleUnloadMs: 0 } });
+    const a = await client();
+    a.send({ t: 'create', name: 'Ada', options: OPTIONS, turnSeconds: 0, choice: {} });
+    const key = seatKey(await a.next('joined'));
+    const expiresAt = (await a.next('lobby')).lobby.expiresAt;
+    const room = server.registry.rooms.get(key.gameId)!;
+    a.ws.close();
+    await expect.poll(() => room.conns.size).toBe(0);
+    await server.tick();
+    expect(server.registry.rooms.has(key.gameId)).toBe(false);
+    clock = expiresAt;
+    await server.tick();
+    expect(server.registry.metas.has(key.gameId)).toBe(false);
+    await expect(readFile(join(dataDir, 'games', key.gameId, 'meta.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('started games have no lobby expiry and survive the original lobby deadline', async () => {
+    const { a, keyA } = await twoPlayers();
+    clock += 25 * 3600_000;
+    await server.tick();
+    expect(server.registry.metas.get(keyA.gameId)?.status).toBe('running');
+    a.send({ t: 'games', seats: [keyA] });
+    expect((await a.next('gameList')).games[0]).toMatchObject({ status: 'running', expiresAt: 0 });
+  });
+
   it('lobby: joining, choice per seat, only the creator starts', async () => {
     const a = await client();
     a.send({ t: 'create', name: 'Ada', options: OPTIONS, turnSeconds: 0, choice: { leader: 3 } });

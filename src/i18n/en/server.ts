@@ -5,6 +5,7 @@ import type { Text } from '../types';
  * key needs a German translation in ../de/server.ts – see docs/I18N.md.
  */
 export const server = {
+  'server.lobbyExpired': 'This lobby expired before the game was started. Create a new lobby to play.',
   // --- Game server: errors -----------------------------------------------------------------------------------------
   'server.rate': 'Too many messages',
   'server.unreadable': 'Unreadable message',

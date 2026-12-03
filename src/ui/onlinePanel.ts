@@ -53,6 +53,16 @@ export function formatLeft(ms: number): string {
   return t('online.leftDays', { n: Math.round(s / 86400) });
 }
 
+/** Fixed-width hours, minutes, and seconds make a lobby's deletion deadline clear. */
+function lobbyExpiryText(expiresAt: number, now = Date.now()): string {
+  const seconds = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  if (!seconds) return t('online.lobbyExpired');
+  const left = `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  return t('online.lobbyExpiresIn', { left });
+}
+const lobbyExpiry = (expiresAt: number): string => expiresAt
+  ? `<p class="lobby-expiry" data-lobby-expires="${expiresAt}">${esc(lobbyExpiryText(expiresAt))}</p>` : '';
+
 /** Online front door, pre-game meeting room, and running game's player overview. */
 export class OnlinePanel {
   private readonly el = document.getElementById('onlinepanel')!;
@@ -60,6 +70,8 @@ export class OnlinePanel {
   private chatDraft = '';
   private atlasDrawn = false;
   private choosingCivilization = false;
+  private expiryTimer: number | null = null;
+  private expiryRefreshPending = false;
   private turnSeconds = 24 * 3600;
   options: NewGameOptions = {
     width: 84, height: 52, players: 6, seed: 1, script: 'continents', seaLevel: 'normal',
@@ -125,10 +137,14 @@ export class OnlinePanel {
     this.el.hidden = false;
     this.setBackgroundInert(true);
     this.render();
+    if (this.expiryTimer === null) this.expiryTimer = window.setInterval(() => this.updateExpiry(), 1000);
     if (!wasOpen) this.el.querySelector<HTMLElement>('#onlinename, [data-act="invite"], [data-act="resume"]')?.focus();
     this.h.onRefresh();
   }
   hide(): void {
+    if (this.expiryTimer !== null) clearInterval(this.expiryTimer);
+    this.expiryTimer = null;
+    this.expiryRefreshPending = false;
     closeTooltips();
     this.el.hidden = true;
     this.setBackgroundInert(false);
@@ -191,6 +207,31 @@ export class OnlinePanel {
     }
     const log = this.el.querySelector('#lobbychatlog');
     if (log) log.scrollTop = log.scrollHeight;
+    this.updateExpiry();
+  }
+
+  /** Update only countdown text and availability, preserving drafts, focus, and scroll. */
+  private updateExpiry(): void {
+    const now = Date.now();
+    for (const el of this.el.querySelectorAll<HTMLElement>('[data-lobby-expires]')) {
+      const expiresAt = Number(el.dataset.lobbyExpires);
+      const expired = expiresAt <= now;
+      const text = lobbyExpiryText(expiresAt, now);
+      if (el.textContent !== text) el.textContent = text;
+      el.classList.toggle('is-expired', expired);
+      const open = el.closest('li')?.querySelector<HTMLButtonElement>('[data-act="open"]');
+      if (open) open.disabled = !this.connected || expired;
+    }
+    if (this.lobby) {
+      const start = this.el.querySelector<HTMLButtonElement>('[data-act="start"]');
+      if (start) start.disabled = !this.connected || this.lobby.expiresAt <= now;
+    }
+    const expiredListed = this.games.some((g) => g.status === 'lobby' && g.expiresAt && g.expiresAt <= now);
+    if (!expiredListed) this.expiryRefreshPending = false;
+    else if (this.open && !this.expiryRefreshPending) {
+      this.expiryRefreshPending = true;
+      this.h.onRefresh();
+    }
   }
 
   private renderHome(): string {
@@ -208,7 +249,7 @@ export class OnlinePanel {
 
   private renderFooter(): string {
     const lobby = this.lobby;
-    if (lobby && this.choosingCivilization) return `<footer class="online-footer civilization-footer ui-footer"><span>${esc(t('online.choicesApply'))}</span><div class="ui-footer-actions"><button type="button" data-act="civilization-back" class="primary">${esc(t('online.backToLobby'))}</button></div></footer>`;
+    if (lobby && this.choosingCivilization) return `<footer class="online-footer civilization-footer ui-footer"><span>${esc(t('online.choicesApply'))}</span><div class="ui-footer-actions"><button type="button" data-act="civilization-back" class="primary">${esc(t('online.selectCivilization'))}</button></div></footer>`;
     if (lobby) {
       const ai = Math.max(0, lobby.options.players - lobby.seats.length);
       return `<footer class="online-footer ui-footer"><span>${esc(t('online.tableSummary', { humans: lobby.seats.length, ai }))}</span><div class="ui-footer-actions"><button type="button" data-act="leave">${esc(t('online.leaveLobby'))}</button>${lobby.creator ? `<button type="button" data-act="start" class="primary"${this.connected ? '' : ' disabled'}>${esc(t('newGame.start'))}</button>` : `<span class="waiting-host">${esc(t('online.waitingHost'))}</span>`}</div></footer>`;
@@ -221,6 +262,7 @@ export class OnlinePanel {
     const running = `${state} · ${g.yourTurn ? t('online.readyForOrders') : g.waitingFor.length ? t('online.waitingForNames', { names: g.waitingFor.join(', ') }) : t('online.waitingForOthers')}${g.deadline ? ` · ${t('online.timeLeft', { left: formatLeft(g.deadline - Date.now()) })}` : ''}`;
     return `<li><div class="game-entry-heading"><b>${esc(g.gameId)}</b><span class="game-state${g.yourTurn ? ' your-turn' : ''}">${esc(g.yourTurn ? t('online.yourTurn') : state)}</span></div>
       <p>${esc(g.players.join(', '))}</p><small>${esc(g.status === 'running' ? running : g.status === 'lobby' ? t('online.lobbyEntryHint') : t('online.finishedHint'))}</small>
+      ${g.status === 'lobby' ? lobbyExpiry(g.expiresAt) : ''}
       <div class="game-entry-actions"><button type="button" data-act="open" data-game="${esc(g.gameId)}">${esc(g.status === 'lobby' ? t('online.enterLobby') : t('online.openGame'))}</button>
         <button type="button" data-act="seatlink" data-game="${esc(g.gameId)}" class="quiet" title="${esc(t('online.seatLinkTitle'))}">${esc(t('online.seatLink'))}</button>
         <button type="button" data-act="forget" data-game="${esc(g.gameId)}" class="quiet" aria-label="${esc(t('online.removeGameAria', { code: g.gameId }))}">${esc(t('online.remove'))}</button></div></li>`;
@@ -261,7 +303,7 @@ export class OnlinePanel {
     const persona = choice.leader === undefined ? undefined : PERSONAS[choice.leader];
     const ruler = choice.ruler === undefined || !persona?.leaders[choice.ruler] ? undefined : leaderName(choice.leader!, choice.ruler);
     const ai = Math.max(0, l.options.players - l.seats.length);
-    return `<div class="room-heading"><div><h3>${esc(t('online.inviteTitle'))}</h3><p>${esc(t('online.inviteSub'))}</p></div><div class="room-invite"><span>${esc(t('online.lobbyCode'))}</span><h2>${esc(t('online.lobbyLabel'))} · <b>${esc(l.gameId)}</b></h2><button type="button" data-act="invite" data-game="${esc(l.gameId)}">${esc(t('online.copyInvite'))}</button></div></div>
+    return `<div class="room-heading"><div><h3>${esc(t('online.inviteTitle'))}</h3><p>${esc(t('online.inviteSub'))}</p>${lobbyExpiry(l.expiresAt)}</div><div class="room-invite"><span>${esc(t('online.lobbyCode'))}</span><h2>${esc(t('online.lobbyLabel'))} · <b>${esc(l.gameId)}</b></h2><button type="button" data-act="invite" data-game="${esc(l.gameId)}">${esc(t('online.copyInvite'))}</button></div></div>
       <div class="lobby-grid"><section class="lobby-world"><div class="section-heading"><h2>${esc(t('newGame.world'))}</h2><span>${esc(l.creator ? t('online.hostControls') : t('online.gameSetup'))}</span></div>${this.worldSettings(l.options, true)}</section>
       <section class="lobby-players"><div class="section-heading"><h2>${esc(t('online.atTable'))}</h2><span>${esc(t('online.playersOf', { n: l.seats.length, max: l.options.players }))}</span></div>
         <ol class="seats">${l.seats.map((x) => this.seatRow(x, l.seat)).join('')}</ol>

@@ -63,7 +63,7 @@ async function twoPlayers(browser: Browser): Promise<{ host: Page; guest: Page; 
   await expect(host.locator('#onlinepanel [data-people="2"]')).toBeFocused();
   await host.keyboard.press('Escape');
   await expect(host.locator('[data-act="civilization"]')).toBeFocused();
-  await guest.locator('.ui-footer [data-act="civilization-back"]').click();
+  await guest.getByRole('button', { name: 'Select civilization', exact: true }).click();
   await expect(guest.locator('.civilization-summary')).toContainText('Themistocles');
   await host.click('[data-act="start"]');
   for (const p of [host, guest]) {
@@ -89,6 +89,43 @@ async function endRound(host: Page, guest: Page, expected: number): Promise<void
   await expect(host.locator('#endturn')).toContainText('Take back', { timeout: 10_000 });
   await clickEndTurn(guest);
   for (const p of [host, guest]) await expect(p.locator('#turn')).toHaveText(`Turn ${expected}`, { timeout: 20_000 });
+}
+
+for (const language of ['en', 'de'] as const) {
+  test(`online: lobby expiry countdown preserves drafts and focus (${language})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((lang) => {
+      localStorage.setItem('iv4ever.lang', lang);
+      localStorage.setItem('iv4ever.settings', JSON.stringify({ largeText: true, highContrast: true }));
+    }, language);
+    await page.clock.install();
+    await openOnline(page, 'Ada');
+    await page.click('[data-act="create"]');
+    const countdown = page.locator('.room-heading [data-lobby-expires]');
+    await expect(countdown).toContainText(language === 'en' ? 'Expires in' : 'Läuft in');
+    const expiresAt = Number(await countdown.getAttribute('data-lobby-expires'));
+    expect(expiresAt - Date.now()).toBeGreaterThan(23 * 3600_000);
+    expect(expiresAt - Date.now()).toBeLessThanOrEqual(24 * 3600_000);
+    await page.fill('#lobbychatinput', 'Still choosing our world');
+    await page.locator('#lobbychatinput').focus();
+    await page.clock.pauseAt(new Date(expiresAt - 3000));
+    await page.clock.runFor(1000);
+    await expect(countdown).toContainText('0:00:02');
+    await expect(page.locator('#lobbychatinput')).toHaveValue('Still choosing our world');
+    await expect(page.locator('#lobbychatinput')).toBeFocused();
+    await page.click('[data-act="leave"]');
+    const entry = page.locator('.online-games li', { has: page.locator('[data-lobby-expires]') });
+    await expect(entry.locator('[data-lobby-expires]')).toContainText('0:00:02');
+    await page.locator('#onlinename').focus();
+    await page.clock.runFor(1000);
+    await expect(entry.locator('[data-lobby-expires]')).toContainText('0:00:01');
+    await expect(page.locator('#onlinename')).toBeFocused();
+    await page.clock.runFor(1000);
+    await expect(entry.locator('[data-lobby-expires]')).toHaveText(language === 'en' ? 'Lobby expired' : 'Lobby abgelaufen');
+    await expect(entry.locator('[data-act="open"]')).toBeDisabled();
+    expect(await page.locator('#onlinepanel').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/lobby-expiry-${language}.png`, fullPage: true });
+  });
 }
 
 test('online: lobby via invite link, chat, turn with taking back', async ({ browser }) => {
@@ -225,7 +262,7 @@ test('online: lobby re-entry preserves chat; mobile starts in the main menu', as
   await guest.click('#onlinepanel [data-ruler="1"]');
   await expect(guest.locator('#onlinepanel .leader-title')).toContainText('Thutmose III');
   expect(await guest.locator('#onlinepanel .ui-dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await guest.locator('.ui-footer [data-act="civilization-back"]').click();
+  await guest.getByRole('button', { name: 'Select civilization', exact: true }).click();
   await expect(guest.locator('.civilization-summary')).toContainText('Thutmose III');
   await host.click('#onlinepanel .online-header [data-act="menu"]');
   await expect(host.locator('#title')).toBeVisible();
