@@ -1,3 +1,4 @@
+import { type Msg, msg as message } from '../i18n/msg';
 import type { FromWorker, ToWorker, ViewReason } from '../protocol';
 import type { TurnEvent } from '../sim/city';
 import { addUnit, CommandError, createGame, type GameState, type MoveEvent, refreshVision } from '../sim/game';
@@ -9,7 +10,7 @@ import { mapTransferables } from '../sim/map';
 import { generateWorld } from '../sim/mapgen';
 import { fromSaveData, type SaveData, SaveError, type SaveMeta, toSaveData } from '../sim/save';
 import { decodeSave, encodeSave } from '../sim/saveCodec';
-import { getSave, listSaves, putSave } from './storage';
+import { deleteSave, getSave, listSaves, putSave } from './storage';
 import { onBeat, onMainCrumb, reportFromMain, reportWorkerError, startWatchdog, workerBegin, workerEnd } from './watchdog';
 import { decodeScenario, ScenarioError, scenarioWorld } from '../sim/scenario';
 import { buildView, filterOutcome, maskedMap, publicOptions, viewTransferables } from '../host/view';
@@ -40,7 +41,7 @@ async function roundDone(ses: GameSession, res: RoundResult): Promise<void> {
   try {
     await putSave(saveMeta(ses, 'auto', 'Autosave'), toSaveData(s));
   } catch {
-    notice('Autosave failed', 'error');
+    notice(message('notice.autosaveFailed'), 'error');
   }
 }
 
@@ -49,8 +50,14 @@ function post(msg: FromWorker, transfer: Transferable[] = []): void {
   self.postMessage(msg, { transfer });
 }
 
-function notice(text: string, level: 'info' | 'error' = 'info'): void {
-  post({ type: 'notice', text, level });
+function notice(m: Msg, level: 'info' | 'error' = 'info'): void {
+  post({ type: 'notice', msg: m, level });
+}
+
+/** Reason of a failed load: translated for our own errors, otherwise the technical text. */
+function loadReason(e: unknown): Msg {
+  if (e instanceof SaveError || e instanceof ScenarioError) return e.msg;
+  return message('notice.raw', { text: e instanceof Error ? e.message : String(e) });
 }
 
 /** Map to the main thread – only what the viewer has explored (the rest follows with the views). */
@@ -105,9 +112,9 @@ async function handle(msg: ToWorker): Promise<void> {
         const ses = begin(createGame(scenarioWorld(sc), options), localMode(options.mode));
         sendMap(ses.state, 0);
         sendView(ses, ses.mode === 'hotseat' ? 'handoff' : 'new');
-        notice(`Scenario "${sc.name}" started`, 'info');
+        notice(message('notice.scenarioStarted', { name: sc.name }), 'info');
       } catch (e) {
-        notice(e instanceof ScenarioError ? `Scenario: ${e.message}` : 'Scenario could not be loaded', 'error');
+        notice(e instanceof ScenarioError ? message('notice.scenarioFailed', { reason: { msg: e.msg } }) : message('notice.scenarioUnreadable'), 'error');
       }
       break;
     }
@@ -125,7 +132,7 @@ async function handle(msg: ToWorker): Promise<void> {
         const out = session.command(viewer, msg.command);
         if (out.kind === 'command') sendView(session, 'command', out.res, out.res.foundedCity);
       } catch (e) {
-        if (e instanceof CommandError) notice(e.message, 'error');
+        if (e instanceof CommandError) notice(e.msg, 'error');
         else throw e;
       }
       break;
@@ -149,7 +156,7 @@ async function handle(msg: ToWorker): Promise<void> {
         sendMap(loaded, 0);
         sendView(ses, ses.mode === 'hotseat' ? 'handoff' : 'load');
       } catch (e) {
-        notice(e instanceof SaveError || e instanceof Error ? `Loading failed: ${e.message}` : 'Loading failed', 'error');
+        notice(e instanceof Error ? message('notice.loadFailedReason', { reason: { msg: loadReason(e) } }) : message('notice.loadFailed'), 'error');
       }
       break;
     }
@@ -158,7 +165,7 @@ async function handle(msg: ToWorker): Promise<void> {
       if (msg.slot) data = await getSave(msg.slot);
       else if (session) data = toSaveData(session.state);
       if (!data) {
-        notice('No game in progress', 'error');
+        notice(message('notice.noGame'), 'error');
         return;
       }
       post({ type: 'snapshot', purpose: msg.purpose, data: encodeSave(data), turn: data.turn });
@@ -167,13 +174,13 @@ async function handle(msg: ToWorker): Promise<void> {
     case 'save': {
       if (!session) return;
       await putSave(saveMeta(session, msg.slot, msg.label), toSaveData(session.state));
-      notice(`Saved: ${msg.label} (turn ${session.state.turn})`);
+      notice(message('notice.saved', { label: msg.label, turn: session.state.turn }));
       break;
     }
     case 'load': {
       const data = await getSave(msg.slot);
       if (!data) {
-        notice('No save game found', 'error');
+        notice(message('notice.noSave'), 'error');
         return;
       }
       try {
@@ -182,9 +189,9 @@ async function handle(msg: ToWorker): Promise<void> {
         const ses = begin(loaded, localMode(loaded.options.mode));
         sendMap(loaded, 0);
         sendView(ses, ses.mode === 'hotseat' ? 'handoff' : 'load');
-        notice(`Loaded: turn ${loaded.turn}`);
+        notice(message('notice.loaded', { turn: loaded.turn }));
       } catch (e) {
-        notice(e instanceof SaveError ? e.message : 'Loading failed', 'error');
+        notice(e instanceof SaveError ? e.msg : message('notice.loadFailed'), 'error');
       }
       break;
     }
@@ -195,7 +202,7 @@ async function handle(msg: ToWorker): Promise<void> {
         (t) => t !== msg.tile && !isWater(s.map.terrain[t]) && s.map.relief[t] !== Relief.Mountain && !s.units.some((u) => u.tile === t),
       );
       if (free === undefined) {
-        notice('No free tile next to it', 'error');
+        notice(message('notice.noFreeTile'), 'error');
         return;
       }
       addUnit(s, s.barbarian, UnitTypeId.Warrior, free);
@@ -204,6 +211,10 @@ async function handle(msg: ToWorker): Promise<void> {
       break;
     }
     case 'listSaves':
+      post({ type: 'saves', saves: await listSaves() });
+      break;
+    case 'deleteSave':
+      await deleteSave(msg.slot);
       post({ type: 'saves', saves: await listSaves() });
       break;
     case 'debugReveal':
@@ -243,7 +254,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     .catch((err: unknown) => {
       console.error(err);
       reportWorkerError(err);
-      notice(`Internal error: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      notice(message('notice.internalError', { error: err instanceof Error ? err.message : String(err) }), 'error');
     })
     .finally(() => post({ type: 'diagCrumb', crumb: workerEnd(name, performance.now() - t0) }));
 };

@@ -1,0 +1,80 @@
+import type { Text } from '../types';
+
+/**
+ * Messages of the game server, the worker (notices) and of loading save games and scenarios. English = source; every
+ * key needs a German translation in ../de/server.ts – see docs/I18N.md.
+ */
+export const server = {
+  // --- Game server: errors -----------------------------------------------------------------------------------------
+  'server.rate': 'Too many messages',
+  'server.unreadable': 'Unreadable message',
+  'server.writeSlower': 'Please write more slowly',
+  'server.helloFirst': 'Log in first (hello)',
+  'server.version': 'New game version on the server – please reload the page',
+  'server.invalidSettings': 'Invalid settings',
+  'server.invalidCode': 'Invalid code or name',
+  'server.noGameWithCode': 'No game with this code',
+  'server.noSeatAccess': 'No access to this seat',
+  'server.gameNotFound': 'Game not found',
+  'server.noGameOpen': 'No game open',
+  'server.tooManyGames': 'Too many new games – please try again later',
+  'server.full': 'The server is full – no new games possible',
+  'server.busy': 'The server is busy – please try again later',
+  'server.joinRunning': 'The game is already running – joining only before the start',
+  'server.seatsTaken': 'All seats are taken',
+  'server.onlyBeforeStart': 'Only before the start',
+  'server.invalidInput': 'Invalid input',
+  'server.choiceTaken': 'Another player has already chosen this civilization or color',
+  'server.creatorSettings': 'Only the creator changes the settings',
+  'server.fewerCivs': 'Fewer civilizations than players',
+  'server.running': 'The game is already running',
+  'server.creatorStarts': 'Only the creator starts the game',
+  'server.notStarted': 'The game has not started yet',
+  'server.creatorHandsOver': 'Only the creator can hand over seats',
+  'server.handOverAbsent': 'Only seats of absent players can be handed over',
+  'server.unknownMessage': 'Unknown message',
+  'server.invalidAction': 'Invalid action',
+  'server.aiLeads': 'Your civilization is led by the AI',
+  'server.turnEnded': 'Turn already ended – take it back first',
+  'server.resigned': 'You resigned – the AI continues to lead your civilization.',
+  'server.internalError': 'Internal error – the game was reset to the last saved state. Please open it again.',
+
+  // --- Worker (local games): notices -------------------------------------------------------------------------------
+  'notice.autosaveFailed': 'Autosave failed',
+  'notice.scenarioStarted': (p: { name: string }) => `Scenario "${p.name}" started`,
+  'notice.scenarioFailed': (p: { reason: Text }) => `Scenario: ${p.reason}`,
+  'notice.scenarioUnreadable': 'Scenario could not be loaded',
+  'notice.loadFailed': 'Loading failed',
+  'notice.loadFailedReason': (p: { reason: Text }) => `Loading failed: ${p.reason}`,
+  'notice.noGame': 'No game in progress',
+  'notice.saved': (p: { label: string; turn: number }) => `Saved: ${p.label} (turn ${p.turn})`,
+  'notice.noSave': 'No save game found',
+  'notice.loaded': (p: { turn: number }) => `Loaded: turn ${p.turn}`,
+  'notice.noFreeTile': 'No free tile next to it',
+  'notice.internalError': (p: { error: string }) => `Internal error: ${p.error}`,
+  /** Unexpected technical error text (not translatable, e.g. from the browser). */
+  'notice.raw': (p: { text: string }) => p.text,
+
+  // --- Save games and scenarios ------------------------------------------------------------------------------------
+  'save.corrupted': 'Save game is corrupted',
+  'save.newer': (p: { version: number; max: number }) =>
+    `This save game comes from a newer game version (format ${p.version}, this game supports up to ${p.max}). Please update the game.`,
+  'save.unsupported': (p: { version: string; max: number }) => `Save game version ${p.version} is not supported (expected ≤ ${p.max})`,
+  'save.mapCorrupted': 'Map data is corrupted',
+  'save.notSaveFile': 'Not an iv4ever save file',
+  'scenario.notJson': 'Not a valid JSON file',
+  'scenario.notScenario': 'Not an iv4ever scenario file',
+  'scenario.newer': 'The scenario comes from a newer version of iv4ever',
+  'scenario.invalidSize': 'Invalid map size',
+  'scenario.layerCorrupted': (p: { layer: string }) => `Map layer "${p.layer}" is corrupted`,
+  'scenario.layerSize': (p: { layer: string }) => `Map layer "${p.layer}" has the wrong size`,
+  'scenario.invalidValue': (p: { col: number; row: number }) => `Invalid value on tile ${p.col}, ${p.row}`,
+  'scenario.minStarts': (p: { n: number }) => `Place at least ${p.n} start tiles`,
+  'scenario.maxStarts': (p: { n: number }) => `At most ${p.n} start tiles`,
+  'scenario.startInvalid': (p: { n: number }) => `Start tile ${p.n} is invalid`,
+  'scenario.startUnsuitable': (p: { n: number; reason: Text }) => `Start tile ${p.n} is on an unsuitable tile (${p.reason})`,
+  'scenario.startsTooClose': (p: { a: number; b: number; min: number }) => `Start tiles ${p.a} and ${p.b} are too close together (at least ${p.min} tiles)`,
+  'scenario.outside': 'outside the map',
+  'scenario.water': 'water',
+  'scenario.mountain': 'mountain',
+};

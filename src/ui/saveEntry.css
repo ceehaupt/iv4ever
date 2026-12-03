@@ -1,0 +1,22 @@
+/* One save-row component for the main menu and the in-game save list. */
+.save-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 8px; flex: none; }
+:is(#title, #saves) .save-entry.ui-button { display: flex; flex-direction: row; align-items: center; gap: 12px; min-width: 0; min-height: 84px; padding: 12px; text-align: left; }
+.save-identity { position: relative; display: grid; place-items: center; width: 36px; height: 44px; flex: none; }
+.save-entry .save-emblem { display: grid; place-items: center; width: 34px; height: 38px; color: var(--ui-gold); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .3)); }
+.save-entry .save-leader { display: block; width: 34px; height: 44px; object-fit: cover; object-position: center 20%; border: 1px solid var(--ui-edge); border-radius: 4px; }
+.save-identity.has-portrait .save-emblem { position: absolute; width: 23px; height: 26px; right: -5px; bottom: -3px; }
+.save-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 7px; }
+.save-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; }
+.save-heading strong { color: var(--ui-heading); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.save-turn { color: var(--ui-muted); font-size: 10px; white-space: nowrap; }
+:is(#title, #saves) .save-copy .save-meta { display: flex; flex-direction: column; gap: 2px; color: var(--ui-muted); font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.save-load-action { display: grid; place-items: center; flex-shrink: 0; width: 20px; color: var(--ui-gold); }
+.save-load-action .game-icon { width: 17px; height: 17px; }
+:is(#title, #saves) .save-delete.ui-button { --ui-button-size: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+#title .title-saves { padding: 16px 6px 6px; }
+:is(#title, #saves) .save-file-action.ui-button, :is(#title, #saves) .save-file.ui-button { display: flex; flex-direction: row; justify-content: flex-start; width: 100%; padding: 10px 12px; text-align: left; }
+.save-file { position: relative; }
+:is(#title, #saves) .save-file .save-file-input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.save-file:focus-within { outline: 2px solid var(--ui-gold); outline-offset: 3px; }
+body.large-text .save-heading strong { font-size: 16px; }
+body.large-text :is(#title, #saves) .save-copy .save-meta, body.large-text .save-turn { font-size: 13px; }

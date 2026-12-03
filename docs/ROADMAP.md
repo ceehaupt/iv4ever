@@ -164,4 +164,4 @@ publishing (hosting, domain), license.
 | 3 | City radius | grows with culture: 1 ring → 2 rings, 3rd ring late |
 | 4 | Rivers | along the hex edges |
 | 5 | Graphics | units as sprites from M2, procedural terrain until M9 |
-| 6 | Language (2026-12-02) | English only, no i18n layer (see `docs/I18N.md`) |
+| 6 | Language (2026-12-03) | English and German via an own i18n layer (`src/i18n`, see `docs/I18N.md`); the simulation sends language-neutral messages |

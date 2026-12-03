@@ -1,17 +1,23 @@
 import './style.css';
-import { bindWindowFocus, escapeUi, gameHeader, gameIcon } from './ui/gameChrome';
+import { bindWindowFocus, escapeUi, gameHeader, gameIcon, victoryName } from './ui/gameChrome';
 import { installGameHud } from './ui/gameHud';
 import { actionModalOpen, cancelActionModal, confirmAction, showCopyLink } from './ui/actionModal';
 import { SCENARIO_STORAGE } from './editor/shared';
-import type { CityView, FromWorker, GameView, SessionInfo, ToWorker, UnitView } from './protocol';
+import type { CityView, FromWorker, GameView, Msg, SeatKey, SessionInfo, ToWorker, UnitView } from './protocol';
+import { say, setMsgContext } from './i18n/say';
+import { type Lang, lang, setLang, t } from './i18n';
+import { translateDom } from './i18n/dom';
+import { msg } from './i18n/msg';
+import { displayName, leaderOfName } from './i18n/render';
+import { leaderName, peopleName, unitName } from './i18n/rules';
 import { GameRenderer, isTyping } from './render/renderer';
-import { foundingBlockerAt } from './sim/city';
+import { foundingBlockerAt, type TurnEvent } from './sim/city';
 import { type Battlefield, bestDefender, type Fighter, predictCombat } from './sim/combat';
 import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { leaderOf, peopleOf } from './sim/rules/leaders';
+import { leaderOf } from './sim/rules/leaders';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
 import { showCivBadge } from './ui/civBadge';
 import { leaderBio, leaderImageUrl } from './ui/leaderBios';
@@ -34,7 +40,6 @@ import { forgetGame, inviteLink, loadIdentity, rememberSeat, seatLink, seatOf, s
 import { formatLeft, OnlinePanel } from './ui/onlinePanel';
 import { setAnimationSpeed } from './render/unitLayer';
 import { setColorblind } from './render/palette';
-import { VICTORY_NAMES } from './sim/victory';
 import { GameUi, type JobOption, type UnitAction } from './ui/gameUi';
 import { Hud } from './ui/hud';
 import { TitleScreen } from './ui/titleScreen';
@@ -50,6 +55,8 @@ import { initDiag, memoryMb, note, onWorkerCrumb, track, workerAnswered, workerR
  * Control on the main thread: selection, input, path preview. The game state itself
  * lives in the worker; here there is only the human player's view (GameView).
  */
+// Static texts of index.html in the chosen language (before the panels read their markup).
+translateDom();
 const worker = new Worker(new URL('./worker/sim.worker.ts', import.meta.url), { type: 'module' });
 // Crash log (src/diag): trail and heartbeat to the watchdog in the worker → logs/CRASH.md
 let diagFrames = 0;
@@ -109,14 +116,14 @@ const onlinePanel = new OnlinePanel({
     const name = onlineName();
     if (!name) return;
     const choice = { leader: o.leader, ruler: o.ruler, color: o.color, leaderName: o.leaderName, peopleName: o.peopleName };
-    onlinePanel.setStatus('Creating game …');
+    onlinePanel.setStatus(t('online.creating'));
     server.send({ t: 'create', name, options: { ...o, mode: 'online' }, turnSeconds, choice });
   },
   onJoin: (code) => {
     const name = onlineName();
     if (!name) return;
     if (!/^[A-Z2-9]{8}$/.test(code)) {
-      onlinePanel.setStatus('The code has 8 characters');
+      onlinePanel.setStatus(t('online.codeLength'));
       return;
     }
     server.send({ t: 'join', gameId: code, name });
@@ -124,20 +131,20 @@ const onlinePanel = new OnlinePanel({
   onOpen: (gameId) => {
     const key = seatOf(gameId);
     if (!key) return;
-    onlinePanel.setStatus('Opening game …');
+    onlinePanel.setStatus(t('online.opening'));
     server.open(key);
   },
   onForget: async (gameId) => {
-    if (!await confirmAction({ title: 'Remove game?', message: 'This removes the game from this browser. You will need your private seat link to return.', confirmLabel: 'Remove game', cancelLabel: 'Keep game', danger: true })) return;
+    if (!await confirmAction({ title: t('confirm.removeGame'), message: t('confirm.removeGameText'), confirmLabel: t('confirm.removeGameOk'), cancelLabel: t('confirm.removeGameCancel'), danger: true })) return;
     forgetGame(gameId);
     onlinePanel.games = onlinePanel.games.filter((g) => g.gameId !== gameId);
     onlinePanel.render();
   },
   onCopySeatLink: (gameId) => {
     const key = seatOf(gameId);
-    if (key) copyText(seatLink(key), 'Seat link copied – only for you (another device), do not pass it on');
+    if (key) copyText(seatLink(key), t('online.seatLinkCopied'));
   },
-  onCopyInvite: (gameId) => copyText(inviteLink(gameId), 'Invite link copied – send it to the other players'),
+  onCopyInvite: (gameId) => copyText(inviteLink(gameId), t('online.inviteCopied')),
   onSeat: (choice) => server.send({ t: 'seat', choice }),
   onSettings: (options, turnSeconds) => server.send({ t: 'settings', options, turnSeconds }),
   onChat: (text) => server.send({ t: 'chat', text }),
@@ -159,7 +166,7 @@ const onlinePanel = new OnlinePanel({
     updateTitleBackground();
   },
   onResign: async () => {
-    if (await confirmAction({ title: 'Resign from this world?', message: 'The AI will take over your civilization. You cannot return to this seat.', confirmLabel: 'Resign', cancelLabel: 'Keep playing', danger: true })) server.send({ t: 'resign' });
+    if (await confirmAction({ title: t('confirm.resign'), message: t('confirm.resignText'), confirmLabel: t('confirm.resignOk'), cancelLabel: t('confirm.keepPlaying'), danger: true })) server.send({ t: 'resign' });
   },
   onHandOver: (seat) => server.send({ t: 'handOver', seat }),
 });
@@ -179,7 +186,7 @@ const server = new ServerBackend(ServerBackend.defaultUrl(), {
   },
   onGameList: (games) => {
     onlinePanel.games = games;
-    onlinePanel.setStatus(games.some((g) => g.yourTurn) ? 'It is your turn in at least one game.' : '');
+    onlinePanel.setStatus(games.some((g) => g.yourTurn) ? t('online.yourTurnSomewhere') : '');
   },
   onJoined: (key) => {
     rememberSeat(key);
@@ -203,12 +210,13 @@ const server = new ServerBackend(ServerBackend.defaultUrl(), {
   },
   onClosed: (reason) => {
     cancelActionModal();
-    ui.toast(reason, 'error');
+    ui.toast(say(reason), 'error');
     onlinePanel.lobby = null;
     leaveServerGame();
     onlinePanel.show();
   },
-  onError: (code, text) => {
+  onError: (code, m) => {
+    const text = say(m);
     onlinePanel.setStatus(text);
     if (code === 'version') ui.toast(text, 'error');
     else if (serverGame || !onlinePanel.open) ui.toast(text, 'error');
@@ -221,15 +229,15 @@ const server = new ServerBackend(ServerBackend.defaultUrl(), {
     onlinePanel.connected = state === 'open';
     if (onlinePanel.open) onlinePanel.render();
     if (!serverGame) return;
-    if (state === 'lost') ui.toast('Connection to the server lost – reconnecting …', 'error');
-    else ui.toast('Reconnected');
+    if (state === 'lost') ui.toast(t('toast.connectionLost'), 'error');
+    else ui.toast(t('toast.reconnected'));
   },
 }, __APP_VERSION__);
 
 function onlineName(): string | null {
   const name = onlinePanel.name.trim();
   if (!name) {
-    onlinePanel.setStatus('Please enter your name first');
+    onlinePanel.setStatus(t('online.enterName'));
     (document.getElementById('onlinename') as HTMLInputElement | null)?.focus();
     return null;
   }
@@ -293,11 +301,11 @@ function onSession(info: SessionInfo): void {
   mySeat = info.seat;
   turnDeadline = info.deadline;
   updateTimer();
-  document.getElementById('onlineplayersbtn')!.innerHTML = `${gameIcon('players')}<span>Players ${info.seats.filter((s) => s.connected).length}/${info.seats.length}</span>`;
+  document.getElementById('onlineplayersbtn')!.innerHTML = `${gameIcon('players')}<span>${escapeUi(t('ui.playersCount', { online: info.seats.filter((s) => s.connected).length, total: info.seats.length }))}</span>`;
   for (const s of info.seats) {
     const before = presence.get(s.seat);
     if (before !== undefined && before !== s.connected && s.seat !== info.seat && !s.ai) {
-      ui.toast(s.connected ? `${s.name} is back` : `${s.name} has left the game (will continue later)`);
+      ui.toast(s.connected ? t('toast.playerBack', { name: s.name }) : t('toast.playerLeft', { name: s.name }));
     }
     presence.set(s.seat, s.connected);
   }
@@ -327,7 +335,7 @@ const chat = {
   add(name: string, text: string, own: boolean, quiet = false) {
     const li = document.createElement('li');
     const who = document.createElement('b');
-    who.textContent = own ? 'You' : name;
+    who.textContent = own ? t('ui.you') : name;
     li.append(who, `: ${text}`);
     this.log.append(li);
     while (this.log.children.length > 50) this.log.firstElementChild?.remove();
@@ -347,8 +355,9 @@ document.getElementById('chatform')!.addEventListener('submit', (e) => {
 const handoffEl = document.getElementById('handoff')!;
 handoffEl.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-handoff-continue]')) handoffEl.hidden = true; });
 function showHandoff(v: GameView): void {
-  const name = v.players.find((p) => p.id === v.human)?.name ?? 'Next player';
-  handoffEl.innerHTML = `<div class="panel victory-box ui-dialog">${gameHeader(name + "'s turn", 'A new chapter awaits your orders.', 'players', false)}<div class="window-content"><p>Turn ${v.turn}. Pass the device to the next player. Everyone else, please look away.</p></div><footer class="ui-footer"><button type="button" class="primary" data-handoff-continue>Continue</button></footer></div>`;
+  const me = v.players.find((p) => p.id === v.human);
+  const name = me ? displayName(me) : t('handoff.nextPlayer');
+  handoffEl.innerHTML = `<div class="panel victory-box ui-dialog">${gameHeader(t('handoff.title', { name }), t('handoff.subtitle'), 'players', false)}<div class="window-content"><p>${escapeUi(t('handoff.text', { turn: v.turn }))}</p></div><footer class="ui-footer"><button type="button" class="primary" data-handoff-continue>${escapeUi(t('handoff.continue'))}</button></footer></div>`;
   handoffEl.hidden = false;
   handoffEl.querySelector<HTMLElement>('button')?.focus();
 }
@@ -374,9 +383,10 @@ const ui = new GameUi({
   onLoad: async (slot) => {
     if (await confirmDiscard()) send({ type: 'load', slot });
   },
+  onDelete: (slot, label) => void deleteSave(slot, label),
   onExport: () => {
     // Server games live only on the server (the browser doesn't know the whole game).
-    if (serverGame) ui.toast('Online games cannot be exported – the server saves them', 'error');
+    if (serverGame) ui.toast(t('toast.noExportOnline'), 'error');
     else if (view) worker.postMessage({ type: 'snapshot', purpose: 'export' });
   },
   onImport: importText,
@@ -412,7 +422,16 @@ diploPanel.faceOf = (id) => {
   const ruler = p && !p.barbarian ? leaderOf(p) : undefined;
   const url = ruler ? leaderImageUrl(ruler.name) : undefined;
   const img = ruler ? leaderBio(ruler.name)?.image : undefined;
-  return url && img ? { url, credit: `${ruler!.name} – image: ${img.artist}, ${img.license}` } : undefined;
+  return url && img ? { url, credit: t('ui.imageCredit', { name: leaderName(p!.slot ?? 0, p!.ruler ?? 0), artist: img.artist, license: img.license }) } : undefined;
+};
+// Names in the diplomacy window in the reader's language (civilization by slot, custom names as chosen)
+diploPanel.nameOf = (id) => {
+  const p = view?.players.find((x) => x.id === id);
+  return p ? displayName(p) : undefined;
+};
+diploPanel.leaderNameOf = (id) => {
+  const p = view?.players.find((x) => x.id === id);
+  return p ? leaderOfName(p) || undefined : undefined;
 };
 const doctrinePanel = new DoctrinePanel(
   (doctrine) => command({ type: 'command', command: { type: 'setDoctrine', doctrine } }),
@@ -435,12 +454,21 @@ function showVictory(v: GameView['victory']): void {
   if (!v.winner && !lost) return;
   victoryShown = true;
   const won = v.winner && v.winner.player === view.human;
-  const winnerName = v.winner ? (view.players.find((p) => p.id === v.winner!.player)?.name ?? '?') : '';
+  const winnerView = v.winner ? view.players.find((p) => p.id === v.winner!.player) : undefined;
+  const winnerName = winnerView ? displayName(winnerView) : '?';
+  const rankName = (r: { id: number; name: string }) => {
+    if (r.id === view!.human) return t('ui.you');
+    const p = view!.players.find((x) => x.id === r.id);
+    return p ? displayName(p) : r.name;
+  };
+  const text = won ? t('victory.won', { victory: victoryName(v.winner!.type), turn: v.winner!.turn })
+    : lost ? t('victory.destroyed')
+      : t('victory.otherWon', { name: winnerName, victory: victoryName(v.winner!.type) });
   victoryEl.innerHTML = `<div class="panel victory-box ui-dialog">
-    ${gameHeader(won ? 'Victory' : 'Defeat', 'The story of this world.', 'trophy').replace('data-close', 'data-close data-act="continue"')}
-    <div class="window-content"><p>${won ? `${VICTORY_NAMES[v.winner!.type]} in turn ${v.winner!.turn}.` : lost ? 'Your civilization has been destroyed.' : `${escapeUi(winnerName)} wins by ${VICTORY_NAMES[v.winner!.type]}.`}</p>
-    <ol>${v.ranking.map((r) => `<li>${escapeUi(r.name)} <strong>${r.score}</strong> points</li>`).join('')}</ol></div>
-    <footer class="ui-footer"><button type="button" data-act="continue">Keep playing</button><button type="button" class="primary" data-act="new">New game</button></footer>
+    ${gameHeader(won ? t('victory.victory') : t('victory.defeat'), t('victory.subtitle'), 'trophy').replace('data-close', 'data-close data-act="continue"')}
+    <div class="window-content"><p>${escapeUi(text)}</p>
+    <ol>${v.ranking.map((r) => `<li>${escapeUi(rankName(r))} <strong>${r.score}</strong> ${escapeUi(t('victory.points', { n: r.score }))}</li>`).join('')}</ol></div>
+    <footer class="ui-footer"><button type="button" data-act="continue">${escapeUi(t('confirm.keepPlaying'))}</button><button type="button" class="primary" data-act="new">${escapeUi(t('newGame.title'))}</button></footer>
   </div>`;
   victoryEl.hidden = false;
   victoryEl.querySelector<HTMLElement>('.ui-close')?.focus();
@@ -471,22 +499,24 @@ function showNextFarewell(): void {
   const p = next && view?.players.find((x) => x.id === next.eliminated);
   if (!next || !p || !view) return;
   const ruler = leaderOf(p);
-  const name = p.leader ?? ruler?.name ?? p.name;
+  const ownLeader = p.slot !== undefined ? leaderName(p.slot, p.ruler ?? 0) : undefined;
+  const name = leaderOfName(p) || displayName(p);
   const winner = next.by !== undefined ? view.players.find((x) => x.id === next.by) : undefined;
-  const speech = farewellSpeech(name, ruler, {
+  // The variant is picked by the (English) leader name, so it is the same in every language.
+  const speech = farewellSpeech(ruler?.name ?? p.leader ?? p.name, ruler, {
     you: next.by === view.human,
     raiders: winner?.barbarian,
-    people: winner && !winner.barbarian ? (winner.human ? winner.name : (peopleOf(winner)?.people ?? winner.name)) : undefined,
+    people: winner && !winner.barbarian ? (winner.human || winner.slot === undefined ? displayName(winner) : peopleName(winner.slot)) : undefined,
   });
   const url = ruler ? leaderImageUrl(ruler.name) : undefined;
   const img = ruler ? leaderBio(ruler.name)?.image : undefined;
   const face = url
-    ? `<img class="leader-face big" src="${url}" alt="" title="${escapeUi(img ? `${ruler!.name} – image: ${img.artist}, ${img.license}` : name)}">`
+    ? `<img class="leader-face big" src="${url}" alt="" title="${escapeUi(img ? t('ui.imageCredit', { name: ownLeader ?? name, artist: img.artist, license: img.license }) : name)}">`
     : '<span class="leader-face big none" aria-hidden="true">⚑</span>';
   farewellEl.innerHTML = `<div class="panel farewell-box ui-dialog">
-    ${gameHeader(name, p.name + ' - the last city has fallen', 'players', false)}
-    <div class="window-content"><div class="farewell-profile">${face}<blockquote>“${escapeUi(speech)}”</blockquote></div></div>
-    <footer class="ui-footer"><button type="button" class="primary" data-act="close">Farewell</button></footer>
+    ${gameHeader(name, t('ui.farewellSubtitle', { people: displayName(p) }), 'players', false)}
+    <div class="window-content"><div class="farewell-profile">${face}<blockquote>${escapeUi(t('ui.quote', { text: speech }))}</blockquote></div></div>
+    <footer class="ui-footer"><button type="button" class="primary" data-act="close">${escapeUi(t('ui.farewell'))}</button></footer>
   </div>`;
   farewellEl.hidden = false;
   farewellEl.querySelector<HTMLButtonElement>('[data-act="close"]')?.focus();
@@ -526,7 +556,7 @@ const renderer = new GameRenderer(document.getElementById('game')!, {
   onFrame: () => {
     if (renderer.lastRenderMs > 200) note(`⚠ slow frame ${Math.round(renderer.lastRenderMs)} ms`);
     minimap.draw(renderer.viewRect());
-    hud.setStats(`${mapStats} · Frame ${renderer.lastRenderMs.toFixed(1)} ms`);
+    hud.setStats(t('hud.frameStats', { stats: mapStats, ms: renderer.lastRenderMs.toFixed(1) }));
   },
 });
 await renderer.init();
@@ -546,6 +576,10 @@ renderer.focusPoint = () => {
 const sound = new SoundEngine();
 let settings = loadSettings();
 function applySettings(s: Settings): void {
+  if (s.language !== lang()) {
+    void switchLanguage(s.language);
+    s = { ...s, language: lang() };
+  }
   settings = s;
   sound.apply(s);
   setAnimationSpeed(s.animations);
@@ -569,6 +603,51 @@ function applySettings(s: Settings): void {
     tutorial.begin(view);
   }
 }
+/** Set when the language changes during a local game: reload once the worker has saved (next save list). */
+let reloadAfterSave = false;
+/** Marker for the page after a language switch: reopen the game that was running (sessionStorage). */
+const RESUME = 'iv4ever.resume';
+
+/** New language: the page reloads in it; a running game is saved first and opens again afterwards. */
+async function switchLanguage(next: Lang): Promise<void> {
+  const inGame = !!view && !title.visible;
+  if (inGame && !await confirmAction({
+    title: t('settings.languageReload'), message: t('settings.languageReloadText'),
+    confirmLabel: t('settings.languageReloadOk'), cancelLabel: t('settings.languageReloadCancel'),
+  })) {
+    settingsPanel.show();
+    return;
+  }
+  setLang(next);
+  if (!inGame) return location.reload();
+  if (serverGame && server.current) {
+    sessionStorage.setItem(RESUME, JSON.stringify(server.current));
+    return location.reload();
+  }
+  sessionStorage.setItem(RESUME, 'local');
+  reloadAfterSave = true;
+  worker.postMessage({ type: 'save', slot: 'auto', label: t('saves.autosave') });
+  worker.postMessage({ type: 'listSaves' });
+}
+
+/** After a language switch: open the game that was running before the reload. */
+function resumeAfterReload(): boolean {
+  const marker = sessionStorage.getItem(RESUME);
+  if (!marker) return false;
+  sessionStorage.removeItem(RESUME);
+  if (marker === 'local') {
+    send({ type: 'load', slot: 'auto' });
+    return true;
+  }
+  try {
+    const key = JSON.parse(marker) as SeatKey;
+    server.connect().then(() => server.open(key), () => title.show());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Earth behind the title screen (only until the first game, then released). */
 let globe: TitleGlobe | null = null;
 /** Earth is currently loading (don't create it twice if the setting is toggled quickly). */
@@ -644,12 +723,13 @@ const title = new TitleScreen({
   onNew: () => hud.openDialog(),
   onOnline: () => { openLinkFromUrl(); updateTitleBackground(); },
   onLoad: (slot) => send({ type: 'load', slot }),
+  onDelete: (slot, label) => void deleteSave(slot, label),
   onImport: importText,
   onHandbook: () => void toggleHandbook(),
   onSettings: () => settingsPanel.toggle(),
 });
-if (pendingOnlineLink.join) title.setOnlineEntry('Join invited lobby', `Lobby ${pendingOnlineLink.join}`);
-else if (pendingOnlineLink.seat) title.setOnlineEntry('Resume online game', `Game ${pendingOnlineLink.seat.gameId}`);
+if (pendingOnlineLink.join) title.setOnlineEntry(t('title.joinInvited'), t('title.lobbyCode', { code: pendingOnlineLink.join }));
+else if (pendingOnlineLink.seat) title.setOnlineEntry(t('title.resumeOnline'), t('title.gameCode', { code: pendingOnlineLink.seat.gameId }));
 document.getElementById('onlineplayersbtn')!.addEventListener('click', () => onlinePanel.show());
 document.getElementById('doctrinesbtn')!.addEventListener('click', () => doctrinePanel.toggle());
 // Leaving setup without starting: back to the title screen as long as no game is running.
@@ -675,7 +755,7 @@ document.getElementById('mainmenubtn')!.addEventListener('click', toMainMenu);
  */
 function toMainMenu(): void {
   if (serverGame) leaveServerGame();
-  else if (view) worker.postMessage({ type: 'save', slot: 'auto', label: 'Autosave' });
+  else if (view) worker.postMessage({ type: 'save', slot: 'auto', label: t('saves.autosave') });
   closeCity();
   selectUnit(-1, false);
   ui.hideEvents();
@@ -765,8 +845,8 @@ function applyLayers(layers: GameView['layers']): number[] {
 }
 
 /** null = founding a city possible, otherwise the reason (same check as in the worker). */
-function foundBlocker(u: UnitView): string | null {
-  if (!map || !view || !UNIT_TYPES[u.type].canFound) return 'This unit cannot found a city';
+function foundBlocker(u: UnitView): Msg | null {
+  if (!map || !view || !UNIT_TYPES[u.type].canFound) return msg('ui.cannotFound');
   return foundingBlockerAt(map, view.cities.map((c) => c.tile), view.tileOwner, u.owner, u.tile);
 }
 
@@ -801,13 +881,13 @@ function scheduleAutoEnd(delayMs: number): void {
   autoEndTimer = window.setTimeout(tryAutoEndTurn, delayMs);
 }
 /** Reason why the turn may not end by itself, or null. */
-function autoEndBlocker(v: GameView): string | null {
-  if (readyUnits().length) return 'unit waiting';
-  if (v.victory.winner) return 'victory';
-  if (v.diplomacy.pending.length) return 'open offer';
-  if (researchMissing(v)) return 'no research goal chosen';
+function autoEndBlocker(v: GameView): { kind: 'unit' | 'victory' | 'offer' | 'research' | 'idle'; text: string } | null {
+  if (readyUnits().length) return { kind: 'unit', text: t('autoEnd.unit') };
+  if (v.victory.winner) return { kind: 'victory', text: t('autoEnd.victory') };
+  if (v.diplomacy.pending.length) return { kind: 'offer', text: t('autoEnd.offer') };
+  if (researchMissing(v)) return { kind: 'research', text: t('autoEnd.research') };
   const idle = idleCities(v)[0];
-  return idle ? `${idle.name} builds nothing` : null;
+  return idle ? { kind: 'idle', text: t('autoEnd.idle', { city: idle.name }) } : null;
 }
 
 /** Own cities without a build order (in a fixed order). */
@@ -831,10 +911,10 @@ function tryAutoEndTurn(): void {
   if (!settings.autoEndTurn || !view) return;
   const blocker = autoEndBlocker(view);
   if (blocker) {
-    const key = `${view.turn}:${blocker}`;
-    if (blocker !== 'unit waiting' && blocker !== 'victory' && key !== autoEndNotice) {
+    const key = `${view.turn}:${blocker.kind}:${blocker.text}`;
+    if (blocker.kind !== 'unit' && blocker.kind !== 'victory' && key !== autoEndNotice) {
       autoEndNotice = key;
-      ui.toast(`Turn does not end automatically: ${blocker}`);
+      ui.toast(t('autoEnd.notice', { reason: blocker.text }));
     }
     return;
   }
@@ -861,7 +941,10 @@ function refreshCityPanel(): void {
 /** Own civilization (leader, name, color) at the top of the turn panel. */
 function showCivName(v: GameView): void {
   const me = v.players.find((p) => p.id === v.human);
-  showCivBadge(me && { name: me.name, leader: me.leader, slot: me.slot, ruler: me.ruler, color: playerColor(me.id) });
+  showCivBadge(me && {
+    name: displayName(me), leader: me.leader, slot: me.slot, ruler: me.ruler, color: playerColor(me.id),
+    id: me.id, numbered: me.numbered, peopleName: me.peopleName,
+  });
 }
 
 /** Load a save game or scenario from a file – recognized by the file marker. */
@@ -873,7 +956,7 @@ async function importText(text: string): Promise<void> {
 
 async function confirmDiscard(): Promise<boolean> {
   // From the main menu the game is already saved (see toMainMenu).
-  return !view || view.turn <= 1 || title.visible || confirmAction({ title: 'Replace your current game?', message: 'Progress since your last save will be lost. Save your game first if you want to return to it.', confirmLabel: 'Replace game', cancelLabel: 'Keep playing', danger: true });
+  return !view || view.turn <= 1 || title.visible || confirmAction({ title: t('confirm.replace'), message: t('confirm.replaceText'), confirmLabel: t('confirm.replaceOk'), cancelLabel: t('confirm.keepPlaying'), danger: true });
 }
 
 // --- Selection -------------------------------------------------------------------
@@ -894,7 +977,7 @@ function selectUnit(id: number, center: boolean): void {
   renderer.setSelectedTile(-1);
   hud.unpin();
   ui.showUnits(stackAt(u.tile), u, view!.human, foundBlocker(u), isOwn(u) ? jobOptions(u) : []);
-  if (center && (innerWidth <= 640 || !renderer.isTileOnScreen(u.tile))) renderer.centerOnTile(u.tile);
+  if (center) renderer.centerOnTile(u.tile);
   updatePathPreview();
 }
 
@@ -1024,41 +1107,41 @@ function hasEnemyTarget(u: UnitView, tile: number): boolean {
 
 /** Same rules as attackBlocker in the worker, from the UI's point of view. */
 function attackProblem(u: UnitView, tile: number): string | null {
-  if (!map) return 'No map';
-  const t = UNIT_TYPES[u.type];
-  if (t.strength <= 0 && t.ranged <= 0) return 'This unit cannot attack';
-  if (u.moves <= 0) return 'No movement left';
+  if (!map) return t('attack.noMap');
+  const ut = UNIT_TYPES[u.type];
+  if (ut.strength <= 0 && ut.ranged <= 0) return t('attack.cannot');
+  if (u.moves <= 0) return t('attack.noMoves');
   const dist0 = tileDistance(map, u.tile, tile);
-  if (t.air) {
-    if (u.moves <= 0) return 'This aircraft has already flown a mission this turn';
-    if (dist0 > t.range) return `Out of range (operational radius ${t.range} tiles)`;
+  if (ut.air) {
+    if (u.moves <= 0) return t('attack.flown');
+    if (dist0 > ut.range) return t('attack.outOfRadius', { n: ut.range });
     if (!view!.units.some((x) => x.tile === tile && x.owner !== u.owner && UNIT_TYPES[x.type].strength > 0 && !UNIT_TYPES[x.type].air)) {
-      return 'No target – air strikes hit units';
+      return t('attack.noAirTarget');
     }
     return null;
   }
-  if (u.carriedBy) return 'Cannot attack from aboard a ship';
+  if (u.carriedBy) return t('attack.aboard');
   const water = isWater(map.terrain[tile]);
-  if (t.naval && !water) return 'Ships only attack ships at sea';
-  if (!t.naval && water) return 'Ships at sea can only attack ships';
+  if (ut.naval && !water) return t('attack.shipsAtSea');
+  if (!ut.naval && water) return t('attack.onlyShips');
   const dist = tileDistance(map, u.tile, tile);
-  if (t.ranged > 0) {
-    if (dist > t.range) return `Out of range (${t.range} tiles)`;
+  if (ut.ranged > 0) {
+    if (dist > ut.range) return t('attack.outOfRange', { n: ut.range });
     if (!view!.units.some((x) => x.tile === tile && x.owner !== u.owner && UNIT_TYPES[x.type].strength > 0)) {
-      return 'No target for a ranged attack';
+      return t('attack.noRangedTarget');
     }
     return null;
   }
-  return dist === 1 ? null : 'Move next to the target first';
+  return dist === 1 ? null : t('attack.moveNext');
 }
 
 function predictionFor(u: UnitView, tile: number) {
   if (!map || !view) return null;
-  const t = UNIT_TYPES[u.type];
-  const ranged = t.ranged > 0;
+  const ut = UNIT_TYPES[u.type];
+  const ranged = ut.ranged > 0;
   // Aircraft on the ground never defend; air strikes hit land and naval units.
   const defenders = view.units.filter(
-    (x) => x.tile === tile && x.owner !== u.owner && !x.carriedBy && !UNIT_TYPES[x.type].air && (t.air || !!UNIT_TYPES[x.type].naval === !!t.naval),
+    (x) => x.tile === tile && x.owner !== u.owner && !x.carriedBy && !UNIT_TYPES[x.type].air && (ut.air || !!UNIT_TYPES[x.type].naval === !!ut.naval),
   );
   const city = cityAtTile(tile);
   const bf: Battlefield = { map, attackerTile: u.tile, defenderTile: tile, cityDefense: city ? city.defense : null };
@@ -1081,23 +1164,23 @@ function updateCombatTooltip(x: number, y: number): void {
   let html: string;
   if (ut.strength <= 0 && ut.ranged <= 0) {
     // The hint "cannot attack" follows below from attackProblem.
-    html = `<div class="odds bad">No attack possible</div>`;
+    html = `<div class="odds bad">${escapeUi(t('combat.noAttack'))}</div>`;
   } else if (p && p.prediction && p.defender) {
     const pr = p.prediction;
     const pct = Math.round(pr.win * 100);
     const cls = pr.win >= 0.7 ? 'good' : pr.win >= 0.4 ? 'mid' : 'bad';
-    html = `<div class="odds ${cls}">${pct}% victory</div>
-      <small>${UNIT_TYPES[u.type].name} ${pr.attack.toFixed(1)} vs. ${UNIT_TYPES[p.defender.type].name} ${pr.defense.toFixed(1)}</small>
-      <small>Damage: enemy −${pr.dmgDef[0]}–${pr.dmgDef[1]}${pr.dmgAtt[1] ? ` · own −${pr.dmgAtt[0]}–${pr.dmgAtt[1]}` : ' · no return damage'}</small>
-      ${pr.loss > 0 ? `<small>Risk of falling: ${Math.round(pr.loss * 100)}%</small>` : ''}`;
+    html = `<div class="odds ${cls}">${escapeUi(t('combat.victoryChance', { pct }))}</div>
+      <small>${escapeUi(t('combat.versus', { att: unitName(u.type), a: pr.attack.toFixed(1), def: unitName(p.defender.type), d: pr.defense.toFixed(1) }))}</small>
+      <small>${escapeUi(pr.dmgAtt[1] ? t('combat.damage', { min: pr.dmgDef[0], max: pr.dmgDef[1], ownMin: pr.dmgAtt[0], ownMax: pr.dmgAtt[1] }) : t('combat.damageNoReturn', { min: pr.dmgDef[0], max: pr.dmgDef[1] }))}</small>
+      ${pr.loss > 0 ? `<small>${escapeUi(t('combat.risk', { pct: Math.round(pr.loss * 100) }))}</small>` : ''}`;
   } else {
-    html = `<div class="odds good">No defender</div><small>${cityAtTile(hoverTile) ? 'city will be captured' : view!.camps.includes(hoverTile) ? 'camp will be destroyed' : 'units will be captured'}</small>`;
+    html = `<div class="odds good">${escapeUi(t('combat.noDefender'))}</div><small>${escapeUi(cityAtTile(hoverTile) ? t('combat.cityCaptured') : view!.camps.includes(hoverTile) ? t('combat.campDestroyed') : t('combat.unitsCaptured'))}</small>`;
   }
   if (UNIT_TYPES[u.type].air) {
     const threats = airThreats(u, hoverTile);
-    html += threats ? `<small class="bad">Interception risk: ${threats}</small>` : '<small>No known defenses</small>';
+    html += threats ? `<small class="bad">${escapeUi(t('combat.interception', { threats }))}</small>` : `<small>${escapeUi(t('combat.noDefenses'))}</small>`;
   }
-  if (problem) html += `<small class="bad">${problem}</small>`;
+  if (problem) html += `<small class="bad">${escapeUi(problem)}</small>`;
   combatEl.innerHTML = html;
   combatEl.hidden = false;
   combatEl.style.left = `${Math.min(window.innerWidth - 220, x + 16)}px`;
@@ -1126,12 +1209,12 @@ function airThreats(u: UnitView, tile: number): string {
   let flak = 0;
   for (const x of view.units) {
     if (x.owner === u.owner || !hostile.has(x.owner)) continue;
-    const t = UNIT_TYPES[x.type];
+    const xt = UNIT_TYPES[x.type];
     const d = tileDistance(map, x.tile, tile);
-    if (t.interceptor && d <= t.range) jets++;
-    else if (t.antiAir && d <= t.antiAir) flak++;
+    if (xt.interceptor && d <= xt.range) jets++;
+    else if (xt.antiAir && d <= xt.antiAir) flak++;
   }
-  return [jets ? `${jets} fighter${jets > 1 ? 's' : ''}` : '', flak ? `${flak} anti-air` : ''].filter(Boolean).join(', ');
+  return [jets ? t('combat.fighters', { n: jets }) : '', flak ? t('combat.antiAir', { n: flak }) : ''].filter(Boolean).join(', ');
 }
 
 async function moveOrAttack(u: UnitView, tile: number): Promise<void> {
@@ -1149,8 +1232,7 @@ async function moveOrAttack(u: UnitView, tile: number): Promise<void> {
     }
     const peaceful = peacefulOwnerAt(u, tile);
     if (peaceful >= 0) {
-      const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'this civilization';
-      if (!await confirmAction({ title: 'Declare war and attack?', message: `You are at peace with ${civ}. Attacking will declare war on their civilization.`, confirmLabel: 'Declare war and attack', cancelLabel: 'Stay at peace', danger: true })) return;
+      if (!await confirmWar(peaceful)) return;
       send({ type: 'command', command: { type: 'declareWar', target: peaceful } });
     }
     combatEl.hidden = true;
@@ -1166,8 +1248,7 @@ async function moveOrAttack(u: UnitView, tile: number): Promise<void> {
     }
     const peaceful = peacefulOwnerAt(u, tile);
     if (peaceful >= 0) {
-      const civ = view!.players.find((p) => p.id === peaceful)?.name ?? 'this civilization';
-      if (!await confirmAction({ title: 'Declare war and attack?', message: `You are at peace with ${civ}. Attacking will declare war on their civilization.`, confirmLabel: 'Declare war and attack', cancelLabel: 'Stay at peace', danger: true })) return;
+      if (!await confirmWar(peaceful)) return;
       send({ type: 'command', command: { type: 'declareWar', target: peaceful } });
     }
     combatEl.hidden = true;
@@ -1175,6 +1256,13 @@ async function moveOrAttack(u: UnitView, tile: number): Promise<void> {
     return;
   }
   moveTo(u, tile);
+}
+
+/** Attacking a civilization at peace declares war – ask first. */
+function confirmWar(owner: number): Promise<boolean> {
+  const p = view?.players.find((x) => x.id === owner);
+  const civ = p ? displayName(p) : t('confirm.thisCiv');
+  return confirmAction({ title: t('confirm.war'), message: t('confirm.warText', { civ }), confirmLabel: t('confirm.warOk'), cancelLabel: t('confirm.warCancel'), danger: true });
 }
 
 function moveTo(u: UnitView, tile: number): void {
@@ -1190,7 +1278,7 @@ async function runAction(action: UnitAction, unitId: number): Promise<void> {
     case 'moveMode':
       if (selected !== u.id) selectUnit(u.id, false);
       moveMode = !moveMode;
-      if (moveMode) ui.toast('Click the target (Esc cancels)');
+      if (moveMode) ui.toast(t('toast.clickTarget'));
       break;
     case 'fortify':
       command({ type: 'command', command: { type: 'fortify', unit: u.id } });
@@ -1211,7 +1299,7 @@ async function runAction(action: UnitAction, unitId: number): Promise<void> {
       command({ type: 'command', command: { type: 'sentry', unit: u.id } });
       break;
     case 'disband':
-      if (await confirmAction({ title: 'Disband this unit?', message: 'This unit will be permanently removed from your civilization.', confirmLabel: 'Disband unit', cancelLabel: 'Keep unit', danger: true })) command({ type: 'command', command: { type: 'disband', unit: u.id } });
+      if (await confirmAction({ title: t('confirm.disband'), message: t('confirm.disbandText'), confirmLabel: t('confirm.disbandOk'), cancelLabel: t('confirm.disbandCancel'), danger: true })) command({ type: 'command', command: { type: 'disband', unit: u.id } });
       break;
     default: {
       if (action.startsWith('award:')) {
@@ -1233,7 +1321,7 @@ async function runAction(action: UnitAction, unitId: number): Promise<void> {
       break;
     case 'found': {
       const blocker = foundBlocker(u);
-      if (blocker) ui.toast(blocker, 'error');
+      if (blocker) ui.toast(say(blocker), 'error');
       else command({ type: 'command', command: { type: 'found', unit: u.id } });
       break;
     }
@@ -1274,10 +1362,10 @@ function downloadSave(data: string, turn: number): void {
 
 function save(): void {
   if (serverGame) {
-    ui.toast('The server saves online games automatically – simply continue later via "Online games"');
+    ui.toast(t('toast.serverSaves'));
     return;
   }
-  if (view) send({ type: 'save', slot: 'quick', label: 'Quicksave' });
+  if (view) send({ type: 'save', slot: 'quick', label: t('saves.quicksave') });
 }
 
 // --- Messages from the worker ------------------------------------------------------
@@ -1312,13 +1400,14 @@ function handleHostMessage(msg: FromWorker): void {
       renderer.setMap(map);
       minimap.setMap(map);
       hud.showOptions(msg.options);
-      mapStats = `${map.width}×${map.height} · generation ${msg.genMs.toFixed(0)} ms · build ${(performance.now() - t0).toFixed(0)} ms`;
+      mapStats = t('hud.mapStats', { w: map.width, h: map.height, gen: msg.genMs.toFixed(0), build: (performance.now() - t0).toFixed(0) });
       break;
     }
     case 'view': {
       if (view && (view.turn !== msg.view.turn || view.human !== msg.view.human)) cancelActionModal();
       const prevSelected = selected;
       view = msg.view;
+      setMsgContext({ viewer: view.human, player: (id) => view?.players[id] });
       title.hide();
       hideTitleBackdrop();
       // Set colors before any drawing (borders, cities, units).
@@ -1343,6 +1432,7 @@ function handleHostMessage(msg: FromWorker): void {
       renderer.setFog(view.fog);
       renderer.refreshTiles(changedTiles);
       techPanel.update(view.research);
+      diploPanel.me = view.human;
       diploPanel.update(view.diplomacy, view.victory);
       doctrinePanel.update(view.doctrines.active, view.doctrines.upheaval, view.research.known, view.religion);
       ui.setDiplomacy(view.diplomacy.pending.length);
@@ -1353,27 +1443,27 @@ function handleHostMessage(msg: FromWorker): void {
         sound.play('hit');
         for (const c of msg.combats) renderer.showCombat(c.from, c.tile, c.dmgAtt, c.dmgDef);
       } else if (msg.foundedCity !== undefined) sound.play('found');
-      else if (msg.reason === 'turn') sound.play(msg.events.some((e) => e.text.startsWith('Researched')) ? 'tech' : 'turn');
+      else if (msg.reason === 'turn') sound.play(msg.events.some((e) => e.msg.key === 'event.researched') ? 'tech' : 'turn');
       else if (msg.moves.some((m) => m.owner === view!.human)) sound.play('move');
       if (msg.reason === 'new' && settings.tutorial && tutorialIdle) {
         tutorialIdle = false;
         tutorial.begin(view);
       } else tutorial.update(view);
-      if (msg.reason === 'command' && msg.events.length) ui.toast(msg.events[msg.events.length - 1].text);
+      if (msg.reason === 'command' && msg.events.length) ui.toast(say(msg.events[msg.events.length - 1].msg));
       ui.setResearch(TechPanel.summary(view.research), researchMissing(view));
       renderer.setCities(view.cities, view.tileOwner, view.camps);
       // Own attacks: briefly show the result.
       for (const c of msg.combats) {
         if (c.attackerOwner !== view.human || msg.reason !== 'command') continue;
         const text = c.capturedCity
-          ? `${c.capturedCity} captured!`
+          ? t('combat.captured', { city: c.capturedCity })
           : c.destroyedCamp
-            ? 'Camp destroyed!'
+            ? t('combat.campDestroyedToast')
             : c.defenderDied
-              ? `Victory! ${c.defenderType !== null ? UNIT_TYPES[c.defenderType].name : 'Enemy'} defeated`
+              ? t('combat.won', { unit: c.defenderType !== null ? unitName(c.defenderType) : t('combat.enemy') })
               : c.attackerDied
-                ? `Defeat – ${UNIT_TYPES[c.attackerType].name} fell`
-                : `Enemy −${c.dmgDef} HP${c.dmgAtt ? `, own −${c.dmgAtt} HP` : ''}`;
+                ? t('combat.lost', { unit: unitName(c.attackerType) })
+                : c.dmgAtt ? t('combat.hitBoth', { def: c.dmgDef, att: c.dmgAtt }) : t('combat.hit', { def: c.dmgDef });
         ui.toast(text, c.attackerDied ? 'error' : 'info');
       }
       const animMs = renderer.setUnits(view.units, view.human, msg.moves, msg.reason === 'turn' || msg.reason === 'handoff');
@@ -1392,7 +1482,7 @@ function handleHostMessage(msg: FromWorker): void {
       ui.setTurn(view.turn, readyUnits().length);
       ui.setIdleCities(idleCities(view).length);
       ui.setEconomy(view.economy);
-      if (msg.reason === 'turn' || msg.reason === 'new' || msg.reason === 'load') ui.showEvents(msg.events);
+      if (msg.reason === 'turn' || msg.reason === 'new' || msg.reason === 'load') ui.showEvents(eventTexts(msg.events));
       if (msg.reason === 'turn' || msg.reason === 'command' || msg.reason === 'handoff') queueFarewells(msg.events);
       if (msg.foundedCity !== undefined) {
         openCity(msg.foundedCity);
@@ -1404,13 +1494,13 @@ function handleHostMessage(msg: FromWorker): void {
       }
 
       if (msg.reason === 'waiting') {
-        const names = view.waitingFor.map((h) => view!.players[h]?.name ?? '?').join(', ');
-        ui.toast(`Turn ended – waiting for ${names || 'the other players'} …`);
+        const names = view.waitingFor.map((h) => (view!.players[h] ? displayName(view!.players[h]) : '?')).join(', ');
+        ui.toast(names ? t('toast.waitingFor', { names }) : t('toast.waitingForOthers'));
         break;
       }
       if (msg.reason === 'handoff') {
         showHandoff(view);
-        ui.showEvents(msg.events.filter((e) => e.player === view!.human));
+        ui.showEvents(eventTexts(msg.events.filter((e) => e.player === view!.human)));
       }
       if (msg.reason === 'new' || msg.reason === 'load' || msg.reason === 'handoff') {
         selected = -1;
@@ -1435,6 +1525,10 @@ function handleHostMessage(msg: FromWorker): void {
       break;
     }
     case 'saves':
+      if (reloadAfterSave) {
+        location.reload();
+        return;
+      }
       if (title.visible) title.setSaves(msg.saves);
       else ui.showSaves(msg.saves);
       break;
@@ -1446,7 +1540,7 @@ function handleHostMessage(msg: FromWorker): void {
       break;
     case 'notice':
       if (msg.level === 'error') sound.play('error');
-      ui.toast(msg.text, msg.level);
+      ui.toast(say(msg.msg), msg.level);
       if (msg.level === 'error') {
         busy = false;
         ui.setBusy(false);
@@ -1457,10 +1551,15 @@ function handleHostMessage(msg: FromWorker): void {
 
 hud.confirmDiscard = confirmDiscard;
 
+
+function eventTexts(events: TurnEvent[]): { tile: number; text: string }[] {
+  return events.map((e) => ({ tile: e.tile, text: say(e.msg) }));
+}
+
 function startScenario(text: string): void {
   const options = hud.currentOptions();
   if (options.mode === 'online') {
-    ui.toast('Scenarios are not available online (yet) – please choose single player or hotseat', 'error');
+    ui.toast(t('toast.noScenarioOnline'), 'error');
     return;
   }
   send({ type: 'newScenario', data: text, options });
@@ -1469,7 +1568,7 @@ hud.onNewMap = (options) => {
   if (options.mode === 'online') {
     // Server game: settings from the dialog, turn time and other players in the online window.
     onlinePanel.options = options;
-    onlinePanel.setStatus('Create a lobby, then invite your players.');
+    onlinePanel.setStatus(t('online.createHint'));
     onlinePanel.show();
     return;
   }
@@ -1496,12 +1595,12 @@ function moveCursor(tile: number): void {
 function toggleCursor(): void {
   if (cursorTile >= 0) {
     cursorTile = -1;
-    announce('Map cursor off');
+    announce(t('cursor.off'));
     return;
   }
   const u = selectedUnit();
   const start = u?.tile ?? view?.cities.find((c) => c.owner === view?.human)?.tile ?? view?.units.find(isOwn)?.tile ?? 0;
-  announce('Map cursor on: arrow keys move, Enter selects or moves the selected unit, Escape exits.');
+  announce(t('cursor.on'));
   setTimeout(() => moveCursor(start), 600);
 }
 /** Arrow keys in cursor mode: row up/down, column left/right (world wrap respected). */
@@ -1525,7 +1624,7 @@ function cursorEnter(): void {
   }
   handleClick(cursorTile);
   const sel = selectedUnit();
-  if (sel) announce(`${UNIT_TYPES[sel.type].name} selected. Move the cursor and press Enter to send it there.`);
+  if (sel) announce(t('cursor.selected', { unit: unitName(sel.type) }));
 }
 
 window.addEventListener('keydown', (e) => track(`Key ${e.key}`, () => onKeyDown(e)));
@@ -1600,7 +1699,7 @@ function onKeyDown(e: KeyboardEvent): void {
     // The worker only sends what is explored – looking behind the fog needs the whole map.
     worker.postMessage({ type: 'debugReveal', on: revealAll } satisfies ToWorker);
     if (view) minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
-    ui.toast(revealAll ? 'Debug: map revealed' : 'Debug: fog back on');
+    ui.toast(revealAll ? t('toast.debugReveal') : t('toast.debugFog'));
     return;
   }
   const action = keymap.action(e);
@@ -1692,19 +1791,22 @@ renderer.panKey = (e) => {
 };
 function renderKeyHints(): void {
   const k = (a: KeyAction) => keymap.label(a);
-  document.getElementById('help')!.textContent =
-    `Drag / ${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}: map · wheel: zoom · click: select · right-click or ${k('moveMode')}: move/attack · ` +
-    `${k('skip')}: skip · ${k('fortify')}: fortify · ${k('explore')}: explore · ${k('found')}: found city · ${k('nextUnit')}: next unit · ${k('endTurn')}: end turn · ` +
-    `${k('techs')}: technologies · ${k('diplomacy')}: diplomacy · ${k('doctrines')}: doctrines · ${k('handbook')}: handbook · ${k('cursorMode')}: map cursor · change keys: ⚙`;
-  document.getElementById('diplobtn')!.title = `Diplomacy and victory conditions (${k('diplomacy')})`;
-  document.getElementById('doctrinesbtn')!.title = `Doctrines and religion (${k('doctrines')})`;
-  document.getElementById('research')!.title = `Technologies (${k('techs')})`;
+  document.getElementById('help')!.textContent = t('hud.help', {
+    pan: `${k('panUp')}${k('panLeft')}${k('panDown')}${k('panRight')}`, move: k('moveMode'), skip: k('skip'), fortify: k('fortify'),
+    explore: k('explore'), found: k('found'), next: k('nextUnit'), end: k('endTurn'), techs: k('techs'), diplomacy: k('diplomacy'),
+    doctrines: k('doctrines'), handbook: k('handbook'), cursor: k('cursorMode'),
+  });
+  document.getElementById('diplobtn')!.title = t('hud.diploTitleKey', { key: k('diplomacy') });
+  document.getElementById('doctrinesbtn')!.title = t('hud.doctrinesTitleKey', { key: k('doctrines') });
+  document.getElementById('research')!.title = t('hud.researchTitleKey', { key: k('techs') });
 }
 renderKeyHints();
 
 // From the map editor "Play": the scenario is waiting in the session.
 const pendingScenario = new URLSearchParams(location.search).has('scenario') ? sessionStorage.getItem(SCENARIO_STORAGE) : null;
-if (pendingScenario) {
+if (resumeAfterReload()) {
+  // After a language switch: the game that was running opens again (before ?quickstart / ?scenario start a new one).
+} else if (pendingScenario) {
   history.replaceState(null, '', location.pathname);
   startScenario(pendingScenario);
 } else if (new URLSearchParams(location.search).has('quickstart')) {
@@ -1716,16 +1818,28 @@ if (pendingScenario) {
   updateTitleBackground();
 }
 
+/** Delete a local save game after asking; the worker answers with the new list (title screen or in-game list). */
+async function deleteSave(slot: string, label: string): Promise<void> {
+  const confirmed = await confirmAction({
+    title: t('confirm.deleteSave'),
+    message: t('confirm.deleteSaveText', { label: label || slot }),
+    confirmLabel: t('confirm.deleteSaveOk'),
+    cancelLabel: t('confirm.deleteSaveCancel'),
+    danger: true,
+  });
+  if (confirmed) worker.postMessage({ type: 'deleteSave', slot });
+}
+
 /** Enter online play from the main menu, consuming any staged invitation or private seat link. */
 function openLinkFromUrl(): void {
   const link = pendingOnlineLink;
   if (link.join) takeLinkFromUrl();
   pendingOnlineLink = {};
-  title.setOnlineEntry('Online lobby');
+  title.setOnlineEntry(t('title.online'));
   onlinePanel.show();
   if (link.seat) {
     rememberSeat(link.seat);
-    onlinePanel.setStatus('Opening game …');
+    onlinePanel.setStatus(t('online.opening'));
     server.open(link.seat);
   } else if (link.join) {
     const known = seatOf(link.join);
@@ -1733,7 +1847,7 @@ function openLinkFromUrl(): void {
     else if (onlinePanel.name) server.send({ t: 'join', gameId: link.join, name: onlinePanel.name });
     else {
       onlinePanel.code = link.join;
-      onlinePanel.setStatus(`Invitation to game ${link.join}: enter your name, then "Join".`);
+      onlinePanel.setStatus(t('online.invitation', { code: link.join }));
     }
   }
 }

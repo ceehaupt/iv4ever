@@ -1,14 +1,16 @@
+import { t } from '../i18n';
+import { difficultyName, improvementName, leaderName, peopleName, resourceKindName, resourceName, techName, tileName } from '../i18n/rules';
 import { civilizationPicker } from './civilizationPicker';
 import type { NewGameOptions } from '../protocol';
 import { type GameMap, type Knows, resourceActive, tileYields, touchesRiver } from '../sim/map';
 import { IMPROVEMENTS, RESOURCE_IMPROVEMENT } from '../sim/rules/improvements';
-import { TECHS, TechId } from '../sim/rules/techs';
+import { TechId } from '../sim/rules/techs';
 import { isWater } from '../sim/rules/terrain';
 import type { Climate, Elimination, MapScript, ResourceAmount, SeaLevel } from '../sim/mapgen';
 import { cleanName, type Difficulty, DIFFICULTY_NAMES, PERSONAS, PLAYER_COLOR_COUNT } from '../sim/rules/leaders';
 
-import { RESOURCE_KIND_NAME, RESOURCES } from '../sim/rules/resources';
-import { RIVER_DEFENSE, tileDefense, tileMoveCost, tileName } from '../sim/rules/terrain';
+import { RESOURCES } from '../sim/rules/resources';
+import { RIVER_DEFENSE, tileDefense, tileMoveCost } from '../sim/rules/terrain';
 
 import { closeTooltips, installTooltips } from './tooltip';
 import './newGame.css';
@@ -16,26 +18,21 @@ import './newGame.css';
 export { MAP_SIZES, type MapSize } from '../sim/mapSizes';
 import { MAP_SIZES } from '../sim/mapSizes';
 
-const SCRIPTS: readonly [MapScript, string][] = [
-  ['continents', 'Continents'],
-  ['pangaea', 'Pangaea'],
-  ['archipelago', 'Archipelago'],
-];
-const SEA_LEVELS: readonly [SeaLevel, string][] = [
-  ['low', 'low'],
-  ['normal', 'normal'],
-  ['high', 'high'],
-];
-const RESOURCE_AMOUNTS: readonly [ResourceAmount, string][] = [
-  ['low', 'low'],
-  ['normal', 'normal'],
-  ['high', 'high'],
-];
-const CLIMATES: readonly [Climate, string][] = [
-  ['cool', 'cool'],
-  ['temperate', 'temperate'],
-  ['warm', 'warm'],
-];
+/** Name of a map size ("Standard") in the current language. */
+export const mapSizeName = (key: string): string => t(`mapSize.${key as 'duel' | 'small' | 'standard' | 'large' | 'huge'}`);
+
+/** Name of a map script ("Continents") in the current language. */
+export const scriptName = (s: MapScript): string => t(`mapScript.${s}`);
+
+
+
+const SCRIPTS = (): readonly [MapScript, string][] => (['continents', 'pangaea', 'archipelago'] as const).map((s) => [s, scriptName(s)]);
+const LEVELS = (): readonly ['low' | 'normal' | 'high', string][] => [['low', t('newGame.low')], ['normal', t('newGame.normal')], ['high', t('newGame.high')]];
+const SEA_LEVELS = (): readonly [SeaLevel, string][] => LEVELS();
+const RESOURCE_AMOUNTS = (): readonly [ResourceAmount, string][] => LEVELS();
+const CLIMATES = (): readonly [Climate, string][] => [['cool', t('newGame.cool')], ['temperate', t('newGame.temperate')], ['warm', t('newGame.warm')]];
+
+const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -107,14 +104,14 @@ export class Hud {
   constructor() {
     fill(
       this.size,
-      MAP_SIZES.map((s) => [s.key, `${s.name} · ${s.players} civilizations`] as const),
+      MAP_SIZES.map((s) => [s.key, t('newGame.sizeOption', { name: mapSizeName(s.key), n: s.players })] as const),
       'standard',
     );
-    fill(this.script, SCRIPTS, 'continents');
-    fill(this.sea, SEA_LEVELS, 'normal');
-    fill(this.climate, CLIMATES, 'temperate');
-    fill(this.resources, RESOURCE_AMOUNTS, 'normal');
-    fill(this.difficulty, Object.entries(DIFFICULTY_NAMES) as [Difficulty, string][], 'normal');
+    fill(this.script, SCRIPTS(), 'continents');
+    fill(this.sea, SEA_LEVELS(), 'normal');
+    fill(this.climate, CLIMATES(), 'temperate');
+    fill(this.resources, RESOURCE_AMOUNTS(), 'normal');
+    fill(this.difficulty, (Object.keys(DIFFICULTY_NAMES) as Difficulty[]).map((d) => [d, difficultyName(d)] as const), 'normal');
     this.restoreSetup();
     this.peopleGrid.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-people]');
@@ -146,8 +143,8 @@ export class Hud {
       });
     }
     this.renderPickers();
-    fill(this.elimination, [['cities', 'without cities'], ['units', 'without cities and units']], 'cities');
-    fill(this.mode, [['single', 'Single player'], ['hotseat2', 'Hotseat (2)'], ['hotseat3', 'Hotseat (3)'], ['hotseat4', 'Hotseat (4)'], ['online', 'Online …']], 'single');
+    fill(this.elimination, [['cities', t('newGame.elimCities')], ['units', t('newGame.elimUnits')]], 'cities');
+    fill(this.mode, [['single', t('newGame.single')], ['hotseat2', t('newGame.hotseatN', { n: 2 })], ['hotseat3', t('newGame.hotseatN', { n: 3 })], ['hotseat4', t('newGame.hotseatN', { n: 4 })], ['online', t('newGame.onlineOption')]], 'single');
     $('newmap').addEventListener('click', () => this.startFromDialog());
 
     this.seed.addEventListener('keydown', (e) => {
@@ -186,7 +183,7 @@ export class Hud {
     this.renderPickers(); // the color palette may have changed in the meantime (color vision setting in ⚙)
     // Map number: empty = new random map; the running game's number is shown as a hint (to replay or share it).
     this.seed.value = '';
-    this.seed.placeholder = this.lastSeed !== null ? `random (current: ${this.lastSeed})` : 'random';
+    this.seed.placeholder = this.lastSeed !== null ? t('newGame.randomCurrent', { seed: this.lastSeed }) : t('newGame.random');
     this.dialog.hidden = false;
     this.peopleGrid.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
   }
@@ -246,8 +243,8 @@ export class Hud {
     this.colorPick.innerHTML = view.colors;
 
     const p = PERSONAS[this.people];
-    this.leaderName.placeholder = p?.leaders[this.ruler]?.name ?? 'random';
-    this.peopleName.placeholder = p ? p.people : 'random';
+    this.leaderName.placeholder = p?.leaders[this.ruler] ? leaderName(this.people, this.ruler) : t('newGame.random');
+    this.peopleName.placeholder = p ? peopleName(this.people) : t('newGame.random');
     this.updateSetupSummary();
     this.peopleGrid.scrollTop = listScroll;
     focusGroup?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
@@ -262,15 +259,16 @@ export class Hud {
       size = MAP_SIZES.find((s) => s.players >= hotseat)!;
       this.size.value = size.key;
     }
-    const script = SCRIPTS.find(([key]) => key === this.script.value)?.[1] ?? 'Continents';
-    const person = cleanName(this.peopleName.value) ?? PERSONAS[this.people]?.people ?? 'Random civilization';
-    $('newgame-world-summary').textContent = `${size.width} × ${size.height} hexes · ${size.players} civilizations`;
-    $('newgame-summary').textContent = `${person} · ${size.name} ${script.toLowerCase()} · ${hotseat ? `Hotseat for ${hotseat}` : mode === 'online' ? 'Online' : 'Single player'}`;
-    $('newmap').textContent = mode === 'online' ? 'Continue to lobby' : 'Start game';
+    const script = (this.script.value || 'continents') as MapScript;
+    const person = cleanName(this.peopleName.value) ?? (PERSONAS[this.people] ? peopleName(this.people) : t('newGame.randomCiv'));
+    $('newgame-world-summary').textContent = t('newGame.worldSummary', { w: size.width, h: size.height, n: size.players });
+    const modeText = hotseat ? t('newGame.hotseatFor', { n: hotseat }) : mode === 'online' ? t('newGame.online') : t('newGame.single');
+    $('newgame-summary').textContent = t('newGame.summary', { person, size: mapSizeName(size.key), script: scriptName(script), mode: modeText });
+    $('newmap').textContent = mode === 'online' ? t('newGame.toLobby') : t('newGame.start');
     $('newgame-mode-hint').textContent = mode === 'online'
-      ? 'Meet your players in the lobby and choose the turn time before starting.'
-      : hotseat ? `${hotseat} players share this device. A handoff screen keeps each civilization’s map private.`
-        : 'Lead your civilization against computer-controlled rivals.';
+      ? t('newGame.hintOnline')
+      : hotseat ? t('newGame.hintHotseat', { n: hotseat })
+        : t('newGame.hintSingle');
   }
 
   private restoreSetup(): void {
@@ -389,41 +387,42 @@ export class Hud {
     const r = (i / map.width) | 0;
     this.info.hidden = false;
     if (fog && fog[i] === 0) {
-      this.info.innerHTML = `<h2>Unexplored territory</h2><dl><dt>Tile</dt><dd>${c}, ${r}</dd></dl>`;
+      this.info.innerHTML = `<h2>${esc(t('tile.unexplored'))}</h2><dl><dt>${esc(t('tile.tile'))}</dt><dd>${c}, ${r}</dd></dl>`;
       return;
     }
-    const t = map.terrain[i];
+    const ter = map.terrain[i];
     const rl = map.relief[i];
     const f = map.feature[i];
     const y = tileYields(map, i, this.knows);
-    const move = tileMoveCost(t, rl, f);
+    const move = tileMoveCost(ter, rl, f);
     const def = tileDefense(rl, f);
     const res = RESOURCES[map.resource[i]];
     const rows: string[] = [];
+    const row = (term: string, value: string) => `<dt>${esc(term)}</dt><dd>${value}</dd>`;
     if (res) {
       let hint = '';
       if (!resourceActive(map, i, this.knows)) {
-        hint = isWater(t)
-          ? ` <small>– needs ${TECHS[TechId.Fishing].name}</small>`
-          : ` <small>– needs ${IMPROVEMENTS[RESOURCE_IMPROVEMENT[res.key]]?.name ?? 'an improvement'}</small>`;
+        const imp = IMPROVEMENTS[RESOURCE_IMPROVEMENT[res.key]];
+        const need = isWater(ter) ? techName(TechId.Fishing) : imp ? improvementName(IMPROVEMENTS.indexOf(imp)) : t('tile.anImprovement');
+        hint = ` <small>${esc(t('tile.needs', { what: need }))}</small>`;
       }
-      rows.push(`<dt>Resource</dt><dd>${res.icon} ${res.name} <small>(${RESOURCE_KIND_NAME[res.kind]})</small>${hint}</dd>`);
+      rows.push(row(t('tile.resource'), `${res.icon} ${esc(resourceName(map.resource[i]))} <small>(${esc(resourceKindName(res.kind))})</small>${hint}`));
     }
     const imp = IMPROVEMENTS[map.improvement[i]];
     if (imp || map.road[i]) {
-      rows.push(`<dt>Development</dt><dd>${[imp ? `${imp.icon} ${imp.name}` : '', map.road[i] ? '🛤️ Road' : ''].filter(Boolean).join(' · ')}</dd>`);
+      rows.push(row(t('tile.development'), [imp ? `${imp.icon} ${esc(improvementName(map.improvement[i]))}` : '', map.road[i] ? `🛤️ ${esc(t('tile.road'))}` : ''].filter(Boolean).join(' · ')));
     }
-    if (map.pollution[i]) rows.push(`<dt>Environment</dt><dd>polluted: −1 on every yield (workers: Clean Up)</dd>`);
-    if (touchesRiver(map, i)) rows.push(`<dt>River</dt><dd>+1 trade, +${RIVER_DEFENSE}% against attacks across the river</dd>`);
-    rows.push(`<dt>Movement</dt><dd>${Number.isFinite(move) ? move : 'impassable'}</dd>`);
-    rows.push(`<dt>Defense</dt><dd>${def > 0 ? `+${def}%` : '–'}</dd>`);
-    rows.push(`<dt>Tile</dt><dd>${c}, ${r}${fog && fog[i] === 1 ? ' · in the fog' : ''}</dd>`);
+    if (map.pollution[i]) rows.push(row(t('tile.environment'), esc(t('tile.polluted'))));
+    if (touchesRiver(map, i)) rows.push(row(t('tile.river'), esc(t('tile.riverText', { n: RIVER_DEFENSE }))));
+    rows.push(row(t('tile.movement'), Number.isFinite(move) ? String(move) : esc(t('tile.impassable'))));
+    rows.push(row(t('tile.defense'), def > 0 ? esc(t('tile.defenseBonus', { n: def })) : '–'));
+    rows.push(row(t('tile.tile'), `${c}, ${r}${fog && fog[i] === 1 ? esc(t('tile.inFog')) : ''}`));
     this.info.innerHTML = `
-      <h2>${tileName(t, rl, f)}</h2>
+      <h2>${esc(tileName(ter, rl, f))}</h2>
       <div class="yields">
-        <span title="Food">🌾 ${y.food}</span>
-        <span title="Production">⚒️ ${y.prod}</span>
-        <span title="Trade">💰 ${y.trade}</span>
+        <span title="${esc(t('city.food'))}">🌾 ${y.food}</span>
+        <span title="${esc(t('city.production'))}">⚒️ ${y.prod}</span>
+        <span title="${esc(t('city.trade'))}">💰 ${y.trade}</span>
       </div>
       <dl>${rows.join('')}</dl>`;
   }

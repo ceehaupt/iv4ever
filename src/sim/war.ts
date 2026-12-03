@@ -1,3 +1,4 @@
+import { type Msg, msg } from '../i18n/msg';
 import { playerTraits } from './rules/leaders';
 import { assignTiles, type City, cityAt, recomputeOwnership, type TurnEvent } from './city';
 import { type Battlefield, bestDefender, type Fighter, isRough, resolveCombat } from './combat';
@@ -55,16 +56,6 @@ export function cityDefenseAt(state: GameState, tile: number): number | null {
   return pct;
 }
 
-/** Name from the recipient's view: "You" only for the human recipient themselves (text per recipient). */
-function playerName(state: GameState, id: number, recipient: number, object = false): string {
-  const p = state.players[id];
-  return p.barbarian ? 'Raiders' : p.human && id === recipient ? (object ? 'you' : 'You') : p.name;
-}
-
-/** Verb ending for the subject `id` from the recipient's view: "You attack" vs. "Rome attacks". */
-const verbS = (state: GameState, id: number, recipient: number) =>
-  state.players[id].barbarian || (state.players[id].human && id === recipient) ? '' : 's';
-
 /**
  * Foreign units on the target tile that defend against or can be attacked by this attacker:
  * same sphere only (land/sea), no aircraft on the ground. Loaded units only count in port
@@ -78,35 +69,35 @@ export function defendersAt(state: GameState, target: number, attacker: Unit): U
 }
 
 /** Reason why the unit cannot attack this target – or null. */
-export function attackBlocker(state: GameState, u: Unit, target: number): string | null {
+export function attackBlocker(state: GameState, u: Unit, target: number): Msg | null {
   const t = UNIT_TYPES[u.type];
-  if (t.strength <= 0 && t.ranged <= 0) return 'This unit cannot attack';
-  if (u.moves <= 0) return 'No movement left';
-  if (!state.players[u.owner].visible[target]) return 'Target is not visible';
-  if (u.carriedBy) return 'Cannot attack from aboard a ship';
-  if (t.air) return 'Aircraft fly air strikes (right-click the target)';
+  if (t.strength <= 0 && t.ranged <= 0) return msg('blocker.cannotAttack');
+  if (u.moves <= 0) return msg('blocker.noMoves');
+  if (!state.players[u.owner].visible[target]) return msg('blocker.notVisible');
+  if (u.carriedBy) return msg('blocker.attackFromShip');
+  if (t.air) return msg('blocker.aircraftStrike');
   const dist = tileDistance(state.map, u.tile, target);
   const water = isWater(state.map.terrain[target]);
-  if (t.naval && !water) return 'Ships only attack ships at sea';
-  if (!t.naval && water) return 'Ships at sea can only attack ships';
+  if (t.naval && !water) return msg('blocker.shipsAtSea');
+  if (!t.naval && water) return msg('blocker.landVsShips');
     // Aircraft on the ground do not defend and are no target for ground/naval attacks.
   const enemies = defendersAt(state, target, u);
   const city = cityAt(state, target);
   const enemyCity = city && city.owner !== u.owner ? city : null;
   const camp = state.camps.some((c) => c.tile === target);
-  if (!enemies.length && !enemyCity && !camp) return 'No enemy on this tile';
+  if (!enemies.length && !enemyCity && !camp) return msg('blocker.noEnemy');
   const owners = new Set([...enemies.map((o) => o.owner), ...(enemyCity ? [enemyCity.owner] : [])]);
   for (const o of owners) {
     if (!isHostile(state, u.owner, o)) {
-      return relation(state, u.owner, o).met ? `Not at war with ${state.players[o].name} – declare war first` : 'Unknown civilization';
+      return relation(state, u.owner, o).met ? msg('blocker.notAtWar', { other: { player: o } }) : msg('blocker.unknownCiv');
     }
   }
   if (t.ranged > 0) {
-    if (dist < 1 || dist > t.range) return `Out of range (${t.range} tiles)`;
-    if (!enemies.some((o) => UNIT_TYPES[o.type].strength > 0)) return 'No target for ranged attack – a melee unit is needed';
+    if (dist < 1 || dist > t.range) return msg('blocker.outOfRange', { range: t.range });
+    if (!enemies.some((o) => UNIT_TYPES[o.type].strength > 0)) return msg('blocker.rangedNeedsTarget');
     return null;
   }
-  if (dist !== 1) return 'Only adjacent tiles can be attacked';
+  if (dist !== 1) return msg('blocker.adjacentOnly');
   return null;
 }
 
@@ -156,8 +147,6 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
     d.acted = true;
     ev.attackerDied = o.attackerDies;
     ev.defenderDied = o.defenderDies;
-    const an = UNIT_TYPES[u.type].name;
-    const dn = UNIT_TYPES[d.type].name;
     recordCombat(u, d, {
       ranged, city: bf.cityDefense !== null, rough: isRough(state.map, target), fortified: df.fortified,
       attackerDied: o.attackerDies, defenderDied: o.defenderDies,
@@ -175,11 +164,12 @@ export function performAttack(state: GameState, u: Unit, target: number, events:
       state.units = state.units.filter((x) => x !== u && x.carriedBy !== u.id);
       xp(d, XP_WIN);
     }
-    const verdict = o.defenderDies ? `${dn} defeated` : o.attackerDies ? `${an} fell` : `${dn} −${o.dmgDef} HP`;
-    for (const p of new Set([u.owner, d.owner])) {
-      const text = `${playerName(state, u.owner, p)} (${an}) attack${verbS(state, u.owner, p)} ${playerName(state, d.owner, p, true)} (${dn}): ${verdict}`;
-      events.push({ player: p, text, tile: target });
-    }
+    const m = msg('event.combat', {
+      att: { player: u.owner }, attPlural: !!state.players[u.owner].barbarian, attUnit: { unit: u.type },
+      def: { player: d.owner }, defUnit: { unit: d.type },
+      outcome: o.defenderDies ? 'defeated' : o.attackerDies ? 'fell' : 'damaged', dmg: o.dmgDef,
+    });
+    for (const p of new Set([u.owner, d.owner])) events.push({ player: p, msg: m, tile: target });
     // The tile is free if no further defender remains under the same rules as above.
     tileCleared = !ranged && o.defenderDies && !o.attackerDies &&
       !defendersAt(state, target, u).some((x) => UNIT_TYPES[x.type].strength > 0);
@@ -200,7 +190,7 @@ export function razeCamp(state: GameState, owner: number, tile: number, events: 
   state.camps.splice(idx, 1);
   if (!state.players[owner].barbarian) {
     state.players[owner].gold += CAMP_REWARD;
-    events.push({ player: owner, text: `Raider camp destroyed: +${CAMP_REWARD} gold`, tile });
+    events.push({ player: owner, msg: msg('event.campDestroyed', { gold: CAMP_REWARD }), tile });
   }
   return true;
 }
@@ -252,7 +242,7 @@ export function captureCity(state: GameState, city: City, newOwner: number, even
     if (next) next.buildings.push(BuildingId.Palace);
   }
   for (const p of new Set([old, newOwner])) {
-    events.push({ player: p, text: `${playerName(state, newOwner, p)} capture${verbS(state, newOwner, p)} ${city.name}`, tile: city.tile, city: city.id });
+    events.push({ player: p, msg: msg('event.cityCaptured', { by: { player: newOwner }, plural: !!state.players[newOwner].barbarian, city: city.name }), tile: city.tile, city: city.id });
   }
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);
@@ -277,7 +267,7 @@ export function checkEliminations(state: GameState, events: TurnEvent[], by?: nu
     state.diplomacy.pending = state.diplomacy.pending.filter((x) => x.from !== p.id && x.to !== p.id);
     const conqueror = by !== undefined && by !== p.id ? by : undefined;
     for (const o of state.players) {
-      events.push({ player: o.id, text: `${p.name} has been destroyed`, tile: -1, eliminated: p.id, ...(conqueror !== undefined ? { by: conqueror } : {}) });
+      events.push({ player: o.id, msg: msg('event.destroyed', { p: { player: p.id } }), tile: -1, eliminated: p.id, ...(conqueror !== undefined ? { by: conqueror } : {}) });
     }
   }
 }

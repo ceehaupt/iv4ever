@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { buildItemName } from '../i18n/rules';
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import type { CityView } from '../protocol';
 import { neighborOf } from '../sim/hex';
@@ -80,7 +82,12 @@ export class CityLayer {
     if (!map) return;
     this.drawBorders(map, tileOwner);
     this.houseCtx.clear();
-    if (!this.detailed) for (const c of cities) this.drawHouses(map, c);
+    for (const c of cities) {
+      // Fortifications in both views (the aerial image draws no walls); back half behind the houses.
+      if (c.walls) this.drawWalls(map, c, true);
+      if (!this.detailed) this.drawHouses(map, c);
+      if (c.walls) this.drawWalls(map, c, false);
+    }
     for (const t of camps) this.drawCamp(map, t);
     this.prodLabels = [];
     for (const copy of this.labelCopies) {
@@ -184,6 +191,60 @@ export class CityLayer {
     });
   }
 
+  /**
+   * Ring around the city: palisade = wooden stakes with a gate gap, castle = stone wall with towers.
+   * `back` draws the half behind the city center (before the houses), otherwise the front half.
+   */
+  private drawWalls(map: GameMap, c: CityView, back: boolean): void {
+    const g = this.houseCtx;
+    const p = tileCenter(map, c.tile);
+    const cx = p.x;
+    const cy = p.y + 2;
+    const rx = 22;
+    const ry = 13.5;
+    const gate = Math.PI / 2; // front (towards the viewer)
+    const inHalf = (a: number) => (Math.sin(a) < 0) === back;
+    if (c.walls >= 2) {
+      const N = 32;
+      const h = 6;
+      const at = (k: number) => (k / N) * Math.PI * 2;
+      for (let k = 0; k < N; k++) {
+        const a0 = at(k);
+        const a1 = at(k + 1);
+        const am = (a0 + a1) / 2;
+        if (!inHalf(am)) continue;
+        if (Math.abs(Math.atan2(Math.sin(am - gate), Math.cos(am - gate))) < 0.2) continue;
+        const x0 = cx + rx * Math.cos(a0), y0 = cy + ry * Math.sin(a0);
+        const x1 = cx + rx * Math.cos(a1), y1 = cy + ry * Math.sin(a1);
+        // Lit from the upper left: front faces lighter, inner (back) faces darker.
+        const tone = shade(0xa8a294, back ? 0.72 : 0.95 + 0.1 * Math.cos(am));
+        g.poly([x0, y0, x1, y1, x1, y1 - h, x0, y0 - h]).fill(tone);
+        if (k % 2 === 0) g.poly([x0, y0 - h, x1, y1 - h, x1, y1 - h - 2, x0, y0 - h - 2]).fill(shade(tone, 1.08));
+      }
+      for (const a of [gate - 0.32, gate + 0.32, gate + Math.PI * 0.75, gate - Math.PI * 0.75, gate + Math.PI]) {
+        if (!inHalf(a)) continue;
+        const x = cx + rx * Math.cos(a);
+        const y = cy + ry * Math.sin(a);
+        g.rect(x - 3.5, y - 11, 7, 11).fill(0xb5ae9e);
+        g.rect(x + 0.5, y - 11, 3, 11).fill(0x8f897b);
+        for (const dx of [-3.5, -0.5, 2.5]) g.rect(x + dx, y - 13, 1.6, 2).fill(0xb5ae9e);
+      }
+      return;
+    }
+    const N = 40;
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      if (!inHalf(a)) continue;
+      if (Math.abs(Math.atan2(Math.sin(a - gate), Math.cos(a - gate))) < 0.22) continue;
+      const x = cx + rx * Math.cos(a);
+      const y = cy + ry * Math.sin(a);
+      const wood = shade(0x8a5a2e, (back ? 0.75 : 1) * (0.88 + hash2(c.tile, k, 7) * 0.24));
+      const top = y - 7 - hash2(k, c.tile, 8) * 1.5;
+      g.rect(x - 1.4, top, 2.8, y - top).fill(wood);
+      g.poly([x - 1.4, top, x, top - 2.2, x + 1.4, top]).fill(shade(wood, 1.15));
+    }
+  }
+
   /** Raider camp: tents around a fire with a black flag. */
   private drawCamp(map: GameMap, tile: number): void {
     const g = this.houseCtx;
@@ -236,7 +297,7 @@ export class CityLayer {
     const item = o.producing;
     const turns = o.turnsToBuild !== null ? ` · ${o.turnsToBuild}` : ' · –';
     const label = new BitmapText({
-      text: item ? `${item.name}${turns}` : 'Nothing to build',
+      text: item ? `${buildItemName(item.item)}${turns}` : t('map.nothingToBuild'),
       style: { fontFamily: 'Arial', fontSize: 10, fill: item ? 0xffffff : 0xffb74a, fontWeight: 'bold' },
     });
     const w = Math.max(60, label.width + 12);

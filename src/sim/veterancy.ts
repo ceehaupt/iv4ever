@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 import type { TurnEvent } from './city';
 import type { Unit } from './game';
 import { AWARD_OFFER, AwardId, AWARDS, type AwardType, levelForXp, RANKS, rankOfLevel } from './rules/veterancy';
@@ -61,9 +62,10 @@ export function gainXp(u: Unit, xp: number, events?: TurnEvent[], playerIsBarbar
   u.level = level;
   const rank = rankOf(u);
   if (events && !playerIsBarbarian) {
-    const name = UNIT_TYPES[u.type].name;
-    const text = rank > oldRank ? `${name} is now ${RANKS[rank].name} ${RANKS[rank].icon}` : `${name} can receive another award`;
-    events.push({ player: u.owner, text, tile: u.tile });
+    const m = rank > oldRank
+      ? msg('event.rankUp', { unit: { unit: u.type }, rank: { rank }, icon: RANKS[rank].icon })
+      : msg('event.awardReady', { unit: { unit: u.type } });
+    events.push({ player: u.owner, msg: m, tile: u.tile });
   }
 }
 

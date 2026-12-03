@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../i18n/testing';
+import type { Msg } from '../i18n/types';
 import { availableItems, cityRadius, cityReport, foodToGrow, lockedUnits, workableTiles } from './city';
 import { Improvement } from './rules/improvements';
 import { RESOURCES } from './rules/resources';
@@ -158,12 +160,13 @@ describe('build queue: missing resources', () => {
     const p = s.players[HUMAN];
     p.techs[TechId.BronzeWorking] = 1;
     for (let i = 0; i < s.map.resource.length; i++) if (s.map.resource[i] === copper) s.map.resource[i] = 0;
-    const spear = (l: { id: number; reason: string }[]) => l.find((x) => x.id === UnitTypeId.Spearman);
-    expect(spear(lockedUnits(s, c))?.reason).toContain('no deposit');
+    const spear = (l: { id: number; reason: Msg }[]) => l.find((x) => x.id === UnitTypeId.Spearman);
+    const reason = () => textOf(spear(lockedUnits(s, c))!.reason, s, HUMAN);
+    expect(reason()).toContain('no deposit');
 
     const t = tilesAround(s.map, c.tile, 1).find((x) => x !== c.tile && s.tileOwner[x] === HUMAN)!;
     s.map.resource[t] = copper;
-    expect(spear(lockedUnits(s, c))?.reason).toContain('build a Mine on the deposit (research Mining first)');
+    expect(reason()).toContain('build a Mine on the deposit (research Mining first)');
 
     p.techs[TechId.Mining] = 1;
     s.map.improvement[t] = Improvement.Mine;

@@ -2,6 +2,8 @@ import { emblemUrl } from '../render/emblems';
 import { PLAYER_COLORS, slotColor } from '../render/palette';
 import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
+import { t } from '../i18n';
+import * as N from '../i18n/rules';
 import { catalog, type CatalogTab, peopleWith } from '../sim/rules/catalog';
 import { PERSONAS } from '../sim/rules/leaders';
 import { TRAITS } from '../sim/rules/traits';
@@ -17,43 +19,34 @@ import './handbook.css';
  */
 type Tab = CatalogTab | 'basics';
 
-const TABS: [Tab, string][] = [
-  ['basics', 'Basics'], ['peoples', 'Civilizations'], ['terrain', 'Terrain'], ['resources', 'Resources'], ['units', 'Units'], ['veterancy', 'Ranks'],
-  ['buildings', 'Buildings'], ['wonders', 'Wonders & project'], ['techs', 'Technologies'], ['doctrines', 'Doctrines'], ['tenets', 'Religion'],
+const TABS: Tab[] = ['basics', 'peoples', 'terrain', 'resources', 'units', 'veterancy', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
+
+const CHAPTERS: { title: () => string; tabs: Tab[] }[] = [
+  { title: () => t('hb.chapter.start'), tabs: ['basics', 'peoples'] },
+  { title: () => t('hb.chapter.world'), tabs: ['terrain', 'resources'] },
+  { title: () => t('hb.chapter.civ'), tabs: ['techs', 'buildings', 'wonders', 'doctrines', 'tenets'] },
+  { title: () => t('hb.chapter.armies'), tabs: ['units', 'veterancy'] },
 ];
 
-const CHAPTERS: { title: string; tabs: Tab[] }[] = [
-  { title: 'Getting started', tabs: ['basics', 'peoples'] },
-  { title: 'The world', tabs: ['terrain', 'resources'] },
-  { title: 'Your civilization', tabs: ['techs', 'buildings', 'wonders', 'doctrines', 'tenets'] },
-  { title: 'Your armies', tabs: ['units', 'veterancy'] },
-];
+const tabName = (tab: Tab) => t(`hb.tab.${tab}`);
+const description = (tab: Tab) => t(`hb.desc.${tab}`);
 
-const DESCRIPTIONS: Record<Tab, string> = {
-  basics: 'From your first settlement to your place in history.',
-  peoples: 'Meet the leaders, discover their traits, and compare unique units.',
-  terrain: 'Read the land: yields, movement, and defensive advantages.',
-  resources: 'Find the resources your cities and armies need, and learn how to use them.',
-  units: 'Compare costs, movement, combat strength, and special abilities.',
-  veterancy: 'Turn experience and battlefield achievements into lasting advantages.',
-  buildings: 'Plan the buildings that help your cities grow and prosper.',
-  wonders: 'Discover world wonders and the Departure project.',
-  techs: 'Follow the discoveries that unlock your civilization’s future.',
-  doctrines: 'Choose the policies that shape your civilization.',
-  tenets: 'Explore the beliefs and bonuses of your state religion.',
-};
-
-const tabName = (tab: Tab) => TABS.find(([key]) => key === tab)![1];
-const searchEntries = [
-  ...TABS.filter(([tab]) => tab !== 'basics').flatMap(([tab, chapter]) => {
-    const data = catalog(tab as CatalogTab);
-    return data.rows.map((row, entry) => ({ tab, chapter, entry, name: row[0].split('\n')[0],
-      text: [...row[0].split('\n').slice(1), ...row.slice(1).map((cell, i) => `${data.head[i + 1]}: ${cell}`)].join(' · ') }));
-  }),
-  { tab: 'basics' as Tab, chapter: 'Basics', entry: -1, name: 'Your first turns', text: 'Found a city with a settler, choose research, give orders, and end your turn.' },
-  { tab: 'basics' as Tab, chapter: 'Basics', entry: -1, name: 'Playing together', text: 'Online multiplayer lobby, invite friends, chat, turn timer, saved games, and private seat links. Take back End turn while others are moving.' },
-  { tab: 'basics' as Tab, chapter: 'Basics', entry: -1, name: 'Victory', text: 'Win through conquest, domination, culture, Departure, or score at the turn limit.' },
-];
+/** Search index (built on first use, in the current language). */
+let searchIndex: { tab: Tab; chapter: string; entry: number; name: string; text: string }[] | null = null;
+function searchEntries() {
+  searchIndex ??= [
+    ...TABS.filter((tab) => tab !== 'basics').flatMap((tab) => {
+      const data = catalog(tab as CatalogTab);
+      const chapter = tabName(tab);
+      return data.rows.map((row, entry) => ({ tab, chapter, entry, name: row[0].split('\n')[0],
+        text: [...row[0].split('\n').slice(1), ...row.slice(1).map((cell, i) => `${data.head[i + 1]}: ${cell}`)].join(' · ') }));
+    }),
+    { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.firstTurns'), text: t('hb.search.firstTurnsText') },
+    { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.together'), text: t('hb.search.togetherText') },
+    { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.victory'), text: t('hb.search.victoryText') },
+  ];
+  return searchIndex;
+}
 const normalize = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
 /** Table; `rowAttrs` supplies extra attributes per row (class, jump target). */
@@ -61,14 +54,14 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`
 
 /** Image credits for the leaders (Commons, author and license per image) – expandable below the civilizations table. */
 function leaderCredits(): string {
-  const items = PERSONAS.flatMap((p) => p.leaders).flatMap((l) => {
+  const items = PERSONAS.flatMap((p, slot) => p.leaders.map((l, r) => ({ l, shown: N.leaderName(slot, r) }))).flatMap(({ l, shown }) => {
     const b = leaderBio(l.name);
     return b?.image
-      ? [`<li>${esc(l.name)}: ${esc(b.image.artist)}, <a href="${b.image.source}" target="_blank" rel="noopener">${esc(b.image.license)}</a></li>`]
+      ? [`<li>${esc(shown)}: ${esc(b.image.artist)}, <a href="${b.image.source}" target="_blank" rel="noopener">${esc(b.image.license)}</a></li>`]
       : [];
   });
   return items.length
-    ? `<details class="credits"><summary>Leader image credits · Wikimedia Commons</summary><ul>${items.join('')}</ul></details>`
+    ? `<details class="credits"><summary>${esc(t('hb.leaderCredits'))}</summary><ul>${items.join('')}</ul></details>`
     : '';
 }
 
@@ -87,7 +80,7 @@ function portrait(type: number): string {
  * unit they replace; values that differ from it are highlighted.
  */
 function unitTable(): string {
-  const t = catalog('units');
+  const data = catalog('units');
   const order: number[] = [];
   UNIT_TYPES.forEach((u, i) => {
     if (u.replaces !== undefined) return;
@@ -102,71 +95,71 @@ function unitTable(): string {
     const base = u.replaces !== undefined ? UNIT_TYPES[u.replaces] : null;
     const owner = PERSONAS.findIndex((p) => p.unique === i);
     const crest = owner >= 0 ? `<img class="emblem tiny" alt="" src="${emblemUrl(owner, slotColor(owner))}">` : '';
-    const tag = base ? `<span class="unit-tag" title="Buildable only by this civilization">${crest}${peopleWith(u)} · replaces ${base.name}</span>` : '';
-    const name = `<span class="unit-name">${img}<span>${u.name}${tag}</span></span>`;
+    const tag = base ? `<span class="unit-tag" title="${esc(t('hb.uniqueOnly'))}">${crest}${esc(t('hb.unitTag', { people: peopleWith(u), base: N.unitName(u.replaces!) }))}</span>` : '';
+    const name = `<span class="unit-name">${img}<span>${esc(N.unitName(i))}${tag}</span></span>`;
     // Special: known terms (ranks, awards …) as nested tooltips
-    const traitCol = t.head.indexOf('Special') - 1;
+    const traitCol = data.cols.indexOf('special') - 1;
     const fmt = (cells: string[]) => cells.map((c, k) => (k === traitCol ? c.split('\n').map((l) => linkify(l)).join('\n') : c));
-    const rawBase = u.replaces !== undefined ? t.rows[u.replaces].slice(1) : null;
-    const stats = fmt(t.rows[i].slice(1));
+    const rawBase = u.replaces !== undefined ? data.rows[u.replaces].slice(1) : null;
+    const stats = fmt(data.rows[i].slice(1));
     const baseStats = rawBase && fmt(rawBase);
     // Highlight differences – in multi-line cells (Special) only the new lines.
     const diff = (c: string, k: number): string => {
       if (!baseStats || !rawBase || baseStats[k] === c) return c;
       const was = baseStats[k].split('\n');
-      const title = `${UNIT_TYPES[u.replaces!].name}: ${rawBase[k].replace(/\n/g, ', ').replace(/"/g, '&quot;')}`;
+      const title = `${esc(N.unitName(u.replaces!))}: ${rawBase[k].replace(/\n/g, ', ').replace(/"/g, '&quot;')}`;
       return c.split('\n').map((line) => (was.includes(line) ? line : `<b class="unit-diff" title="${title}">${line}</b>`)).join('\n');
     };
     return [name, ...stats.map(diff)];
   });
-  return table(t.head, rows, (k) => `data-entry="${order[k]}" data-unit="${order[k]}"${UNIT_TYPES[order[k]].replaces !== undefined ? ' class="unique"' : ''}`);
+  return table(data.head, rows, (k) => `data-entry="${order[k]}" data-unit="${order[k]}"${UNIT_TYPES[order[k]].replaces !== undefined ? ' class="unique"' : ''}`);
 }
 
 function content(tab: Tab): string {
   switch (tab) {
     case 'basics':
       return `<div class="hb-basics">
-        <section class="hb-first-turns"><h4>A civilization begins with a settlement.</h4><p>Lead your people from their first city to spaceflight. Explore, build, research, and decide what kind of history you want to make.</p>
-          <ol class="hb-steps"><li><strong>Found your first city</strong><p>Use your settler to establish a home for your civilization. Cities turn food, production, and trade into growth and progress.</p></li>
-          <li><strong>Choose your next discovery</strong><p>Set a research goal. New technologies unlock units, buildings, improvements, and policies.</p><button type="button" data-tab="techs">Explore technologies</button></li>
-          <li><strong>Give your people their orders</strong><p>Explore with your units, improve the land with workers, and choose what your cities build.</p><button type="button" data-tab="units">Meet your units</button></li>
-          <li><strong>End your turn</strong><p>When your orders are set, end the turn. Online, the world advances when every human player finishes or the turn timer runs out.</p></li></ol></section>
-        <aside class="hb-field-notes"><h4>Keep these in mind</h4>
-          <div><h5>Growth has its limits</h5><p>Mood and supply limit city growth. Luxury goods, buildings, and doctrines can help.</p><button type="button" data-tab="buildings">City buildings</button></div>
-          <div><h5>Work the land</h5><p>Resources take effect once improved. A filled resource badge with a check mark shows it is active. Roads and rivers form your trade network.</p><button type="button" data-tab="resources">Resource guide</button></div>
-          <div><h5>Choose your battles</h5><p>Health, terrain, rivers, and fortification affect combat. Check the combat preview before attacking. Civilizations start at peace; declare war first.</p><button type="button" data-tab="terrain">Read the terrain</button></div>
+        <section class="hb-first-turns"><h4>${t('hb.basics.title')}</h4><p>${t('hb.basics.intro')}</p>
+          <ol class="hb-steps"><li><strong>${t('hb.basics.found')}</strong><p>${t('hb.basics.foundText')}</p></li>
+          <li><strong>${t('hb.basics.research')}</strong><p>${t('hb.basics.researchText')}</p><button type="button" data-tab="techs">${t('hb.basics.researchLink')}</button></li>
+          <li><strong>${t('hb.basics.orders')}</strong><p>${t('hb.basics.ordersText')}</p><button type="button" data-tab="units">${t('hb.basics.ordersLink')}</button></li>
+          <li><strong>${t('hb.basics.endTurn')}</strong><p>${t('hb.basics.endTurnText')}</p></li></ol></section>
+        <aside class="hb-field-notes"><h4>${t('hb.basics.notes')}</h4>
+          <div><h5>${t('hb.basics.growth')}</h5><p>${t('hb.basics.growthText')}</p><button type="button" data-tab="buildings">${t('hb.basics.growthLink')}</button></div>
+          <div><h5>${t('hb.basics.land')}</h5><p>${t('hb.basics.landText')}</p><button type="button" data-tab="resources">${t('hb.basics.landLink')}</button></div>
+          <div><h5>${t('hb.basics.battles')}</h5><p>${t('hb.basics.battlesText')}</p><button type="button" data-tab="terrain">${t('hb.basics.battlesLink')}</button></div>
         </aside>
-        <section class="hb-victory"><h4>More than one way to make history.</h4><p>Win through conquest, domination, culture, the grand project “Departure,” or the highest score at the turn limit.</p><button type="button" data-tab="wonders">Wonders & the Departure project</button></section>
-        <section class="hb-online"><h4>Playing together</h4><p>Meet in the online lobby, choose your civilization, and let the host start the game. You can take back “End turn” while others are still moving. Games save on the server; return through “My games,” or use your private seat link on another device.</p></section>
+        <section class="hb-victory"><h4>${t('hb.basics.victory')}</h4><p>${t('hb.basics.victoryText')}</p><button type="button" data-tab="wonders">${t('hb.basics.victoryLink')}</button></section>
+        <section class="hb-online"><h4>${t('hb.basics.online')}</h4><p>${t('hb.basics.onlineText')}</p></section>
       </div>`;
     case 'units':
       return unitTable();
     case 'peoples': {
       // Emblem before the civilization's name; unique unit with image and jump to the unit list
-      const t = catalog(tab);
-      const col = t.head.indexOf('Unique unit');
-      const leaderCol = t.head.indexOf('Leaders and traits');
-      const rows = t.rows.map((r, i) => {
+      const data = catalog(tab);
+      const col = data.cols.indexOf('unique');
+      const leaderCol = data.cols.indexOf('leaders');
+      const rows = data.rows.map((r, i) => {
         const out = [`<span class="unit-name"><img class="emblem" alt="" src="${emblemUrl(i, slotColor(i))}"><span>${r[0]}</span></span>`, ...r.slice(1)];
         // Per leader: portrait (Commons, credit in the title and below the table), name and traits – only with their
         // titles; the (nested) tooltip shows the full effect.
-        out[leaderCol] = PERSONAS[i].leaders.map((l) => {
+        out[leaderCol] = PERSONAS[i].leaders.map((l, r) => {
           const url = leaderImageUrl(l.name);
           const img = leaderBio(l.name)?.image;
-          const face = url && img ? `<img class="leader-face hb" alt="" src="${url}" title="Image: ${esc(img.artist)}, ${esc(img.license)}">` : '';
-          return `<div class="leader-row">${face}<b>${l.name}</b><span class="trait-list">${l.traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${TRAITS[k].name}`)).join('')}</span></div>`;
+          const face = url && img ? `<img class="leader-face hb" alt="" src="${url}" title="${esc(t('hb.imageCredit', { artist: img.artist, license: img.license }))}">` : '';
+          return `<div class="leader-row">${face}<b>${esc(N.leaderName(i, r))}</b><span class="trait-list">${l.traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${esc(N.traitName(k))}`)).join('')}</span></div>`;
         }).join('');
         const u = PERSONAS[i].unique;
-        const base = UNIT_TYPES[UNIT_TYPES[u].replaces ?? u];
-        out[col] = `<button type="button" class="unit-link" data-goto-unit="${u}" title="Show in the unit list">
-          ${portrait(u)}<span><b>${UNIT_TYPES[u].name}</b><small>replaces ${base.name}</small></span></button>`;
+        const base = UNIT_TYPES[u].replaces ?? u;
+        out[col] = `<button type="button" class="unit-link" data-goto-unit="${u}" title="${esc(t('hb.showInUnits'))}">
+          ${portrait(u)}<span><b>${esc(N.unitName(u))}</b><small>${esc(t('hb.replaces', { base: N.unitName(base) }))}</small></span></button>`;
         return out;
       });
-      return table(t.head, rows) + leaderCredits();
+      return table(data.head, rows) + leaderCredits();
     }
     default: {
-      const t = catalog(tab);
-      return table(t.head, t.rows);
+      const data = catalog(tab);
+      return table(data.head, data.rows);
     }
   }
 }
@@ -193,19 +186,19 @@ function renderReading(el: HTMLElement): void {
   closeTooltips();
   const words = normalize(query.trim()).split(/\s+/).filter(Boolean);
   const phrase = normalize(query.trim());
-  const matches = words.length ? searchEntries.filter((entry) => words.every((word) => normalize(`${entry.chapter} ${entry.name} ${entry.text}`).includes(word)))
+  const matches = words.length ? searchEntries().filter((entry) => words.every((word) => normalize(`${entry.chapter} ${entry.name} ${entry.text}`).includes(word)))
     .sort((a, b) => Number(normalize(b.name).includes(phrase)) - Number(normalize(a.name).includes(phrase))) : [];
   const searching = words.length > 0;
   const count = current === 'basics' ? null : catalog(current).rows.length;
   const heading = el.querySelector('.hb-chapter-heading')!;
-  heading.innerHTML = `<div><h3 id="hb-chapter-title" tabindex="-1">${searching ? 'Search the handbook' : esc(tabName(current))}</h3>
-    <p>${searching ? `Results for “${esc(query.trim())}”` : DESCRIPTIONS[current]}</p></div><span class="hb-entry-count" role="status">${searching ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : count === null ? 'Start here' : `${count} entries`}</span>`;
+  heading.innerHTML = `<div><h3 id="hb-chapter-title" tabindex="-1">${searching ? esc(t('hb.searchTitle')) : esc(tabName(current))}</h3>
+    <p>${searching ? esc(t('hb.resultsFor', { query: query.trim() })) : esc(description(current))}</p></div><span class="hb-entry-count" role="status">${esc(searching ? t('hb.results', { n: matches.length }) : count === null ? t('hb.startHere') : t('hb.entries', { n: count }))}</span>`;
   const reading = el.querySelector<HTMLElement>('.handbook-content')!;
   reading.dataset.chapter = current;
   if (searching) {
     reading.innerHTML = matches.length
       ? `<ol class="hb-search-results">${matches.map((entry) => `<li><button type="button" data-result-tab="${entry.tab}" data-result-entry="${entry.entry}"><span class="hb-result-chapter">${esc(entry.chapter)}</span><strong>${esc(entry.name)}</strong><span>${esc(entry.text.replace(/\n/g, ' ').slice(0, 240))}${entry.text.length > 240 ? '…' : ''}</span></button></li>`).join('')}</ol>`
-      : `<div class="hb-no-results"><h4>No matching entries</h4><p>Try a unit, technology, resource, or game concept, such as “Settler” or “growth.”</p><button type="button" data-clear-search>Clear search</button></div>`;
+      : `<div class="hb-no-results"><h4>${esc(t('hb.noResults'))}</h4><p>${esc(t('hb.noResultsText'))}</p><button type="button" data-clear-search>${esc(t('hb.clearSearch'))}</button></div>`;
   } else reading.innerHTML = content(current);
   reading.scrollTop = 0;
   reading.scrollLeft = 0;
@@ -239,13 +232,13 @@ function navigate(el: HTMLElement, tab: Tab, entry?: number): void {
 function render(el: HTMLElement): void {
   closeTooltips(); // the old tab's terms disappear
   el.innerHTML = `<div class="handbook-box ui-dialog" role="dialog" aria-modal="true" aria-labelledby="hb-title">
-    <header class="hb-header ui-header"><div class="hb-heading ui-heading"><svg class="hb-book" aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M16 8C12 5 7 5 3 6v20c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2Zm0 0v20M7 11c2-.2 4 .2 6 1m-6 4c2-.2 4 .2 6 1m6-5c2-1 4-1.2 6-1m-6 6c2-1 4-1.2 6-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h2 id="hb-title">Handbook</h2><p>A field guide to your civilization.</p></div></div>
-      <div class="hb-search"><label class="visually-hidden" for="hb-search">Search handbook</label><input id="hb-search" type="search" placeholder="Search the handbook…" autocomplete="off" value="${esc(query)}" /><button type="button" data-clear-search aria-label="Clear search"${query ? '' : ' hidden'}>×</button></div>
-      <button type="button" class="hb-close ui-close" data-close aria-label="Close handbook"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
-    <div class="hb-layout"><nav class="hb-sidebar ui-sidebar" aria-label="Handbook chapters">${CHAPTERS.map((group) => `<div class="hb-nav-group"><h3>${group.title}</h3>${group.tabs.map((tab) => `<button type="button" data-tab="${tab}"><span>${esc(tabName(tab))}</span>${tab === 'basics' ? '' : `<small>${catalog(tab).rows.length}</small>`}</button>`).join('')}</div>`).join('')}</nav>
-      <div class="hb-reading"><label class="hb-mobile-chapter" for="hb-chapter-select">Chapter<select id="hb-chapter-select">${CHAPTERS.map((group) => `<optgroup label="${group.title}">${group.tabs.map((tab) => `<option value="${tab}"${tab === current ? ' selected' : ''}>${esc(tabName(tab))}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    <header class="hb-header ui-header"><div class="hb-heading ui-heading"><svg class="hb-book" aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M16 8C12 5 7 5 3 6v20c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2Zm0 0v20M7 11c2-.2 4 .2 6 1m-6 4c2-.2 4 .2 6 1m6-5c2-1 4-1.2 6-1m-6 6c2-1 4-1.2 6-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h2 id="hb-title">${esc(t('hb.title'))}</h2><p>${esc(t('hb.subtitle'))}</p></div></div>
+      <div class="hb-search"><label class="visually-hidden" for="hb-search">${esc(t('hb.searchLabel'))}</label><input id="hb-search" type="search" placeholder="${esc(t('hb.searchPlaceholder'))}" autocomplete="off" value="${esc(query)}" /><button type="button" data-clear-search aria-label="${esc(t('hb.clearSearch'))}"${query ? '' : ' hidden'}>×</button></div>
+      <button type="button" class="hb-close ui-close" data-close aria-label="${esc(t('hb.close'))}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
+    <div class="hb-layout"><nav class="hb-sidebar ui-sidebar" aria-label="${esc(t('hb.chapters'))}">${CHAPTERS.map((group) => `<div class="hb-nav-group"><h3>${esc(group.title())}</h3>${group.tabs.map((tab) => `<button type="button" data-tab="${tab}"><span>${esc(tabName(tab))}</span>${tab === 'basics' ? '' : `<small>${catalog(tab).rows.length}</small>`}</button>`).join('')}</div>`).join('')}</nav>
+      <div class="hb-reading"><label class="hb-mobile-chapter" for="hb-chapter-select">${esc(t('hb.chapter'))}<select id="hb-chapter-select">${CHAPTERS.map((group) => `<optgroup label="${esc(group.title())}">${group.tabs.map((tab) => `<option value="${tab}"${tab === current ? ' selected' : ''}>${esc(tabName(tab))}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <div class="hb-chapter-heading"></div><div class="handbook-content" role="region" aria-labelledby="hb-chapter-title" tabindex="0"></div></div></div>
-    <footer class="hb-footer ui-footer"><span>Hover or focus highlighted terms for details.</span><div class="ui-footer-actions"><span class="ui-key-hint"><kbd>Esc</kbd> Close</span><button type="button" class="primary" data-close>Done</button></div></footer></div>`;
+    <footer class="hb-footer ui-footer"><span>${esc(t('hb.footer'))}</span><div class="ui-footer-actions"><span class="ui-key-hint"><kbd>Esc</kbd> ${esc(t('hb.closeKey'))}</span><button type="button" class="primary" data-close>${esc(t('hb.done'))}</button></div></footer></div>`;
   renderReading(el);
 }
 

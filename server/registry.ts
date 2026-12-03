@@ -1,3 +1,4 @@
+import { type Msg, msg as message } from '../src/i18n/msg';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { GameSummary, NewGameOptions, SeatChoice, SeatKey } from '../src/protocol';
 import { GameRoom, type RoomDeps } from './room';
@@ -83,12 +84,12 @@ export class GameRegistry {
 
   /** New game (lobby) with the creator in seat 0. */
   create(ip: string, name: string, options: NewGameOptions, turnSeconds: number, choice: SeatChoice):
-    { room: GameRoom; key: SeatKey } | { error: string } {
+    { room: GameRoom; key: SeatKey } | { error: Msg } {
     const now = this.deps.now();
     while (this.created.length && this.created[0].at < now - 3600_000) this.created.shift();
-    if (this.created.filter((c) => c.ip === ip).length >= this.limits.maxGamesPerIpHour) return { error: 'Too many new games – please try again later' };
-    if (this.metas.size >= this.limits.maxGames) return { error: 'The server is full – no new games possible' };
-    if (this.rooms.size >= this.limits.maxLoaded) return { error: 'The server is busy – please try again later' };
+    if (this.created.filter((c) => c.ip === ip).length >= this.limits.maxGamesPerIpHour) return { error: message('server.tooManyGames') };
+    if (this.metas.size >= this.limits.maxGames) return { error: message('server.full') };
+    if (this.rooms.size >= this.limits.maxLoaded) return { error: message('server.busy') };
     this.created.push({ ip, at: now });
     const token = randomBytes(16).toString('hex');
     const gameId = this.newId();
@@ -106,7 +107,7 @@ export class GameRegistry {
   }
 
   /** Another seat in a lobby. */
-  join(room: GameRoom, name: string): SeatKey | { error: string } {
+  join(room: GameRoom, name: string): SeatKey | { error: Msg } {
     const why = room.canJoin();
     if (why) return { error: why };
     const token = randomBytes(16).toString('hex');

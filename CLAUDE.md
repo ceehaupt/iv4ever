@@ -3,7 +3,29 @@
 Turn-based 4X strategy game in the browser (hex tiles, 2.5D) against the AI, in hotseat or online via the game server.
 Plan and milestones: `docs/ROADMAP.md`, open issues: `docs/OPEN-ISSUES.md`, concrete next steps: `docs/AUFGABEN.md` (checkboxes, synced with the Second Brain – keep this file name and its task texts in German), game rules: `docs/RULES.md` (keep up to date when rules change).
 `docs/RULES-DATA.md` is generated from the rule tables (`npm run docs`); a test fails if it is out of date.
-Language: UI, code identifiers, comments and docs in English.
+Language: code identifiers, comments and docs in English. The game itself is multilingual (English + German, see below).
+
+## Texts & translations (binding)
+
+The game speaks English and German; **both languages must always stay in sync**. Guide: [`docs/I18N.md`](docs/I18N.md).
+
+- Never write player-visible text as a literal. UI: `t('key', params)` from `src/i18n`; static markup: `data-i18n*`
+  attributes; simulation/host/server: `msg('key', params)` (language-neutral, the browser renders it with `say()`);
+  rule names/descriptions: the helpers in `src/i18n/rules.ts` (`unitName`, `techName` …), never `UNIT_TYPES[i].name`;
+  player names: `displayName()`.
+- **Every new or changed English text gets its German translation in the same change**: English in
+  `src/i18n/en/<area>.ts` (or the rule tables in `src/sim/rules/`), German in `src/i18n/de/<area>.ts` (or
+  `src/i18n/de/rules.ts`). A missing German key is a compile error.
+- After changing English texts run `npm run i18n` (records the English state the German matches), then `npm test`.
+  `src/i18n/i18n.test.ts` fails when English changed without `npm run i18n`, when keys differ, or when a rule entry has
+  no German text – never "fix" it by updating the snapshot without translating.
+- German style: informal "du", established terms (Leitbild, Umbruch, Stimmung, Versorgung, LP, "+50 %"). Check long
+  German labels in the layout (390 px, larger text).
+
+## UI design system
+
+Before adding or changing UI, read [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md). Reuse its shared tokens,
+window chrome, HUD patterns, and confirmation modals; follow its integration and accessibility checks.
 
 ## Legal (binding)
 
@@ -78,7 +100,8 @@ Node via nvm (`.nvmrc` = 26):
 npm run dev        # dev server
 npm run build      # typecheck + production build
 npm test           # Vitest (simulation, game server)
-npm run server     # build and start the game server (port 8787, page from dist/ + WebSocket /ws)
+npm run server     # build page + game server, start it and rebuild/restart on changes (port 8787, page from dist/ + WebSocket /ws)
 npm run docs       # regenerate docs/RULES-DATA.md
+npm run i18n       # after changing English texts (and translating them): record the English state for the sync test
 npm run storybook  # Storybook on http://localhost:6006 (try out UI building blocks individually)
 ```
