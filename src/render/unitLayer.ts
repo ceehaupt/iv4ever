@@ -4,7 +4,7 @@ import { Orders } from '../sim/game';
 import type { GameMap } from '../sim/map';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { DEFAULT_FACING, facingBetween } from './facing';
-import { FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y, FIGURE_SPRITE_SCALE, FigureAtlas } from './figureAtlas';
+import { FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y, FigureAtlas, type FigureTextures } from './figureAtlas';
 import { ICON_CELL, type UnitAtlas } from './icons';
 import { inkOn, playerColor } from './palette';
 import { centerX, centerY, liftOf } from './projection';
@@ -56,6 +56,12 @@ export class UnitLayer {
   private figures: FigureAtlas | null = null;
   /** Facing per unit (from the last movement). */
   private readonly facing = new Map<number, number>();
+  /** Close zoom: figures from the sharp sheets (FigureAtlas.sharp). */
+  private sharpFigures = false;
+  /** Image pixels per figure unit of the sharp sheets (set by the renderer before the figures are created). */
+  sharpScale = 4;
+  /** A sharp sheet became ready and the units were redrawn – the renderer marks the frame dirty. */
+  onRedraw: () => void = () => {};
 
   constructor(private readonly atlas: UnitAtlas) {
     this.root.eventMode = 'none';
@@ -114,10 +120,25 @@ export class UnitLayer {
     if (style === this.style) return;
     this.style = style;
     if (style === 'lowpoly') {
-      this.figures ??= new FigureAtlas();
+      this.figures ??= new FigureAtlas(this.sharpScale, () => {
+        if (!this.sharpFigures || this.style !== 'lowpoly') return;
+        this.rebuild();
+        this.onRedraw();
+      });
       this.figures.prefetch();
     }
     this.rebuild();
+  }
+
+  /** Close zoom on/off: sharp figures (rendered on demand for the types on the map). */
+  setSharp(on: boolean): void {
+    if (on === this.sharpFigures) return;
+    this.sharpFigures = on;
+    if (this.style === 'lowpoly') this.rebuild();
+  }
+
+  private figureTextures(type: number): FigureTextures {
+    return this.sharpFigures ? this.figures!.sharp(type) : this.figures!.get(type);
   }
 
   setSelected(unitId: number): void {
@@ -145,9 +166,11 @@ export class UnitLayer {
         tok.position.set(p0.x + (p1.x - p0.x) * f, p0.y + (p1.y - p0.y) * f);
         const fig = figureSprites.get(tok);
         if (fig && this.figures) {
-          const tex = this.figures.get(fig.type);
+          const tex = this.figureTextures(fig.type);
           fig.base.texture = tex.base[facing];
           fig.team.texture = tex.team[facing];
+          fig.base.scale.set(tex.scale);
+          fig.team.scale.set(tex.scale);
         }
       }
       if (t >= a.points.length - 1) done = true;
@@ -218,12 +241,12 @@ export class UnitLayer {
       ground.position.set(0, feet);
       ground.tint = playerColor(u.owner);
       ground.alpha = 0.55;
-      const tex = this.figures.get(u.type);
+      const tex = this.figureTextures(u.type);
       const base = new Sprite(tex.base[facing]);
       const team = new Sprite(tex.team[facing]);
       for (const s of [base, team]) {
         s.anchor.set(FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y);
-        s.scale.set(FIGURE_SPRITE_SCALE);
+        s.scale.set(tex.scale);
         s.position.set(0, feet);
       }
       team.tint = playerColor(u.owner);

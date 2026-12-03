@@ -10,18 +10,21 @@ interface Args {
   style: 'badge' | 'lowpoly';
   detailed: boolean;
   seed: number;
+  /** Camera zoom (0.2–3; from 1.5 on the sharp figure sheets are used). */
+  zoom: number;
 }
 
 const LAND = ['settler', 'warrior', 'spearman', 'archer', 'horseman', 'knight', 'catapult', 'musketeer', 'cannon', 'rifleman', 'tank', 'war_elephant', 'fighter'];
-const SEA = ['galley', 'caravel', 'frigate', 'ironclad', 'destroyer', 'carrier'];
+const SEA = ['work_boat', 'galley', 'caravel', 'frigate', 'ironclad', 'destroyer', 'carrier'];
 
 /** Units on the map – drawn by the real game renderer, as low-poly figures or badges. */
 const meta: Meta<Args> = {
   title: 'Map/Units',
-  args: { style: 'lowpoly', detailed: false, seed: 7 },
+  args: { style: 'lowpoly', detailed: false, seed: 7, zoom: 1 },
   argTypes: {
     style: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
     seed: { control: { type: 'number' } },
+    zoom: { control: { type: 'range', min: 0.2, max: 3, step: 0.1 } },
   },
   render: (a, ctx) => {
     const { map, starts } = world(a.seed);
@@ -44,6 +47,7 @@ const meta: Meta<Args> = {
     return pixiStage(ctx, map, (r) => {
       r.setUnitStyle(a.style);
       r.setUnits(units, 0, []);
+      r.camera.zoom = a.zoom;
       r.centerOnTile(starts[0]);
     }, { detailed: a.detailed });
   },
@@ -55,3 +59,4 @@ type Story = StoryObj<Args>;
 export const LowPoly: Story = { name: 'Low-poly' };
 export const LowPolyDetailed: Story = { name: 'Low-poly (detailed view)', args: { detailed: true } };
 export const Badges: Story = { args: { style: 'badge' } };
+export const CloseUp: Story = { name: 'Low-poly close up (zoom 3)', args: { zoom: 3 } };

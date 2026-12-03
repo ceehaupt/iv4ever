@@ -2,6 +2,7 @@ import { Application, BitmapText, Container, Graphics, type Texture } from 'pixi
 import type { CityView, UnitView } from '../protocol';
 import type { GameMap } from '../sim/map';
 import { CityLayer } from './cityLayer';
+import { sharpBakeScale } from './figureAtlas';
 import { createResourceAtlas, createUnitAtlas } from './icons';
 import { buildMapView, changedRows, destroyMapView, type Fog, type MapView, rebuildRow } from './mapView';
 import { setSurfaceQuality, urbanWeights } from './satellite';
@@ -33,6 +34,9 @@ export interface ViewRect {
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 3;
+/** From this zoom on the unit figures come from the sharp sheets; below SHARP_FIGURES_OFF back to the normal ones. */
+const SHARP_FIGURES_ON = 1.5;
+const SHARP_FIGURES_OFF = 1.3;
 const GRID_MIN_ZOOM = 0.45;
 const ICON_MIN_ZOOM = 0.38;
 const START_ZOOM = 1;
@@ -93,6 +97,8 @@ export class GameRenderer {
   private hover = -1;
   private selectedTile = -1;
   private selectedUnitTile = -1;
+  /** Close zoom: unit figures from the sharp sheets (see SHARP_FIGURES_ON). */
+  private sharpUnits = false;
   private path: { from: number; tiles: number[]; turns: number[] } | null = null;
   /** Pressed camera keys → direction. */
   private readonly keys = new Map<string, PanDirection>();
@@ -136,6 +142,10 @@ export class GameRenderer {
     this.pathLabels.eventMode = 'none';
     this.icons = createResourceAtlas();
     this.units = new UnitLayer(createUnitAtlas());
+    this.units.sharpScale = sharpBakeScale(MAX_ZOOM, window.devicePixelRatio);
+    this.units.onRedraw = () => {
+      this.dirty = true;
+    };
     this.units.setStyle(this.unitStyle);
     this.app.stage.addChild(this.world);
     // Order: (map) · borders/houses · units · city names · city tiles · markers
@@ -490,6 +500,9 @@ export class GameRenderer {
     const z = this.camera.zoom;
     this.world.scale.set(z);
     this.world.position.set(width / 2 - this.camera.x * z, height / 2 - this.camera.y * z);
+    // Close up: sharp unit figures (with hysteresis, so they don't switch back and forth at the threshold).
+    this.sharpUnits = this.sharpUnits ? z >= SHARP_FIGURES_OFF : z >= SHARP_FIGURES_ON;
+    this.units?.setSharp(this.sharpUnits);
 
     if (!this.view) return;
     const top = this.camera.y - height / 2 / z;
