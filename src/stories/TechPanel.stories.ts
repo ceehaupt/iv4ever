@@ -8,16 +8,19 @@ import { fromIndex, stage } from './helpers';
 interface Args {
   research: ResearchView;
   onGoal: (tech: number) => void;
+  /** Compact choice of the next technology instead of the whole tree. */
+  choice: boolean;
 }
 
 const meta: Meta<Args> = {
   title: 'UI/Technology tree',
-  args: { research: research(), onGoal: fn() },
+  args: { research: research(), onGoal: fn(), choice: false },
   render: (a, ctx) => {
     const root = stage(ctx, fromIndex('techpanel'));
     const panel = new TechPanel(a.onGoal);
     panel.update(a.research);
-    panel.show();
+    if (a.choice) panel.showChoice();
+    else panel.show();
     return root;
   },
 };
@@ -37,4 +40,9 @@ export const WithGoal: Story = {
       progress: 14,
     }),
   },
+};
+
+export const NextChoice: Story = {
+  name: 'Choice of the next research',
+  args: { choice: true, research: research({ known: [tech('agriculture'), tech('hunting'), tech('mining'), tech('pottery')], goal: -1, current: -1 }) },
 };

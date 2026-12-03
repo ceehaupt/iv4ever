@@ -6,7 +6,7 @@ import { canResearch, costTowards, nextStepTowards, TECHS, techCost } from '../s
 import { techUnlocks } from '../sim/rules/catalog';
 import { techUnlockHtml, tipTerm } from './glossary';
 import { closeTooltips, installTooltips } from './tooltip';
-import { bindWindowFocus, escapeUi, gameHeader, replaceWindowContents } from './gameChrome';
+import { bindWindowFocus, escapeUi, gameHeader, gameIcon, replaceWindowContents } from './gameChrome';
 
 export { techUnlocks };
 
@@ -70,6 +70,8 @@ export class TechPanel {
   /** After panning, the following click should not trigger a research order. */
   private suppressClick = false;
   private returnFocus: HTMLElement | null = null;
+  /** choice: compact window with only the technologies researchable now; tree: the whole tree. */
+  private mode: 'choice' | 'tree' = 'tree';
 
   constructor(onGoal: (tech: number) => void) {
     bindWindowFocus(this.el);
@@ -108,8 +110,18 @@ export class TechPanel {
         this.hide();
         return;
       }
+      if (t.closest('[data-full-tree]')) {
+        this.mode = 'tree';
+        this.render();
+        this.el.querySelector<HTMLElement>('.ui-close')?.focus();
+        return;
+      }
       const node = t.closest<HTMLElement>('[data-tech]');
-      if (node && !node.classList.contains('known')) onGoal(Number(node.dataset.tech));
+      if (node && !node.classList.contains('known')) {
+        onGoal(Number(node.dataset.tech));
+        // In the choice window the pick is the whole decision – back to the map.
+        if (this.mode === 'choice') this.hide();
+      }
     });
     // Hovering a technology highlights its path and the direct follow-up technologies.
     this.el.addEventListener('pointerover', (e) => {
@@ -137,7 +149,25 @@ export class TechPanel {
     this.returnFocus?.focus({ preventScroll: true });
   }
 
+  /** Whole technology tree. */
   show(): void {
+    this.mode = 'tree';
+    if (this.open) this.render();
+    else this.reveal();
+  }
+
+  /**
+   * Compact choice of the technologies researchable right now (after a discovery without a further goal),
+   * with a button to the whole tree. Does nothing when everything is researched.
+   */
+  showChoice(): void {
+    if (this.research && !this.choices(this.research).length) return;
+    this.mode = 'choice';
+    if (this.open) this.render();
+    else this.reveal();
+  }
+
+  private reveal(): void {
     this.returnFocus = document.activeElement as HTMLElement | null;
     installTooltips(); // nested tooltips (units, buildings, prerequisites)
     this.el.hidden = false;
@@ -310,6 +340,13 @@ export class TechPanel {
     svg.innerHTML = parts.join('');
   }
 
+  /** Technologies whose prerequisites are all known (not yet researched). */
+  private choices(r: ResearchView): number[] {
+    const known = new Uint8Array(TECHS.length);
+    for (const t of r.known) known[t] = 1;
+    return TECHS.flatMap((_, id) => (!known[id] && canResearch(known, id) ? [id] : []));
+  }
+
   private render(): void {
     const r = this.research;
     if (!r) return;
@@ -351,6 +388,17 @@ export class TechPanel {
         ${unlocks.length ? `<span class="unlocks">${unlocks.join('<br>')}</span>` : ''}
       </button>`;
     };
+    if (this.mode === 'choice') {
+      // Cheapest first: what is done soonest comes first.
+      const ids = this.choices(r).sort((a, b) => techCost(a) - techCost(b) || a - b);
+      replaceWindowContents(this.el, `
+        <div class="tech-box tech-choice panel ui-dialog">
+          ${gameHeader(t('tech.choiceTitle'), t('tech.choiceSubtitle'), 'research')}
+          <div class="tech-choice-grid">${ids.map(card).join('')}</div>
+          <footer class="ui-footer"><span>${t('tech.choiceFooter')}</span><div class="ui-footer-actions"><button type="button" class="ui-button" data-full-tree>${gameIcon('research')}<span>${t('tech.fullTree')}</span></button></div></footer>
+        </div>`);
+      return;
+    }
     const columns = planRows().map(
       (ids, i) => `<div class="tier"><h3>${t('tech.tier', { n: i + 1 })}</h3>${ids.map(card).join('')}</div>`,
     );

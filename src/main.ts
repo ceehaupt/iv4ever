@@ -102,6 +102,8 @@ let turnDeadline = 0;
 let mySeat = -1;
 /** Turn ended, others are still moving (server game). */
 let waitingForOthers = false;
+/** Was a research goal missing in the last view? (The choice window opens only when that changes.) */
+let researchWasMissing = false;
 /** Connection state of the other players (for notices when they come and go). */
 let presence = new Map<number, boolean>();
 
@@ -393,7 +395,8 @@ const ui = new GameUi({
   onRate: (rate) => send({ type: 'command', command: { type: 'setRate', rate } }),
   onEventClick: (tile) => {
     if (tile < 0) {
-      techPanel.show();
+      if (view && researchMissing(view)) techPanel.showChoice();
+      else techPanel.show();
       return;
     }
     renderer.centerOnTile(tile);
@@ -1352,7 +1355,7 @@ function researchMissing(v: GameView): boolean {
 function endTurnOrChooseResearch(): void {
   // Online after ending the turn: the turn button takes it back while the others are still moving.
   if (serverGame && waitingForOthers) server.act({ type: 'unendTurn' });
-  else if (view && researchMissing(view)) techPanel.show();
+  else if (view && researchMissing(view)) techPanel.showChoice();
   else endTurn();
 }
 
@@ -1441,6 +1444,11 @@ function handleHostMessage(msg: FromWorker): void {
       renderer.setFog(view.fog);
       renderer.refreshTiles(changedTiles);
       techPanel.update(view.research);
+      // Research finished without a further goal: offer the next choice right away – unless another window is open.
+      const missing = researchMissing(view);
+      if (missing && !researchWasMissing && msg.reason === 'turn' && !techPanel.open && cityPanel.openCityId < 0 && !diploPanel.open && !doctrinePanel.open &&
+        !settingsPanel.open && handoffEl.hidden && victoryEl.hidden && farewellEl.hidden && handbookEl.hidden && !actionModalOpen()) techPanel.showChoice();
+      researchWasMissing = missing;
       diploPanel.me = view.human;
       diploPanel.update(view.diplomacy, view.victory);
       doctrinePanel.update(view.doctrines.active, view.doctrines.upheaval, view.research.known, view.religion);
