@@ -12,6 +12,8 @@ import { PROCESSES } from '../sim/rules/processes';
 import { RESOURCES } from '../sim/rules/resources';
 import { peopleWith, techUnlocks, unitTraits } from '../sim/rules/catalog';
 import { type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
+import { emblemUrl } from '../render/emblems';
+import { slotColor } from '../render/palette';
 import { TECHS, techCost } from '../sim/rules/techs';
 import { leaderBio } from './leaderBios';
 import { techImage } from './techImages';
@@ -30,6 +32,8 @@ export interface TipEntry {
   traits?: readonly TraitKey[];
   /** Plain text in small print below the body (sources, licenses); not linked. */
   credit?: string;
+  /** Civilization (PERSONAS slot) a unique unit belongs to: shown with its emblem above the body. */
+  people?: number;
 }
 
 /** Game concepts without a rule table of their own – texts (glossary.<concept>.*) follow docs/RULES.md. */
@@ -62,7 +66,8 @@ export function tipEntry(id: string): TipEntry | null {
         traits !== '–' ? traits : '',
         u.replaces !== undefined ? t('tip.replaces', { unit: N.unitName(u.replaces) }) : '',
       ];
-      return { title: N.unitName(type), kind: t('tip.kindUnit'), body: lines.filter(Boolean).join('\n') };
+      const people = u.replaces !== undefined ? PERSONAS.findIndex((p) => p.unique === type) : -1;
+      return { title: N.unitName(type), kind: t('tip.kindUnit'), body: lines.filter(Boolean).join('\n'), people: people >= 0 ? people : undefined };
     }
     case 'building': {
       const i = BUILDINGS.findIndex((x) => x.key === key);
@@ -252,5 +257,5 @@ export function tipHtml(id: string): string {
   const e = tipEntry(id);
   if (!e) return '';
   return `<header><strong>${e.icon ? `${e.icon} ` : ''}${esc(e.title)}</strong><small>${esc(e.kind)}</small></header>
-    <div class="tt-body">${e.traits?.length ? `<p class="tt-traits">${e.traits.map((k) => `${TRAITS[k].icon} ${tipTerm(`trait:${k}`, esc(N.traitName(k)))}`).join(' · ')}</p>` : ''}${(e.body ? e.body.split('\n') : []).map((line) => `<p>${linkify(line, id)}</p>`).join('')}</div>${e.credit ? `<small class="tt-credit">${esc(e.credit)}</small>` : ''}`;
+    <div class="tt-body">${e.people !== undefined ? `<p class="tt-people"><img alt="" src="${emblemUrl(e.people, slotColor(e.people), 48)}">${esc(t('tip.uniqueUnitOf', { people: N.peopleName(e.people) }))}</p>` : ''}${e.traits?.length ? `<p class="tt-traits">${e.traits.map((k) => `${TRAITS[k].icon} ${tipTerm(`trait:${k}`, esc(N.traitName(k)))}`).join(' · ')}</p>` : ''}${(e.body ? e.body.split('\n') : []).map((line) => `<p>${linkify(line, id)}</p>`).join('')}</div>${e.credit ? `<small class="tt-credit">${esc(e.credit)}</small>` : ''}`;
 }

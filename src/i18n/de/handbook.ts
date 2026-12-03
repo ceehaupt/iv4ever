@@ -228,6 +228,7 @@ export const handbook: Translation<typeof en> = {
   'tip.kindJob': 'Arbeiterauftrag',
   'tip.kindLeader': (p) => `Herrscher · ${p.people}`,
   'tip.leaderText': (p) => `Text (Englisch): Wikipedia – ${p.article} (${p.license})`,
+  'tip.uniqueUnitOf': (p) => `Spezialeinheit: ${p.people}`,
   'tip.leaderImage': (p) => `Bild: ${p.artist || 'unbekannt'} (${p.license})`,
   'tip.kindResource': (p) => `Ressource · ${p.kind}`,
   'tip.resourceNeeds': (p) => `Wirkt mit: ${p.improvement}`,

@@ -16,7 +16,8 @@ test('turn summary defaults off for existing settings, applies immediately and p
   await page.keyboard.press('Escape');
   await page.click('#research');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
-  await page.keyboard.press('Escape');
+  // Without research, T / the research button open the compact choice, which closes once a technology is picked.
+  await expect(page.locator('#techpanel')).toBeHidden();
   await page.click('#endturn');
   await expect(page.locator('#turn')).toHaveText('Turn 2');
   await expect(page.locator('#log')).toBeHidden();
@@ -95,8 +96,7 @@ test('compact game HUD keeps commands apart and opens every management window', 
   await page.click('#research');
   await expect(page.locator('#techpanel')).toBeVisible();
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
-  await expect(page.locator('#techpanel [data-tech].current')).toHaveCount(1);
-  await page.keyboard.press('Escape');
+  // Without research, T / the research button open the compact choice, which closes once a technology is picked.
   await expect(page.locator('#techpanel')).toBeHidden();
   await page.click('#diplobtn');
   await expect(page.locator('#diplopanel .victory-goals article')).toHaveCount(4);
@@ -118,8 +118,8 @@ test('hotseat handoff uses the game window and keeps the previous map private', 
   if (await page.locator('#tutorial [data-act="skip"]').isVisible()) await page.locator('#tutorial [data-act="skip"]').click();
   await page.click('#research');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
-  await expect(page.locator('#techpanel [data-tech].current')).toHaveCount(1);
-  await page.keyboard.press('Escape');
+  // Without research, T / the research button open the compact choice, which closes once a technology is picked.
+  await expect(page.locator('#techpanel')).toBeHidden();
   await page.click('#endturn');
   await expect(page.locator('#handoff')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#game')).toBeHidden();

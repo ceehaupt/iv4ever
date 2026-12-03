@@ -27,6 +27,13 @@
 .event-message { display: flex; flex-direction: column; justify-content: center; padding: 28px; overflow-wrap: anywhere; }
 #eventmodal-message { margin: 0; color: var(--ui-heading); font: 400 24px/1.5 var(--ui-font-display); }
 .event-offer-hint { margin: 20px 0 0; color: var(--ui-muted); font: 12px/1.7 system-ui, sans-serif; }
+/* Research complete: period image of the technology, what it unlocks */
+.event-tech { display: block; width: 100%; height: 240px; object-fit: cover; border-radius: var(--ui-radius-control); border: 1px solid var(--ui-edge); }
+#eventmodal .event-research #eventmodal-message { font-size: 20px; }
+.event-unlocks { margin-top: 18px; }
+.event-unlocks h3 { margin: 0 0 6px; color: var(--ui-gold); font: 600 11px/1.4 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.event-unlocks p { margin: 0; color: var(--ui-text); font: 13px/1.8 system-ui, sans-serif; }
+body.large-text .event-unlocks p { font-size: 15px; }
 #eventmodal .ui-footer { display: flex; justify-content: space-between; gap: 12px; flex-shrink: 0; flex-wrap: wrap; }
 #eventmodal .ui-footer-actions { flex-wrap: wrap; }
 
@@ -47,6 +54,8 @@ body.large-text .notice-hp { font-size: 14px; }
   #eventmodal .event-body { grid-template-columns: 100px minmax(0, 1fr); }
   .event-picture { padding: 12px; gap: 8px; }
   .event-leader { max-height: 130px; }
+  .event-tech { height: 130px; }
+  #eventmodal .event-research #eventmodal-message { font-size: 17px; }
   .event-emblem { height: 110px; }
   .event-emblem.with-leader { width: 38px; height: 44px; top: 100px; right: 4px; }
   .event-picture > .game-icon { width: 64px; height: 80px; }

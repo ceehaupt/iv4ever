@@ -232,6 +232,7 @@ export const handbook = {
   'tip.kindJob': 'Worker job',
   'tip.kindLeader': (p: { people: string }) => `Leader · ${p.people}`,
   'tip.leaderText': (p: { article: string; license: string }) => `Text: Wikipedia – ${p.article} (${p.license})`,
+  'tip.uniqueUnitOf': (p: { people: string }) => `Unique unit: ${p.people}`,
   'tip.leaderImage': (p: { artist: string; license: string }) => `Image: ${p.artist || 'unknown'} (${p.license})`,
   'tip.kindResource': (p: { kind: string }) => `Resource · ${p.kind}`,
   'tip.resourceNeeds': (p: { improvement: string }) => `Takes effect with: ${p.improvement}`,

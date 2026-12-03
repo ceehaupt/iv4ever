@@ -78,7 +78,7 @@ async function clickEndTurn(p: Page): Promise<void> {
   if ((await p.locator('#endturn').textContent())?.includes('Choose research')) {
     await p.click('#endturn');
     await p.locator('#techpanel [data-tech]:not(.known)').first().click();
-    await p.keyboard.press('Escape');
+    await expect(p.locator('#techpanel')).toBeHidden();
     await expect(p.locator('#endturn')).toContainText('End turn');
   }
   await p.click('#endturn');

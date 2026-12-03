@@ -103,7 +103,8 @@ function open(anchor: HTMLElement, lockNow: boolean): void {
   el.setAttribute('role', 'tooltip');
   el.id = `tooltip-${depth}`;
   el.innerHTML = `${tipImage(id)}${html}<div class="tt-lock" aria-hidden="true"></div>`;
-  document.body.append(el);
+  // Inside a modal <dialog> (top layer) the tooltip must live in the dialog, otherwise it stays behind it.
+  (anchor.closest('dialog[open]') ?? document.body).append(el);
   place(el, anchor);
   anchor.setAttribute('aria-describedby', el.id);
   const tip: Tip = { anchor, el, locked: false, lockTimer: 0 };

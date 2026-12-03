@@ -12,9 +12,12 @@ import { UnitTypeId } from '../sim/rules/units';
 import type { CombatEvent } from '../sim/war';
 import { EventNotifications } from '../ui/eventNotifications';
 import type { NoticeView } from '../ui/eventNoticeState';
+import { techUnlockHtml } from '../ui/glossary';
+import { installTooltips } from '../ui/tooltip';
+import { tech } from './fixtures';
 import { stage } from './helpers';
 
-type Scenario = 'war' | 'peaceOffer' | 'alliance' | 'combat';
+type Scenario = 'war' | 'peaceOffer' | 'alliance' | 'combat' | 'research' | 'researchGoal';
 
 interface Args {
   scenario: Scenario;
@@ -23,6 +26,8 @@ interface Args {
   animations: 'normal' | 'fast' | 'off';
   onRespond: (id: number, accept: boolean) => void;
   onLocate: (tile: number) => void;
+  onTechTree: () => void;
+  onTechChoice: () => void;
 }
 
 /** You (Romans) and two computer players that have been met. */
@@ -43,12 +48,14 @@ function scenario(s: Scenario): { view: NoticeView; events: TurnEvent[]; combats
     players: PLAYERS,
     units: [{ id: 1, owner: 0, hp: 62 }, { id: 2, owner: 0, hp: 100 }] as NoticeView['units'],
     diplomacy: { pending: [], civs: [] },
+    research: { current: s === 'researchGoal' ? tech('mathematics') : -1 },
   };
   const events: TurnEvent[] = [];
   const combats: CombatEvent[] = [];
   if (s === 'war') events.push({ player: 0, tile: -1, msg: msg('event.warDeclared', { a: { player: 1 }, b: { player: 0 } }) });
   if (s === 'alliance') events.push({ player: 0, tile: -1, msg: msg('event.alliance', { a: { player: 0 }, b: { player: 2 } }) });
   if (s === 'peaceOffer') view.diplomacy.pending.push({ id: 7, from: 1, kind: 'peace', text: msg('diplo.offersPeace') });
+  if (s === 'research' || s === 'researchGoal') events.push({ player: 0, tile: -1, msg: msg('event.researched', { tech: { tech: tech('iron') } }) });
   if (s === 'combat') {
     combats.push(combat({}));
     combats.push(combat({ defender: 2, defenderType: UnitTypeId.Warrior, attackerType: UnitTypeId.Horseman, tile: 43, attackerDied: true }));
@@ -64,13 +71,14 @@ function cleanBody(): void {
 
 const meta: Meta<Args> = {
   title: 'UI/Event notifications',
-  args: { scenario: 'war', portraits: true, animations: 'normal', onRespond: fn(), onLocate: fn() },
+  args: { scenario: 'war', portraits: true, animations: 'normal', onRespond: fn(), onLocate: fn(), onTechTree: fn(), onTechChoice: fn() },
   argTypes: {
-    scenario: { control: 'select', options: ['war', 'peaceOffer', 'alliance', 'combat'] },
+    scenario: { control: 'select', options: ['war', 'peaceOffer', 'alliance', 'combat', 'research', 'researchGoal'] },
     animations: { control: 'inline-radio', options: ['normal', 'fast', 'off'] },
   },
   render: (a, ctx) => {
     cleanBody();
+    installTooltips(); // as in the game (main.ts): terms in the notice open their tooltip
     const root = stage(ctx, '<div style="min-height: 100vh"></div>');
     setMsgContext({ viewer: 0, player: (id) => PLAYERS[id] });
     const notices = new EventNotifications({
@@ -78,6 +86,10 @@ const meta: Meta<Args> = {
       canRespond: () => true,
       onRespond: a.onRespond,
       onLocate: a.onLocate,
+      onTechTree: a.onTechTree,
+      onTechChoice: a.onTechChoice,
+      // You are the Romans: Iron Working unlocks their Legionary instead of the Swordsman.
+      unlocksOf: (id) => techUnlockHtml(id, false, { people: PERSONAS[0] }),
       // As in the game (main.ts): portrait with the leader's name in the reader's language and the image credit.
       faceOf: (id) => {
         const p = PLAYERS[id];
@@ -100,4 +112,6 @@ type Story = StoryObj<Args>;
 export const WarDeclared: Story = { name: 'War declared' };
 export const PeaceOffer: Story = { name: 'Peace offer (accept / decline)', args: { scenario: 'peaceOffer' } };
 export const Alliance: Story = { args: { scenario: 'alliance', portraits: false } };
+export const ResearchComplete: Story = { name: 'Research complete', args: { scenario: 'research' } };
+export const ResearchCompleteWithGoal: Story = { name: 'Research complete (goal continues)', args: { scenario: 'researchGoal' } };
 export const CombatReports: Story = { name: 'Combat reports', args: { scenario: 'combat' } };

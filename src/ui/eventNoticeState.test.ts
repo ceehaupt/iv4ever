@@ -20,6 +20,15 @@ describe('event notification state', () => {
     expect(state.major.map((n) => [n.kind, n.player])).toEqual([['war', 1], ['peace', 1]]);
   });
 
+  it('turns a discovery of the recipient into a research notice with the technology', () => {
+    const state = new EventNoticeState();
+    state.update(view(), [
+      { player: 0, tile: -1, msg: msg('event.researched', { tech: { tech: 9 } }) },
+      { player: 1, tile: -1, msg: msg('event.researched', { tech: { tech: 4 } }) },
+    ], []);
+    expect(state.major.map((n) => [n.kind, n.tech])).toEqual([['research', 9]]);
+  });
+
   it('presents each offer once and removes expired offers from the queue', () => {
     const state = new EventNoticeState(), v = view();
     v.diplomacy.pending.push({ id: 8, from: 1, kind: 'trade', text: msg('diplo.offersPeace') });

@@ -3,14 +3,16 @@ import type { TurnEvent } from '../sim/city';
 import type { CombatEvent } from '../sim/war';
 import type { Msg } from '../i18n/msg';
 
-export type NoticeView = Pick<GameView, 'human' | 'players' | 'units' | 'diplomacy'>;
-export type MajorKind = 'war' | 'peace' | 'trade' | 'diplomacy';
+export type NoticeView = Pick<GameView, 'human' | 'players' | 'units' | 'diplomacy'> & { research?: Pick<GameView['research'], 'current'> };
+export type MajorKind = 'war' | 'peace' | 'trade' | 'diplomacy' | 'research';
 export interface MajorNotice {
   id: number;
   kind: MajorKind;
   message: Msg;
   player?: number;
   proposal?: number;
+  /** Discovered technology (kind 'research'). */
+  tech?: number;
 }
 export interface CombatNotice {
   unit: number;
@@ -28,6 +30,7 @@ const majorKinds: Record<string, MajorKind> = {
   'event.peace': 'peace', 'event.trade': 'trade',
   'event.alliance': 'diplomacy', 'event.allianceCancelled': 'diplomacy',
   'event.openBorders': 'diplomacy', 'event.demandMet': 'trade',
+  'event.researched': 'research',
 };
 
 /** Presentation state only: consumes the already filtered human view, never hidden game state. */
@@ -53,6 +56,11 @@ export class EventNoticeState {
       if (event.player !== view.human || !kind) continue;
       const players = Object.values(event.msg.params ?? {}).flatMap((value) =>
         typeof value === 'object' && 'player' in value && value.player !== view.human ? [value.player] : []);
+      if (kind === 'research') {
+        const tech = (event.msg.params?.tech as { tech?: number } | undefined)?.tech;
+        if (tech !== undefined) this.major.push({ id: this.nextId++, kind, message: event.msg, tech });
+        continue;
+      }
       this.major.push({ id: this.nextId++, kind, message: event.msg, player: players[0] });
     }
     for (const p of view.diplomacy.pending) {

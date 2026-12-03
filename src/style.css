@@ -1431,6 +1431,23 @@ body.large-text .panel input {
   border-radius: 4px;
 }
 
+/* Unique unit: emblem and name of its civilization */
+.tooltip .tt-people {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: var(--ui-gold, #f0c75e);
+  font-weight: 600;
+}
+
+.tooltip .tt-people img {
+  width: 22px;
+  height: 25px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 /* Technology image: strip across the top of the tooltip */
 .tooltip .tt-img.tech {
   float: none;

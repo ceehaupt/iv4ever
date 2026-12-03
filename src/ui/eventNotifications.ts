@@ -2,7 +2,8 @@ import { t } from '../i18n';
 import { say } from '../i18n/say';
 import { displayName, leaderOfName } from '../i18n/render';
 import type { PlayerView } from '../protocol';
-import { unitName } from '../i18n/rules';
+import { techDescription, techName, unitName } from '../i18n/rules';
+import { techImage, techImageUrl } from './techImages';
 import { emblemUrl } from '../render/emblems';
 import { playerColor } from '../render/palette';
 import { unitPortraitUrl } from '../render/unitPortrait';
@@ -10,6 +11,7 @@ import type { TurnEvent } from '../sim/city';
 import type { CombatEvent } from '../sim/war';
 import { bindWindowFocus, escapeUi, gameHeader, gameIcon, replaceWindowContents } from './gameChrome';
 import { closeTooltips } from './tooltip';
+import { tipTerm } from './glossary';
 import { EventNoticeState, type CombatNotice, type MajorNotice, type NoticeView } from './eventNoticeState';
 import type { Settings } from './settings';
 import './eventNotifications.css';
@@ -21,6 +23,11 @@ interface Handlers {
   onRespond(id: number, accept: boolean): void;
   onLocate(tile: number): void;
   faceOf(player: number): { url: string; credit: string } | undefined;
+  /** Research complete: open the whole tree, or the compact choice of the next technology. */
+  onTechTree(): void;
+  onTechChoice(): void;
+  /** What a technology unlocks for this player (HTML lines; own unique unit, as in the tree). */
+  unlocksOf(tech: number): string[];
 }
 interface Card {
   el: HTMLElement;
@@ -69,6 +76,8 @@ export class EventNotifications {
         this.h.onRespond(notice.proposal, button.dataset.respond === 'accept');
         this.dismissMajor();
       } else if (button.hasAttribute('data-close')) this.dismissMajor();
+      else if (button.hasAttribute('data-tech-tree')) { this.dismissMajor(); this.h.onTechTree(); }
+      else if (button.hasAttribute('data-tech-choice')) { this.dismissMajor(); this.h.onTechChoice(); }
     });
     document.body.append(this.stack, this.modal);
     // Other game windows, confirmations and hotseat handoffs take precedence.
@@ -208,11 +217,41 @@ export class EventNotifications {
   private showMajor(n: MajorNotice): void {
     closeTooltips();
     this.previous = document.activeElement as HTMLElement | null;
+    if (n.kind === 'research' && n.tech !== undefined) this.modal.innerHTML = this.researchMarkup(n.tech);
+    else this.modal.innerHTML = this.majorMarkup(n);
+    this.shownId = n.id;
+    this.modal.showModal();
+    this.modal.querySelector<HTMLElement>(n.kind === 'research' ? '[data-primary]' : '.ui-footer [data-close]')?.focus();
+    this.animate(this.modal.querySelector<HTMLElement>('.event-dialog')!, 'major');
+    this.refreshResponseButtons();
+  }
+
+  /** Research complete: period image, our text, what it unlocks; decide later, open the tree or pick the next. */
+  private researchMarkup(tech: number): string {
+    const url = techImageUrl(tech);
+    const img = techImage(tech);
+    const unlocks = this.h.unlocksOf(tech);
+    const next = this.view?.research?.current ?? -1;
+    return `<div class="event-dialog event-research ui-dialog">
+      ${gameHeader(t('notice.major.research'), techName(tech), 'research').replace('<h2>', '<h2 id="eventmodal-title">')}
+      <div class="event-body"><figure class="event-picture">
+        ${url ? `<img class="event-tech" src="${escapeUi(url)}" alt="">${img ? `<figcaption>${escapeUi(t('hb.imageCredit', { artist: img.artist, license: img.license }))}</figcaption>` : ''}` : gameIcon('research')}
+      </figure><div class="event-message"><p id="eventmodal-message">${escapeUi(techDescription(tech))}</p>
+      ${unlocks.length ? `<div class="event-unlocks"><h3>${escapeUi(t('notice.unlocks'))}</h3><p>${unlocks.join('<br>')}</p></div>` : ''}
+      <p class="event-offer-hint">${next >= 0 ? t('notice.researchNext', { tech: tipTerm(`tech:${next}`, escapeUi(techName(next))) }) : escapeUi(t('notice.researchChoose'))}</p></div></div>
+      <footer class="ui-footer">${next >= 0 ? '<span></span>' : `<button type="button" class="ui-button quiet" data-close>${escapeUi(t('notice.decideLater'))}</button>`}
+      <div class="ui-footer-actions"><button type="button" class="ui-button" data-tech-tree>${gameIcon('research')}<span>${escapeUi(t('tech.fullTree'))}</span></button>${next >= 0
+        // A goal continues: nothing to decide – just carry on.
+        ? `<button type="button" class="ui-button primary" data-close data-primary>${escapeUi(t('notice.continue'))}</button>`
+        : `<button type="button" class="ui-button primary" data-tech-choice data-primary>${escapeUi(t('notice.chooseResearch'))}</button>`}</div></footer></div>`;
+  }
+
+  private majorMarkup(n: MajorNotice): string {
     const player = this.view!.players.find((p) => p.id === n.player);
     const face = player && this.h.faceOf(player.id);
     const emblem = player?.slot !== undefined ? emblemUrl(player.slot, playerColor(player.id), 160) : undefined;
     const title = t(n.proposal !== undefined ? 'notice.offer' : `notice.major.${n.kind}`);
-    this.modal.innerHTML = `<div class="event-dialog ui-dialog">
+    return `<div class="event-dialog ui-dialog">
       ${gameHeader(title, player ? displayName(player) : t('ui.diplomacy'), n.kind === 'war' ? 'shield' : n.kind === 'trade' ? 'trade' : 'diplomacy').replace('<h2>', '<h2 id="eventmodal-title">')}
       <div class="event-body"><figure class="event-picture">
         ${face ? `<img class="event-leader" src="${escapeUi(face.url)}" alt=""><figcaption>${escapeUi(face.credit)}</figcaption>` : ''}
@@ -221,11 +260,6 @@ export class EventNotifications {
       ${n.proposal !== undefined ? `<p class="event-offer-hint">${escapeUi(t('notice.offerHint'))}</p>` : ''}</div></div>
       <footer class="ui-footer">${n.proposal !== undefined ? `<button type="button" class="ui-button quiet" data-close>${escapeUi(t('notice.later'))}</button>` : ''}
       ${n.proposal !== undefined ? `<div class="ui-footer-actions"><button type="button" class="ui-button" data-respond="decline">${escapeUi(t('diploPanel.decline'))}</button><button type="button" class="ui-button primary" data-respond="accept">${escapeUi(t('diploPanel.accept'))}</button></div>` : `<button type="button" class="ui-button primary" data-close>${escapeUi(t('notice.continue'))}</button>`}</footer></div>`;
-    this.shownId = n.id;
-    this.modal.showModal();
-    this.modal.querySelector<HTMLElement>('.ui-footer [data-close]')?.focus();
-    this.animate(this.modal.querySelector<HTMLElement>('.event-dialog')!, 'major');
-    this.refreshResponseButtons();
   }
 
   /** Offers arrive as the diplomacy window's fragments ("offers peace.") – put the leader in front, as it does. */

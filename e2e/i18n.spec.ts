@@ -7,8 +7,7 @@ async function quickstart(page: Page, turn: string, endTurn: string): Promise<vo
   await expect(page.locator('#ready')).not.toBeEmpty({ timeout: 30_000 });
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
-  await expect(page.locator('#techpanel [data-tech].current')).toHaveCount(1);
-  await page.keyboard.press('t');
+  // Without research, T / the research button open the compact choice, which closes once a technology is picked.
   await expect(page.locator('#techpanel')).toBeHidden();
   await expect(page.locator('#endturn')).toContainText(endTurn);
 }
@@ -72,7 +71,7 @@ test('online: each player reads the game in their own language', async ({ browse
   if ((await host.locator('#endturn').textContent())?.includes('Forschung wählen')) {
     await host.click('#endturn');
     await host.locator('#techpanel [data-tech]:not(.known)').first().click();
-    await host.keyboard.press('Escape');
+    await expect(host.locator('#techpanel')).toBeHidden();
   }
   await host.click('#endturn');
   await expect(host.locator('#toast')).toContainText('warte auf Bo', { timeout: 10_000 });

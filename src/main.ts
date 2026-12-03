@@ -19,7 +19,8 @@ import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
-import { leaderOf } from './sim/rules/leaders';
+import { leaderOf, PERSONAS } from './sim/rules/leaders';
+import { techUnlockHtml } from './ui/glossary';
 import { CityPanel, setCityPanelPeople } from './ui/cityPanel';
 import { showCivBadge } from './ui/civBadge';
 import { leaderBio, leaderImageUrl } from './ui/leaderBios';
@@ -104,8 +105,6 @@ let turnDeadline = 0;
 let mySeat = -1;
 /** Turn ended, others are still moving (server game). */
 let waitingForOthers = false;
-/** Was a research goal missing in the last view? (The choice window opens only when that changes.) */
-let researchWasMissing = false;
 /** Connection state of the other players (for notices when they come and go). */
 let presence = new Map<number, boolean>();
 
@@ -407,7 +406,7 @@ const ui = new GameUi({
     const c = cityAtTile(tile);
     if (c?.own) openCity(c.id);
   },
-  onOpenTech: () => techPanel.toggle(),
+  onOpenTech: () => toggleResearch(),
   onOpenDiplomacy: () => diploPanel.toggle(),
   onIdleCity: openNextIdleCity,
 });
@@ -592,6 +591,16 @@ const eventNotifications = new EventNotifications({
     renderer.scrollToTile(tile);
   },
   faceOf: (id) => diploPanel.faceOf(id),
+  onTechTree: () => techPanel.show(),
+  // The compact choice also while a goal continues (picking replaces the current research); nothing left → the tree.
+  onTechChoice: () => {
+    techPanel.showChoice();
+    if (!techPanel.open) techPanel.show();
+  },
+  unlocksOf: (tech) => {
+    const slot = view?.players.find((p) => p.id === view!.human)?.slot;
+    return techUnlockHtml(tech, false, { people: slot !== undefined ? PERSONAS[slot] : undefined });
+  },
 });
 let settings = loadSettings();
 function applySettings(s: Settings): void {
@@ -1372,6 +1381,13 @@ function researchMissing(v: GameView): boolean {
   return v.research.current < 0 && v.research.known.length < TECHS.length;
 }
 
+/** Research button / T: close an open window; without research the compact choice of the next one, otherwise the tree. */
+function toggleResearch(): void {
+  if (techPanel.open) techPanel.hide();
+  else if (view && researchMissing(view)) techPanel.showChoice();
+  else techPanel.show();
+}
+
 /** Turn button/key: without a research goal go to the technology tree first, otherwise end the turn. */
 function endTurnOrChooseResearch(): void {
   // Online after ending the turn: the turn button takes it back while the others are still moving.
@@ -1470,11 +1486,7 @@ function handleHostMessage(msg: FromWorker): void {
       renderer.setFog(view.fog);
       renderer.refreshTiles(changedTiles);
       techPanel.update(view.research);
-      // Research finished without a further goal: offer the next choice right away – unless another window is open.
-      const missing = researchMissing(view);
-      if (missing && !researchWasMissing && msg.reason === 'turn' && !techPanel.open && cityPanel.openCityId < 0 && !diploPanel.open && !doctrinePanel.open &&
-        !settingsPanel.open && handoffEl.hidden && victoryEl.hidden && farewellEl.hidden && handbookEl.hidden && !actionModalOpen()) techPanel.showChoice();
-      researchWasMissing = missing;
+      // Research finished: the event notifications show it (decide later, open the tree or choose the next technology).
       diploPanel.me = view.human;
       diploPanel.update(view.diplomacy, view.victory);
       doctrinePanel.update(view.doctrines.active, view.doctrines.upheaval, view.research.known, view.religion);
@@ -1699,7 +1711,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (techPanel.open || diploPanel.open || doctrinePanel.open) {
     const action = keymap.action(e);
     if (e.key === 'Escape') { e.preventDefault(); if (doctrinePanel.open) doctrinePanel.hide(); else if (diploPanel.open) diploPanel.hide(); else techPanel.hide(); }
-    else if (action === 'techs') techPanel.toggle();
+    else if (action === 'techs') toggleResearch();
     else if (action === 'diplomacy') diploPanel.toggle();
     else if (action === 'doctrines') doctrinePanel.toggle();
     else if (action === 'handbook') { e.preventDefault(); void toggleHandbook(); }
@@ -1814,7 +1826,7 @@ function onKeyDown(e: KeyboardEvent): void {
       renderer.toggleResources();
       break;
     case 'techs':
-      techPanel.toggle();
+      toggleResearch();
       break;
     case 'diplomacy':
       diploPanel.toggle();

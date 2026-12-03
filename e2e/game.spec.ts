@@ -27,8 +27,7 @@ async function newGame(page: Page, { research = true } = {}): Promise<void> {
 async function chooseResearch(page: Page): Promise<void> {
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
-  await expect(page.locator('#techpanel [data-tech].current')).toHaveCount(1);
-  await page.keyboard.press('t');
+  // Without research, T / the research button open the compact choice, which closes once a technology is picked.
   await expect(page.locator('#techpanel')).toBeHidden();
   await expect(page.locator('#endturn')).toContainText('End turn');
 }
@@ -281,6 +280,7 @@ test('automatic end of turn when no unit is waiting any more', async ({ page }) 
   await page.keyboard.press('Escape');
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
+  // Research is already chosen (newGame): T opens the whole tree, which stays open after picking a goal.
   await page.keyboard.press('Escape');
   // Skip all waiting units – afterwards the turn ends by itself.
   for (let k = 0; k < 5 && (await page.locator('#turn').textContent()) === 'Turn 1'; k++) {
@@ -301,6 +301,7 @@ test('automatic end of turn also at the start of a turn when there is nothing to
   // Choose a research goal, otherwise the automatic end of turn stops.
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
+  // Research is already chosen (newGame): T opens the whole tree, which stays open after picking a goal.
   await page.keyboard.press('Escape');
   // Keep all units permanently busy: fortify (the settler too; without a city there is nothing to build).
   for (let k = 0; k < 5 && (await page.locator('#turn').textContent()) === 'Turn 1'; k++) {

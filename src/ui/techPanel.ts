@@ -394,12 +394,13 @@ export class TechPanel {
       const unlocks = techUnlockHtml(id, false, { people: this.people });
       const cost = known[id] ? t('tech.researched') : `${techCost(id)} 🔬`;
       const turns = !known[id] && r.perTurn > 0 ? ` · ~${plural(Math.ceil(costTowards(known, id) / r.perTurn))}` : '';
-      // Choice window: period image and descriptive text – there is room, and it is the moment of decision.
-      const pic = this.mode === 'choice' ? techImageUrl(id) : undefined;
-      const about = this.mode === 'choice' ? `<span class="tech-about">${escapeUi(N.techDescription(id))}</span>` : '';
-      return `<button type="button" class="tech ${state}" data-tech="${id}">
+      // Period image: header of the card in the choice window, faded background in the tree.
+      const url = techImageUrl(id);
+      const pic = this.mode === 'choice' ? url : undefined;
+      const bg = this.mode === 'tree' && url ? ` style="--tech-img: url('${url}')"` : '';
+      return `<button type="button" class="tech ${state}${bg ? ' has-img' : ''}" data-tech="${id}"${bg}>
         ${pic ? `<img class="tech-pic" alt="" src="${pic}">` : ''}<strong>${escapeUi(N.techName(id))}</strong><small>${cost}${turns}</small>
-        ${about}${reqs}
+        ${reqs}
         ${unlocks.length ? `<span class="unlocks">${unlocks.join('<br>')}</span>` : ''}
       </button>`;
     };
