@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addUnit, applyCommand, CommandError, createGame, endTurn, type GameState, HUMAN, refreshVision } from './game';
 import { createMap } from './map';
-import { Terrain } from './rules/terrain';
+import { Feature, Terrain } from './rules/terrain';
 import { UnitTypeId } from './rules/units';
 import { generateWorld } from './mapgen';
 import { relation } from './diplomacy';
@@ -36,6 +36,19 @@ function seaWorld(): GameState {
 const T = (c: number, r: number) => r * 14 + c;
 
 describe('seafaring', () => {
+  it('ships cannot enter pack ice, not even on a path through it', () => {
+    const s = seaWorld();
+    for (let r = 0; r < 8; r++) s.map.feature[T(7, r)] = Feature.Ice; // ice wall across the ocean
+    for (const type of [UnitTypeId.Caravel, UnitTypeId.Frigate]) {
+      const ship = addUnit(s, HUMAN, type, T(6, 3));
+      refreshVision(s, HUMAN);
+      expect(() => applyCommand(s, HUMAN, { type: 'move', unit: ship.id, target: T(7, 3) })).toThrow(CommandError);
+      expect(() => applyCommand(s, HUMAN, { type: 'move', unit: ship.id, target: T(8, 3) })).toThrow(CommandError);
+      expect(ship.tile).toBe(T(6, 3));
+      s.units = s.units.filter((u) => u !== ship);
+    }
+  });
+
   it('galley sails on coast, not on ocean; caravel on ocean too', () => {
     const s = seaWorld();
     const g = addUnit(s, HUMAN, UnitTypeId.Galley, T(4, 3));

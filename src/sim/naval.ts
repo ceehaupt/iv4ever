@@ -1,16 +1,17 @@
 import type { GameMap } from './map';
 import { type StepCost, stepCost } from './path';
-import { Terrain } from './rules/terrain';
+import { Feature, Terrain } from './rules/terrain';
 import { MOVE_SCALE, UNIT_TYPES } from './rules/units';
 
 /**
  * Seafaring: ships move on coastal waters (ocean only if ocean-going), into own coastal cities
- * and never onto inland lakes (except work boats). Land units board an own transport with a free slot by moving onto
+ * and never onto inland lakes (except work boats) or pack ice. Land units board an own transport with a free slot by moving onto
  * its water tile, and go ashore by moving onto a land tile (landing ends the move).
  */
 
 export function sailable(map: GameMap, type: number, tile: number, ownCities: ReadonlySet<number>, navigation = false): boolean {
   const t = map.terrain[tile];
+  if (map.feature[tile] === Feature.Ice) return false;
   if (t === Terrain.Coast) return true;
   if (t === Terrain.Ocean) return navigation || UNIT_TYPES[type].ocean === true;
   if (t === Terrain.Lake) return UNIT_TYPES[type].lakes === true;
