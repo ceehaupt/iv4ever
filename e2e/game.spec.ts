@@ -20,7 +20,7 @@ async function newGame(page: Page, { research = true } = {}): Promise<void> {
   await page.goto('/?quickstart');
   await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
   await expect(page.locator('#ready')).toContainText('unit', { timeout: 30_000 });
-  // Without a research goal the turn button and Enter lead to the technology tree – so choose one right away.
+  // Without a research goal the turn button and Enter offer research choices – choose a goal right away.
   if (research) await chooseResearch(page);
 }
 
@@ -46,18 +46,25 @@ test('found a city and end the turn', async ({ page }) => {
   await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
 });
 
-test('turn button and Enter without a research goal open the technology tree', async ({ page }) => {
+test('turn button and Enter offer research choices, with access to the full technology tree', async ({ page }) => {
   await newGame(page, { research: false });
   await page.keyboard.press('Escape');
   await expect(page.locator('#endturn')).toContainText('Choose research');
   await page.click('#endturn');
-  await expect(page.locator('#techpanel')).toBeVisible();
-  await page.click('#techpanel [data-close]');
+  const panel = page.locator('#techpanel');
+  await expect(panel.locator('.tech-choice')).toBeVisible();
+  const choices = await panel.locator('[data-tech]').count();
+  expect(choices).toBeGreaterThan(0);
+  expect(choices).toBeLessThan(TECH_COUNT);
+  await panel.locator('[data-full-tree]').click();
+  await expect(panel.locator('.tiers')).toBeVisible();
+  await expect(panel.locator('[data-tech]')).toHaveCount(TECH_COUNT);
+  await panel.locator('.ui-close').click();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#techpanel')).toBeVisible();
+  await expect(panel.locator('.tech-choice')).toBeVisible();
   await expect(page.locator('#turn')).toHaveText('Turn 1');
-  await page.locator('#techpanel [data-tech]:not(.known)').first().click();
-  await page.click('#techpanel [data-close]');
+  await panel.locator('[data-tech]').first().click();
+  await expect(panel).toBeHidden();
   await expect(page.locator('#endturn')).toContainText('End turn');
   await page.keyboard.press('Enter');
   await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
@@ -269,7 +276,7 @@ test('automatic end of turn when no unit is waiting any more', async ({ page }) 
   await page.click('#settingsbtn');
   await page.click('#settingspanel [data-tab="game"]');
   await page.check('#settingspanel input[name="autoEndTurn"]');
-  await page.click('#settingspanel [data-close]');
+  await page.getByRole('button', { name: 'Close settings', exact: true }).click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('t');
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
@@ -288,7 +295,7 @@ test('automatic end of turn also at the start of a turn when there is nothing to
   await page.click('#settingsbtn');
   await page.click('#settingspanel [data-tab="game"]');
   await page.check('#settingspanel input[name="autoEndTurn"]');
-  await page.click('#settingspanel [data-close]');
+  await page.getByRole('button', { name: 'Close settings', exact: true }).click();
   await page.keyboard.press('Escape');
   // Choose a research goal, otherwise the automatic end of turn stops.
   await page.keyboard.press('t');
@@ -310,7 +317,7 @@ test('keys can be rebound', async ({ page }) => {
   await page.click('[data-bind="endTurn"]');
   await page.keyboard.press('e');
   await expect(page.locator('#keynote')).toContainText('End turn: E');
-  await page.click('#settingspanel [data-close]');
+  await page.getByRole('button', { name: 'Close settings', exact: true }).click();
   await page.keyboard.press('e');
   await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
   await expect(page.locator('#help')).toContainText('E: end turn');
