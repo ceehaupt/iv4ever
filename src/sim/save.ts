@@ -1,7 +1,7 @@
-import { type Msg, msg } from '../i18n/msg';
+import { isMsg, type Msg, msg } from '../i18n/msg';
 import type { Religion } from './religion';
 import { MEMORY_FIELDS, type PlayerMemory } from './memory';
-import { assignTiles, type City, recomputeOwnership } from './city';
+import { assignTiles, type City, type HistoryEvent, recomputeOwnership } from './city';
 import type { Camp } from './barbarians';
 import { createDiplomacy, type Diplomacy } from './diplomacy';
 import type { Victory } from './victory';
@@ -32,8 +32,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 11 – Humans' memory of tiles in the fog (if missing, it is created on loading from the explored tiles)
  * 12 – Name parts per player (user, custom civilization name, numbering, AI takeover) for names in the reader's language
  * 13 – Tribal villages (older games continue without any)
+ * 14 – Recipient-specific event history (older games start recording upon loading)
  */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 interface SavedPlayer {
   id: number;
@@ -64,6 +65,7 @@ interface SavedPlayer {
 }
 
 export interface SaveData {
+  history: HistoryEvent[];
   version: number;
   turn: number;
   options: MapGenOptions;
@@ -102,6 +104,7 @@ export interface SaveMeta {
 export function toSaveData(s: GameState): SaveData {
   return {
     version: SAVE_VERSION,
+    history: structuredClone(s.history),
     turn: s.turn,
     options: { ...s.options },
     starts: s.starts.slice(),
@@ -238,6 +241,8 @@ function migrate(d: SaveData): SaveData {
   if (d.version === 11) d = { ...d, version: 12, players: d.players.map(nameParts) };
   // 12 → 13: villages are only placed in new games.
   if (d.version === 12) d = { ...d, version: 13, villages: [] };
+  // Also accept development saves that introduced history as version 13 before villages were merged.
+  if (d.version === 13) d = { ...d, version: 14, history: d.history ?? [], villages: d.villages ?? [] };
   return d;
 }
 
@@ -298,10 +303,14 @@ export function fromSaveData(raw: SaveData): GameState {
   }
   const d = migrate(raw);
   const n = d.map.width * d.map.height;
+  if (!Array.isArray(d.history) || d.history.some((e) => !e || !isMsg(e.msg) ||
+    !Number.isInteger(e.turn) || !Number.isInteger(e.player) || e.player < 0 || e.player >= d.players.length ||
+    !Number.isInteger(e.tile) || e.tile < -1 || e.tile >= n)) throw new SaveError(msg('save.corrupted'));
   for (const key of ['terrain', 'relief', 'feature', 'resource', 'river', 'improvement', 'road', 'pollution'] as const) {
     if (!(d.map[key] instanceof Uint8Array) || d.map[key].length !== n) throw new SaveError(msg('save.mapCorrupted'));
   }
   const state: GameState = {
+    history: structuredClone(d.history ?? []),
     turn: d.turn,
     map: d.map,
     options: d.options,

@@ -65,7 +65,9 @@ export class GameSession {
 
   /** A player's command; throws `CommandError` for invalid commands (the state then stays unchanged). */
   command(player: number, cmd: Command): SessionOutcome {
-    return { kind: 'command', player, res: applyCommand(this.state, player, cmd) };
+    const res = applyCommand(this.state, player, cmd);
+    this.record(res.events ?? []);
+    return { kind: 'command', player, res };
   }
 
   /** Player ends the turn; once everyone is done, it is processed. */
@@ -108,8 +110,13 @@ export class GameSession {
 
   private finishRound(): SessionOutcome {
     const res = endTurn(this.state);
+    this.record(res.events);
     this.ended.clear();
     this.lastRoundEvents = res.events;
     return { kind: 'round', res };
+  }
+
+  private record(events: TurnEvent[]): void {
+    for (const event of events) this.state.history.push({ ...event, turn: this.state.turn });
   }
 }
