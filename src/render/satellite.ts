@@ -285,6 +285,9 @@ vec3 forestLayer(vec3 col, vec2 p, float cold) {
       if (id > f.x * clump) continue;
       float size = clamp(f.z, 0.45, 1.0) * (0.8 + 0.35 * fract(id * 13.7));
       bool con = fract(id * 7.31) < f.y;
+      // Jungle: mostly palms (share by the jungle weight at the tree's base, so the edge to broadleaf forest blends)
+      float jun = m.y / max(m.x + m.y, 0.001);
+      bool palm = !con && fract(id * 2.71) < smoothstep(0.2, 0.8, jun) * 0.95;
       // Height capped where the slope faces away (the search reaches only three cells upwards)
       float H = min(S * size * (con ? 1.75 : 1.45 + 0.3 * jungle), 2.6 * S * gScreenY);
       vec2 dp = p - base;
@@ -294,7 +297,40 @@ vec3 forestLayer(vec3 col, vec2 p, float cold) {
         vec2 sd = (-off - vec2(0.45, 0.32) * H) / (vec2(0.5, 0.36) * H);
         shadow = max(shadow, 1.0 - smoothstep(0.7, 1.0, dot(sd, sd)));
       }
-      if (con) {
+      if (palm) {
+        // Palm: slim trunk curving to one side, ringed; on top a crown of drooping fronds
+        // Crown top ≈ 1.17 · Ht above the base: stay within the three cells the search reaches upwards.
+        float Ht = min(H * 1.1, 2.2 * S * gScreenY);
+        float lean = (fract(id * 9.13) - 0.5) * 0.5;
+        float t = -d.y / Ht;
+        if (t > 0.0 && t < 0.84) {
+          float tw = 0.045 * Ht * (1.15 - 0.45 * t);
+          float tx = d.x - lean * Ht * t * t;
+          float ta = clamp(2.0 * tw / gPixel, 0.0, 1.0) * clamp((tw - abs(tx)) / gPixel + 0.5, 0.0, 1.0);
+          if (ta > 0.0) {
+            vec3 bark = vec3(0.33, 0.25, 0.15) * (0.82 + 0.18 * step(0.5, fract(t * 15.0)));
+            bark *= 0.8 + 0.35 * clamp(-tx / max(tw, 0.01), -1.0, 1.0) * 0.5;
+            treeC = mix(treeC, bark, ta);
+            treeA = mix(treeA, 1.0, ta);
+          }
+        }
+        float R = 0.62 * Ht;
+        vec2 e = (d - vec2(lean * Ht * 0.7, -0.84 * Ht)) / R;
+        // Fronds hang down towards their tips (parabola) and spread mostly sideways (squashed vertically)
+        vec2 q = vec2(e.x, (e.y - 0.55 * e.x * e.x) * 1.9);
+        float r = length(q);
+        if (r > 1.05) continue;
+        float lobe = pow(abs(cos(3.5 * (atan(q.y, q.x) - id * 20.0))), 2.0);
+        float reachR = 0.3 + 0.7 * lobe;
+        float a = clamp((reachR - r) * R / gPixel + 0.5, 0.0, 1.0);
+        if (a <= 0.0) continue;
+        vec3 tc = mix(vec3(0.10, 0.30, 0.09), vec3(0.24, 0.47, 0.14), h);
+        tc *= 0.62 + 0.55 * clamp(0.6 - q.y, 0.0, 1.0);   // lit from above, darker underneath
+        tc *= 1.0 - 0.25 * smoothstep(0.92, 1.0, lobe);   // darker midrib
+        tc *= 0.85 + 0.25 * (1.0 - r);                    // light centre, darker tips
+        treeC = mix(treeC, tc, a);
+        treeA = mix(treeA, 1.0, a);
+      } else if (con) {
         float t = -d.y / H;
         if (t < 0.0 || t > 1.0) continue;
         float tier = fract((1.0 - t) * 3.0);
