@@ -414,17 +414,6 @@ export class GameRenderer {
   /** Optional screen position for camera focus, accounting for a compact game's HUD. */
   focusPoint: (() => { x: number; y: number } | null) | null = null;
 
-  /** Is the tile (with margin) within the visible area? */
-  isTileOnScreen(i: number, margin = 80): boolean {
-    if (!this.map || !this.view) return false;
-    const p = tokenPos(this.map, i);
-    const v = this.viewRect();
-    const m = margin / this.camera.zoom;
-    const ww = this.view.worldWidth;
-    const inY = p.y >= v.y + m && p.y <= v.y + v.height - m;
-    return inY && [-ww, 0, ww].some((off) => p.x + off >= v.x + m && p.x + off <= v.x + v.width - m);
-  }
-
   toggleGrid(): void {
     this.gridVisible = !this.gridVisible;
     this.dirty = true;

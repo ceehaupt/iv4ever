@@ -894,7 +894,7 @@ function selectUnit(id: number, center: boolean): void {
   renderer.setSelectedTile(-1);
   hud.unpin();
   ui.showUnits(stackAt(u.tile), u, view!.human, foundBlocker(u), isOwn(u) ? jobOptions(u) : []);
-  if (center && (innerWidth <= 640 || !renderer.isTileOnScreen(u.tile))) renderer.centerOnTile(u.tile);
+  if (center) renderer.centerOnTile(u.tile);
   updatePathPreview();
 }
 
