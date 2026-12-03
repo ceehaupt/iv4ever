@@ -20,6 +20,8 @@ export interface PlayerMemory {
   cities: Record<number, SeenCity>;
   /** Raider camps (tiles). */
   camps: number[];
+  /** Tribal villages (tiles); missing in memories from older save games. */
+  villages?: number[];
 }
 
 /** A foreign city as last seen. */
@@ -59,7 +61,7 @@ export function createMemory(state: GameState, p: Player): PlayerMemory {
   const n = state.map.width * state.map.height;
   const mem: PlayerMemory = {
     terrain: new Uint8Array(n), feature: new Uint8Array(n), improvement: new Uint8Array(n), road: new Uint8Array(n),
-    pollution: new Uint8Array(n), owner: new Int16Array(n).fill(-1), cities: {}, camps: [],
+    pollution: new Uint8Array(n), owner: new Int16Array(n).fill(-1), cities: {}, camps: [], villages: [],
   };
   rememberTiles(state, p, mem, p.explored);
   return mem;
@@ -87,4 +89,7 @@ export function rememberTiles(state: GameState, p: Player, mem: PlayerMemory, ma
   const camps = mem.camps.filter((t) => !mask[t]);
   for (const c of state.camps) if (mask[c.tile]) camps.push(c.tile);
   mem.camps = camps;
+  const villages = (mem.villages ?? []).filter((t) => !mask[t]);
+  for (const t of state.villages) if (mask[t]) villages.push(t);
+  mem.villages = villages;
 }

@@ -594,7 +594,7 @@ function applySettings(s: Settings): void {
   document.body.classList.toggle('large-text', s.largeText);
   setColorblind(s.colorblind);
   if (view) {
-    renderer.redrawColors(view.units, view.human, view.cities, view.tileOwner, view.camps);
+    renderer.redrawColors(view.units, view.human, view.cities, view.tileOwner, view.camps, view.villages);
     minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
     showCivName(view); // emblem and color dot follow the color scheme (color vision setting)
   }
@@ -1451,7 +1451,7 @@ function handleHostMessage(msg: FromWorker): void {
       } else tutorial.update(view);
       if (msg.reason === 'command' && msg.events.length) ui.toast(say(msg.events[msg.events.length - 1].msg));
       ui.setResearch(TechPanel.summary(view.research), researchMissing(view));
-      renderer.setCities(view.cities, view.tileOwner, view.camps);
+      renderer.setCities(view.cities, view.tileOwner, view.camps, view.villages);
       // Own attacks: briefly show the result.
       for (const c of msg.combats) {
         if (c.attackerOwner !== view.human || msg.reason !== 'command') continue;

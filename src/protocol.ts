@@ -206,6 +206,8 @@ export interface GameView {
   layers: MapLayers;
   /** Known raider camps (tiles). */
   camps: number[];
+  /** Known tribal villages (tiles). */
+  villages: number[];
   barbarian: number;
   diplomacy: DiplomacyView;
   victory: VictoryView;

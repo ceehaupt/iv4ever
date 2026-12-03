@@ -77,7 +77,7 @@ export class CityLayer {
     });
   }
 
-  update(cities: CityView[], tileOwner: Int16Array, camps: readonly number[] = []): void {
+  update(cities: CityView[], tileOwner: Int16Array, camps: readonly number[] = [], villages: readonly number[] = []): void {
     const map = this.map;
     if (!map) return;
     this.drawBorders(map, tileOwner);
@@ -89,6 +89,7 @@ export class CityLayer {
       if (c.walls) this.drawWalls(map, c, false);
     }
     for (const t of camps) this.drawCamp(map, t);
+    for (const t of villages) this.drawVillage(map, t);
     this.prodLabels = [];
     for (const copy of this.labelCopies) {
       copy.removeChildren().forEach((ch) => ch.destroy({ children: true }));
@@ -258,6 +259,28 @@ export class CityLayer {
     g.circle(p.x, p.y + 6, 2.5).fill(0xf08a2a);
     g.rect(p.x + 14, p.y - 18, 1.6, 18).fill(0x2b2116);
     g.poly([p.x + 15.6, p.y - 18, p.x + 26, p.y - 15, p.x + 15.6, p.y - 12]).fill(0x111114);
+  }
+
+  /** Tribal village: round thatched huts behind a low fence, with a wisp of smoke. */
+  private drawVillage(map: GameMap, tile: number): void {
+    const g = this.houseCtx;
+    const p = tileCenter(map, tile);
+    // Back to front so the nearer huts overlap the farther ones.
+    for (const [dx, dy, r] of [[-7, -4, 5.5], [8, -3, 5], [0, 4, 6.5]] as const) {
+      const x = p.x + dx;
+      const y = p.y + dy;
+      const light = 0.9 + hash2(tile, dx + 20, 11) * 0.2;
+      g.rect(x - r, y - r * 0.5, r * 2, r * 0.9).fill(shade(0xb98a55, light)); // clay wall
+      g.poly([x - r - 1.5, y - r * 0.45, x, y - r * 1.9, x + r + 1.5, y - r * 0.45]).fill(shade(0xd9b45a, light)); // thatch
+      g.poly([x, y - r * 1.9, x + r + 1.5, y - r * 0.45, x, y - r * 0.45]).fill(shade(0xb8923e, light));
+      g.rect(x - 1.2, y - r * 0.05, 2.4, r * 0.45).fill(0x4a3220); // door
+    }
+    // Low fence in front
+    for (let k = -3; k <= 3; k++) g.rect(p.x + k * 4 - 0.7, p.y + 9, 1.4, 4).fill(0x7a5530);
+    g.rect(p.x - 13, p.y + 10, 26, 1.2).fill(0x7a5530);
+    // Smoke from the hearth
+    g.circle(p.x + 9, p.y - 14, 2.2).fill({ color: 0xdedede, alpha: 0.55 });
+    g.circle(p.x + 11, p.y - 18, 2.8).fill({ color: 0xdedede, alpha: 0.4 });
   }
 
   private banner(map: GameMap, c: CityView): Container {

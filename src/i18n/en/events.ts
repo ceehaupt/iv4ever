@@ -53,6 +53,11 @@ export const events = {
   }) => `${subj(p.att)} (${p.attUnit}) attack${s(p.att, p.attPlural)} ${obj(p.def)} (${p.defUnit}): ${
     p.outcome === 'defeated' ? `${p.defUnit} defeated` : p.outcome === 'fell' ? `${p.attUnit} fell` : `${p.defUnit} −${p.dmg} HP`}`,
   'event.campDestroyed': (p: { gold: number }) => `Raider camp destroyed: +${p.gold} gold`,
+  'event.villageGold': (p: { gold: number }) => `Tribal village: the elders share their savings – +${p.gold} gold`,
+  'event.villageMap': 'Tribal village: the hunters sketch the surrounding land for you',
+  'event.villageUnit': (p: { unit: Ref<'unit'> }) => `Tribal village: ${p.unit} joins your people`,
+  'event.villageTech': (p: { tech: Ref<'tech'> }) => `Tribal village: the people teach you ${p.tech}`,
+  'event.villageHostile': (p: { count: number }) => `Tribal village: the villagers take up arms – ${p.count === 1 ? 'a raider attacks' : `${p.count} raiders attack`}!`,
   'event.cityCaptured': (p: { by: PlayerArg; plural: boolean; city: string }) => `${subj(p.by)} capture${s(p.by, p.plural)} ${p.city}`,
   'event.destroyed': (p: { p: PlayerArg }) => `${p.p.name} has been destroyed`,
   'event.airShotDown': (p: { by: Ref<'unit'>; unit: Ref<'unit'> }) => `${p.by} shoots down ${p.unit}`,

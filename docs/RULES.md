@@ -285,6 +285,24 @@ One doctrine applies per category; a change costs one turn of **upheaval** (no r
 - Camps spawn a unit every 7 turns (at most 3 per camp); the types get stronger over time.
 - Raiders attack targets within 7 tiles if the damage trade is favorable; civilians and empty cities always.
 
+## Tribal villages
+
+- At the start one village per 70 land tiles is scattered on walkable land (not on mountains or ice), at least
+  4 tiles from every start position and 5 tiles from each other. Older save games continue without villages.
+- The first land unit of a civilization to enter a village claims it; the village then disappears. Raiders, ships
+  and aircraft ignore villages. Explorers (order or AI scouts) head for known villages nearby (8 / 10 tiles).
+- Outcome by weight, only among those whose condition holds:
+
+  | Outcome | Weight | Condition |
+  |---|---|---|
+  | 20–35 gold | 28 | – |
+  | 50–80 gold | 10 | – |
+  | Map: surroundings within 5 tiles explored | 20 | fewer than 6 new tiles → 20–35 gold instead |
+  | Unit: scout or warrior (unique unit of the civilization if any), moves next turn | 15 | – |
+  | Technology: a random one of the lowest researchable tier | 8 | from turn 10 |
+  | Settler | 4 | the civilization already has a city |
+  | Hostile: 2 raiders appear next to the village (3 from turn 60), the unit stops | 15 | from turn 15, entering unit has strength > 0 |
+
 ## Cities
 
 - **Founding:** on land (not mountains/ice), at least 3 tiles from any other city, not in foreign territory.

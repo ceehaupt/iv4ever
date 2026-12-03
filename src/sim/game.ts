@@ -36,6 +36,7 @@ import {
 import { checkVictory, type Victory } from './victory';
 import { barbarianTurn, type Camp } from './barbarians';
 import { checkEliminations, type CombatEvent, healUnits, performAttack, razeCamp } from './war';
+import { enterVillage, knownVillages, placeVillages } from './villages';
 
 export const Orders = {
   None: 0,
@@ -172,6 +173,8 @@ export interface GameState {
   /** Player ID of the raiders (last entry in players). */
   barbarian: number;
   camps: Camp[];
+  /** Tribal villages not yet visited (tiles), see villages.ts. */
+  villages: number[];
   diplomacy: Diplomacy;
   /** Winner (as soon as a victory condition is met). */
   winner: Victory | null;
@@ -308,6 +311,7 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
     starts: world.starts,
     barbarian,
     camps: [],
+    villages: [],
     diplomacy: createDiplomacy(),
     winner: null,
     routes: [],
@@ -328,6 +332,7 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
     // One knows one's own homeland: the surroundings of the start tile count as explored.
     for (const t of tilesAround(state.map, tile, START_KNOWN_RADIUS)) state.players[owner].explored[t] = 1;
   });
+  placeVillages(state);
   for (const p of state.players) refreshVision(state, p.id);
   return state;
 }
@@ -532,7 +537,13 @@ function continueMove(state: GameState, u: Unit, events: TurnEvent[], stopAfterS
     steps.push(next);
     // An abandoned camp (guard fell e.g. to ranged fire) is destroyed when entered.
     if (!naval && !u.carriedBy && UNIT_TYPES[u.type].strength > 0) razeCamp(state, u.owner, next, events);
+    const village = !naval && !u.carriedBy ? enterVillage(state, u, next, events) : null;
     refreshVision(state, u.owner);
+    if (village) {
+      // Angry warriors block their tiles; the unit stops so the player can react.
+      for (const t of village.spawned) occ[t] = state.barbarian;
+      if (village.outcome === 'hostile') break;
+    }
     if (stopAfterStep?.()) break;
   }
   if (!u.path || u.path.length === 0) {
@@ -544,6 +555,8 @@ function continueMove(state: GameState, u: Unit, events: TurnEvent[], stopAfterS
 
 /** How many edge tiles are checked as targets per move (the nearest reachable wins). */
 const EXPLORE_CANDIDATES = 16;
+/** Explorers head for known tribal villages up to this distance. */
+const EXPLORE_VILLAGE_RANGE = 8;
 /** Minimum distance of the target to targets of other own explorers so they don't move in a pack. */
 const EXPLORE_SPREAD = 4;
 /** Explorers stop when a visible enemy is at most this far away. */
@@ -574,6 +587,7 @@ function exploreRules(state: GameState, u: Unit): { passable: (t: number) => boo
 
 /** Does the explorer's current target still border an unknown it may aim at? */
 function exploreTargetOpen(state: GameState, u: Unit, tile: number): boolean {
+  if (state.villages.includes(tile)) return true;
   return hasUnexplored(state.map, state.players[u.owner].explored, tile, exploreRules(state, u).target);
 }
 
@@ -584,6 +598,16 @@ function exploreTargetPath(state: GameState, u: Unit, occ: Int16Array): number[]
   // Proximity by move cost (forest, hills, roads), not by tile count.
   const roadCost = roadCostFor(state, u.owner);
   const cost = naval ? () => MOVE_SCALE : (a: number, b: number) => stepCost(m, a, b, roadCost);
+  // A known tribal village nearby is worth a detour (land units only).
+  if (!naval) {
+    const villages = knownVillages(state, u.owner)
+      .filter((t) => target(t) && tileDistance(m, u.tile, t) <= EXPLORE_VILLAGE_RANGE)
+      .sort((a, b) => tileDistance(m, u.tile, a) - tileDistance(m, u.tile, b));
+    for (const t of villages) {
+      const path = planPath(state, u, t, occ);
+      if (path) return path;
+    }
+  }
   const candidates = frontierTiles(m, state.players[u.owner].explored, u.tile, passable, EXPLORE_CANDIDATES, cost, target);
   // Avoid the targets of other own explorers (same kind: land/sea); go there only if there is no alternative.
   const taken: number[] = [];

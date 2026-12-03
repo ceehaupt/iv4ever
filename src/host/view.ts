@@ -244,6 +244,9 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
     camps: mem
       ? [...s.camps.filter((c) => p.visible[c.tile]).map((c) => c.tile), ...mem.camps.filter((t) => !p.visible[t])]
       : s.camps.filter((c) => p.explored[c.tile]).map((c) => c.tile),
+    villages: mem
+      ? [...s.villages.filter((t) => p.visible[t]), ...(mem.villages ?? []).filter((t) => !p.visible[t])]
+      : s.villages.filter((t) => p.explored[t]),
     barbarian: s.barbarian,
     doctrines: { active: p.doctrines.slice(), upheaval: p.upheaval },
     religion: {
