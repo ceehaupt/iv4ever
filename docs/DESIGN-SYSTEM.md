@@ -16,6 +16,9 @@ decisions around it.
 - Player-facing copy exists in English and German (`t()` keys, see [`I18N.md`](I18N.md)); write English with sentence-case
   labels and specific actions such as “Replace map”, and add the German translation in the same change.
   Layouts must fit the longer German labels.
+- Favicons and sharing images reuse the wordmark's Georgia serif, normal weight, brass `4`, and navy base. Run
+  `npm run brand-assets` to regenerate the PNG/ICO assets from `public/favicon.svg` and the shared language strings.
+  Sharing metadata comes from `scripts/page-metadata.mjs`; configure its public origin through `VITE_SITE_URL` before building.
 - Preserve the animated Earth on the main menu. Normal launches, including invite and seat links, start there.
 - Write the visible brand as **IV4ever**. The wordmark renders `IV` at `.73em` to preserve the original lowercase
   height, with the `4` in brass. Reuse `.game-wordmark`, `.brand-initials`, and `.brand-number`.

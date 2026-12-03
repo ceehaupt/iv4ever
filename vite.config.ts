@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { appVersion, devVersion } from './scripts/version.mjs';
+import { pageMetadata, publicSiteUrl } from './scripts/page-metadata.mjs';
 
 /**
  * Crash log (dev server only): the game sends reports about hangs and errors to /__diag/report,
@@ -58,8 +59,19 @@ function gameServerAuth(mode: string): Record<string, string> {
   return user && password ? { authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` } : {};
 }
 
+function sharingMetadata(mode: string): Plugin {
+  const siteUrl = publicSiteUrl(process.env.VITE_SITE_URL ?? loadEnv(mode, process.cwd(), 'VITE_SITE_URL').VITE_SITE_URL);
+  return {
+    name: 'iv4ever-sharing-metadata',
+    transformIndexHtml(html, context) {
+      const editor = context.filename.endsWith('editor.html');
+      return { html, tags: pageMetadata(editor, siteUrl) };
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => ({
-  plugins: [diagPlugin()],
+  plugins: [diagPlugin(), sharingMetadata(mode)],
   worker: { format: 'es' },
   // Dev server: fixed dev version (see scripts/version.mjs), builds: package version + git revision.
   define: { __APP_VERSION__: JSON.stringify(command === 'serve' ? devVersion() : appVersion()) },
