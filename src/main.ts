@@ -28,7 +28,7 @@ import { findPath, roadStepCost } from './sim/path';
 import { unitCost } from './sim/naval';
 import { isWater } from './sim/rules/terrain';
 import { TechId, TECHS } from './sim/rules/techs';
-import { ALL_JOBS, jobBlocker, jobTech, jobTurns } from './sim/work';
+import { jobBlocker, jobsFor, jobTech, jobTurns } from './sim/work';
 import { TechPanel } from './ui/techPanel';
 import { DiploPanel } from './ui/diploPanel';
 import { DoctrinePanel } from './ui/doctrinePanel';
@@ -816,7 +816,7 @@ function knows(tech: number): boolean {
 /** Worker jobs whose technology is known, with a blocking reason (same rules as in the worker). */
 function jobOptions(u: UnitView): JobOption[] {
   if (!map || !view || !UNIT_TYPES[u.type].canWork) return [];
-  return ALL_JOBS.filter((j) => knows(jobTech(j))).map((job) => ({
+  return jobsFor(u.type).filter((j) => knows(jobTech(j))).map((job) => ({
     job,
     turns: jobTurns(job),
     blocker: jobBlocker(map!, view!.tileOwner, u.owner, u.tile, job, knows),

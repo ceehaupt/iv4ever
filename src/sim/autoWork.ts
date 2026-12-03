@@ -3,7 +3,9 @@
 import { type City, cityReport, knowsFn, playerContext } from './city';
 import type { GameState, Unit } from './game';
 import { Orders } from './game';
-import { tileDistance, tilesAround } from './hex';
+import { forEachNeighbor, tileDistance, tilesAround } from './hex';
+import { sailable } from './naval';
+import { TechId } from './rules/techs';
 import { type Knows, tileYields } from './map';
 import { findPath, landCost } from './path';
 import { BuildingId } from './rules/buildings';
@@ -11,7 +13,7 @@ import { improvementForJob, type JobKind, RESOURCE_IMPROVEMENT } from './rules/i
 import { ResourceKind, RESOURCES } from './rules/resources';
 import { Feature, type Yields } from './rules/terrain';
 import { MOVE_SCALE, UNIT_TYPES } from './rules/units';
-import { ALL_JOBS, applyJob, jobBlocker, jobTurns } from './work';
+import { ALL_JOBS, applyJob, jobBlocker, jobsFor, jobTurns } from './work';
 
 /** Search radius around the worker. */
 const SEARCH_RADIUS = 6;
@@ -25,6 +27,8 @@ const STRATEGIC_BONUS = 12;
 const STRATEGIC_CITY_WEIGHT = 2;
 /** Removing pollution: extra value (health of the surroundings). */
 const CLEANUP_BONUS = 1.5;
+/** Work boats: how many water tiles the reachability search covers at most. */
+const SAIL_LIMIT = 3000;
 /** Minimum value below which a job is not worthwhile. */
 const MIN_SCORE = 0.08;
 
@@ -116,6 +120,23 @@ function yieldsAfter(state: GameState, t: number, jobs: JobKind[], knows: Knows)
   return y;
 }
 
+/** Tiles a ship can reach from its position (flood fill over sailable tiles, bounded). */
+function sailableFrom(state: GameState, u: Unit): Set<number> {
+  const m = state.map;
+  const ownCities = new Set(state.cities.filter((c) => c.owner === u.owner).map((c) => c.tile));
+  const navigation = state.players[u.owner].techs[TechId.Navigation] === 1;
+  const seen = new Set([u.tile]);
+  const queue = [u.tile];
+  for (let k = 0; k < queue.length && seen.size < SAIL_LIMIT; k++) {
+    forEachNeighbor(m, queue[k], (n) => {
+      if (seen.has(n) || !sailable(m, u.type, n, ownCities, navigation)) return;
+      seen.add(n);
+      queue.push(n);
+    });
+  }
+  return seen;
+}
+
 const weigh = (y: Yields, w: Yields) => y.food * w.food + y.prod * w.prod + y.trade * w.trade;
 
 /**
@@ -149,10 +170,18 @@ export function chooseWorkerTask(
     const p = roads.project.get(t);
     return p !== undefined && !takenProjects.has(p);
   };
-  // Candidates: the surroundings, plus – empire-wide – free road projects and untapped strategic resources.
+  const jobs = jobsFor(u.type);
+  // Work boats: only water they can sail to (separate seas and lakes are out of reach).
+  const reach = UNIT_TYPES[u.type].naval ? sailableFrom(state, u) : null;
+  // Candidates: the surroundings, plus – empire-wide – free road projects and untapped strategic resources
+  // (work boats: all own water resources).
   let candidates: Iterable<number>;
   if (only !== undefined) candidates = [only];
-  else {
+  else if (reach) {
+    const set = new Set<number>();
+    for (const t of reach) if (state.tileOwner[t] === pid && m.resource[t]) set.add(t);
+    candidates = set;
+  } else {
     const set = new Set(tilesAround(m, u.tile, SEARCH_RADIUS));
     for (const t of roads.tiles) if (freeRoad(t)) set.add(t);
     for (let t = 0; t < state.tileOwner.length; t++) {
@@ -163,6 +192,7 @@ export function chooseWorkerTask(
   let best: WorkerTask | null = null;
   for (const t of candidates) {
     if (claimed.has(t)) continue;
+    if (reach && !reach.has(t)) continue;
     const ownTile = state.tileOwner[t] === pid;
     if (!ownTile && !roads.tiles.has(t)) continue;
     const cityId = state.tileCity[t];
@@ -178,7 +208,7 @@ export function chooseWorkerTask(
       const score = gain / (turns + travel);
       if (score > MIN_SCORE && (!best || score > best.score)) best = { tile: t, job, score };
     };
-    for (const job of ALL_JOBS) {
+    for (const job of jobs) {
       if (jobBlocker(m, state.tileOwner, pid, t, job, knows)) continue;
       if (job === 'road') {
         const gain = freeRoad(t) ? CONNECT_ROAD_VALUE * (roads.priority.get(roads.project.get(t)!) ?? 1) * jobTurns(job) : 0;

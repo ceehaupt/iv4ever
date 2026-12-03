@@ -7,7 +7,7 @@ import { BUILDINGS } from './buildings';
 import { DOCTRINES } from './doctrines';
 import { CLEAR_TECH, IMPROVEMENTS, RESOURCE_IMPROVEMENT, ROAD_TECH } from './improvements';
 import { RESOURCES } from './resources';
-import { TechId, TECHS, techCost } from './techs';
+import { TECHS, techCost } from './techs';
 import { FEATURE, RELIEF, TERRAIN } from './terrain';
 import { UNIT_TYPES } from './units';
 import { AWARDS, RANKS, xpForLevel } from './veterancy';
@@ -111,7 +111,7 @@ export function catalog(tab: CatalogTab): CatalogTable {
         [t('cat.resources.name'), t('cat.resources.kind'), t('cat.resources.bonus'), t('cat.resources.requires')],
         RESOURCES.flatMap((r, i) => (r ? [[
           `${r.icon} ${N.resourceName(i)}`, N.resourceKindName(r.kind), y(r.delta.food, r.delta.prod, r.delta.trade),
-          RESOURCE_IMPROVEMENT[r.key] ? N.improvementName(RESOURCE_IMPROVEMENT[r.key]) : N.techName(TechId.Fishing),
+          RESOURCE_IMPROVEMENT[r.key] ? N.improvementName(RESOURCE_IMPROVEMENT[r.key]) : '–',
         ]] : [])));
     case 'units':
       return table(t('cat.units.title'), ['name', 'class', 'cost', 'strength', 'ranged', 'moves', 'tech', 'resources', 'special'],

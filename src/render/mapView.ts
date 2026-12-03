@@ -189,6 +189,8 @@ function drawTile(
   const h = hash2(c, r, map.seed ^ 0xabc);
   if (detailed) {
     // Surface, relief, forest and fields are drawn by the shader; here only what stands on them.
+    // Fishing boats: the shader draws improvements only on land – boats on top in both views.
+    if (map.improvement[i] === Improvement.FishingBoats) fishingBoats(g, cx, cy, tint);
     if (isWater(t) || rl === Relief.Mountain) return;
     if (map.road[i]) road(g, map, i, cx, centerY(r), tint, true);
     if (map.pollution?.[i]) smog(g, cx, cy, h, tint);
@@ -201,6 +203,7 @@ function drawTile(
 
   if (isWater(t)) {
     if (f !== Feature.Ice && t === Terrain.Ocean && h > 0.55) waves(g, cx, cy, h, tint(shade(base, 1.18)));
+    if (map.improvement[i] === Improvement.FishingBoats) fishingBoats(g, cx, cy, tint);
   } else if (rl === Relief.Mountain) {
     mountain(g, cx, cy, t === Terrain.Snow || t === Terrain.Tundra, tint);
   } else {
@@ -292,6 +295,22 @@ function improvement(g: GraphicsContext, id: number, cx: number, cy: number, tin
       g.rect(x - 8, y - 2, 7, 5).fill(tint(0xb9b2a6));
       g.rect(x, y - 4, 7, 7).fill(tint(0x9a9388));
       break;
+  }
+}
+
+/** Fishing boats: two small sailing boats with a net between them (bottom left, the resource symbol stays free). */
+function fishingBoats(g: GraphicsContext, cx: number, cy: number, tint: Tint): void {
+  const boats = [[cx - 15, cy + 6], [cx - 3, cy + 10]] as const;
+  // Net: dotted arc between the boats
+  for (let k = 1; k < 6; k++) {
+    const f = k / 6;
+    g.circle(boats[0][0] + (boats[1][0] - boats[0][0]) * f, boats[0][1] + (boats[1][1] - boats[0][1]) * f + Math.sin(f * Math.PI) * 3, 0.8)
+      .fill({ color: tint(0xf2ead8), alpha: 0.85 });
+  }
+  for (const [x, y] of boats) {
+    g.poly([x - 5, y - 1, x + 5, y - 1, x + 3, y + 2, x - 3, y + 2]).fill(tint(0x6b4423));
+    g.rect(x - 0.5, y - 9, 1, 8).fill(tint(0x3a2614));
+    g.poly([x + 0.5, y - 9, x + 5, y - 2.5, x + 0.5, y - 2.5]).fill(tint(0xf2ead8));
   }
 }
 

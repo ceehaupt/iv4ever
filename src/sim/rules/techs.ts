@@ -80,7 +80,7 @@ export const TECHS: readonly TechType[] = [
   { key: 'hunting', name: 'Hunting', tier: 1, prereqs: [] },
   { key: 'mysticism', name: 'Mysticism', tier: 1, prereqs: [] },
   { key: 'mining', name: 'Mining', tier: 1, prereqs: [] },
-  { key: 'fishing', name: 'Fishing', tier: 1, prereqs: [], effect: 'Fish and pearls yield their bonus' },
+  { key: 'fishing', name: 'Fishing', tier: 1, prereqs: [], effect: 'Work boats build fishing boats on fish and pearls' },
   { key: 'husbandry', name: 'Animal Husbandry', tier: 2, prereqs: [T.Hunting] },
   { key: 'pottery', name: 'Pottery', tier: 2, prereqs: [T.Agriculture] },
   { key: 'bronze', name: 'Bronze Working', tier: 2, prereqs: [T.Mining], effect: 'Workers can clear forest and jungle' },

@@ -1,4 +1,4 @@
-import { availableItems, type BuildItem, type City, cityAt, cityReport, foundingBlocker, playerContext, type PlayerContext } from './city';
+import { availableItems, type BuildItem, type City, cityAt, cityRadius, cityReport, foundingBlocker, playerContext, type PlayerContext } from './city';
 import { predictCombat } from './combat';
 import { economy, type GameState, Orders, type Player, ROUTE_MIN_DISTANCE, ROUTES_PER_CITY, type Unit } from './game';
 import { freeSiteScore, isMilitary, landmasses, moveTo, type Out, power, run } from './aiCommon';
@@ -20,6 +20,8 @@ import { cityDefenseAt, fighterOf } from './war';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads, type RoadPlan } from './autoWork';
 import { isHostile, mayEnterTerritory } from './diplomacy';
 import { DOCTRINES } from './rules/doctrines';
+import { RESOURCE_IMPROVEMENT } from './rules/improvements';
+import { RESOURCES } from './rules/resources';
 
 /**
  * Computer player. Uses the same command interface as the human (all rules are checked)
@@ -72,6 +74,8 @@ interface Situation {
   settlers: number;
   queuedSettlers: number;
   queuedWorkers: number;
+  /** Work boats (on the way or in production). */
+  boats: number;
   merchants: number;
   queuedMerchants: number;
   /** Missionaries (on the way or in production). */
@@ -88,7 +92,9 @@ function situation(state: GameState, pid: number): Situation {
   return {
     cities,
     military: own.filter((u) => isMilitary(u.type)),
-    workers: own.filter((u) => UNIT_TYPES[u.type].canWork).length,
+    workers: own.filter((u) => UNIT_TYPES[u.type].canWork && !UNIT_TYPES[u.type].naval).length,
+    boats: own.filter((u) => UNIT_TYPES[u.type].canWork && UNIT_TYPES[u.type].naval).length +
+      cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && q.id === UnitTypeId.WorkBoat)).length,
     settlers: own.filter((u) => u.type === UnitTypeId.Settler).length,
     queuedSettlers: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && q.id === UnitTypeId.Settler)).length,
     queuedWorkers: cities.filter((c) => c.queue.some((q) => q.kind === 'unit' && q.id === UnitTypeId.Worker)).length,
@@ -149,6 +155,17 @@ function buildingValue(id: number, c: City, persona: Persona, ctx: PlayerContext
   return v / Math.max(20, b.cost) * 40;
 }
 
+/** Does a water resource in the city's area still lack its improvement (fishing boats)? */
+function untappedWater(state: GameState, c: City): boolean {
+  const m = state.map;
+  for (const t of tilesAround(m, c.tile, cityRadius(c))) {
+    if (state.tileCity[t] !== c.id || !isWater(m.terrain[t]) || !m.resource[t]) continue;
+    const imp = RESOURCE_IMPROVEMENT[RESOURCES[m.resource[t]]!.key];
+    if (imp !== undefined && m.improvement[t] !== imp) return true;
+  }
+  return false;
+}
+
 function chooseBuild(state: GameState, c: City, persona: Persona, sit: Situation, ctx: PlayerContext): BuildItem | null {
   const items = availableItems(state, c, ctx);
   const landMil = (type: number) => isMilitary(type) ? 1 : 0;
@@ -168,6 +185,11 @@ function chooseBuild(state: GameState, c: City, persona: Persona, sit: Situation
   if (sit.workers + sit.queuedWorkers < Math.ceil(sit.cities.length * 0.8)) {
     const w = items.find((i) => i.kind === 'unit' && i.id === UnitTypeId.Worker);
     if (w) return w;
+  }
+  // 3b. Work boat: this city has an untapped water resource (fish, pearls), at most one boat per three cities.
+  if (sit.boats < Math.ceil(sit.cities.length / 3) && untappedWater(state, c)) {
+    const b = items.find((i) => i.kind === 'unit' && i.id === UnitTypeId.WorkBoat);
+    if (b) return b;
   }
   // 4a. Merchants while route slots are free (one on the way at a time)
   if (sit.cities.length >= 2 && sit.merchants + sit.queuedMerchants === 0 && freeRouteSlots(state, c.owner) > 0 &&
@@ -222,6 +244,7 @@ function manageCities(state: GameState, p: Player, sit: Situation, out: Out): vo
       run(state, p.id, { type: 'build', city: c.id, item, append: false }, out);
       if (item.kind === 'unit' && item.id === UnitTypeId.Settler) sit.queuedSettlers++;
       if (item.kind === 'unit' && item.id === UnitTypeId.Worker) sit.queuedWorkers++;
+      if (item.kind === 'unit' && item.id === UnitTypeId.WorkBoat) sit.boats++;
       if (item.kind === 'unit' && UNIT_TYPES[item.id].trade) sit.queuedMerchants++;
     }
   }

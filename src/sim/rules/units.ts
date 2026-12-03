@@ -62,6 +62,7 @@ export const UnitTypeId = {
   Almogavar: 48,
   Bandeirante: 49,
   Iklwa: 50,
+  WorkBoat: 51,
 } as const;
 
 /** Unit classes – determine bonuses and counters. */
@@ -102,6 +103,8 @@ export interface UnitType {
   cityDefense?: number;
   /** Ship: moves on water. */
   naval?: boolean;
+  /** Ship may also sail inland lakes (work boat; built in cities on a lake too). */
+  lakes?: boolean;
   /** Ship may also enter the ocean (otherwise coastal waters only). */
   ocean?: boolean;
   /** Transport slots for land units. */
@@ -238,6 +241,9 @@ export const UNIT_TYPES: readonly UnitType[] = [
   like(UT.Scout, { key: 'bandeirante', name: 'Bandeirante', icon: '🧗', strength: 3, sight: 3 }),
   // Zulu: short stabbing spear (iklwa) and fast marches – a spearman with two moves (own design)
   like(UT.Spearman, { key: 'iklwa', name: 'Iklwa Warrior', icon: '🐂', moves: 2 }),
+  // Standard unit appended after the unique units (indices are stored in save games).
+  U({ key: 'work_boat', name: 'Work Boat', icon: '🎣', cls: 'civil', moves: 2, strength: 0, sight: 1, canWork: true, cost: 30,
+    tech: T.Fishing, naval: true, lakes: true }),
 ];
 
 export function isAir(type: number): boolean {

@@ -117,6 +117,7 @@ export const events: Translation<typeof en> = {
   'blocker.resourceConnect': 'Stadt am Vorkommen mit der Hauptstadt verbinden (Straße, Fluss oder Küste)',
   'blocker.list': (p) => `${p.a} · ${p.b}`,
   'blocker.landOnly': 'Nur an Land',
+  'blocker.waterOnly': 'Nur auf dem Wasser',
   'blocker.notOnTerrain': 'Nicht auf diesem Gelände',
   'blocker.roadExists': 'Hier ist schon eine Straße',
   'blocker.notPolluted': 'Hier ist nichts verschmutzt',

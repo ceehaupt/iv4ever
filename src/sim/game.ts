@@ -25,7 +25,7 @@ import { DEFAULT_DOCTRINES, DOCTRINES } from './rules/doctrines';
 import { tileDistance } from './hex';
 import { randomEvents } from './events';
 import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, personaOf, playerTraits, rulerFor, type SeatChoice, slotFor, unitForPeople } from './rules/leaders';
-import { applyJob, jobBlocker, jobTurns } from './work';
+import { applyJob, jobBlocker, jobsFor, jobTurns } from './work';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
 import { sailable, unitCost } from './naval';
 import { aiTurn } from './ai';
@@ -944,6 +944,7 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
     }
     case 'work': {
       if (!UNIT_TYPES[u.type].canWork) throw new CommandError(msg('error.workersOnly'));
+      if (!jobsFor(u.type).includes(cmd.job)) throw new CommandError(msg(UNIT_TYPES[u.type].naval ? 'blocker.waterOnly' : 'blocker.landOnly'));
       const blocker = jobBlocker(state.map, state.tileOwner, player, u.tile, cmd.job, knowsFn(state, player));
       if (blocker) throw new CommandError(blocker);
       u.orders = Orders.Work;

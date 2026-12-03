@@ -5,12 +5,24 @@ import {
 } from './rules/improvements';
 import { RESOURCES, resourceFits } from './rules/resources';
 import { Feature, isWater, Relief } from './rules/terrain';
+import { UNIT_TYPES } from './rules/units';
 
 /**
  * Worker jobs – pure check and apply functions on the map,
  * so the UI (buttons) and the simulation use the same rules.
  */
-export const ALL_JOBS: readonly JobKind[] = ['road', 'farm', 'mine', 'pasture', 'camp', 'plantation', 'lumbermill', 'quarry', 'clear', 'cleanup'];
+export const ALL_JOBS: readonly JobKind[] = ['road', 'farm', 'mine', 'pasture', 'camp', 'plantation', 'lumbermill', 'quarry', 'fishingboats', 'clear', 'cleanup'];
+
+/** Jobs on water (only work boats do them). */
+const WATER_JOBS: readonly JobKind[] = ['fishingboats'];
+const LAND_JOBS = ALL_JOBS.filter((j) => !WATER_JOBS.includes(j));
+
+/** Jobs a worker unit type can do: work boats on water, land workers on land. */
+export function jobsFor(type: number): readonly JobKind[] {
+  const u = UNIT_TYPES[type];
+  if (!u.canWork) return [];
+  return u.naval ? WATER_JOBS : LAND_JOBS;
+}
 
 export function jobTurns(job: JobKind): number {
   if (job === 'road') return ROAD_TURNS;
@@ -30,7 +42,8 @@ export function jobTech(job: JobKind): number {
 export function jobBlocker(
   map: GameMap, tileOwner: ArrayLike<number>, owner: number, tile: number, job: JobKind, knows: Knows,
 ): Msg | null {
-  if (isWater(map.terrain[tile])) return msg('blocker.landOnly');
+  const water = WATER_JOBS.includes(job);
+  if (isWater(map.terrain[tile]) !== water) return msg(water ? 'blocker.waterOnly' : 'blocker.landOnly');
   if (map.relief[tile] === Relief.Mountain || map.feature[tile] === Feature.Ice) return msg('blocker.notOnTerrain');
   if (!knows(jobTech(job))) return msg('blocker.requiresTech', { tech: { tech: jobTech(job) } });
   const o = tileOwner[tile];

@@ -2,7 +2,7 @@ import { Dir, forEachNeighbor, type Grid, neighborOf } from './hex';
 import { Improvement, IMPROVEMENTS, RESOURCE_IMPROVEMENT } from './rules/improvements';
 import { RESOURCES } from './rules/resources';
 import { TechId } from './rules/techs';
-import { baseYields, isWater, Terrain, type Yields } from './rules/terrain';
+import { baseYields, Terrain, type Yields } from './rules/terrain';
 
 /**
  * Game map as struct-of-arrays: one byte per tile and property.
@@ -105,11 +105,10 @@ export function hasFreshWater(m: GameMap, tile: number): boolean {
 export type Knows = (tech: number) => boolean;
 const KNOWS_NOTHING: Knows = () => false;
 
-/** Does the resource yield its bonus? Land resources need the matching improvement, water resources need Fishing. */
-export function resourceActive(m: GameMap, i: number, knows: Knows = KNOWS_NOTHING): boolean {
+/** Does the resource yield its bonus? It needs the matching improvement (water resources: fishing boats). */
+export function resourceActive(m: GameMap, i: number, _knows: Knows = KNOWS_NOTHING): boolean {
   const res = RESOURCES[m.resource[i]];
   if (!res) return false;
-  if (isWater(m.terrain[i])) return knows(TechId.Fishing);
   return m.improvement[i] !== Improvement.None && RESOURCE_IMPROVEMENT[res.key] === m.improvement[i];
 }
 

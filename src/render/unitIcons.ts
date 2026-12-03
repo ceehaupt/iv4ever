@@ -8,7 +8,7 @@ type Glyph =
   | 'bag' | 'rifle' | 'tank' | 'transport' | 'plane' | 'bomber' | 'flak' | 'carrier'
   // Unique units of the civilizations and the missionary – one symbol each
   | 'scutum' | 'aspis' | 'chariot' | 'wicker' | 'crossbow' | 'katana' | 'elephant' | 'jaguar' | 'terrace' | 'longship'
-  | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern' | 'cowhide';
+  | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern' | 'cowhide' | 'fishboat';
 
 const GLYPH_BY_KEY: Record<string, Glyph> = {
   settler: 'tent', worker: 'pick', scout: 'eye', warrior: 'club', spearman: 'spear', archer: 'bow', horseman: 'horse',
@@ -20,7 +20,7 @@ const GLYPH_BY_KEY: Record<string, Glyph> = {
   legionary: 'scutum', hoplite: 'aspis', chariot: 'chariot', immortal: 'wicker', crossbowman: 'crossbow', samurai: 'katana',
   war_elephant: 'elephant', jaguar: 'jaguar', terrace_builder: 'terrace', longship: 'longship', horse_archer: 'horsebow',
   janissary: 'bork', gendarme: 'lance', arquebusier: 'arquebus', east_indiaman: 'indiaman', almogavar: 'javelins',
-  bandeirante: 'brimhat', iklwa: 'cowhide',
+  bandeirante: 'brimhat', iklwa: 'cowhide', work_boat: 'fishboat',
 };
 
 /** A unit's symbol; undefined if none is stored (then the axe is drawn). */
@@ -426,6 +426,25 @@ export function drawUnitGlyph(
       });
       for (const x of [-18, -2, 14]) shape(() => ctx.arc(x, 12, 6, 0, Math.PI * 2));
       line([[-4, 6], [-4, -34]], 5);
+      break;
+    case 'fishboat':
+      // Small boat with a triangular sail and a fish hook hanging from the stern
+      shape(() => {
+        ctx.moveTo(-34, 8);
+        ctx.lineTo(34, 8);
+        ctx.quadraticCurveTo(28, 28, 0, 28);
+        ctx.quadraticCurveTo(-26, 28, -34, 8);
+        ctx.closePath();
+      });
+      shape(() => {
+        ctx.moveTo(4, 2);
+        ctx.lineTo(4, -38);
+        ctx.lineTo(30, 2);
+        ctx.closePath();
+      });
+      line([[-6, 8], [-6, -30]], 4);
+      line([[-6, -30], [-34, -18], [-34, -6]], 3);
+      line([[-34, -6], [-34, 0], [-28, 0], [-28, -4]], 3);
       break;
     case 'horsebow':
       // Horse's head with a bow in front

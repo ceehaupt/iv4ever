@@ -743,6 +743,19 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     ...squareSail(0, 14.4, 10.6, 13),
     ...[-4.4, -1.4, 1.6, 4.6].map((z) => box('c', [0.95, 14.4, z], [0.5, 10.6, 1])),
   ],
+  // Small fishing boat: lateen sail in the player color, boom with a hanging net at the stern, baskets on deck
+  work_boat: () => [
+    ...hull(9.5, 3.6, 3),
+    rod('W', [8.4, 3.4, 0], [10.6, 5.6, 0], 0.7, 0.3),
+    rod('W', [1, 4, 0], [1, 17, 0], 0.45),
+    box('t', [3.4, 10.4, 0], [5.6, 11, 0.35], [0, 0, -16]),
+    rod('W', [-1.4, 5.2, 0], [6.6, 4.6, 0], 0.3),
+    rod('W', [-6, 4, 0], [-11.6, 9.6, 0], 0.35),
+    rod('c', [-11.6, 9.6, 0], [-12, 5.4, 0], 0.12, 0.12, 3),
+    ball('c', [-12, 4.2, 0], [1.6, 2, 1.6], 6),
+    disc('w', [-3.6, 5.4, 1.4], 1.1, 1.2, UP, 8),
+    disc('w', [-3.6, 5.4, -1.3], 1, 1, UP, 8),
+  ],
   caravel: () => [
     ...hull(15, 5.4, 4.6),
     box('w', [-11, 7.8, 0], [6, 3.6, 7]),
@@ -875,7 +888,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
 
 /** Ground shadow per figure (figure units; 0 = none). */
 function shadowOf(key: string): number {
-  if (/galley|longship|caravel|frigate|indiaman|ironclad|destroyer|transport|carrier/.test(key)) return 0;
+  if (/galley|longship|work_boat|caravel|frigate|indiaman|ironclad|destroyer|transport|carrier/.test(key)) return 0;
   if (/horse|knight|gendarme|cavalry|chariot|elephant|merchant|tank|flak|catapult|trebuchet|cannon|artillery|fighter|bomber/.test(key)) return 9;
   return 6;
 }

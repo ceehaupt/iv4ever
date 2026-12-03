@@ -126,6 +126,7 @@ export const events = {
   'blocker.resourceConnect': 'connect the city at the deposit to the capital (road, river or coast)',
   'blocker.list': (p: { a: Text; b: Text }) => `${p.a} · ${p.b}`,
   'blocker.landOnly': 'Land only',
+  'blocker.waterOnly': 'Water only',
   'blocker.notOnTerrain': 'Not on this terrain',
   'blocker.roadExists': 'There is already a road here',
   'blocker.notPolluted': 'Nothing is polluted here',

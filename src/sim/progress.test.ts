@@ -4,7 +4,9 @@ import { addUnit, applyCommand, CommandError, createGame, currentResearch, endTu
 import { neighborOf, tilesAround } from './hex';
 import { tileYields } from './map';
 import { generateWorld } from './mapgen';
+import { sailable } from './naval';
 import { findPath, landCost } from './path';
+import { RESOURCES } from './rules/resources';
 import { BuildingId } from './rules/buildings';
 import { Improvement } from './rules/improvements';
 import { canResearch, nextStepTowards, TECHS, TechId, techCost } from './rules/techs';
@@ -100,6 +102,45 @@ describe('workers', () => {
     expect(tileYields(m, flat).food).toBe(before + 2);
     m.improvement[flat] = 0;
     expect(tileYields(m, flat).food).toBe(before);
+  });
+
+  it('work boats build fishing boats on water resources (from Fishing); land workers cannot', () => {
+    const { s, cityId } = setup();
+    const m = s.map;
+    const c = s.cities.find((x) => x.id === cityId)!;
+    const t = neighborOf(m, c.tile, 0);
+    m.terrain[t] = Terrain.Coast;
+    m.relief[t] = Relief.Flat;
+    m.feature[t] = Feature.None;
+    m.improvement[t] = 0;
+    m.resource[t] = RESOURCES.findIndex((r) => r?.key === 'fish');
+    expect(s.tileOwner[t]).toBe(HUMAN);
+    const knows = () => true;
+    const before = tileYields(m, t, knows).food;
+    // Fishing alone no longer activates the fish
+    s.players[HUMAN].techs[TechId.Fishing] = 1;
+    expect(tileYields(m, t, knows).food).toBe(before);
+    // Built in the (now coastal) city
+    const canBuild = () => availableItems(s, c).some((i) => i.kind === 'unit' && i.id === UnitTypeId.WorkBoat);
+    expect(canBuild()).toBe(true);
+    const boat = addUnit(s, HUMAN, UnitTypeId.WorkBoat, t);
+    expect(() => applyCommand(s, HUMAN, { type: 'work', unit: boat.id, job: 'road' })).toThrow(CommandError);
+    const land = addWorker(s, c.tile);
+    expect(() => applyCommand(s, HUMAN, { type: 'work', unit: land.id, job: 'fishingboats' })).toThrow(CommandError);
+    applyCommand(s, HUMAN, { type: 'work', unit: boat.id, job: 'fishingboats' });
+    for (let k = 0; k < 4; k++) endTurn(s);
+    expect(m.improvement[t]).toBe(Improvement.FishingBoats);
+    expect(tileYields(m, t, knows).food).toBe(before + 2);
+    expect(tileYields(m, t, knows).prod).toBeGreaterThanOrEqual(1);
+  });
+
+  it('work boats sail inland lakes, other ships do not', () => {
+    const { s } = setup();
+    const lake = s.map.terrain.findIndex((x) => x === Terrain.Lake);
+    const t = lake >= 0 ? lake : 0;
+    s.map.terrain[t] = Terrain.Lake;
+    expect(sailable(s.map, UnitTypeId.WorkBoat, t, new Set())).toBe(true);
+    expect(sailable(s.map, UnitTypeId.Galley, t, new Set())).toBe(false);
   });
 });
 

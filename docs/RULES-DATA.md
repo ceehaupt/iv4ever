@@ -53,7 +53,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 🐄 Cattle | Bonus | 🌾1 ⚒️1 💰0 | Pasture |
 | 🐑 Sheep | Bonus | 🌾1 ⚒️0 💰1 | Pasture |
 | 🦌 Game | Bonus | 🌾1 ⚒️0 💰0 | Hunting Camp |
-| 🐟 Fish | Bonus | 🌾2 ⚒️0 💰0 | Fishing |
+| 🐟 Fish | Bonus | 🌾2 ⚒️0 💰0 | Fishing Boats |
 | 🪨 Stone | Bonus | 🌾0 ⚒️2 💰0 | Quarry |
 | 🌴 Dates | Bonus | 🌾1 ⚒️0 💰1 | Plantation |
 | 🍇 Wine | Luxury | 🌾0 ⚒️0 💰2 | Plantation |
@@ -63,7 +63,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 💎 Gems | Luxury | 🌾0 ⚒️0 💰3 | Mine |
 | 🪙 Gold | Luxury | 🌾0 ⚒️0 💰3 | Mine |
 | 🦊 Furs | Luxury | 🌾0 ⚒️0 💰2 | Hunting Camp |
-| 🦪 Pearls | Luxury | 🌾0 ⚒️0 💰2 | Fishing |
+| 🦪 Pearls | Luxury | 🌾0 ⚒️0 💰2 | Fishing Boats |
 | 🥉 Copper | Strategic | 🌾0 ⚒️1 💰0 | Mine |
 | ⛓️ Iron | Strategic | 🌾0 ⚒️1 💰0 | Mine |
 | 🐎 Horses | Strategic | 🌾0 ⚒️1 💰0 | Pasture |
@@ -123,6 +123,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 🗡️ Almogávar<br>Spanish only, replaces Swordsman | Melee | 40 | 6 | – | 2 | Iron Working | Iron | +25% when attacking cities |
 | 🧗 Bandeirante<br>Portuguese only, replaces Scout | Recon | 15 | 3 | – | 2 | – | – | Sight 3 |
 | 🐂 Iklwa Warrior<br>Zulu only, replaces Spearman | Melee | 25 | 4 | – | 2 | Bronze Working | Copper | +100% vs. Mounted |
+| 🎣 Work Boat | Civilian | 30 | – | – | 2 | Fishing | – | Improves tiles<br>Coastal waters only |
 
 ## Ranks and awards
 
@@ -197,7 +198,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | Hunting | 1 | 24 | – | 🏕️ Hunting Camp<br>🏹 Archer<br>🏇 Horse Archer (Mongols) |
 | Mysticism | 1 | 24 | – | ⛩️ Shrine<br>🔥 Eternal Flame (world wonder)<br>📜 Hereditary Monarchy |
 | Mining | 1 | 24 | – | ⛏️ Mine |
-| Fishing | 1 | 24 | – | ✨ Fish and pearls yield their bonus |
+| Fishing | 1 | 24 | – | 🎣 Fishing Boats<br>🎣 Work Boat<br>✨ Work boats build fishing boats on fish and pearls |
 | Animal Husbandry | 2 | 42 | Hunting | 🐂 Pasture<br>🐎 Horseman<br>🛞 Chariot (Egyptians) |
 | Pottery | 2 | 42 | Agriculture | 🌾 Granary |
 | Bronze Working | 2 | 42 | Mining | 🛡️ Barracks<br>🔱 Spearman<br>🏺 Hoplite (Greeks)<br>🌙 Immortal (Persians)<br>🐂 Iklwa Warrior (Zulu)<br>🪓 Clear<br>✨ Workers can clear forest and jungle |

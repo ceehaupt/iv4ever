@@ -171,6 +171,15 @@ export function isCoastal(map: GameMap, tile: number): boolean {
   return coast;
 }
 
+/** Borders a lake (work boats can be built here). */
+export function touchesLake(map: GameMap, tile: number): boolean {
+  let lake = false;
+  forEachNeighbor(map, tile, (n) => {
+    if (map.terrain[n] === Terrain.Lake) lake = true;
+  });
+  return lake;
+}
+
 export function knowsFn(state: GameState, owner: number): Knows {
   const techs = state.players[owner].techs;
   return (t) => techs[t] === 1;
@@ -188,13 +197,14 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
   const knows = ctx.knows;
   const items: BuildItem[] = [];
   const coastalCity = isCoastal(state.map, c.tile);
+  const onLake = touchesLake(state.map, c.tile);
   UNIT_TYPES.forEach((u, id) => {
     if (u.tech !== null && !knows(u.tech)) return;
     // Unique units are not in the list: the civilization builds the standard unit and receives its own.
     if (u.replaces !== undefined) return;
     // Missionaries spread the state religion – without one there are none.
     if (u.missionary && stateReligion(state, c.owner) === undefined) return;
-    if (u.naval && !coastalCity) return;
+    if (u.naval && !coastalCity && !(u.lakes && onLake)) return;
     if (u.resources.some((r) => !ctx.strategic.has(r))) return;
     items.push({ kind: 'unit', id });
   });
@@ -223,7 +233,7 @@ export function lockedUnits(state: GameState, c: City, ctx: PlayerContext = play
   UNIT_TYPES.forEach((u, id) => {
     if (u.replaces !== undefined || (u.tech !== null && !ctx.knows(u.tech))) return;
     if (u.missionary && stateReligion(state, c.owner) === undefined) return;
-    if (u.naval && !coastal) return;
+    if (u.naval && !coastal && !(u.lakes && touchesLake(state.map, c.tile))) return;
     const missing = u.resources.filter((r) => !ctx.strategic.has(r));
     if (missing.length) {
       // Several missing resources: "A · B" (nested messages).

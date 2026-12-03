@@ -37,8 +37,7 @@ Away from the boundaries there are old, eroded hill country areas. Mountains sti
 **Rivers only flow downhill** (mountains > hills > flat land > sea) – from high sources into the sea, into a lake or into another river.
 
 **Resources only take effect with their improvement** (wheat/rice → farm, cattle/sheep/horses → pasture, game/furs → hunting camp,
-stone → quarry, copper/iron/gems/gold/salt → mine, dates/wine/spices/silk → plantation);
-fish and pearls take effect with the Fishing technology.
+stone → quarry, copper/iron/gems/gold/salt → mine, dates/wine/spices/silk → plantation, fish/pearls → fishing boats).
 Game option **Resources** (new game → Map): low ×0.6, normal ×1, high ×1.6 of the usual resource density
 (still at most one resource per tile and never on directly neighboring tiles). The **map number** fixes the map: empty = random,
 the same number with the same settings always gives the same map.
@@ -55,9 +54,15 @@ the same number with the same settings always gives the same map.
 | Plantation | Calendar | 5 | +1 💰 | dates, wine, spices, silk |
 | Lumber mill | Woodworking | 5 | +1 ⚒ +1 💰 | forest |
 | Quarry | Masonry | 5 | +1 ⚒ | stone |
+| Fishing boats | Fishing | 4 | +1 ⚒ | fish, pearls – only work boats build them |
 | Clear | Bronze Working | 4 | removes forest/jungle | not if a resource needs the vegetation |
 
 Improvements only in your own territory. Several workers on the same job add up their progress. Cities count as roads.
+
+**Work boat** (Fishing): a worker on water – it builds fishing boats on fish and pearls and nothing else; land workers cannot.
+It is built in coastal cities and in cities on a lake, and sails on coastal waters and inland lakes. Automated (Shift+A),
+it looks for untapped water resources in your territory that it can reach by water. The AI builds one when a city has an untapped
+water resource (at most one boat per three cities).
 
 **Automate (Shift+A):** every turn the worker finds the most worthwhile job within 6 tiles by itself
 (the AI uses the same logic). It rates the extra yield per work turn including the way there, weighted by the needs of the city
@@ -82,7 +87,7 @@ the prerequisites are researched automatically in order. Without a goal, researc
 
 Stats of all units: [`RULES-DATA.md`](RULES-DATA.md#units). Start with settler, warrior and scout.
 
-- **Seafaring:** ships are built in coastal cities and sail on coastal waters (the caravel also on the ocean), never on inland lakes.
+- **Seafaring:** ships are built in coastal cities and sail on coastal waters (the caravel also on the ocean), never on inland lakes (except the work boat).
   Land units go aboard by moving onto the water tile of an own transport with a free slot
   or by being loaded in a city (L). They go ashore by moving onto a land tile – landing ends the move.
   Ships only fight ships; a sunk ship takes its cargo down with it. Ships in a captured city are sunk.

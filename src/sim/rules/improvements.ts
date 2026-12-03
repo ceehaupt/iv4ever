@@ -1,4 +1,4 @@
-import { Feature, Relief, Terrain, type Yields } from './terrain';
+import { Feature, isWater, Relief, Terrain, type Yields } from './terrain';
 import { TechId } from './techs';
 
 /**
@@ -14,10 +14,11 @@ export const Improvement = {
   Plantation: 5,
   Lumbermill: 6,
   Quarry: 7,
+  FishingBoats: 8,
 } as const;
 
 /** Worker jobs: improvements plus road and clearing. */
-export type JobKind = 'farm' | 'mine' | 'pasture' | 'camp' | 'plantation' | 'lumbermill' | 'quarry' | 'road' | 'clear' | 'cleanup';
+export type JobKind = 'farm' | 'mine' | 'pasture' | 'camp' | 'plantation' | 'lumbermill' | 'quarry' | 'fishingboats' | 'road' | 'clear' | 'cleanup';
 
 export interface ImprovementType {
   key: string;
@@ -37,7 +38,7 @@ const T = Terrain;
 const flatOpen = (t: number, r: number, f: number) =>
   r === Relief.Flat && (f === Feature.None || f === Feature.Floodplain) && t !== T.Snow;
 
-/** Resources whose bonus needs a specific improvement. Water resources need "Fishing". */
+/** Resources whose bonus needs a specific improvement (water resources: fishing boats, built by work boats). */
 export const RESOURCE_IMPROVEMENT: Record<string, number> = {
   wheat: Improvement.Farm,
   rice: Improvement.Farm,
@@ -56,6 +57,8 @@ export const RESOURCE_IMPROVEMENT: Record<string, number> = {
   wine: Improvement.Plantation,
   spices: Improvement.Plantation,
   silk: Improvement.Plantation,
+  fish: Improvement.FishingBoats,
+  pearls: Improvement.FishingBoats,
 };
 
 /** Index = improvement ID; 0 = none. */
@@ -89,6 +92,11 @@ export const IMPROVEMENTS: readonly (ImprovementType | null)[] = [
     key: 'quarry', job: 'quarry', name: 'Quarry', icon: '🧱', tech: TechId.Masonry, turns: 5, delta: y(0, 1, 0),
     allowed: (_t, _r, _f, res) => res !== null && RESOURCE_IMPROVEMENT[res] === Improvement.Quarry,
   },
+  // On water: only work boats build it (work.ts, jobsFor).
+  {
+    key: 'fishingboats', job: 'fishingboats', name: 'Fishing Boats', icon: '🎣', tech: TechId.Fishing, turns: 4, delta: y(0, 1, 0),
+    allowed: (t, _r, _f, res) => isWater(t) && res !== null && RESOURCE_IMPROVEMENT[res] === Improvement.FishingBoats,
+  },
 ];
 
 export const ROAD_TECH = TechId.Wheel;
@@ -105,10 +113,10 @@ export function improvementForJob(job: JobKind): number {
 
 export const JOB_NAMES: Record<JobKind, string> = {
   farm: 'Farm', mine: 'Mine', pasture: 'Pasture', camp: 'Hunting Camp', plantation: 'Plantation',
-  lumbermill: 'Lumber Mill', quarry: 'Quarry', road: 'Road', clear: 'Clear', cleanup: 'Clean Up',
+  lumbermill: 'Lumber Mill', quarry: 'Quarry', fishingboats: 'Fishing Boats', road: 'Road', clear: 'Clear', cleanup: 'Clean Up',
 };
 
 export const JOB_ICONS: Record<JobKind, string> = {
   farm: '🌱', mine: '⛏️', pasture: '🐂', camp: '🏕️', plantation: '🌿',
-  lumbermill: '🪵', quarry: '🧱', road: '🛤️', clear: '🪓', cleanup: '🧹',
+  lumbermill: '🪵', quarry: '🧱', fishingboats: '🎣', road: '🛤️', clear: '🪓', cleanup: '🧹',
 };

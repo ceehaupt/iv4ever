@@ -227,11 +227,12 @@ function seaFrontier(state: GameState, p: Player, ocean: boolean): boolean {
   return false;
 }
 
-const scoutValue = (type: number) => (isNaval(type) ? UNIT_TYPES[type].moves * 3 + UNIT_TYPES[type].sight * 2 - UNIT_TYPES[type].cost / 20 : 0);
+const scoutValue = (type: number) => (isNaval(type) && !UNIT_TYPES[type].canWork ? UNIT_TYPES[type].moves * 3 + UNIT_TYPES[type].sight * 2 - UNIT_TYPES[type].cost / 20 : 0);
 
 function exploreSea(ctx: NavalCtx): void {
   const { state, p, out } = ctx;
-  const ships = state.units.filter((u) => u.owner === p.id && isNaval(u.type));
+  // Work boats stay with their jobs (autoWork.ts).
+  const ships = state.units.filter((u) => u.owner === p.id && isNaval(u.type) && !UNIT_TYPES[u.type].canWork);
   const scouts = ships.filter((u) => u.orders === Orders.Explore);
   for (const u of scouts) ctx.reserved.add(u.id);
   if (scouts.length || state.turn < SEA_SCOUT_TURN || state.cities.filter((c) => c.owner === p.id).length < 2) return;

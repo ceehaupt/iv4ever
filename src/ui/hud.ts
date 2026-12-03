@@ -1,11 +1,9 @@
 import { t } from '../i18n';
-import { difficultyName, improvementName, leaderName, peopleName, resourceKindName, resourceName, techName, tileName } from '../i18n/rules';
+import { difficultyName, improvementName, leaderName, peopleName, resourceKindName, resourceName, tileName } from '../i18n/rules';
 import { civilizationPicker } from './civilizationPicker';
 import type { NewGameOptions } from '../protocol';
 import { type GameMap, type Knows, resourceActive, tileYields, touchesRiver } from '../sim/map';
 import { IMPROVEMENTS, RESOURCE_IMPROVEMENT } from '../sim/rules/improvements';
-import { TechId } from '../sim/rules/techs';
-import { isWater } from '../sim/rules/terrain';
 import type { Climate, Elimination, MapScript, ResourceAmount, SeaLevel } from '../sim/mapgen';
 import { cleanName, type Difficulty, DIFFICULTY_NAMES, PERSONAS, PLAYER_COLOR_COUNT } from '../sim/rules/leaders';
 
@@ -403,7 +401,7 @@ export class Hud {
       let hint = '';
       if (!resourceActive(map, i, this.knows)) {
         const imp = IMPROVEMENTS[RESOURCE_IMPROVEMENT[res.key]];
-        const need = isWater(ter) ? techName(TechId.Fishing) : imp ? improvementName(IMPROVEMENTS.indexOf(imp)) : t('tile.anImprovement');
+        const need = imp ? improvementName(IMPROVEMENTS.indexOf(imp)) : t('tile.anImprovement');
         hint = ` <small>${esc(t('tile.needs', { what: need }))}</small>`;
       }
       rows.push(row(t('tile.resource'), `${res.icon} ${esc(resourceName(map.resource[i]))} <small>(${esc(resourceKindName(res.kind))})</small>${hint}`));
