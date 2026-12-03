@@ -27,6 +27,7 @@ import { randomEvents } from './events';
 import { assignColors, assignSlots, cleanName, peopleOf, type Persona, PERSONAS, personaFor, personaOf, playerTraits, rulerFor, type SeatChoice, slotFor, unitForPeople } from './rules/leaders';
 import { applyJob, jobBlocker, jobsFor, jobTurns } from './work';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads } from './autoWork';
+import { buy, buyBlocker } from './purchase';
 import { sailable, unitCost } from './naval';
 import { aiTurn } from './ai';
 import {
@@ -207,6 +208,7 @@ export type Command =
   | { type: 'found'; unit: number }
   | { type: 'build'; city: number; item: BuildItem; append: boolean }
   | { type: 'unqueue'; city: number; index: number }
+  | { type: 'buy'; city: number }
   | { type: 'toggleTile'; city: number; tile: number }
   | { type: 'setRate'; rate: number }
   | { type: 'work'; unit: number; job: JobKind }
@@ -809,6 +811,7 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
       if (!availableItems(state, c).some((i) => sameItem(i, cmd.item))) {
         throw new CommandError(msg('error.cannotBuildHere'));
       }
+      if (!cmd.append && c.bought === state.turn && c.queue.length) throw new CommandError(msg('blocker.buyDone'));
       if (cmd.append) c.queue.push(cmd.item);
       else if (c.queue.length) c.queue[0] = cmd.item;
       else c.queue.push(cmd.item);
@@ -817,8 +820,25 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     }
     case 'unqueue': {
       const c = ownCity(state, player, cmd.city);
+      if (cmd.index === 0 && c.bought === state.turn) throw new CommandError(msg('blocker.buyDone'));
       c.queue.splice(cmd.index, 1);
       return { moves: [] };
+    }
+    case 'buy': {
+      const c = ownCity(state, player, cmd.city);
+      const blocker = buyBlocker(state, c);
+      if (blocker) throw new CommandError(blocker);
+      const price = buy(state, c);
+      const item = c.queue[0];
+      return {
+        moves: [],
+        events: [{
+          player, tile: c.tile, city: c.id,
+          msg: item.kind === 'unit'
+            ? msg('event.boughtUnit', { city: c.name, unit: { unit: item.id }, gold: price })
+            : msg('event.boughtBuilding', { city: c.name, building: { building: item.id }, gold: price }),
+        }],
+      };
     }
     case 'toggleTile': {
       const c = ownCity(state, player, cmd.city);

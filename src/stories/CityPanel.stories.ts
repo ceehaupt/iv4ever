@@ -22,6 +22,7 @@ interface Args {
   onClose: () => void;
   onBuild: () => void;
   onUnqueue: () => void;
+  onBuy: () => void;
   onSelectUnit: () => void;
 }
 
@@ -42,6 +43,7 @@ const meta: Meta<Args> = {
     onClose: fn(),
     onBuild: fn(),
     onUnqueue: fn(),
+    onBuy: fn(),
     onSelectUnit: fn(),
   },
   argTypes: {
@@ -52,7 +54,7 @@ const meta: Meta<Args> = {
   },
   render: (a, ctx) => {
     const root = stage(ctx, fromIndex('citypanel'));
-    const panel = new CityPanel({ onClose: a.onClose, onBuild: a.onBuild, onUnqueue: a.onUnqueue, onSelectUnit: a.onSelectUnit });
+    const panel = new CityPanel({ onClose: a.onClose, onBuild: a.onBuild, onUnqueue: a.onUnqueue, onBuy: a.onBuy, onSelectUnit: a.onSelectUnit });
     panel.show(
       ownCity(
         { name: a.name, size: a.size, capital: a.capital },

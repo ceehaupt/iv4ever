@@ -47,6 +47,8 @@ export interface City {
   locked: number[];
   /** Religion the city follows (ID in state.religions). */
   religion?: number;
+  /** Turn in which the current item was bought with gold (the item can then no longer be changed that turn). */
+  bought?: number;
   /** Religious pressure per religion. */
   pressure?: Record<number, number>;
 }

@@ -72,6 +72,8 @@ export const events: Translation<typeof en> = {
   'event.cityNeedsSize': (p) => `${p.city}: ${p.unit} braucht Größe ${p.size}`,
   'event.cityUnitDone': (p) => `${p.city}: ${p.unit} fertiggestellt`,
   'event.cityBuildingDone': (p) => `${p.city}: ${p.building} fertiggestellt`,
+  'event.boughtUnit': (p) => `${p.city}: ${p.unit} für ${p.gold} Gold gekauft – nächste Runde bereit`,
+  'event.boughtBuilding': (p) => `${p.city}: ${p.building} für ${p.gold} Gold gekauft – nächste Runde bereit`,
   'event.cityBorders': (p) => `${p.city}: Grenzen wachsen`,
 
   'event.harvest': (p) => `Gute Ernte in ${p.city}: +15 Nahrung`,
@@ -143,6 +145,11 @@ export const events: Translation<typeof en> = {
   'blocker.religionAllFounded': 'Alle Religionen sind bereits gegründet',
   'blocker.religionFaith': (p) => `Benötigt ${p.need} Glauben (${p.have} vorhanden)`,
   'blocker.noCity': 'Keine Stadt',
+  'blocker.buyNothing': 'Es wird nichts gebaut',
+  'blocker.buyDone': 'Schon gekauft – wird beim nächsten Rundenwechsel fertig',
+  'blocker.buyWonder': 'Wunder können nicht gekauft werden',
+  'blocker.buySize': (p) => `Die Stadt braucht Größe ${p.size}`,
+  'blocker.buyGold': (p) => `Benötigt ${p.need} Gold (${p.have} vorhanden)`,
 
   'error.cityNotFound': 'Stadt nicht gefunden',
   'error.cannotBuildHere': 'Kann hier nicht gebaut werden',

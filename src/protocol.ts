@@ -174,6 +174,8 @@ export interface CityView {
     /** Current item (name with the civilization's unique unit, cost with its traits), null = none. */
     /** Item being built (unit: already the civilization's unique unit). */
     producing: { item: BuildItem; cost: number } | null;
+    /** Buying the current item with gold: price (null = nothing to pay), bought this turn, reason if not possible. */
+    buy: { price: number | null; bought: boolean; blocker: Msg | null };
     /** Trade routes of this city (description). */
     routes: string[];
   };

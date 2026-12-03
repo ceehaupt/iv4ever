@@ -537,6 +537,10 @@ const cityPanel = new CityPanel({
     const id = cityPanel.openCityId;
     if (id >= 0) command({ type: 'command', command: { type: 'unqueue', city: id, index } });
   },
+  onBuy: () => {
+    const id = cityPanel.openCityId;
+    if (id >= 0) command({ type: 'command', command: { type: 'buy', city: id } });
+  },
   onSelectUnit: (unitId) => {
     closeCity();
     selectUnit(unitId, false);

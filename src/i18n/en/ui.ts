@@ -383,6 +383,8 @@ export const ui = {
   'city.production': 'Production',
   'city.doneIn': (p: { n: number }) => `done in ${p.n} ${p.n === 1 ? 'turn' : 'turns'}`,
   'city.noProduction': 'no production',
+  'city.buy': (p: { gold: number }) => `Buy (${p.gold} gold)`,
+  'city.bought': 'Bought – ready next turn',
   'city.nothingToBuild': 'nothing to build',
   'city.nothingToBuildGold': (p: { n: number }) => `nothing to build – production goes into gold (+${p.n} 💰)`,
   'city.converts': (p: { n: number; icon: string }) => `+${p.n} ${p.icon} per turn`,

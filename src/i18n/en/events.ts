@@ -80,6 +80,8 @@ export const events = {
   'event.cityNeedsSize': (p: { city: string; unit: Ref<'unit'>; size: number }) => `${p.city}: ${p.unit} requires size ${p.size}`,
   'event.cityUnitDone': (p: { city: string; unit: Ref<'unit'> }) => `${p.city}: ${p.unit} completed`,
   'event.cityBuildingDone': (p: { city: string; building: Ref<'building'> }) => `${p.city}: ${p.building} completed`,
+  'event.boughtUnit': (p: { city: string; unit: Ref<'unit'>; gold: number }) => `${p.city}: ${p.unit} bought for ${p.gold} gold – ready next turn`,
+  'event.boughtBuilding': (p: { city: string; building: Ref<'building'>; gold: number }) => `${p.city}: ${p.building} bought for ${p.gold} gold – ready next turn`,
   'event.cityBorders': (p: { city: string }) => `${p.city}: Borders expand`,
 
   'event.harvest': (p: { city: string }) => `Good harvest in ${p.city}: +15 food`,
@@ -152,6 +154,11 @@ export const events = {
   'blocker.religionAllFounded': 'All religions have already been founded',
   'blocker.religionFaith': (p: { need: number; have: number }) => `Requires ${p.need} faith (${p.have} available)`,
   'blocker.noCity': 'No city',
+  'blocker.buyNothing': 'Nothing is being built',
+  'blocker.buyDone': 'Already bought – it will be finished at the next turn change',
+  'blocker.buyWonder': 'Wonders cannot be bought',
+  'blocker.buySize': (p: { size: number }) => `The city needs size ${p.size}`,
+  'blocker.buyGold': (p: { need: number; have: number }) => `Requires ${p.need} gold (${p.have} available)`,
 
   // --- Refused commands ------------------------------------------------------------------------------------------
   'error.cityNotFound': 'City not found',

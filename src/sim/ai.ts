@@ -24,6 +24,7 @@ import { DOCTRINES } from './rules/doctrines';
 import { RESOURCE_IMPROVEMENT } from './rules/improvements';
 import { RESOURCES } from './rules/resources';
 import { knownVillages } from './villages';
+import { BUY_TECH, buyBlocker, buyPrice } from './purchase';
 
 /**
  * Computer player. Uses the same command interface as the human (all rules are checked)
@@ -260,10 +261,41 @@ function manageCities(state: GameState, p: Player, sit: Situation, out: Out): vo
       if (item.kind === 'unit' && UNIT_TYPES[item.id].trade) sit.queuedMerchants++;
     }
   }
+  buyWithGold(state, p, sit, out);
   // Tax rate: lower only with a negative balance and low funds, raise with a full treasury.
   const e = economy(state, p.id);
   if (e.net < 0 && p.gold + e.net * 5 < 0 && p.rate > 20) run(state, p.id, { type: 'setRate', rate: p.rate - 10 }, out);
   else if ((p.gold > 120 || e.net > 4) && p.rate < 80) run(state, p.id, { type: 'setRate', rate: p.rate + 10 }, out);
+}
+
+/** Gold the AI keeps back before buying anything that isn't urgent. */
+const BUY_RESERVE = 120;
+const BUY_RESERVE_PER_CITY = 10;
+
+/**
+ * Buying with gold: first defenders for threatened cities short of them (whatever it costs), otherwise – with a full
+ * treasury – at most one item per turn that has already been started, the cheapest first.
+ */
+function buyWithGold(state: GameState, p: Player, sit: Situation, out: Out): void {
+  if (!p.techs[BUY_TECH]) return;
+  for (const c of sit.cities) {
+    const item = c.queue[0];
+    if (!item || item.kind !== 'unit' || !isMilitary(item.id)) continue;
+    if (sit.enemiesNear(c.tile, 3) === 0 || defendersIn(state, c) >= defendersNeeded(state, c, sit)) continue;
+    if (!buyBlocker(state, c)) run(state, p.id, { type: 'buy', city: c.id }, out);
+  }
+  const reserve = BUY_RESERVE + BUY_RESERVE_PER_CITY * sit.cities.length;
+  let best: City | null = null;
+  let bestPrice = Infinity;
+  for (const c of sit.cities) {
+    if (c.prodStored <= 0 || buyBlocker(state, c)) continue;
+    const price = buyPrice(state, c)!;
+    if (price < bestPrice && p.gold - price >= reserve) {
+      best = c;
+      bestPrice = price;
+    }
+  }
+  if (best) run(state, p.id, { type: 'buy', city: best.id }, out);
 }
 
 // --- Units ---------------------------------------------------------------------

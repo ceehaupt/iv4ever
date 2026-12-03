@@ -80,6 +80,7 @@ export function ownCity(over: Partial<Omit<CityView, 'own'>> = {}, own: Partial<
       report: cityReport(),
       turnsToGrow: 8,
       turnsToBuild: 5,
+      buy: { price: 52, bought: false, blocker: null },
       producing: { item: { kind: 'unit', id: UnitTypeId.Settler }, cost: 35 },
       routes: [],
       ...own,

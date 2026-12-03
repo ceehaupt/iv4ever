@@ -348,6 +348,11 @@ Costs, prerequisites and effects: [`RULES-DATA.md`](RULES-DATA.md#buildings) and
 - **Upkeep:** cities from the fourth on 1 gold each (Courthouse exempts); units above the free allowance
   (3 + 2 per city, with Feudalism 3 per city) 1 gold each.
   If gold is lacking, the deficit is covered by the turn's research.
+- **Buying** (from Currency): in the city view the current unit or building can be bought with gold –
+  2 gold per missing production point, double if nothing has been produced for it yet. It is finished at the next
+  turn change (no defender out of nowhere in the middle of an attack); once per city and turn, and the bought item can't be
+  swapped that turn. Wonders can't be bought; settlers need a city of size 2. The AI buys defenders for threatened cities and,
+  with a full treasury, at most one started item per turn. Details: `src/sim/purchase.ts`.
 
 ## Multiplayer
 

@@ -1,4 +1,5 @@
 import { type Msg, msg } from '../i18n/msg';
+import { buyBlocker, buyPrice } from '../sim/purchase';
 import { peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
 import type { CityView, GameMode, GameView, MapLayers, NewGameOptions, PlayerView } from '../protocol';
 import { type GameMap, MAP_FIELDS } from '../sim/map';
@@ -108,6 +109,7 @@ export function cityView(s: GameState, c: City, viewer: number, net?: Set<number
           cost: buildCost(item, playerTraits(s.players[c.owner])),
         }
         : null,
+      buy: { price: buyPrice(s, c), bought: c.bought === s.turn, blocker: buyBlocker(s, c) },
       routes: s.routes
         .filter((r) => r.from === c.id || r.to === c.id)
         .map((r) => {

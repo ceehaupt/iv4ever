@@ -16,6 +16,7 @@ export interface CityPanelHandlers {
   onClose(): void;
   onBuild(item: BuildItem, append: boolean): void;
   onUnqueue(index: number): void;
+  onBuy(): void;
   onSelectUnit(unitId: number): void;
 }
 
@@ -65,9 +66,10 @@ export class CityPanel {
       else if (['Tab', 'Enter', ' '].includes(event.key)) event.stopPropagation();
     });
     this.el.addEventListener('click', (e) => {
-      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-close],[data-build],[data-unqueue],[data-unit]');
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-close],[data-build],[data-unqueue],[data-unit],[data-buy]');
       if (!t) return;
       if (t.dataset.close !== undefined) h.onClose();
+      else if (t.dataset.buy !== undefined) h.onBuy();
       else if (t.dataset.build) {
         const [kind, id] = t.dataset.build.split(':');
         h.onBuild({ kind: kind as BuildItem['kind'], id: Number(id) }, e.shiftKey);
@@ -132,6 +134,12 @@ export class CityPanel {
       .map((u) => `<button type="button" class="chip" data-unit="${u.id}" aria-label="${escapeUi(unitName(u.type))}">${UNIT_TYPES[u.type].icon} ${tipTerm(`unit:${u.type}`, escapeUi(unitName(u.type)), false)}</button>`)
       .join('');
     const e = escapeUi;
+    const b = o.buy;
+    const buyButton = b.bought
+      ? `<small>💰 ${e(t('city.bought'))}</small>`
+      : current && b.price !== null
+        ? `<button type="button" class="ui-button buy" data-buy ${b.blocker ? `disabled title="${e(say(b.blocker))}"` : ''}>💰 ${e(t('city.buy', { gold: b.price }))}</button>${b.blocker ? ` <small>${e(say(b.blocker))}</small>` : ''}`
+        : '';
     const warn = (text: string) => `<span class="warn">${e(text)}</span>`;
 
     const growth =
@@ -162,6 +170,7 @@ export class CityPanel {
           <small>${current?.kind === 'process' ? converts(current) : current ? e(o.turnsToBuild ? t('city.doneIn', { n: o.turnsToBuild }) : t('city.noProduction')) : warn(t('city.nothingToBuildGold', { n: prod }))}</small></div>
         ${current && current.kind !== 'process' ? bar(o.prodStored, buildCost(current), 'prod') : ''}
         ${queue ? `<ol class="queue">${queue}</ol>` : ''}
+        ${buyButton}
       </section>
       <section>
         <h3>${e(t('city.build'))} <small>${e(t('city.buildHint'))}</small></h3>
