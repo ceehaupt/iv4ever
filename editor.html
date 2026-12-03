@@ -8,26 +8,51 @@
     <!-- Dark right away instead of white until the stylesheet has loaded with the script -->
     <style>html, body { margin: 0; height: 100%; background: #0a1020; }</style>
   </head>
-  <body class="editor">
+  <body id="editor-workspace" class="editor ui-screen">
     <div id="game"></div>
 
-    <header id="topbar" class="panel">
-      <strong class="brand"><span class="game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</span> · <span data-i18n="editor.brand">Editor</span></strong>
-      <label><span data-i18n="editor.size">Size</span> <select id="ed-size"></select></label>
-      <label><span data-i18n="editor.type">Type</span> <select id="ed-script"></select></label>
-      <button id="ed-random" type="button" title="Random map as a starting point (replaces the current map)" data-i18n-title="editor.randomTitle" data-i18n="editor.random">Random map</button>
-      <button id="ed-blank" type="button" title="Empty map of ocean (replaces the current map)" data-i18n-title="editor.blankTitle" data-i18n="editor.blank">Empty map</button>
-      <span class="sep"></span>
-      <label class="filebtn"><span data-i18n="editor.open">📂 Open</span> <input id="ed-open" type="file" accept=".json,application/json" /></label>
-      <button id="ed-save" type="button" data-i18n="editor.save">💾 Save as file</button>
-      <button id="ed-play" type="button" class="primary" data-i18n="editor.play">▶ Play</button>
-      <a class="btn" href="./" data-i18n="editor.toGame">← To the game</a>
-      <span id="stats"></span>
+    <header id="ed-toolbar" class="editor-surface">
+      <div class="editor-brand"><span class="game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</span><h1 data-i18n="editor.title"></h1></div>
+      <a class="ui-button quiet editor-back" href="./" data-i18n="editor.toGame"></a>
+      <div class="editor-actions">
+        <label class="ui-button editor-file"><span data-icon="load"></span><span data-i18n="editor.open"></span><input id="ed-open" type="file" accept=".json,application/json" data-i18n-aria-label="editor.open" /></label>
+        <button id="ed-save" class="ui-button" type="button"><span data-icon="save"></span><span data-i18n="editor.save"></span></button>
+        <button id="ed-undo" class="ui-button" type="button" disabled aria-keyshortcuts="Control+Z Meta+Z" data-i18n-title="editor.undoTitle"><span data-icon="undo"></span><span data-i18n="editor.undo"></span></button>
+        <button id="ed-play" type="button" class="ui-button primary" aria-describedby="ed-status"><span data-icon="play"></span><span data-i18n="editor.play"></span></button>
+      </div>
     </header>
 
-    <aside id="ed-tools" class="panel" aria-label="Tools" data-i18n-aria-label="editor.tools"></aside>
-
-    <aside id="ed-status" class="panel" aria-live="polite"></aside>
+    <aside id="ed-inspector" class="ui-dialog" data-i18n-aria-label="editor.tools">
+      <header class="ui-header editor-inspector-heading"><h2 data-i18n="editor.tools"></h2><button id="ed-toggle" class="ui-button ui-button-icon quiet" type="button" aria-expanded="true" aria-controls="ed-inspector-body" data-i18n-aria-label="editor.hideTools"><span data-icon="collapse"></span></button></header>
+      <div id="ed-inspector-body">
+        <div class="editor-tabs" role="tablist" data-i18n-aria-label="editor.tools">
+          <button type="button" id="ed-tab-tools" role="tab" data-tab="tools" aria-selected="true" aria-controls="ed-tools" data-i18n="editor.paint"></button>
+          <button type="button" id="ed-tab-scenario" role="tab" data-tab="scenario" aria-selected="false" aria-controls="ed-scenario" tabindex="-1" data-i18n="editor.scenario"></button>
+          <button type="button" id="ed-tab-map" role="tab" data-tab="map" aria-selected="false" aria-controls="ed-map" tabindex="-1" data-i18n="editor.map"></button>
+        </div>
+        <div class="editor-inspector-content">
+          <section id="ed-tools" role="tabpanel" aria-labelledby="ed-tab-tools" tabindex="0"></section>
+          <section id="ed-scenario" role="tabpanel" aria-labelledby="ed-tab-scenario" tabindex="0" hidden>
+            <h3 data-i18n="editor.scenario"></h3><p class="hint" data-i18n="editor.scenarioHint"></p>
+            <label class="field"><span data-i18n="editor.name"></span><input id="ed-name" maxlength="80" /></label>
+            <label class="field"><span data-i18n="editor.description"></span><textarea id="ed-desc" rows="4" maxlength="2000"></textarea></label>
+            <label class="field"><span data-i18n="editor.turnLimit"></span><input id="ed-limit" type="number" min="0" step="10" data-i18n-placeholder="editor.default" /></label>
+            <p class="hint" data-i18n="editor.draftHint"></p>
+          </section>
+          <section id="ed-map" role="tabpanel" aria-labelledby="ed-tab-map" tabindex="0" hidden>
+            <h3 data-i18n="editor.createMap"></h3><p class="hint" data-i18n="editor.mapHint"></p>
+            <label class="field"><span data-i18n="editor.size"></span><select id="ed-size"></select></label>
+            <label class="field"><span data-i18n="editor.type"></span><select id="ed-script"></select></label>
+            <div class="editor-map-actions">
+              <button id="ed-random" class="ui-button" type="button" data-i18n-title="editor.randomTitle"><span data-icon="compass"></span><span data-i18n="editor.random"></span></button>
+              <button id="ed-blank" class="ui-button" type="button" data-i18n-title="editor.blankTitle" data-i18n="editor.blank"></button>
+            </div>
+          </section>
+        </div>
+        <footer id="ed-status" class="ui-footer" role="status" aria-live="polite" aria-atomic="true" tabindex="0"></footer>
+      </div>
+    </aside>
+    <aside id="ed-map-info" class="editor-surface" data-i18n-aria-label="editor.mapInfo"><strong id="ed-active-tool"></strong><span id="ed-tool-hint"></span><span id="stats" data-i18n="editor.inspectHint"></span></aside>
 
     <div id="toast" class="panel" hidden role="status"></div>
 

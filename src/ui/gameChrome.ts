@@ -23,6 +23,9 @@ const paths = {
   arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   trash: '<path d="M4 7h16M10 3h4l1 4H9l1-4ZM6 7l1 14h10l1-14M10 11v6m4-6v6"/>',
+  undo: '<path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v3"/>',
+  play: '<path d="m8 4 12 8-12 8V4Z"/>',
+  collapse: '<path d="m6 15 6-6 6 6"/>',
 } as const;
 
 export type GameIcon = keyof typeof paths;
