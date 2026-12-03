@@ -208,7 +208,7 @@ export class SettingsPanel {
           <option value="auto" ${s.graphicsQuality === 'auto' ? 'selected' : ''}>automatic (adapts to the computer)</option>
           <option value="low" ${s.graphicsQuality === 'low' ? 'selected' : ''}>low (older computers)</option>
           <option value="medium" ${s.graphicsQuality === 'medium' ? 'selected' : ''}>medium</option>
-          <option value="high" ${s.graphicsQuality === 'high' ? 'selected' : ''}>high (light, water glint, forest shadows)</option>
+          <option value="high" ${s.graphicsQuality === 'high' ? 'selected' : ''}>high (light, water glint, single trees)</option>
         </select></label>
         <label>Units <select name="unitStyle">
           <option value="lowpoly" ${s.unitStyle === 'lowpoly' ? 'selected' : ''}>3D figures (low-poly)</option>

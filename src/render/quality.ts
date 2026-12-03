@@ -3,7 +3,8 @@
  *
  * - low: fewer noise octaves, no fine relief shading, render resolution 1× (big win on high-DPI screens)
  * - medium: full terrain patterns and relief shading, resolution up to 1.5×
- * - high: plus warm/cool light, sun glint on water, trees cast shadows on the ground, resolution up to 2×
+ * - high: plus warm/cool light, sun glint on water, forests of single trees (broadleaf, conifers, tree line) with
+ *   shadows, resolution up to 2×
  *
  * "auto" starts at the last level that ran smoothly on this device (default high) and steps down while the map
  * renders too slowly. It only steps down, never up, so the picture does not flicker between levels; choosing

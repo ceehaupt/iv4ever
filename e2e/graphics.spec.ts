@@ -34,3 +34,32 @@ for (const quality of ['low', 'medium', 'high'] as const) {
     expect(errors.filter((e) => /shader|webgl|glsl|compile/i.test(e) && !/GL Driver Message .*Performance/.test(e))).toEqual([]);
   });
 }
+
+// High uses its own shader variant (single trees, render/satellite.ts): switching the quality in the running game swaps
+// the shader of the map – it has to compile and the picture has to change.
+test('switching the quality swaps the map shader without errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error' || /shader|webgl/i.test(m.text())) errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('iv4ever.settings', JSON.stringify({ graphics: 'detailed', graphicsQuality: 'high', tutorial: false }));
+  });
+  await page.goto('/?quickstart');
+  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
+  await page.waitForTimeout(800);
+  const map = page.locator('canvas').first();
+  const shots: Buffer[] = [await map.screenshot()];
+  for (const q of ['low', 'high']) {
+    await page.locator('#settingsbtn').click();
+    await page.locator('#settings-tab-display').click();
+    await page.locator('select[name="graphicsQuality"]').selectOption(q);
+    await page.locator('#settingspanel [data-close]').click();
+    await page.waitForTimeout(800);
+    shots.push(await map.screenshot());
+  }
+  expect(shots[1].equals(shots[0])).toBe(false);
+  expect(shots[2].equals(shots[1])).toBe(false);
+  expect(errors.filter((e) => /shader|webgl|glsl|compile/i.test(e) && !/GL Driver Message .*Performance/.test(e))).toEqual([]);
+});

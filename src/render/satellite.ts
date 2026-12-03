@@ -11,8 +11,8 @@ import { CORNER_X, CORNER_Y, centerX, centerY, HEX, TILT } from './projection';
  * Detailed "satellite" view: the tile surfaces are drawn by a shader of our own.
  * One fan of 6 triangles per tile; the corners carry the average of the three adjacent tiles,
  * so colors and materials (forest, rock, water …) blend smoothly across tile borders.
- * From that the fragment shader uses noise to create single upright trees (broadleaf below, conifers higher up, thinning
- * out towards the tree line), coasts, rock relief with
+ * From that the fragment shader uses noise to create forests (low/medium: canopy pattern; high: single upright trees,
+ * broadleaf below, conifers higher up, thinning out towards the tree line), coasts, rock relief with
  * shading, dunes and fields. Everything procedural – no texture files.
  * Noise runs in ground coordinates (tilt removed) so nothing looks squashed.
  */
@@ -128,7 +128,8 @@ void main() {
 }
 `;
 
-const FRAG = `#version 300 es
+const fragment = (trees: boolean) => `#version 300 es
+${trees ? '#define TREES' : ''}
 precision highp float;
 in vec2 vGround;
 in vec3 vColor;
@@ -204,6 +205,7 @@ mat2 rot(float a) {
   return mat2(c, -s, s, c);
 }
 
+#ifdef TREES
 // --- Forest ------------------------------------------------------------------
 // Single trees standing upright in the 2.5D view instead of a flat canopy pattern. Ground cells of TREE_CELL pixels,
 // at most one tree per cell. A tree rises from its base point upwards on screen (in ground coordinates by
@@ -337,6 +339,28 @@ vec3 forestLayer(vec3 col, vec2 p, float cold) {
   return col * (1.0 - treeA) + treeC;
 }
 
+#endif
+#ifndef TREES
+// Low and medium: the forest as a flat canopy pattern (cheap) – single trees cost about 2–4 ms per frame more
+// (measured on high, see forestLayer).
+vec3 forestCanopy(vec3 col, vec2 p, float cold) {
+  float forest = vMatA.x;
+  float jungle = vMatA.y;
+  float trees = max(forest, jungle);
+  if (trees <= 0.01) return col;
+  float edge = smoothstep(0.38, 0.62, trees + (fbm(p * 0.06) - 0.5) * 0.7);
+  vec3 cr = cells(p * (jungle > forest ? 0.42 : 0.5));
+  float crown = 1.0 - smoothstep(0.0, 0.65, cr.x);
+  vec3 dark = jungle > forest ? vec3(0.08, 0.20, 0.07) : vec3(0.09, 0.15, 0.07);
+  vec3 lite = jungle > forest ? vec3(0.20, 0.40, 0.13) : vec3(0.21, 0.32, 0.13);
+  if (cold > 0.3) { dark = vec3(0.08, 0.13, 0.10); lite = vec3(0.17, 0.25, 0.18); }
+  vec3 canopy = mix(dark, lite * (0.85 + 0.3 * cr.y), crown);
+  canopy *= 0.8 + 0.4 * fbm(p * 0.025 + 5.0);
+  float clearing = smoothstep(0.68, 0.74, fbm(p * 0.04 + 13.0));
+  return mix(col, canopy, edge * (1.0 - clearing * 0.85));
+}
+
+#endif
 // Fine relief for shading (pixel units); the large shape (mountains, hills) is in the geometry
 float height(vec2 p) {
   float h = fbm(p * 0.09) * 1.2;
@@ -577,6 +601,11 @@ vec3 surface(vec2 p) {
     col = mix(col, vec3(0.90, 0.93, 0.96) * (0.92 + 0.08 * fine), snow);
   }
 
+#ifndef TREES
+  // Low/medium: canopy pattern at the old place (rock on steep slopes covers it)
+  col = forestCanopy(col, p, cold);
+#endif
+
   // Rock: in the mountains and on all steep slopes; snow above the snow line (lower in cold regions)
   float rock = vMatA.z;
   float slope = vShape.y;
@@ -592,8 +621,10 @@ vec3 surface(vec2 p) {
     col = mix(col, vec3(0.93, 0.95, 0.97) * (0.95 + 0.05 * fine), snow * (1.0 - smoothstep(0.75, 0.9, slope)));
   }
 
-  // Forest after rock and snow: trees stand on the ground (and thin out on steep slopes, see treeField)
+#ifdef TREES
+  // High: single trees after rock and snow – they stand on the ground (and thin out on steep slopes, see treeField)
   col = forestLayer(col, p, cold);
+#endif
 
   // Improvement and settlement lie on the terrain, before shading
   if (vInfo.x < 0.5) {
@@ -658,6 +689,7 @@ void main() {
   vec2 p = vGround;
   float fog = vInfo.y;
 
+#ifdef TREES
   // Inputs of the tree field and their gradient along the ground (derivatives here, in uniform control flow)
   gTreeM = vMatA;
   gTreeE = vec4(vMatB.y, vMatB.z, vInfo.z, vShape.y);
@@ -683,6 +715,7 @@ void main() {
     gTreeEx = (ex * gy.y - ey * gx.y) / det;
     gTreeEy = (ey * gx.x - ex * gy.x) / det;
   }
+#endif
 
   // Wrap: make patterns periodic – shortly before the seam cross-fade into the continuation from the map start
   vec3 col;
@@ -700,18 +733,35 @@ void main() {
 }
 `;
 
-let shared: Shader | null = null;
+/**
+ * Two variants of the shader: with single trees (high) and without (low/medium: canopy pattern). The tree code is
+ * left out of the cheap variant entirely – even unused, it would occupy GPU registers and slow down weak computers.
+ */
+const shaders: (Shader | null)[] = [null, null];
 const uniforms = new UniformGroup({ uWorldWidth: { value: 0, type: 'f32' }, uQuality: { value: 2, type: 'f32' } });
+let withTrees = true;
+/** Live surface meshes, so a quality change can swap their shader. */
+const meshes = new Set<Mesh<Geometry, Shader>>();
 
 /** Shader quality (see quality.ts): 0 low, 1 medium, 2 high. */
 export function setSurfaceQuality(level: number): void {
   uniforms.uniforms.uQuality = level;
   uniforms.update();
+  withTrees = level >= 2;
+  const sh = shader();
+  for (const m of meshes) {
+    if (m.destroyed) meshes.delete(m);
+    else m.shader = sh;
+  }
 }
 
 function shader(): Shader {
-  shared ??= Shader.from({ gl: { vertex: VERT, fragment: FRAG, name: 'satellite-terrain' }, resources: { satUniforms: uniforms } });
-  return shared;
+  const v = withTrees ? 1 : 0;
+  shaders[v] ??= Shader.from({
+    gl: { vertex: VERT, fragment: fragment(withTrees), name: withTrees ? 'satellite-terrain-trees' : 'satellite-terrain' },
+    resources: { satUniforms: uniforms },
+  });
+  return shaders[v];
 }
 
 /** World width for the seam when wrapping (0 = map without wrap). */
@@ -926,5 +976,7 @@ export function buildSurfaceRow(
 }
 
 export function createSurfaceMesh(): Mesh<Geometry, Shader> {
-  return new Mesh({ geometry: emptyGeometry(), shader: shader() });
+  const m = new Mesh({ geometry: emptyGeometry(), shader: shader() });
+  meshes.add(m);
+  return m;
 }
