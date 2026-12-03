@@ -1,7 +1,7 @@
 // Small test worlds for AI tests (not a test file, only imported by tests).
 import { addUnit, applyCommand, createGame, type GameState, HUMAN, refreshVision } from './game';
-import { createMap } from './map';
-import { generateWorld } from './mapgen';
+import { cloneMap, createMap } from './map';
+import { type GeneratedWorld, generateWorld } from './mapgen';
 import { Terrain } from './rules/terrain';
 import { UnitTypeId } from './rules/units';
 
@@ -10,12 +10,19 @@ const H = 10;
 export const T = (c: number, r: number) => r * W + c;
 
 /**
+ * The generated world is only scaffolding for createGame (islands() replaces its map), so it is built once:
+ * world generation costs ~8 ms, and tests call islands() hundreds of times.
+ */
+let baseWorld: GeneratedWorld | undefined;
+
+/**
  * Test world (wrapping east-west): small island (columns 1–3, rows 4–5) – room for only one city –,
  * surrounded by coastal water, large island to the right (columns 9–14). Everything explored.
  */
 export function islands(): GameState {
   const opts = { width: 64, height: 40, seed: 77, players: 2 };
-  const s = createGame(generateWorld(opts), opts);
+  baseWorld ??= generateWorld(opts);
+  const s = createGame({ map: cloneMap(baseWorld.map), starts: [...baseWorld.starts] }, opts);
   const m = createMap(W, H, 1, true);
   for (let r = 0; r < H; r++) {
     for (let c = 0; c < W; c++) {
