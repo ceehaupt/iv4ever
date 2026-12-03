@@ -32,15 +32,16 @@ export function diffView(prev: GameView, next: GameView): ViewDelta {
     }
     if (idx.length) arrays[path] = [idx, val];
   }
-  const { fog: _f, tileOwner: _o, layers: _l, ...rest } = next;
-  return { arrays, rest };
+  const { fog: _f, tileOwner: _o, layers: _l, history, ...rest } = next;
+  const from = next.human === prev.human && history.length >= prev.history.length ? prev.history.length : 0;
+  return { arrays, rest, history: { from, entries: history.slice(from) } };
 }
 
 /** New view from the previous one and a difference (the previous one stays unchanged). */
 export function applyViewDelta(prev: GameView, d: ViewDelta): GameView {
   const layers = {} as GameView['layers'];
   for (const f of MAP_FIELDS) layers[f] = prev.layers[f].slice();
-  const next: GameView = { ...d.rest, fog: prev.fog.slice(), tileOwner: prev.tileOwner.slice(), layers };
+  const next: GameView = { ...d.rest, history: [...prev.history.slice(0, d.history.from), ...d.history.entries], fog: prev.fog.slice(), tileOwner: prev.tileOwner.slice(), layers };
   for (const [path, [idx, val]] of Object.entries(d.arrays)) {
     const arr = get(next, path as ArrayPath);
     if (!arr) continue;

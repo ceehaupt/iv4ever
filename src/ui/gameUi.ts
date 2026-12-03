@@ -99,6 +99,8 @@ export class GameUi {
   private readonly diploEl = $<HTMLButtonElement>('diplobtn');
   private readonly idleCitiesEl = $<HTMLButtonElement>('idlecities');
   private toastTimer = 0;
+  private turnEventsVisible = false;
+  private turnEvents: { tile: number; text: string }[] = [];
   /** No research goal chosen: the turn button shows "Choose research" (onEndTurn then opens the technology tree). */
   private researchMissing = false;
   private endTurnHtml(label = t('hud.endTurn')): string {
@@ -198,9 +200,16 @@ export class GameUi {
     this.logEl.hidden = true;
   }
 
+  setTurnEventsVisible(visible: boolean): void {
+    if (this.turnEventsVisible === visible) return;
+    this.turnEventsVisible = visible;
+    this.showEvents(this.turnEvents);
+  }
+
   /** Events of the turn, already in the reader's language (main.ts renders the messages). */
   showEvents(events: { tile: number; text: string }[]): void {
-    if (!events.length) {
+    this.turnEvents = events;
+    if (!this.turnEventsVisible || !events.length) {
       this.logEl.hidden = true;
       return;
     }

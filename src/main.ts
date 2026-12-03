@@ -2,6 +2,8 @@ import './style.css';
 import { bindWindowFocus, escapeUi, gameHeader, gameIcon, victoryName } from './ui/gameChrome';
 import { installGameHud } from './ui/gameHud';
 import { actionModalOpen, cancelActionModal, confirmAction, showCopyLink } from './ui/actionModal';
+import { EventNotifications } from './ui/eventNotifications';
+import { EventLog } from './ui/eventLog';
 import { SCENARIO_STORAGE } from './editor/shared';
 import type { CityView, FromWorker, GameView, Msg, SeatKey, SessionInfo, ToWorker, UnitView } from './protocol';
 import { say, setMsgContext } from './i18n/say';
@@ -272,6 +274,8 @@ function leaveServerGame(): void {
     return;
   }
   serverGame = false;
+  eventNotifications.reset();
+  eventLog.reset();
   active = local;
   server.leave();
   onlinePanel.session = null;
@@ -577,6 +581,18 @@ renderer.focusPoint = () => {
 
 // --- Sound, settings, tutorial, handbook (M9) ------------------------------------
 const sound = new SoundEngine();
+const eventLog = new EventLog((tile) => { closeCity(); renderer.scrollToTile(tile); });
+document.getElementById('eventlogbtn')!.addEventListener('click', () => eventLog.show());
+const eventNotifications = new EventNotifications({
+  canShow: () => !title.visible && !!view && !document.querySelector('.overlay:not([hidden]), dialog[open]:not(#eventmodal)'),
+  canRespond: () => !busy && !waitingForOthers && !!view?.victory.humanAlive,
+  onRespond: (proposal, accept) => command({ type: 'command', command: { type: 'respond', proposal, accept } }),
+  onLocate: (tile) => {
+    closeCity();
+    renderer.scrollToTile(tile);
+  },
+  faceOf: (id) => diploPanel.faceOf(id),
+});
 let settings = loadSettings();
 function applySettings(s: Settings): void {
   if (s.language !== lang()) {
@@ -585,7 +601,10 @@ function applySettings(s: Settings): void {
   }
   settings = s;
   sound.apply(s);
+  ui.setTurnEventsVisible(s.showTurnEvents);
   setAnimationSpeed(s.animations);
+  eventNotifications.applySettings(s);
+  eventLog.applySettings(s);
   renderer.scrollSpeed = s.animations;
   renderer.effects.enabled = s.animations !== 'off';
   renderer.setDetailed(s.graphics === 'detailed');
@@ -762,6 +781,8 @@ document.getElementById('mainmenubtn')!.addEventListener('click', toMainMenu);
  * another one is loaded or started.
  */
 function toMainMenu(): void {
+  eventNotifications.reset();
+  eventLog.reset();
   if (serverGame) leaveServerGame();
   else if (view) worker.postMessage({ type: 'save', slot: 'auto', label: t('saves.autosave') });
   closeCity();
@@ -929,7 +950,7 @@ function tryAutoEndTurn(): void {
   }
   // The player is still busy or something is running: check again later.
   const uiOpen = cityPanel.openCityId >= 0 || techPanel.open || diploPanel.open || doctrinePanel.open || settingsPanel.open ||
-    !handoffEl.hidden || !victoryEl.hidden || !farewellEl.hidden || !handbookEl.hidden || actionModalOpen();
+    !handoffEl.hidden || !victoryEl.hidden || !farewellEl.hidden || !handbookEl.hidden || actionModalOpen() || eventNotifications.pending || eventLog.open;
   if (busy || uiOpen || renderer.animating) {
     scheduleAutoEnd(400);
     return;
@@ -1402,6 +1423,8 @@ function handleHostMessage(msg: FromWorker): void {
   switch (msg.type) {
     case 'mapReady': {
       cancelActionModal();
+      eventNotifications.reset();
+      eventLog.reset();
       map = msg.map;
       view = null;
       selected = -1;
@@ -1416,10 +1439,12 @@ function handleHostMessage(msg: FromWorker): void {
     }
     case 'view': {
       if (view && (view.turn !== msg.view.turn || view.human !== msg.view.human)) cancelActionModal();
+      if (view && view.human !== msg.view.human) { eventNotifications.reset(); eventLog.reset(); }
       const initialOnlineView = serverGame && !view;
       const prevSelected = selected;
       view = msg.view;
       setMsgContext({ viewer: view.human, player: (id) => view?.players[id] });
+      eventLog.update(view.history);
       title.hide();
       hideTitleBackdrop();
       // Set colors before any drawing (borders, cities, units).
@@ -1484,6 +1509,10 @@ function handleHostMessage(msg: FromWorker): void {
         ui.toast(text, c.attackerDied ? 'error' : 'info');
       }
       const animMs = renderer.setUnits(view.units, view.human, msg.moves, msg.reason === 'turn' || msg.reason === 'handoff');
+      // Initial/reloaded views may carry historical turn events; pending offers are always current.
+      // Defer presentation to the end of this task so handoffs and other windows take precedence.
+      queueMicrotask(() => eventNotifications.update(msg.view,
+        msg.reason === 'new' || msg.reason === 'load' || msg.reason === 'waiting' ? [] : msg.events, msg.combats));
       // Other players' moves: only refresh – selection, open windows and end of turn stay as they are.
       if (msg.reason === 'update') {
         minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
@@ -1564,6 +1593,7 @@ function handleHostMessage(msg: FromWorker): void {
       if (msg.level === 'error') {
         busy = false;
         ui.setBusy(false);
+        eventNotifications.refresh();
       }
       break;
   }
@@ -1656,6 +1686,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (keyCapture) return;
   if (onlinePanel.open) return;
   if (title.visible || !view) return; // title screen: no game keys
+  if (eventNotifications.open || eventLog.open) return;
   if (isTyping(e)) return;
   if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).closest('button, a, summary')) return;
   if (!handoffEl.hidden) {

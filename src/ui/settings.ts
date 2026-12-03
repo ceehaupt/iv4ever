@@ -20,6 +20,8 @@ export interface Settings extends SoundSettings {
   tutorial: boolean;
   /** End the turn automatically as soon as no unit is waiting for orders after a command. */
   autoEndTurn: boolean;
+  /** Show the optional upper-left summary of the latest turn's events. */
+  showTurnEvents: boolean;
   /** Map rendering: simple (fast) or detailed (satellite look, needs more graphics power). */
   graphics: 'simple' | 'detailed';
   /** Quality of the detailed view (render/quality.ts): auto adapts to the frame rate. */
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   largeText: false,
   tutorial: true,
   autoEndTurn: false,
+  showTurnEvents: false,
   graphics: 'simple',
   graphicsQuality: 'auto',
   unitStyle: 'lowpoly',
@@ -257,6 +260,7 @@ export class SettingsPanel {
       ${tab('game', `<div class="settings-page-heading"><h3>${esc(t('settingsUi.tab.game'))}</h3><p>${esc(t('settingsUi.gameSub'))}</p></div>
         <div class="settings-section-heading"><h4>${esc(t('settingsUi.turnFlow'))}</h4></div>
         ${check('autoEndTurn', t('settingsUi.autoEnd'), t('settingsUi.autoEndDetail'))}
+        ${check('showTurnEvents', t('settingsUi.turnEvents'), t('settingsUi.turnEventsDetail'))}
         <div class="settings-callout"><strong>${esc(t('settingsUi.pauses'))}</strong><p>${esc(t('settingsUi.pausesText'))}</p></div>
         <div class="settings-section-heading"><h4>${esc(t('settingsUi.helpingHand'))}</h4></div><div class="settings-tutorial"><div><strong>${esc(t('settingsUi.footing'))}</strong><p>${esc(t('settingsUi.footingText'))}</p></div><button type="button" data-act="tutorial">${esc(t('settingsUi.showTutorial'))}</button></div>`)}
       ${tab('display', `<div class="settings-page-heading"><h3>${esc(t('settingsUi.tab.display'))}</h3><p>${esc(t('settingsUi.displaySub'))}</p></div>

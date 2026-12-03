@@ -46,6 +46,7 @@ body.in-game .hud-surface, #worldmap.hud-surface {
 #topbar .topbar-menu { gap: 6px; flex-wrap: nowrap; margin-left: auto; }
 #topbar .topbar-menu button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; white-space: nowrap; }
 #topbar .topbar-menu .icon-only { padding: 8px; width: 36px; }
+#topbar .hud-tool-label { display: none; }
 #topbar .topbar-menu .sep { margin: 0 3px; }
 #hudmenutoggle { display: none; }
 
@@ -234,7 +235,7 @@ body.in-game .tooltip h3, body.in-game .tooltip h4 { color: var(--ui-heading); f
   #topbar #hudtools button { width: 100%; justify-content: flex-start; }
   #topbar #hudtools .sep { display: none; }
   #topbar #hudtools .icon-only { width: 100%; }
-  #topbar #hudtools .icon-only::after { content: attr(aria-label); }
+  #topbar #hudtools .hud-tool-label { display: inline; }
   .game-window.ui-screen { padding: 16px; }
   .game-window .ui-dialog { height: calc(100dvh - 32px); }
 }

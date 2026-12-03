@@ -83,6 +83,9 @@ export interface TurnEvent {
   by?: number;
 }
 
+/** A recipient-specific event retained for the lifetime of a saved game. */
+export interface HistoryEvent extends TurnEvent { turn: number }
+
 /** Everything a city's accounting needs to know about its player (computed once per turn). */
 export interface PlayerContext {
   knows: Knows;

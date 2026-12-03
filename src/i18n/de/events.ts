@@ -9,6 +9,8 @@ const verb = (p: PlayerArg, third: string, second: string, plural?: string, isPl
   p.you ? `Du ${second}` : `${p.name} ${isPlural && plural ? plural : third}`;
 
 export const events: Translation<typeof en> = {
+  'event.gameStarted': 'Die Chronik deines Reiches beginnt.',
+  'event.cityFounded': (p) => `Du hast ${p.city} gegründet.`,
   'event.sentry': (p) => `${p.unit} auf Wache: ${p.enemy} (${p.owner.name}) in Sicht`,
   'event.unitStopped': (p) => `${p.unit}: ${p.reason}`,
   'event.offerSent': (p) => `Angebot an ${p.to.name} gesendet`,
@@ -27,8 +29,11 @@ export const events: Translation<typeof en> = {
   'event.noResearch': 'Keine Forschung gewählt – Fortschritt wird angespart (T)',
 
   'event.firstContact': (p) => `Erstkontakt: ${p.other.name}${p.leader ? ` (${p.leader})` : ''}`,
-  'event.warDeclared': (p) =>
-    p.a.you ? `Du erklärst ${p.b.name} den Krieg!` : p.b.you ? `${p.a.name} erklärt dir den Krieg!` : `${p.a.name} erklärt ${p.b.name} den Krieg!`,
+  'event.warDeclared': (p) => {
+    if (p.a.you) return p.b.leader ? `Du erklärst ${p.b.leader} den Krieg!` : `Deine Kriegserklärung an ${p.b.name}!`;
+    if (p.a.leader) return `${p.a.leader} erklärt ${p.b.you ? 'dir' : p.b.leader || p.b.name} den Krieg!`;
+    return p.b.you ? `Kriegserklärung von ${p.a.name}!` : `Kriegserklärung: ${p.a.name} gegen ${p.b.name}!`;
+  },
   'event.allyJoinsWar': (p) =>
     `${verb(p.ally, 'tritt', 'trittst')} ${p.attacked.you ? 'an deiner Seite' : `an der Seite von ${p.attacked.name}`} gegen ${acc(p.aggressor)} in den Krieg ein`,
   'event.routeCut': (p) => `Handelsroute ${p.from} → ${p.to} durch den Krieg zerstört`,

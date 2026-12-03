@@ -11,6 +11,7 @@ interface Args {
   animations: Settings['animations'];
   musicOn: boolean;
   autoEndTurn: boolean;
+  showTurnEvents: boolean;
   highContrast: boolean;
   colorblind: boolean;
   largeText: boolean;
@@ -28,6 +29,7 @@ const meta: Meta<Args> = {
     animations: DEFAULT_SETTINGS.animations,
     musicOn: DEFAULT_SETTINGS.musicOn,
     autoEndTurn: DEFAULT_SETTINGS.autoEndTurn,
+    showTurnEvents: DEFAULT_SETTINGS.showTurnEvents,
     highContrast: DEFAULT_SETTINGS.highContrast,
     colorblind: DEFAULT_SETTINGS.colorblind,
     largeText: DEFAULT_SETTINGS.largeText,
