@@ -27,8 +27,8 @@ This file contains the rules that cannot be read off the tables.
 
 Yields and movement costs per terrain: see [`RULES-DATA.md`](RULES-DATA.md#terrain).
 
-Modifiers: hills +1 ⚒, movement 2, +25% defense · forest +1 ⚒, movement 2, +25% · jungle −1 🌾, movement 2, +15% ·
-floodplain +2 🌾 · river on an edge +1 💰 · mountains and pack ice impassable · resources see [`RULES-DATA.md`](RULES-DATA.md#resources).
+Modifiers: hills +1 ⚒, movement 2, +25% defense · forest +1 ⚒, movement 2, +25% · jungle −1 🍞, movement 2, +15% ·
+floodplain +2 🍞 · river on an edge +1 💰 · mountains and pack ice impassable · resources see [`RULES-DATA.md`](RULES-DATA.md#resources).
 
 **Map generation** (`src/sim/mapgen.ts`, `src/sim/gen/`): the world consists of 6–16 drifting plates (plate tectonics after
 Wegener's continental drift). Where plates drift towards each other, **mountain ranges** fold up along the boundary, with hills on
@@ -47,7 +47,7 @@ the same number with the same settings always gives the same map.
 | Job | Technology | Turns | Effect | Allowed on |
 |---|---|---|---|---|
 | Road | The Wheel | 2 | Movement between two road tiles ⅓ (with Engineering ¼); trade network | land, not in foreign territory |
-| Farm | Agriculture | 5 | +1 🌾 (with Irrigation +1 🌾 next to a river/lake) | flat, without vegetation (desert only floodplain) |
+| Farm | Agriculture | 5 | +1 🍞 (with Irrigation +1 🍞 next to a river/lake) | flat, without vegetation (desert only floodplain) |
 | Mine | Mining | 6 | +2 ⚒ | hills or a matching resource |
 | Pasture | Animal Husbandry | 4 | +1 ⚒ | cattle, sheep, horses |
 | Hunting camp | Hunting | 4 | +1 💰 | game, furs |
@@ -307,8 +307,8 @@ One doctrine applies per category; a change costs one turn of **upheaval** (no r
 
 - **Founding:** on land (not mountains/ice), at least 3 tiles from any other city, not in foreign territory.
   The first city gets the palace.
-- **City tile:** yields at least 2 🌾 / 1 ⚒ / 1 💰 and is always worked.
-- **Citizens:** every citizen eats 2 🌾 and works a tile in the city's own territory. If no worthwhile tile can be found,
+- **City tile:** yields at least 2 🍞 / 1 ⚒ / 1 💰 and is always worked.
+- **Citizens:** every citizen eats 2 🍞 and works a tile in the city's own territory. If no worthwhile tile can be found,
   they become a specialist (+2 💰). Tiles can be locked in the city view; the automation distributes the rest
   (food first, until a surplus of +2 is reached).
 - **Growth:** the surplus fills the store; the requirement for the next size = 14 + 6 × size. When starving, the city shrinks.
@@ -322,7 +322,7 @@ One doctrine applies per category; a change costs one turn of **upheaval** (no r
   Every citizen above it is unhappy: −10% production and trade. If at least half are unhappy,
   there is **unrest**: no production, no trade, no culture.
 - **Supply:** supply limit = 4 + 2 with fresh water (river or lake at the city tile) + buildings.
-  Every citizen above it eats 1 extra 🌾.
+  Every citizen above it eats 1 extra 🍞.
 
 ### Buildings and wonders
 

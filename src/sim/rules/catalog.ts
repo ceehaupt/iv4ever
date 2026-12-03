@@ -13,9 +13,9 @@ import { UNIT_TYPES } from './units';
 import { AWARDS, RANKS, xpForLevel } from './veterancy';
 import { TENETS } from '../religion';
 import { PERSONAS } from './leaders';
-import { TRAITS } from './traits';
+import { TRAITS, type TraitKey } from './traits';
 
-export type CatalogTab = 'peoples' | 'terrain' | 'resources' | 'units' | 'veterancy' | 'buildings' | 'wonders' | 'techs' | 'doctrines' | 'tenets';
+export type CatalogTab = 'peoples' | 'traits' | 'terrain' | 'resources' | 'units' | 'veterancy' | 'buildings' | 'wonders' | 'techs' | 'doctrines' | 'tenets';
 
 /** Stable column IDs (the UI finds columns by ID, never by their translated heading). */
 export type CatalogCol =
@@ -81,7 +81,7 @@ export const peopleWith = (u: (typeof UNIT_TYPES)[number]): string => {
   return slot >= 0 ? N.peopleName(slot) : '?';
 };
 
-const y = (f: number, p: number, tr: number) => `🌾${f} ⚒️${p} 💰${tr}`;
+const y = (f: number, p: number, tr: number) => `🍞${f} ⚒️${p} 💰${tr}`;
 const techName = (id: number | null) => (id === null ? '–' : N.techName(id));
 const move = (cost: number, defense: number) => (Number.isFinite(cost) ? t('cat.terrain.move', { cost, defense }) : t('cat.terrain.impassable'));
 
@@ -100,6 +100,11 @@ export function catalog(tab: CatalogTab): CatalogTable {
           return [N.peopleName(slot), p.leaders.map((l, r) => `${N.leaderName(slot, r)}: ${l.traits.map((k) => `${TRAITS[k].icon} ${N.traitName(k)}`).join(', ')}`).join('\n'),
             t('cat.peoples.uniqueCell', { icon: u.icon, unit: N.unitName(p.unique), base: N.unitName(u.replaces ?? p.unique) }), p.cities[0]];
         }));
+    case 'traits':
+      // Leader traits: effect and which leaders (of which civilization) have it.
+      return table(t('cat.traits.title'), ['name', 'effect', 'leaders'], [t('cat.traits.name'), t('cat.buildings.effect'), t('cat.traits.leaders')],
+        (Object.keys(TRAITS) as TraitKey[]).map((k) => [`${TRAITS[k].icon} ${N.traitName(k)}`, N.traitDescription(k),
+          PERSONAS.flatMap((p, slot) => p.leaders.flatMap((l, r) => (l.traits.includes(k) ? [`${N.leaderName(slot, r)} (${N.peopleName(slot)})`] : []))).join('\n') || '–']));
     case 'terrain':
       return table(t('cat.terrain.title'), ['name', 'yields', 'note'], [t('cat.terrain.name'), t('cat.terrain.yields'), t('cat.terrain.note')], [
         ...TERRAIN.map((x, i) => [N.terrainName(i), y(x.yields.food, x.yields.prod, x.yields.trade), x.water ? t('cat.terrain.water') : '']),
@@ -151,7 +156,7 @@ export function catalog(tab: CatalogTab): CatalogTable {
   }
 }
 
-export const CATALOG_TABS: CatalogTab[] = ['peoples', 'terrain', 'resources', 'units', 'veterancy', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
+export const CATALOG_TABS: CatalogTab[] = ['peoples', 'traits', 'terrain', 'resources', 'units', 'veterancy', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
 
 const mdCell = (c: string) => c.replace(/\|/g, '\\|').replace(/\n/g, '<br>');
 

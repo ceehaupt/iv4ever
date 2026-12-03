@@ -1422,6 +1422,24 @@ body.large-text .panel input {
   margin: -2px -4px 4px 8px;
 }
 
+/* Leader portrait: taller, cropped */
+.tooltip .tt-img.leader {
+  width: 72px;
+  height: 90px;
+  margin: 2px 0 6px 10px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* Sources below the text (leader texts and images) */
+.tooltip .tt-credit {
+  display: block;
+  clear: both;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 /* Only once pinned can you move into it and nest further */
 .tooltip.locked {
   pointer-events: auto;

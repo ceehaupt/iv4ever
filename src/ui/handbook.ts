@@ -5,10 +5,15 @@ import { unitPortraitUrl } from '../render/unitPortrait';
 import { t } from '../i18n';
 import * as N from '../i18n/rules';
 import { catalog, type CatalogTab, peopleWith } from '../sim/rules/catalog';
+import { RESOURCE_IMPROVEMENT } from '../sim/rules/improvements';
 import { PERSONAS } from '../sim/rules/leaders';
-import { TRAITS } from '../sim/rules/traits';
+import { RESOURCES } from '../sim/rules/resources';
+import { TRAITS, type TraitKey } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
-import { linkify, tipTerm } from './glossary';
+import { linkify, techUnlockHtml, tipTerm } from './glossary';
+import { TECHS } from '../sim/rules/techs';
+import { Feature, FEATURE, Relief, RELIEF, Terrain, TERRAIN } from '../sim/rules/terrain';
+import type { TileSpec, TileStyle } from '../render/tilePreview';
 import { leaderBio, leaderImageUrl } from './leaderBios';
 import { closeTooltips, installTooltips, setTooltipUnitLook } from './tooltip';
 import './handbook.css';
@@ -19,10 +24,10 @@ import './handbook.css';
  */
 type Tab = CatalogTab | 'basics';
 
-const TABS: Tab[] = ['basics', 'peoples', 'terrain', 'resources', 'units', 'veterancy', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
+const TABS: Tab[] = ['basics', 'peoples', 'traits', 'terrain', 'resources', 'units', 'veterancy', 'buildings', 'wonders', 'techs', 'doctrines', 'tenets'];
 
 const CHAPTERS: { title: () => string; tabs: Tab[] }[] = [
-  { title: () => t('hb.chapter.start'), tabs: ['basics', 'peoples'] },
+  { title: () => t('hb.chapter.start'), tabs: ['basics', 'peoples', 'traits'] },
   { title: () => t('hb.chapter.world'), tabs: ['terrain', 'resources'] },
   { title: () => t('hb.chapter.civ'), tabs: ['techs', 'buildings', 'wonders', 'doctrines', 'tenets'] },
   { title: () => t('hb.chapter.armies'), tabs: ['units', 'veterancy'] },
@@ -70,6 +75,17 @@ function table(head: string[], rows: string[][], rowAttrs: (i: number) => string
     <tbody>${rows.map((r, i) => `<tr ${rowAttrs(i)}>${r.map((c) => `<td>${c.replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
+/** Every line of a cell with known terms linked (nested tooltips). */
+const linkLines = (c: string) => c.split('\n').map((l) => linkify(l)).join('\n');
+
+/** Required resources (keys) as terms with their own tooltip. */
+function resourceTerms(keys: readonly string[]): string {
+  return keys.map((k) => {
+    const r = RESOURCES.findIndex((x) => x?.key === k);
+    return r >= 0 ? tipTerm(`resource:${r}`, esc(N.resourceName(r))) : esc(k);
+  }).join(', ') || '–';
+}
+
 /** Unit image in the configured style (low-poly figure or badge). */
 function portrait(type: number): string {
   return `<img class="unit-portrait${options.unitStyle === 'lowpoly' ? ' lowpoly' : ''}" alt="" src="${unitPortraitUrl(type, options.unitStyle, options.color)}">`;
@@ -97,12 +113,12 @@ function unitTable(): string {
     const crest = owner >= 0 ? `<img class="emblem tiny" alt="" src="${emblemUrl(owner, slotColor(owner))}">` : '';
     const tag = base ? `<span class="unit-tag" title="${esc(t('hb.uniqueOnly'))}">${crest}${esc(t('hb.unitTag', { people: peopleWith(u), base: N.unitName(u.replaces!) }))}</span>` : '';
     const name = `<span class="unit-name">${img}<span>${esc(N.unitName(i))}${tag}</span></span>`;
-    // Special: known terms (ranks, awards …) as nested tooltips
-    const traitCol = data.cols.indexOf('special') - 1;
-    const fmt = (cells: string[]) => cells.map((c, k) => (k === traitCol ? c.split('\n').map((l) => linkify(l)).join('\n') : c));
+    // Known terms (technology, ranks, awards …) as nested tooltips; resources with their own tooltip.
+    const resCol = data.cols.indexOf('resources') - 1;
+    const fmt = (cells: string[], type: number) => cells.map((c, k) => (k === resCol ? resourceTerms(UNIT_TYPES[type].resources) : linkLines(c)));
     const rawBase = u.replaces !== undefined ? data.rows[u.replaces].slice(1) : null;
-    const stats = fmt(data.rows[i].slice(1));
-    const baseStats = rawBase && fmt(rawBase);
+    const stats = fmt(data.rows[i].slice(1), i);
+    const baseStats = rawBase && fmt(rawBase, u.replaces!);
     // Highlight differences – in multi-line cells (Special) only the new lines.
     const diff = (c: string, k: number): string => {
       if (!baseStats || !rawBase || baseStats[k] === c) return c;
@@ -115,22 +131,97 @@ function unitTable(): string {
   return table(data.head, rows, (k) => `data-entry="${order[k]}" data-unit="${order[k]}"${UNIT_TYPES[order[k]].replaces !== undefined ? ' class="unique"' : ''}`);
 }
 
+/** Resources: kind and required improvement as terms with their own tooltip. */
+function resourceTable(): string {
+  const data = catalog('resources');
+  const kindCol = data.cols.indexOf('kind');
+  const reqCol = data.cols.indexOf('requires');
+  const rows = RESOURCES.flatMap((r, i) => (r ? [i] : [])).map((i, k) => data.rows[k].map((c, col) => {
+    const key = RESOURCES[i]!.key;
+    if (col === kindCol) return tipTerm(`resourcekind:${RESOURCES[i]!.kind}`, esc(c));
+    if (col === reqCol && RESOURCE_IMPROVEMENT[key]) return tipTerm(`improvement:${RESOURCE_IMPROVEMENT[key]}`, esc(c));
+    return esc(c);
+  }));
+  return table(data.head, rows);
+}
+
+/**
+ * Preview tile per row of the terrain table (same order as the catalog: terrains, reliefs, features) –
+ * reliefs and features on a typical ground.
+ */
+function terrainSpecs(): TileSpec[] {
+  const onFeature: Record<number, TileSpec> = {
+    [Feature.Forest]: [Terrain.Grassland, Relief.Flat, Feature.Forest], [Feature.Jungle]: [Terrain.Grassland, Relief.Flat, Feature.Jungle],
+    [Feature.Ice]: [Terrain.Ocean, Relief.Flat, Feature.Ice], [Feature.Floodplain]: [Terrain.Desert, Relief.Flat, Feature.Floodplain],
+  };
+  return [
+    ...TERRAIN.map((_, i): TileSpec => [i, Relief.Flat, Feature.None]),
+    ...RELIEF.slice(1).map((_, i): TileSpec => [i + 1 === Relief.Mountain ? Terrain.Plains : Terrain.Grassland, i + 1, Feature.None]),
+    ...FEATURE.slice(1).map((_, i): TileSpec => onFeature[i + 1] ?? [Terrain.Grassland, Relief.Flat, i + 1]),
+  ];
+}
+
+/** Terrain: hex tile preview before the name (images rendered after the table appears, see fillTilePreviews). */
+function terrainTable(): string {
+  const data = catalog('terrain');
+  return table(data.head, data.rows.map((r, k) => r.map((c, col) => (col === 0
+    ? `<span class="unit-name"><img class="tile-preview" alt="" data-tile="${k}"><span>${esc(c)}</span></span>` : linkLines(c)))));
+}
+
+/** Render the terrain previews (Pixi, loaded on demand) and put them into the table. */
+function fillTilePreviews(root: HTMLElement): void {
+  const imgs = root.querySelectorAll<HTMLImageElement>('img.tile-preview');
+  if (!imgs.length) return;
+  void import('../render/tilePreview').then(({ tilePreviewUrls }) => tilePreviewUrls(terrainSpecs(), options.tileStyle)).then((urls) => {
+    imgs.forEach((img) => {
+      const url = urls[Number(img.dataset.tile)];
+      if (url) img.src = url;
+    });
+  }).catch(() => undefined);
+}
+
+/** Leader traits: every leader with their own tooltip (portrait, traits, short text). */
+function traitTable(): string {
+  const data = catalog('traits');
+  const keys = Object.keys(TRAITS) as TraitKey[];
+  const leaderCol = data.cols.indexOf('leaders');
+  return table(data.head, data.rows.map((row, k) => row.map((c, col) => {
+    if (col === 0) return esc(c);
+    if (col !== leaderCol) return linkLines(c);
+    return PERSONAS.flatMap((p, slot) => p.leaders.flatMap((l, r) => (l.traits.includes(keys[k])
+      ? [`${tipTerm(`leader:${slot}.${r}`, esc(N.leaderName(slot, r)))} (${esc(N.peopleName(slot))})`] : []))).join('\n') || '–';
+  })));
+}
+
+/** Technologies: prerequisites and everything unlocked as terms with their own tooltip. */
+function techTable(): string {
+  const data = catalog('techs');
+  const pre = data.cols.indexOf('prereqs');
+  const unl = data.cols.indexOf('unlocks');
+  const rows = data.rows.map((r, id) => r.map((c, col) => {
+    if (col === pre) return TECHS[id].prereqs.map((p) => tipTerm(`tech:${p}`, esc(N.techName(p)))).join(', ') || '–';
+    if (col === unl) return techUnlockHtml(id).join('\n') || '–';
+    return esc(c);
+  }));
+  return table(data.head, rows);
+}
+
 function content(tab: Tab): string {
   switch (tab) {
     case 'basics':
       return `<div class="hb-basics">
-        <section class="hb-first-turns"><h4>${t('hb.basics.title')}</h4><p>${t('hb.basics.intro')}</p>
-          <ol class="hb-steps"><li><strong>${t('hb.basics.found')}</strong><p>${t('hb.basics.foundText')}</p></li>
-          <li><strong>${t('hb.basics.research')}</strong><p>${t('hb.basics.researchText')}</p><button type="button" data-tab="techs">${t('hb.basics.researchLink')}</button></li>
-          <li><strong>${t('hb.basics.orders')}</strong><p>${t('hb.basics.ordersText')}</p><button type="button" data-tab="units">${t('hb.basics.ordersLink')}</button></li>
-          <li><strong>${t('hb.basics.endTurn')}</strong><p>${t('hb.basics.endTurnText')}</p></li></ol></section>
+        <section class="hb-first-turns"><h4>${t('hb.basics.title')}</h4><p>${linkify(t('hb.basics.intro'))}</p>
+          <ol class="hb-steps"><li><strong>${t('hb.basics.found')}</strong><p>${linkify(t('hb.basics.foundText'))}</p></li>
+          <li><strong>${t('hb.basics.research')}</strong><p>${linkify(t('hb.basics.researchText'))}</p><button type="button" data-tab="techs">${t('hb.basics.researchLink')}</button></li>
+          <li><strong>${t('hb.basics.orders')}</strong><p>${linkify(t('hb.basics.ordersText'))}</p><button type="button" data-tab="units">${t('hb.basics.ordersLink')}</button></li>
+          <li><strong>${t('hb.basics.endTurn')}</strong><p>${linkify(t('hb.basics.endTurnText'))}</p></li></ol></section>
         <aside class="hb-field-notes"><h4>${t('hb.basics.notes')}</h4>
-          <div><h5>${t('hb.basics.growth')}</h5><p>${t('hb.basics.growthText')}</p><button type="button" data-tab="buildings">${t('hb.basics.growthLink')}</button></div>
-          <div><h5>${t('hb.basics.land')}</h5><p>${t('hb.basics.landText')}</p><button type="button" data-tab="resources">${t('hb.basics.landLink')}</button></div>
-          <div><h5>${t('hb.basics.battles')}</h5><p>${t('hb.basics.battlesText')}</p><button type="button" data-tab="terrain">${t('hb.basics.battlesLink')}</button></div>
+          <div><h5>${t('hb.basics.growth')}</h5><p>${linkify(t('hb.basics.growthText'))}</p><button type="button" data-tab="buildings">${t('hb.basics.growthLink')}</button></div>
+          <div><h5>${t('hb.basics.land')}</h5><p>${linkify(t('hb.basics.landText'))}</p><button type="button" data-tab="resources">${t('hb.basics.landLink')}</button></div>
+          <div><h5>${t('hb.basics.battles')}</h5><p>${linkify(t('hb.basics.battlesText'))}</p><button type="button" data-tab="terrain">${t('hb.basics.battlesLink')}</button></div>
         </aside>
-        <section class="hb-victory"><h4>${t('hb.basics.victory')}</h4><p>${t('hb.basics.victoryText')}</p><button type="button" data-tab="wonders">${t('hb.basics.victoryLink')}</button></section>
-        <section class="hb-online"><h4>${t('hb.basics.online')}</h4><p>${t('hb.basics.onlineText')}</p></section>
+        <section class="hb-victory"><h4>${t('hb.basics.victory')}</h4><p>${linkify(t('hb.basics.victoryText'))}</p><button type="button" data-tab="wonders">${t('hb.basics.victoryLink')}</button></section>
+        <section class="hb-online"><h4>${t('hb.basics.online')}</h4><p>${linkify(t('hb.basics.onlineText'))}</p></section>
       </div>`;
     case 'units':
       return unitTable();
@@ -147,7 +238,7 @@ function content(tab: Tab): string {
           const url = leaderImageUrl(l.name);
           const img = leaderBio(l.name)?.image;
           const face = url && img ? `<img class="leader-face hb" alt="" src="${url}" title="${esc(t('hb.imageCredit', { artist: img.artist, license: img.license }))}">` : '';
-          return `<div class="leader-row">${face}<b>${esc(N.leaderName(i, r))}</b><span class="trait-list">${l.traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${esc(N.traitName(k))}`)).join('')}</span></div>`;
+          return `<div class="leader-row">${face}<b>${tipTerm(`leader:${i}.${r}`, esc(N.leaderName(i, r)))}</b><span class="trait-list">${l.traits.map((k) => tipTerm(`trait:${k}`, `${TRAITS[k].icon} ${esc(N.traitName(k))}`)).join('')}</span></div>`;
         }).join('');
         const u = PERSONAS[i].unique;
         const base = UNIT_TYPES[u].replaces ?? u;
@@ -157,9 +248,17 @@ function content(tab: Tab): string {
       });
       return table(data.head, rows) + leaderCredits();
     }
+    case 'resources':
+      return resourceTable();
+    case 'techs':
+      return techTable();
+    case 'traits':
+      return traitTable();
+    case 'terrain':
+      return terrainTable();
     default: {
       const data = catalog(tab);
-      return table(data.head, data.rows);
+      return table(data.head, data.rows.map((r) => r.map((c, k) => (k === 0 ? esc(c) : linkLines(c)))));
     }
   }
 }
@@ -169,10 +268,12 @@ export interface HandbookOptions {
   unitStyle: UnitStyle;
   /** Player color for the unit images. */
   color: number;
+  /** Terrain previews as on the map: simple view or detailed view at the current quality level. */
+  tileStyle: TileStyle;
 }
 
 let current: Tab = 'basics';
-let options: HandbookOptions = { unitStyle: 'lowpoly', color: PLAYER_COLORS[0] };
+let options: HandbookOptions = { unitStyle: 'lowpoly', color: PLAYER_COLORS[0], tileStyle: 2 };
 let query = '';
 let returnFocus: HTMLElement | null = null;
 
@@ -199,7 +300,10 @@ function renderReading(el: HTMLElement): void {
     reading.innerHTML = matches.length
       ? `<ol class="hb-search-results">${matches.map((entry) => `<li><button type="button" data-result-tab="${entry.tab}" data-result-entry="${entry.entry}"><span class="hb-result-chapter">${esc(entry.chapter)}</span><strong>${esc(entry.name)}</strong><span>${esc(entry.text.replace(/\n/g, ' ').slice(0, 240))}${entry.text.length > 240 ? '…' : ''}</span></button></li>`).join('')}</ol>`
       : `<div class="hb-no-results"><h4>${esc(t('hb.noResults'))}</h4><p>${esc(t('hb.noResultsText'))}</p><button type="button" data-clear-search>${esc(t('hb.clearSearch'))}</button></div>`;
-  } else reading.innerHTML = content(current);
+  } else {
+    reading.innerHTML = content(current);
+    fillTilePreviews(reading);
+  }
   reading.scrollTop = 0;
   reading.scrollLeft = 0;
   el.querySelectorAll<HTMLElement>('.hb-sidebar [data-tab]').forEach((button) => {

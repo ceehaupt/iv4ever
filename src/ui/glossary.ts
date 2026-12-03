@@ -1,13 +1,18 @@
 /**
- * Glossary for nested tooltips: for every term (trait, unit, building, technology, rank, award, game concept)
+ * Glossary for nested tooltips: for every term (trait, unit, building, technology, rank, award, improvement, resource kind, game concept)
  * an entry from the rule tables. Known terms in texts automatically become links (`<span data-tip="…">`)
  * that have a tooltip of their own. Pure and DOM-free. Texts in the current language (src/i18n).
  */
 import { type Key, lang, type Lang, t, tUnchecked } from '../i18n';
 import * as N from '../i18n/rules';
 import { BUILDINGS } from '../sim/rules/buildings';
-import { techUnlocks, unitTraits } from '../sim/rules/catalog';
+import { DOCTRINES } from '../sim/rules/doctrines';
+import { CLEAR_TECH, CLEAR_TURNS, IMPROVEMENTS, RESOURCE_IMPROVEMENT, ROAD_TECH, ROAD_TURNS } from '../sim/rules/improvements';
+import { RESOURCES } from '../sim/rules/resources';
+import { peopleWith, techUnlocks, unitTraits } from '../sim/rules/catalog';
+import { PERSONAS } from '../sim/rules/leaders';
 import { TECHS, techCost } from '../sim/rules/techs';
+import { leaderBio } from './leaderBios';
 import { TRAITS, type TraitKey } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS, xpForLevel } from '../sim/rules/veterancy';
@@ -19,10 +24,14 @@ export interface TipEntry {
   kind: string;
   /** Text; lines separated by "\n". Known terms are linked when displayed. */
   body: string;
+  /** Traits shown before the body – only their names, each with its own tooltip for the effect (leaders). */
+  traits?: readonly TraitKey[];
+  /** Plain text in small print below the body (sources, licenses); not linked. */
+  credit?: string;
 }
 
 /** Game concepts without a rule table of their own – texts (glossary.<concept>.*) follow docs/RULES.md. */
-const CONCEPTS = ['experienced', 'wonder', 'traderoute', 'faith', 'doctrine', 'upheaval', 'award'] as const;
+const CONCEPTS = ['experienced', 'wonder', 'traderoute', 'faith', 'doctrine', 'upheaval', 'award', 'mood', 'unrest', 'supply', 'tradenetwork', 'culture', 'upkeep', 'pollution'] as const;
 type Concept = (typeof CONCEPTS)[number];
 /** Title, body or spellings ("|"-separated) of a concept in the current language. */
 const conceptText = (c: Concept, part: 'title' | 'body' | 'aliases'): string => tUnchecked(`glossary.${c}.${part}` satisfies Key);
@@ -30,7 +39,7 @@ const conceptText = (c: Concept, part: 'title' | 'body' | 'aliases'): string => 
 /** Buildings with additional spellings (plural, glossary.plural.<key>). */
 const BUILDING_PLURALS = ['palisade', 'castle', 'harbor'] as const;
 
-/** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `concept:wonder`). */
+/** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `improvement:2`, `resource:5`, `leader:3.1`, `job:road`, `doctrine:3`, `resourcekind:1`, `concept:wonder`). */
 export function tipEntry(id: string): TipEntry | null {
   const [kind, key] = id.split(':');
   switch (kind) {
@@ -82,6 +91,57 @@ export function tipEntry(id: string): TipEntry | null {
       const a = AWARDS[i];
       return a ? { title: N.awardName(i), icon: a.icon, kind: t('tip.kindAward'), body: t('tip.awardBody', { description: N.awardDescription(i), need: a.need, deed: N.awardDeed(i) }) } : null;
     }
+    case 'improvement': {
+      const id = Number(key);
+      const im = IMPROVEMENTS[id];
+      if (!im) return null;
+      const yields = yieldText(im.delta);
+      const taps = RESOURCES.flatMap((r, i) => (r && RESOURCE_IMPROVEMENT[r.key] === id ? [N.resourceName(i)] : []));
+      return {
+        title: N.improvementName(id), icon: im.icon, kind: t('tip.kindImprovement'),
+        body: [t('tip.improvementWork', { tech: N.techName(im.tech), turns: im.turns }), yields ? t('tip.improvementYield', { yields }) : '',
+          taps.length ? t('tip.improvementTaps', { list: taps.join(', ') }) : ''].filter(Boolean).join('\n'),
+      };
+    }
+    case 'job': {
+      if (key === 'road') return { title: N.jobName('road'), icon: '🛤️', kind: t('tip.kindImprovement'), body: `${t('tip.improvementWork', { tech: N.techName(ROAD_TECH), turns: ROAD_TURNS })}\n${t('tip.roadBody')}` };
+      if (key === 'clear') return { title: t('tech.clearForest'), icon: '🪓', kind: t('tip.kindJob'), body: `${t('tip.improvementWork', { tech: N.techName(CLEAR_TECH), turns: CLEAR_TURNS })}\n${t('tip.clearBody')}` };
+      return null;
+    }
+    case 'doctrine': {
+      const i = Number(key);
+      const d = DOCTRINES[i];
+      if (!d) return null;
+      return { title: N.doctrineName(i), icon: '📜', kind: t('tip.kindDoctrine', { category: N.doctrineCategoryName(d.category) }),
+        body: [d.tech !== null ? t('tip.requires', { tech: N.techName(d.tech) }) : '', N.doctrineDescription(i)].filter(Boolean).join('\n') };
+    }
+    case 'leader': {
+      // key = "<civilization slot>.<leader index>"
+      const [slot, r] = key.split('.').map(Number);
+      const l = PERSONAS[slot]?.leaders[r];
+      if (!l) return null;
+      const bio = leaderBio(l.name);
+      const credit = bio ? [t('tip.leaderText', { article: bio.article, license: bio.textLicense.name }), bio.image ? t('tip.leaderImage', { artist: bio.image.artist, license: bio.image.license }) : ''].filter(Boolean).join(' · ') : undefined;
+      return {
+        title: N.leaderName(slot, r), kind: t('tip.kindLeader', { people: N.peopleName(slot) }),
+        traits: l.traits, body: bio?.text ?? '', credit,
+      };
+    }
+    case 'resource': {
+      const i = Number(key);
+      const r = RESOURCES[i];
+      if (!r) return null;
+      const imp = RESOURCE_IMPROVEMENT[r.key];
+      return {
+        title: N.resourceName(i), icon: r.icon, kind: t('tip.kindResource', { kind: N.resourceKindName(r.kind) }),
+        body: [t('tip.improvementYield', { yields: yieldText(r.delta) }), imp ? t('tip.resourceNeeds', { improvement: N.improvementName(imp) }) : ''].filter(Boolean).join('\n'),
+      };
+    }
+    case 'resourcekind': {
+      const kind = Number(key);
+      const body = ([t('tip.resourceKindBonus'), t('tip.resourceKindLuxury'), t('tip.resourceKindStrategic')] as const)[kind];
+      return body ? { title: N.resourceKindName(kind), kind: t('tip.kindResourceKind'), body } : null;
+    }
     case 'concept': {
       const c = key as Concept;
       return CONCEPTS.includes(c) ? { title: conceptText(c, 'title'), kind: t('tip.kindConcept'), body: conceptText(c, 'body') } : null;
@@ -112,6 +172,11 @@ function aliases(): { re: RegExp; ids: Map<string, string> } {
   return entry;
 }
 
+/** Non-zero yields as "+1 🍞 +2 ⚒️". */
+function yieldText(d: { food: number; prod: number; trade: number }): string {
+  return ([[d.food, '🍞'], [d.prod, '⚒️'], [d.trade, '💰']] as const).filter(([v]) => v).map(([v, s]) => `+${v} ${s}`).join(' ');
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /**
@@ -131,10 +196,36 @@ export function linkify(text: string, self?: string, focusable = true): string {
   });
 }
 
+/**
+ * What a technology unlocks, as HTML with nested tooltips (buildings, improvements, units, doctrines, terms in effects).
+ * Same order as techUnlocks. focusable = false inside buttons (technology cards).
+ */
+export function techUnlockHtml(id: number, focusable = true): string[] {
+  const term = (tip: string, label: string) => tipTerm(tip, label, focusable);
+  const out: string[] = [];
+  BUILDINGS.forEach((b, i) => {
+    if (b.tech === id) out.push(`${b.icon} ${term(`building:${b.key}`, esc(N.buildingName(i)))}${b.wonder ? ` (${esc(t('tech.worldWonder'))})` : ''}`);
+  });
+  IMPROVEMENTS.forEach((imp, i) => {
+    if (imp && imp.tech === id) out.push(`${imp.icon} ${term(`improvement:${i}`, esc(N.improvementName(i)))}`);
+  });
+  UNIT_TYPES.forEach((u, k) => {
+    if (u.tech === id) out.push(`${u.icon} ${term(`unit:${k}`, esc(N.unitName(k)))}${u.replaces !== undefined ? ` (${esc(peopleWith(u))})` : ''}`);
+  });
+  DOCTRINES.forEach((d, i) => {
+    if (d.tech === id) out.push(`📜 ${term(`doctrine:${i}`, esc(N.doctrineName(i)))}`);
+  });
+  if (id === ROAD_TECH) out.push(`🛤️ ${term('job:road', esc(N.jobName('road')))}`);
+  if (id === CLEAR_TECH) out.push(`🪓 ${term('job:clear', esc(t('tech.clearForest')))}`);
+  const effect = N.techEffect(id);
+  if (effect) out.push(`✨ ${linkify(effect, `tech:${id}`, focusable)}`);
+  return out;
+}
+
 /** Finished tooltip content (HTML) for an ID. */
 export function tipHtml(id: string): string {
   const e = tipEntry(id);
   if (!e) return '';
   return `<header><strong>${e.icon ? `${e.icon} ` : ''}${esc(e.title)}</strong><small>${esc(e.kind)}</small></header>
-    <div class="tt-body">${e.body.split('\n').map((line) => `<p>${linkify(line, id)}</p>`).join('')}</div>`;
+    <div class="tt-body">${e.traits?.length ? `<p class="tt-traits">${e.traits.map((k) => `${TRAITS[k].icon} ${tipTerm(`trait:${k}`, esc(N.traitName(k)))}`).join(' · ')}</p>` : ''}${(e.body ? e.body.split('\n') : []).map((line) => `<p>${linkify(line, id)}</p>`).join('')}</div>${e.credit ? `<small class="tt-credit">${esc(e.credit)}</small>` : ''}`;
 }

@@ -216,6 +216,24 @@ function drawTile(
   }
 }
 
+/**
+ * A single tile as in the simple view (handbook preview): surface, waves, hills, mountain, forest or jungle.
+ * `seed` varies the tree positions.
+ */
+export function drawTilePreview(g: GraphicsContext, t: number, rl: number, f: number, cx: number, cy: number, seed = 1): void {
+  const base = surfaceColor(t, rl, f);
+  g.poly(topPoly(cx, cy)).fill(base).stroke({ width: 1, color: shade(base, 0.7) });
+  if (isWater(t)) {
+    if (f !== Feature.Ice) waves(g, cx, cy, 0.8, shade(base, 1.18));
+  } else if (rl === Relief.Mountain) {
+    mountain(g, cx, cy, t === Terrain.Snow || t === Terrain.Tundra, CLEAR);
+  } else {
+    if (rl === Relief.Hill) hills(g, cx, cy, base, CLEAR);
+    if (f === Feature.Forest) forest(g, cx, cy, 0, 0, seed, t === Terrain.Tundra, CLEAR);
+    else if (f === Feature.Jungle) jungle(g, cx, cy, 0, 0, seed, CLEAR);
+  }
+}
+
 /** Pollution: gray soot stains over the tile. */
 function smog(g: GraphicsContext, cx: number, cy: number, h: number, tint: Tint): void {
   const color = tint(0x3a3a3a);

@@ -3,44 +3,14 @@ import { t } from '../i18n';
 import * as N from '../i18n/rules';
 import { canResearch, costTowards, nextStepTowards, TECHS, techCost } from '../sim/rules/techs';
 
-import { peopleWith, techUnlocks } from '../sim/rules/catalog';
-import { BUILDINGS } from '../sim/rules/buildings';
-import { DOCTRINES } from '../sim/rules/doctrines';
-import { CLEAR_TECH, IMPROVEMENTS, ROAD_TECH } from '../sim/rules/improvements';
-import { UNIT_TYPES } from '../sim/rules/units';
-import { linkify, tipTerm } from './glossary';
+import { techUnlocks } from '../sim/rules/catalog';
+import { techUnlockHtml, tipTerm } from './glossary';
 import { closeTooltips, installTooltips } from './tooltip';
 import { bindWindowFocus, escapeUi, gameHeader, replaceWindowContents } from './gameChrome';
 
 export { techUnlocks };
 
 const plural = (n: number) => t('tech.turns', { n });
-
-/**
- * What a technology unlocks, as HTML with nested tooltips (buildings, units, terms in effects).
- * The links are not focusable because they sit inside the card (a button). Same order as techUnlocks.
- */
-function unlockHtml(id: number): string[] {
-  const term = (tip: string, label: string) => tipTerm(tip, label, false);
-  const out: string[] = [];
-  BUILDINGS.forEach((b, i) => {
-    if (b.tech === id) out.push(`${b.icon} ${term(`building:${b.key}`, escapeUi(N.buildingName(i)))}${b.wonder ? ` (${t('tech.worldWonder')})` : ''}`);
-  });
-  IMPROVEMENTS.forEach((imp, i) => {
-    if (imp && imp.tech === id) out.push(`${imp.icon} ${escapeUi(N.improvementName(i))}`);
-  });
-  UNIT_TYPES.forEach((u, k) => {
-    if (u.tech === id) out.push(`${u.icon} ${term(`unit:${k}`, escapeUi(N.unitName(k)))}${u.replaces !== undefined ? ` (${escapeUi(peopleWith(u))})` : ''}`);
-  });
-  DOCTRINES.forEach((d, i) => {
-    if (d.tech === id) out.push(`📜 ${escapeUi(N.doctrineName(i))}`);
-  });
-  if (id === ROAD_TECH) out.push(`🛤️ ${escapeUi(N.jobName('road'))}`);
-  if (id === CLEAR_TECH) out.push(`🪓 ${escapeUi(t('tech.clearForest'))}`);
-  const effect = N.techEffect(id);
-  if (effect) out.push(`✨ ${linkify(effect, `tech:${id}`, false)}`);
-  return out;
-}
 
 /** Inverse of the prerequisites: follow-up technologies per technology. */
 const DEPENDENTS: number[][] = TECHS.map(() => []);
@@ -372,7 +342,7 @@ export class TechPanel {
             .map((p) => `<span class="req${known[p] ? ' met' : ''}">${tipTerm(`tech:${p}`, escapeUi(N.techName(p)), false)}</span>`)
             .join(', ')}</span>`
         : `<span class="reqs none">${t('tech.noPrereqs')}</span>`;
-      const unlocks = unlockHtml(id);
+      const unlocks = techUnlockHtml(id, false);
       const cost = known[id] ? t('tech.researched') : `${techCost(id)} 🔬`;
       const turns = !known[id] && r.perTurn > 0 ? ` · ~${plural(Math.ceil(costTowards(known, id) / r.perTurn))}` : '';
       return `<button type="button" class="tech ${state}" data-tech="${id}">

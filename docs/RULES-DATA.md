@@ -25,48 +25,62 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | Portuguese | Manuel I: ⚓ Seafaring, 🙏 Devout<br>John II: ⚓ Seafaring, 📜 Scholarly | 🧗 Bandeirante (replaces Scout) | Lisbon |
 | Zulu | Shaka: ⚔️ Martial, 🌾 Agrarian | 🐂 Iklwa Warrior (replaces Spearman) | KwaBulawayo |
 
+## Leader traits
+
+| Trait | Effect | Leaders |
+|---|---|---|
+| 📜 Scholarly | +15% research. | Pericles (Greeks)<br>Harsha (Indians)<br>Kangxi (Chinese)<br>Otto I (Germans)<br>John II (Portuguese) |
+| 🏛️ Builder | World wonders cost 20% less. | Augustus (Romans)<br>Hatshepsut (Egyptians)<br>Shapur I (Persians)<br>Ahuitzotl (Aztecs)<br>Murad II (Ottomans)<br>Viracocha Inca (Inca)<br>Toyotomi Hideyoshi (Japanese)<br>Henry IV (French)<br>Charles IV (Germans) |
+| 💰 Trader | +1 trade in every city, trade routes +50%. | Hadrian (Romans)<br>Cyrus II (Persians)<br>Chandragupta (Indians)<br>Mehmed II (Ottomans)<br>Toyotomi Hideyoshi (Japanese)<br>Möngke Khan (Mongols)<br>Tang Taizong (Chinese)<br>Cnut the Great (Norsemen)<br>Charles IV (Germans)<br>Alfred the Great (English) |
+| ⚓ Seafaring | Ships and harbors cost 30% less, new ships are battle-hardened. | Pericles (Greeks)<br>Themistocles (Greeks)<br>Harald Fairhair (Norsemen)<br>Alfred the Great (English)<br>Manuel I (Portuguese)<br>John II (Portuguese) |
+| ⛺ Expansive | Settlers cost 20% less. | Thutmose III (Egyptians)<br>Cyrus II (Persians)<br>Ahuitzotl (Aztecs)<br>Viracocha Inca (Inca)<br>Kublai Khan (Mongols)<br>Tang Taizong (Chinese)<br>Harald Fairhair (Norsemen)<br>Charles V (Spanish) |
+| ⚔️ Martial | New land units are battle-hardened (start one rank higher, e.g. as Veteran). | Augustus (Romans)<br>Themistocles (Greeks)<br>Thutmose III (Egyptians)<br>Shapur I (Persians)<br>Itzcóatl (Aztecs)<br>Murad II (Ottomans)<br>Tokugawa Ieyasu (Japanese)<br>Kublai Khan (Mongols)<br>Möngke Khan (Mongols)<br>Cnut the Great (Norsemen)<br>Ferdinand III (Spanish)<br>Shaka (Zulu) |
+| 🛡️ Defensive | Cities +25% defense, palisades and castles cost half. | Hadrian (Romans)<br>Mehmed II (Ottomans)<br>Túpac Yupanqui (Inca)<br>Tokugawa Ieyasu (Japanese)<br>Louis IX (French)<br>Otto I (Germans)<br>Henry II (English) |
+| 🌾 Agrarian | Workers work 25% faster. | Túpac Yupanqui (Inca)<br>Kangxi (Chinese)<br>Henry IV (French)<br>Henry II (English)<br>Shaka (Zulu) |
+| 🙏 Devout | +50% faith, doctrine changes without upheaval. | Hatshepsut (Egyptians)<br>Itzcóatl (Aztecs)<br>Chandragupta (Indians)<br>Harsha (Indians)<br>Louis IX (French)<br>Charles V (Spanish)<br>Ferdinand III (Spanish)<br>Manuel I (Portuguese) |
+
 ## Terrain
 
 | Terrain | Yields | Note |
 |---|---|---|
-| Ocean | 🌾1 ⚒️0 💰1 | Water – ships only |
-| Coast | 🌾2 ⚒️0 💰1 | Water – ships only |
-| Grassland | 🌾2 ⚒️0 💰0 |  |
-| Plains | 🌾1 ⚒️1 💰0 |  |
-| Desert | 🌾0 ⚒️1 💰0 |  |
-| Tundra | 🌾1 ⚒️0 💰0 |  |
-| Snow | 🌾0 ⚒️0 💰0 |  |
-| Lake | 🌾2 ⚒️0 💰2 | Water – ships only |
+| Ocean | 🍞1 ⚒️0 💰1 | Water – ships only |
+| Coast | 🍞2 ⚒️0 💰1 | Water – ships only |
+| Grassland | 🍞2 ⚒️0 💰0 |  |
+| Plains | 🍞1 ⚒️1 💰0 |  |
+| Desert | 🍞0 ⚒️1 💰0 |  |
+| Tundra | 🍞1 ⚒️0 💰0 |  |
+| Snow | 🍞0 ⚒️0 💰0 |  |
+| Lake | 🍞2 ⚒️0 💰2 | Water – ships only |
 | Hills | +1 ⚒️ | Movement 2, defense +25% |
 | Mountains | +0 ⚒️ | impassable |
-| Forest | 🌾0 ⚒️1 💰0 | Movement 2, defense +25% |
-| Jungle | 🌾-1 ⚒️0 💰0 | Movement 2, defense +15% |
-| Pack Ice | 🌾0 ⚒️0 💰0 | impassable |
-| Floodplain | 🌾2 ⚒️0 💰0 | Movement 1, defense +0% |
+| Forest | 🍞0 ⚒️1 💰0 | Movement 2, defense +25% |
+| Jungle | 🍞-1 ⚒️0 💰0 | Movement 2, defense +15% |
+| Pack Ice | 🍞0 ⚒️0 💰0 | impassable |
+| Floodplain | 🍞2 ⚒️0 💰0 | Movement 1, defense +0% |
 
 ## Resources
 
 | Resource | Kind | Bonus | Requires |
 |---|---|---|---|
-| 🌾 Wheat | Bonus | 🌾1 ⚒️0 💰0 | Farm |
-| 🍚 Rice | Bonus | 🌾1 ⚒️0 💰0 | Farm |
-| 🐄 Cattle | Bonus | 🌾1 ⚒️1 💰0 | Pasture |
-| 🐑 Sheep | Bonus | 🌾1 ⚒️0 💰1 | Pasture |
-| 🦌 Game | Bonus | 🌾1 ⚒️0 💰0 | Hunting Camp |
-| 🐟 Fish | Bonus | 🌾2 ⚒️0 💰0 | Fishing Boats |
-| 🪨 Stone | Bonus | 🌾0 ⚒️2 💰0 | Quarry |
-| 🌴 Dates | Bonus | 🌾1 ⚒️0 💰1 | Plantation |
-| 🍇 Wine | Luxury | 🌾0 ⚒️0 💰2 | Plantation |
-| 🌶️ Spices | Luxury | 🌾0 ⚒️0 💰2 | Plantation |
-| 🧵 Silk | Luxury | 🌾0 ⚒️0 💰2 | Plantation |
-| 🧂 Salt | Luxury | 🌾0 ⚒️1 💰1 | Mine |
-| 💎 Gems | Luxury | 🌾0 ⚒️0 💰3 | Mine |
-| 🪙 Gold | Luxury | 🌾0 ⚒️0 💰3 | Mine |
-| 🦊 Furs | Luxury | 🌾0 ⚒️0 💰2 | Hunting Camp |
-| 🦪 Pearls | Luxury | 🌾0 ⚒️0 💰2 | Fishing Boats |
-| 🥉 Copper | Strategic | 🌾0 ⚒️1 💰0 | Mine |
-| ⛓️ Iron | Strategic | 🌾0 ⚒️1 💰0 | Mine |
-| 🐎 Horses | Strategic | 🌾0 ⚒️1 💰0 | Pasture |
+| 🌾 Wheat | Bonus | 🍞1 ⚒️0 💰0 | Farm |
+| 🍚 Rice | Bonus | 🍞1 ⚒️0 💰0 | Farm |
+| 🐄 Cattle | Bonus | 🍞1 ⚒️1 💰0 | Pasture |
+| 🐑 Sheep | Bonus | 🍞1 ⚒️0 💰1 | Pasture |
+| 🦌 Game | Bonus | 🍞1 ⚒️0 💰0 | Hunting Camp |
+| 🐟 Fish | Bonus | 🍞2 ⚒️0 💰0 | Fishing Boats |
+| 🪨 Stone | Bonus | 🍞0 ⚒️2 💰0 | Quarry |
+| 🌴 Dates | Bonus | 🍞1 ⚒️0 💰1 | Plantation |
+| 🍇 Wine | Luxury | 🍞0 ⚒️0 💰2 | Plantation |
+| 🌶️ Spices | Luxury | 🍞0 ⚒️0 💰2 | Plantation |
+| 🧵 Silk | Luxury | 🍞0 ⚒️0 💰2 | Plantation |
+| 🧂 Salt | Luxury | 🍞0 ⚒️1 💰1 | Mine |
+| 💎 Gems | Luxury | 🍞0 ⚒️0 💰3 | Mine |
+| 🪙 Gold | Luxury | 🍞0 ⚒️0 💰3 | Mine |
+| 🦊 Furs | Luxury | 🍞0 ⚒️0 💰2 | Hunting Camp |
+| 🦪 Pearls | Luxury | 🍞0 ⚒️0 💰2 | Fishing Boats |
+| 🥉 Copper | Strategic | 🍞0 ⚒️1 💰0 | Mine |
+| ⛓️ Iron | Strategic | 🍞0 ⚒️1 💰0 | Mine |
+| 🐎 Horses | Strategic | 🍞0 ⚒️1 💰0 | Pasture |
 
 ## Units
 
@@ -205,7 +219,7 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | The Wheel | 2 | 42 | Agriculture | 🛤️ Road<br>✨ Workers build roads |
 | Writing | 3 | 70 | Pottery | 📚 Library |
 | Sailing | 2 | 42 | Fishing | ⚓ Harbor<br>🛶 Galley |
-| Irrigation | 3 | 70 | Pottery, The Wheel | 🪴 Terrace Gardens (world wonder)<br>✨ Farms +1 🌾 next to rivers and lakes |
+| Irrigation | 3 | 70 | Pottery, The Wheel | 🪴 Terrace Gardens (world wonder)<br>✨ Farms +1 🍞 next to rivers and lakes |
 | Calendar | 3 | 70 | Mysticism, Agriculture | 🌿 Plantation |
 | Woodworking | 3 | 70 | Bronze Working | 🪵 Lumber Mill |
 | Currency | 4 | 110 | Writing, The Wheel | 🏪 Market<br>🐪 Merchant<br>📜 Guild System |

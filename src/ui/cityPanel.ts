@@ -146,7 +146,7 @@ export class CityPanel {
         ${gameClose(t('city.close'))}
       </header><div class="city-content">
       <section>
-        <div class="row"><span>🌾 ${e(t('city.food'))} ${y.food} − ${r.foodUpkeep} = <b>${r.surplus >= 0 ? '+' : ''}${r.surplus}</b></span><small>${growth}</small></div>
+        <div class="row"><span>🍞 ${e(t('city.food'))} ${y.food} − ${r.foodUpkeep} = <b>${r.surplus >= 0 ? '+' : ''}${r.surplus}</b></span><small>${growth}</small></div>
         ${bar(o.foodStored, r.foodToGrow, 'food')}
         <small>${e(t('city.stored', { have: o.foodStored, need: r.foodToGrow }))}</small>
       </section>
@@ -165,7 +165,7 @@ export class CityPanel {
         <span>🛤️ ${e(t('city.network'))}</span><span>${c.capital ? e(t('city.networkCapital')) : r.connected ? e(t('city.connected')) : `${warn(t('city.notConnected'))} ${e(t('city.notConnectedHint'))}`}</span>
         <span>👥 ${e(t('city.specialists'))}</span><b>${r.specialists} <small>(+${r.specialists * 2} 💰)</small></b>
         <span>🙂 ${e(t('city.mood'))}</span><span>${e(t('city.limit', { n: r.moodLimit }))} · ${moodLine}</span>
-        <span>💧 ${e(t('city.supply'))}</span><span>${e(t('city.limit', { n: r.supplyLimit }))}${r.supplyDeficit ? ` · <span class="warn">−${r.supplyDeficit} 🌾</span>` : ` · ${e(t('city.sufficient'))}`}</span>
+        <span>💧 ${e(t('city.supply'))}</span><span>${e(t('city.limit', { n: r.supplyLimit }))}${r.supplyDeficit ? ` · <span class="warn">−${r.supplyDeficit} 🍞</span>` : ` · ${e(t('city.sufficient'))}`}</span>
         ${o.pollution ? `<span>🏭 ${e(t('city.pollution'))}</span>${warn(t('city.pollutionText', { n: o.pollution, pct: Math.min(100, o.pollution * 4) }))}` : ''}
         <span>🕊️ ${e(t('city.religion'))}</span><span>${c.religion ? e(c.holy ? t('city.holy', { religion: c.religion }) : c.religion) : e(t('city.noReligion'))}</span>
         <span>🎭 ${e(t('city.culture'))}</span><span>${e(t('city.cultureText', { culture: o.culture, perTurn: r.culture, radius: r.radius }))}${o.cultureToNext !== null ? e(t('city.nextRing', { n: o.cultureToNext })) : ''}</span>

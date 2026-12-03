@@ -418,7 +418,7 @@ export class Hud {
     this.info.innerHTML = `
       <h2>${esc(tileName(ter, rl, f))}</h2>
       <div class="yields">
-        <span title="${esc(t('city.food'))}">🌾 ${y.food}</span>
+        <span title="${esc(t('city.food'))}">🍞 ${y.food}</span>
         <span title="${esc(t('city.production'))}">⚒️ ${y.prod}</span>
         <span title="${esc(t('city.trade'))}">💰 ${y.trade}</span>
       </div>

@@ -114,7 +114,7 @@ export const rules: RulesTranslation = {
     wheel: { name: 'Rad', effect: 'Arbeiter bauen Straßen' },
     writing: { name: 'Schrift' },
     sailing: { name: 'Segeln' },
-    irrigation: { name: 'Bewässerung', effect: 'Farmen +1 🌾 an Flüssen und Seen' },
+    irrigation: { name: 'Bewässerung', effect: 'Farmen +1 🍞 an Flüssen und Seen' },
     calendar: { name: 'Kalender' },
     woodworking: { name: 'Holzhandwerk' },
     currency: { name: 'Währung' },

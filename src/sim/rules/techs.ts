@@ -87,7 +87,7 @@ export const TECHS: readonly TechType[] = [
   { key: 'wheel', name: 'The Wheel', tier: 2, prereqs: [T.Agriculture], effect: 'Workers build roads' },
   { key: 'writing', name: 'Writing', tier: 3, prereqs: [T.Pottery] },
   { key: 'sailing', name: 'Sailing', tier: 2, prereqs: [T.Fishing] },
-  { key: 'irrigation', name: 'Irrigation', tier: 3, prereqs: [T.Pottery, T.Wheel], effect: 'Farms +1 🌾 next to rivers and lakes' },
+  { key: 'irrigation', name: 'Irrigation', tier: 3, prereqs: [T.Pottery, T.Wheel], effect: 'Farms +1 🍞 next to rivers and lakes' },
   { key: 'calendar', name: 'Calendar', tier: 3, prereqs: [T.Mysticism, T.Agriculture] },
   { key: 'woodworking', name: 'Woodworking', tier: 3, prereqs: [T.BronzeWorking] },
   { key: 'currency', name: 'Currency', tier: 4, prereqs: [T.Writing, T.Wheel] },

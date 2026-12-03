@@ -806,6 +806,23 @@ export function setSurfaceWorldWidth(width: number): void {
   uniforms.update();
 }
 
+/**
+ * Run `fn` with a different shader quality and world width (offscreen previews), then restore the previous values.
+ * `fn` must render synchronously: the game's meshes share these settings.
+ */
+export function withSurfaceSettings<T>(level: number, worldWidth: number, fn: () => T): T {
+  const prevQuality = uniforms.uniforms.uQuality as number;
+  const prevWidth = uniforms.uniforms.uWorldWidth as number;
+  setSurfaceQuality(level);
+  setSurfaceWorldWidth(worldWidth);
+  try {
+    return fn();
+  } finally {
+    setSurfaceQuality(prevQuality);
+    setSurfaceWorldWidth(prevWidth);
+  }
+}
+
 /** Empty geometry (one degenerate triangle) for rows without known tiles. */
 function emptyGeometry(): Geometry {
   return makeGeometry(new Float32Array(6), new Float32Array(6), new Float32Array(9), new Float32Array(12), new Float32Array(12),

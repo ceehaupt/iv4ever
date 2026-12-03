@@ -744,7 +744,11 @@ async function toggleHandbook(): Promise<void> {
   }
   const { openHandbook } = await import('./ui/handbook');
   // Unit images as on the map: selected style, in your own color in the game.
-  openHandbook(handbookEl, { unitStyle: settings.unitStyle, ...(view ? { color: playerColor(view.human) } : {}) });
+  openHandbook(handbookEl, {
+    unitStyle: settings.unitStyle, ...(view ? { color: playerColor(view.human) } : {}),
+    // Terrain previews in the chosen map view and quality (auto: the level the renderer currently uses).
+    tileStyle: settings.graphics === 'detailed' ? renderer.qualityLevel : 'simple',
+  });
 }
 document.getElementById('handbookbtn')!.addEventListener('click', () => void toggleHandbook());
 document.getElementById('mainmenubtn')!.addEventListener('click', toMainMenu);
