@@ -102,9 +102,7 @@ export const ui = {
   'hud.rateAria': 'Research share',
   'hud.idleTitle': 'Jump to the next city without a build order',
   'hud.endTurn': 'End turn',
-  'hud.worldMap': 'World map',
   'hud.worldOverview': 'World overview',
-  'hud.dragNavigate': 'Drag to navigate',
   'hud.helpDefault': 'Drag / WASD: map · wheel: zoom · click: select · right-click or M: move/attack · Space: skip · F: fortify · B: found city · Tab: next unit · Enter: end turn · T: technologies · K: diplomacy · P: doctrines · F1: handbook · H: center on unit · G / Shift+R: grid/resources',
   'hud.help': (p: { pan: string; move: string; skip: string; fortify: string; explore: string; found: string; next: string; end: string; techs: string; diplomacy: string; doctrines: string; handbook: string; cursor: string }) =>
     `Drag / ${p.pan}: map · wheel: zoom · click: select · right-click or ${p.move}: move/attack · ` +

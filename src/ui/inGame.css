@@ -71,12 +71,9 @@ body.in-game .hud-surface, #worldmap.hud-surface {
 #turnpanel #endturn { display: flex; justify-content: space-between; align-items: center; min-height: 45px; padding: 12px 15px; font-size: 13px; }
 #turnpanel #endturn.pulse { animation: turn-ready 2.4s ease-in-out infinite; }
 @keyframes turn-ready { 50% { box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 0 16px rgb(232 198 123 / .18); } }
-#worldmap.hud-surface { position: relative; padding: 12px; overflow: hidden; flex-shrink: 0; }
-#worldmap header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--ui-heading); }
-#worldmap header strong { font: 400 16px var(--ui-font-display); }
-#worldmap header span { color: var(--ui-muted); }
-#worldmap #minimap { position: static; display: block; width: 100% !important; height: auto !important; max-width: none; border: 1px solid var(--ui-line); border-radius: 4px; background: #0a1623; box-shadow: inset 0 2px 6px #000; }
-#worldmap > small { display: block; text-align: center; color: var(--ui-muted); font-size: 9px; margin-top: 9px; }
+/* The map fills the whole box (no title, no hint text). */
+#worldmap.hud-surface { position: relative; padding: 0; overflow: hidden; flex-shrink: 0; }
+#worldmap #minimap { position: static; display: block; width: 100% !important; height: auto !important; max-width: none; border: 0; border-radius: 0; background: #0a1623; }
 .hud-intel-rail #log, .hud-intel-rail #info, .hud-intel-rail #chat { position: relative; inset: auto; width: 100%; min-width: 0; max-width: none; max-height: 26vh; overflow-y: auto; flex-shrink: 1; scrollbar-color: #4a6378 transparent; }
 .hud-intel-rail #info { margin-top: auto; padding: 18px; max-height: 34vh; font-size: 11px; }
 .hud-intel-rail #info h2 { color: var(--ui-heading); font: 400 22px/1.2 var(--ui-font-display); margin-bottom: 14px; }
@@ -281,8 +278,7 @@ body.in-game .tooltip h3, body.in-game .tooltip h4 { color: var(--ui-heading); f
   #turnpanel #diplobtn { grid-column: 2; grid-row: 2; }
   #turnpanel .rate { grid-column: 1 / -1; margin: 0; }
   #turnpanel #idlecities { grid-column: 1 / -1; }
-  #worldmap.hud-surface { position: fixed; top: 140px; right: 12px; width: 112px; padding: 6px; z-index: 2; }
-  #worldmap header, #worldmap > small { display: none; }
+  #worldmap.hud-surface { position: fixed; top: 140px; right: 12px; width: 112px; padding: 0; z-index: 2; }
   .hud-intel-rail { top: 140px; left: 12px; bottom: auto; width: calc(100vw - 148px); max-height: 24vh; gap: 8px; }
   .hud-intel-rail #log, .hud-intel-rail #info { padding: 12px; font-size: 10px; }
   .hud-intel-rail #log .event { font-size: 10px; }

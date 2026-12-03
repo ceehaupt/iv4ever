@@ -100,9 +100,7 @@ export const ui: Translation<typeof en> = {
   'hud.rateAria': 'Forschungsanteil',
   'hud.idleTitle': 'Zur nächsten Stadt ohne Bauauftrag springen',
   'hud.endTurn': 'Runde beenden',
-  'hud.worldMap': 'Weltkarte',
   'hud.worldOverview': 'Weltübersicht',
-  'hud.dragNavigate': 'Ziehen zum Navigieren',
   'hud.helpDefault': 'Ziehen / WASD: Karte · Mausrad: Zoom · Klick: auswählen · Rechtsklick oder M: bewegen/angreifen · Leertaste: aussetzen · F: befestigen · B: Stadt gründen · Tab: nächste Einheit · Enter: Runde beenden · T: Technologien · K: Diplomatie · P: Leitbilder · F1: Handbuch · H: auf Einheit zentrieren · G / Umschalt+R: Raster/Ressourcen',
   'hud.help': (p) =>
     `Ziehen / ${p.pan}: Karte · Mausrad: Zoom · Klick: auswählen · Rechtsklick oder ${p.move}: bewegen/angreifen · ` +
