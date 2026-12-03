@@ -1,11 +1,15 @@
+import { t } from '../i18n';
 import type { SaveMeta } from '../sim/save';
-import { saveButton } from './saveEntry';
+import { saveButton, saveLabel } from './saveEntry';
+import { escapeUi, gameIcon } from './gameChrome';
 
 export interface TitleHandlers {
   onNew: () => void;
   /** Online games (game server): my games, new game, joining. */
   onOnline: () => void;
   onLoad: (slot: string) => void;
+  /** Delete a local save game (asks first); `label` for the question. */
+  onDelete: (slot: string, label: string) => void;
   onImport: (text: string) => void;
   onHandbook: () => void;
   onSettings: () => void;
@@ -27,6 +31,11 @@ export class TitleScreen {
   constructor(h: TitleHandlers) {
     this.el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
+      const del = t.closest<HTMLElement>('[data-delete]');
+      if (del) {
+        h.onDelete(del.dataset.delete!, del.dataset.label ?? '');
+        return;
+      }
       const slot = t.closest<HTMLElement>('[data-slot]')?.dataset.slot;
       if (slot) {
         h.onLoad(slot);
@@ -86,7 +95,7 @@ export class TitleScreen {
   /** Invite links still land on the main menu, with a clear action to enter online play. */
   setOnlineEntry(label: string, detail = ''): void {
     this.el.querySelector<HTMLElement>('.title-online-label')!.textContent = label;
-    this.el.querySelector<HTMLElement>('.title-online-detail')!.textContent = detail || 'Gather your players. Build a world together.';
+    this.el.querySelector<HTMLElement>('.title-online-detail')!.textContent = detail || t('title.onlineDetail');
   }
 
   /** Backdrop behind the menu (planet); runs only while the title screen is visible. */
@@ -105,10 +114,10 @@ export class TitleScreen {
   private render(): void {
     const latest = this.saves[0];
     this.continueBtn.hidden = !latest;
-    if (latest) this.continueBtn.querySelector('small')!.textContent = `${latest.label} · Turn ${latest.turn}`;
+    if (latest) this.continueBtn.querySelector('small')!.textContent = t('saves.labelTurn', { label: saveLabel(latest), turn: latest.turn });
     this.savesEl.innerHTML = `${this.saves.length
       ? this.saves.map(saveButton).join('')
-      : '<p>No save games yet.</p>'}
-      <label class="filebtn">Load a save or scenario from file <input type="file" accept=".json,application/json" /></label>`;
+      : `<p>${escapeUi(t('saves.none'))}</p>`}
+      <label class="ui-button save-file">${gameIcon('load')}<span>${escapeUi(t('saves.loadFileTitle'))}</span><input class="save-file-input" type="file" accept=".json,application/json" /></label>`;
   }
 }

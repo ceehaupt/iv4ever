@@ -1,6 +1,10 @@
 // Map editor: paint the map, place start tiles, save as a scenario or play right away.
 // Separate page (editor.html), uses the game's renderer; the simulation doesn't run here.
 import '../style.css';
+import { t } from '../i18n';
+import { translateDom } from '../i18n/dom';
+import { featureName, reliefName, resourceName, terrainName, tileName } from '../i18n/rules';
+import { say } from '../i18n/say';
 import { confirmAction } from '../ui/actionModal';
 import type { UnitView } from '../protocol';
 import { GameRenderer, isTyping } from '../render/renderer';
@@ -8,14 +12,18 @@ import { tileDistance, tilesAround } from '../sim/hex';
 import { createMap, touchesRiver } from '../sim/map';
 import { generateWorld, type MapScript } from '../sim/mapgen';
 import { RESOURCES } from '../sim/rules/resources';
-import { Feature, FEATURE, isWater, RELIEF, TERRAIN, Terrain, tileName } from '../sim/rules/terrain';
+import { Feature, FEATURE, isWater, RELIEF, TERRAIN, Terrain } from '../sim/rules/terrain';
 import { UnitTypeId } from '../sim/rules/units';
 import {
   clearRivers, decodeScenario, encodeScenario, MAX_STARTS, MIN_START_DISTANCE, type Scenario, startBlocker, tidyTile,
   toggleRiverEdge, validateScenario,
 } from '../sim/scenario';
-import { MAP_SIZES } from '../ui/hud';
+import { MAP_SIZES, mapSizeName, scriptName } from '../ui/hud';
+import { ScenarioError } from '../sim/scenario';
 import { EDITOR_DRAFT, SCENARIO_STORAGE } from './shared';
+
+// Static texts of editor.html in the chosen language.
+translateDom();
 
 type Tool =
   | { kind: 'terrain'; value: number }
@@ -27,7 +35,7 @@ type Tool =
   | { kind: 'start' };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const SCRIPTS: [MapScript, string][] = [['continents', 'Continents'], ['pangaea', 'Pangaea'], ['archipelago', 'Archipelago']];
+const SCRIPTS: MapScript[] = ['continents', 'pangaea', 'archipelago'];
 const UNDO_LIMIT = 50;
 
 let sc: Scenario = blankScenario(MAP_SIZES[1].width, MAP_SIZES[1].height);
@@ -38,13 +46,13 @@ const undo: string[] = [];
 
 function blankScenario(width: number, height: number, seed = 1): Scenario {
   const map = createMap(width, height, seed, true);
-  return { name: 'New scenario', description: '', map, starts: [] };
+  return { name: t('editor.newScenario'), description: '', map, starts: [] };
 }
 
 function randomScenario(width: number, height: number, players: number, script: MapScript): Scenario {
   const seed = Math.floor(Math.random() * 1_000_000);
   const world = generateWorld({ width, height, seed, players, script });
-  return { name: 'New scenario', description: '', map: world.map, starts: world.starts };
+  return { name: t('editor.newScenario'), description: '', map: world.map, starts: world.starts };
 }
 
 // --- Display --------------------------------------------------------------------
@@ -90,9 +98,9 @@ function showTile(i: number): void {
   el.textContent = [
     `${i % m.width}, ${(i / m.width) | 0}`,
     tileName(m.terrain[i], m.relief[i], m.feature[i]),
-    res ? res.name : '',
-    touchesRiver(m, i) ? 'River' : '',
-    start >= 0 ? `Start ${start + 1}` : '',
+    res ? resourceName(m.resource[i]) : '',
+    touchesRiver(m, i) ? t('tile.river') : '',
+    start >= 0 ? t('editor.startN', { n: start + 1 }) : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -103,36 +111,37 @@ function same(a: Tool, b: Tool): boolean {
 }
 
 function renderTools(): void {
-  const btn = (t: Tool, label: string, title = label) =>
-    `<button type="button" data-tool='${JSON.stringify(t)}' aria-pressed="${same(t, tool)}" title="${title}">${label}</button>`;
-  const res = RESOURCES.map((r, id) => (r ? `<option value="${id}" ${tool.kind === 'resource' && tool.value === id ? 'selected' : ''}>${r.icon} ${r.name}</option>` : ''))
+  const btn = (tl: Tool, label: string, title = label) =>
+    `<button type="button" data-tool='${JSON.stringify(tl)}' aria-pressed="${same(tl, tool)}" title="${escapeAttr(title)}">${escapeHtml(label)}</button>`;
+  const res = RESOURCES.map((r, id) => (r ? `<option value="${id}" ${tool.kind === 'resource' && tool.value === id ? 'selected' : ''}>${r.icon} ${escapeHtml(resourceName(id))}</option>` : ''))
     .join('');
+  const e = escapeHtml;
   $('ed-tools').innerHTML = `
-    <h3>Terrain</h3><div class="tools">${TERRAIN.map((t, id) => btn({ kind: 'terrain', value: id }, t.name)).join('')}</div>
-    <h3>Elevation</h3><div class="tools">${RELIEF.map((r, id) => btn({ kind: 'relief', value: id }, r.name)).join('')}</div>
-    <h3>Vegetation</h3><div class="tools">${FEATURE.map((f, id) => btn({ kind: 'feature', value: id }, f.name || 'none')).join('')}</div>
-    <h3>Resource</h3><div class="tools">
-      ${btn({ kind: 'resource', value: 0 }, 'remove')}
-      <select id="ed-resource" aria-label="Place resource"><option value="">Place resource …</option>${res}</select></div>
-    <h3>Rivers</h3><div class="tools">
-      ${btn({ kind: 'river' }, 'Draw river', 'Click two neighboring tiles one after the other: river on the shared edge on/off')}
-      ${btn({ kind: 'unriver' }, 'Remove rivers')}</div>
-    <h3>Civilizations</h3><div class="tools">
-      ${btn({ kind: 'start' }, 'Start tile', `A click places or removes a start tile (player 1 = human, at most ${MAX_STARTS})`)}</div>
-    <h3>Brush</h3><div class="tools">
-      ${[0, 1, 2].map((b) => `<button type="button" data-brush="${b}" aria-pressed="${b === brush}">${b ? `Radius ${b}` : 'Single'}</button>`).join('')}</div>
-    <h3>Scenario</h3>
-    <label class="field">Name <input id="ed-name" maxlength="80" value="${escapeAttr(sc.name)}" /></label>
-    <label class="field">Description <textarea id="ed-desc" rows="3" maxlength="2000">${escapeHtml(sc.description)}</textarea></label>
-    <label class="field">Turn limit <input id="ed-limit" type="number" min="0" step="10" value="${sc.turnLimit ?? ''}" placeholder="Default" /></label>
-    <p class="hint">Click paints · drag pans · mouse wheel zooms · Ctrl/⌘+Z undoes</p>`;
+    <h3>${e(t('editor.terrain'))}</h3><div class="tools">${TERRAIN.map((_, id) => btn({ kind: 'terrain', value: id }, terrainName(id))).join('')}</div>
+    <h3>${e(t('editor.elevation'))}</h3><div class="tools">${RELIEF.map((_, id) => btn({ kind: 'relief', value: id }, reliefName(id))).join('')}</div>
+    <h3>${e(t('editor.vegetation'))}</h3><div class="tools">${FEATURE.map((_, id) => btn({ kind: 'feature', value: id }, featureName(id) || t('editor.none'))).join('')}</div>
+    <h3>${e(t('tile.resource'))}</h3><div class="tools">
+      ${btn({ kind: 'resource', value: 0 }, t('editor.remove'))}
+      <select id="ed-resource" aria-label="${e(t('editor.placeResourceAria'))}"><option value="">${e(t('editor.placeResource'))}</option>${res}</select></div>
+    <h3>${e(t('editor.rivers'))}</h3><div class="tools">
+      ${btn({ kind: 'river' }, t('editor.drawRiver'), t('editor.drawRiverTitle'))}
+      ${btn({ kind: 'unriver' }, t('editor.removeRivers'))}</div>
+    <h3>${e(t('online.civilizations'))}</h3><div class="tools">
+      ${btn({ kind: 'start' }, t('editor.startTile'), t('editor.startTileTitle', { max: MAX_STARTS }))}</div>
+    <h3>${e(t('editor.brush'))}</h3><div class="tools">
+      ${[0, 1, 2].map((b) => `<button type="button" data-brush="${b}" aria-pressed="${b === brush}">${e(b ? t('editor.radius', { n: b }) : t('editor.single'))}</button>`).join('')}</div>
+    <h3>${e(t('editor.scenario'))}</h3>
+    <label class="field">${e(t('editor.name'))} <input id="ed-name" maxlength="80" value="${escapeAttr(sc.name)}" /></label>
+    <label class="field">${e(t('editor.description'))} <textarea id="ed-desc" rows="3" maxlength="2000">${escapeHtml(sc.description)}</textarea></label>
+    <label class="field">${e(t('editor.turnLimit'))} <input id="ed-limit" type="number" min="0" step="10" value="${sc.turnLimit ?? ''}" placeholder="${e(t('editor.default'))}" /></label>
+    <p class="hint">${e(t('editor.hint'))}</p>`;
 }
 
 $('ed-tools').addEventListener('click', (e) => {
-  const t = (e.target as HTMLElement).closest<HTMLElement>('[data-tool],[data-brush]');
-  if (!t) return;
-  if (t.dataset.brush) brush = Number(t.dataset.brush);
-  else tool = JSON.parse(t.dataset.tool!) as Tool;
+  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tool],[data-brush]');
+  if (!el) return;
+  if (el.dataset.brush) brush = Number(el.dataset.brush);
+  else tool = JSON.parse(el.dataset.tool!) as Tool;
   riverFrom = -1;
   renderTools();
   renderStatus();
@@ -178,7 +187,7 @@ function paint(tile: number): void {
     snapshot();
     if (!toggleRiverEdge(m, riverFrom, tile)) {
       undo.pop();
-      toast('The two tiles must be neighbors', 'error');
+      toast(t('editor.notNeighbors'), 'error');
       riverFrom = tile;
       renderer.setSelectedTile(tile);
       return;
@@ -207,7 +216,7 @@ function paint(tile: number): void {
         const r = RESOURCES[tool.value];
         if (!r) m.resource[i] = 0;
         else if (r.terrains.includes(m.terrain[i]) && r.reliefs.includes(m.relief[i]) && r.features.includes(m.feature[i])) m.resource[i] = tool.value;
-        else if (tiles.length === 1) toast(`${r.name} does not fit on ${tileName(m.terrain[i], m.relief[i], m.feature[i])}`, 'error');
+        else if (tiles.length === 1) toast(t('editor.resourceMismatch', { resource: resourceName(tool.value), tile: tileName(m.terrain[i], m.relief[i], m.feature[i]) }), 'error');
         break;
       }
       case 'unriver':
@@ -218,9 +227,9 @@ function paint(tile: number): void {
   }
   // Remove start tiles that are now unsuitable.
   const before = sc.starts.length;
-  sc.starts = sc.starts.filter((t) => !startBlocker(m, t));
+  sc.starts = sc.starts.filter((s) => !startBlocker(m, s));
   if (sc.starts.length !== before) {
-    toast('Start tile removed (now on water or a mountain)', 'info');
+    toast(t('editor.startRemoved'), 'info');
     drawStarts();
   }
   renderer.refreshTiles(tilesAround(m, tile, brush + 1));
@@ -234,10 +243,10 @@ function toggleStart(tile: number): void {
     sc.starts.splice(k, 1);
   } else {
     const b = startBlocker(sc.map, tile);
-    if (b) return toast(`No start tile on ${b}`, 'error');
-    if (sc.starts.length >= MAX_STARTS) return toast(`At most ${MAX_STARTS} start tiles`, 'error');
-    if (sc.starts.some((t) => tileDistance(sc.map, t, tile) < MIN_START_DISTANCE)) {
-      return toast(`Start tiles need to be at least ${MIN_START_DISTANCE} tiles apart`, 'error');
+    if (b) return toast(t('editor.noStartOn', { reason: say(b) }), 'error');
+    if (sc.starts.length >= MAX_STARTS) return toast(t('editor.maxStarts', { n: MAX_STARTS }), 'error');
+    if (sc.starts.some((s) => tileDistance(sc.map, s, tile) < MIN_START_DISTANCE)) {
+      return toast(t('editor.startsApart', { n: MIN_START_DISTANCE }), 'error');
     }
     snapshot();
     sc.starts.push(tile);
@@ -248,7 +257,7 @@ function toggleStart(tile: number): void {
 
 function doUndo(): void {
   const prev = undo.pop();
-  if (!prev) return toast('Nothing to undo', 'info');
+  if (!prev) return toast(t('editor.nothingToUndo'), 'info');
   const restored = decodeLenient(prev);
   const sameSize = restored.map.width === sc.map.width && restored.map.height === sc.map.height;
   sc = restored;
@@ -285,12 +294,11 @@ function renderStatus(): void {
   const problems = validateScenario(sc);
   let land = 0;
   for (let i = 0; i < sc.map.terrain.length; i++) if (!isWater(sc.map.terrain[i])) land++;
-  const hint = tool.kind === 'river' ? (riverFrom >= 0 ? 'River: now click a neighboring tile (right-click cancels)' : 'River: click the first tile') : '';
+  const hint = tool.kind === 'river' ? (riverFrom >= 0 ? t('editor.riverNext') : t('editor.riverFirst')) : '';
   $('ed-status').innerHTML = `
-    <div><b>${escapeHtml(sc.name || 'Untitled')}</b> · ${sc.map.width}×${sc.map.height} · land ${Math.round((100 * land) / sc.map.terrain.length)}% ·
-      ${sc.starts.length} ${sc.starts.length === 1 ? 'start tile' : 'start tiles'}</div>
-    ${hint ? `<div class="hint">${hint}</div>` : ''}
-    ${problems.length ? `<ul class="warn">${problems.slice(0, 4).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>` : '<div class="ok">✓ Playable</div>'}`;
+    <div><b>${escapeHtml(sc.name || t('editor.untitled'))}</b> · ${escapeHtml(t('editor.statusLine', { w: sc.map.width, h: sc.map.height, land: Math.round((100 * land) / sc.map.terrain.length), starts: sc.starts.length }))}</div>
+    ${hint ? `<div class="hint">${escapeHtml(hint)}</div>` : ''}
+    ${problems.length ? `<ul class="warn">${problems.slice(0, 4).map((p) => `<li>${escapeHtml(say(p))}</li>`).join('')}</ul>` : `<div class="ok">${escapeHtml(t('editor.playable'))}</div>`}`;
   ($('ed-play') as HTMLButtonElement).disabled = problems.length > 0;
 }
 
@@ -314,22 +322,23 @@ $('ed-open').addEventListener('change', async (e) => {
     sc = decodeLenient(text);
     loadIntoView();
     changed();
-    toast(`„${sc.name}“ geladen`, 'info');
+    toast(t('editor.loaded', { name: sc.name }), 'info');
   } catch (err) {
     undo.pop();
-    toast(err instanceof Error ? `Opening failed: ${err.message}` : 'Opening failed', 'error');
+    const reason = err instanceof ScenarioError ? say(err.msg) : err instanceof Error ? err.message : '';
+    toast(reason ? t('editor.openFailedReason', { reason }) : t('editor.openFailed'), 'error');
   }
 });
 
 $('ed-play').addEventListener('click', () => {
   const problems = validateScenario(sc);
-  if (problems.length) return toast(problems[0], 'error');
+  if (problems.length) return toast(say(problems[0]), 'error');
   sessionStorage.setItem(SCENARIO_STORAGE, encodeScenario(sc));
   location.href = './?scenario';
 });
 
 async function newMap(random: boolean): Promise<void> {
-  if (!await confirmAction({ title: 'Replace the current map?', message: 'Your map will be replaced. You can restore it with Undo (Ctrl/⌘+Z).', confirmLabel: 'Replace map', cancelLabel: 'Keep map' })) return;
+  if (!await confirmAction({ title: t('editor.replace'), message: t('editor.replaceText'), confirmLabel: t('editor.replaceOk'), cancelLabel: t('editor.replaceCancel') })) return;
   const size = MAP_SIZES.find((s) => s.key === ($('ed-size') as HTMLSelectElement).value) ?? MAP_SIZES[1];
   snapshot();
   sc = random
@@ -370,9 +379,9 @@ const escapeAttr = escapeHtml;
 // --- Start --------------------------------------------------------------------------
 
 const sizeSel = $('ed-size') as HTMLSelectElement;
-sizeSel.innerHTML = MAP_SIZES.map((s) => `<option value="${s.key}">${s.name} (${s.width}×${s.height})</option>`).join('');
+sizeSel.innerHTML = MAP_SIZES.map((s) => `<option value="${s.key}">${escapeHtml(t('editor.sizeOption', { name: mapSizeName(s.key), w: s.width, h: s.height }))}</option>`).join('');
 sizeSel.value = 'small';
-($('ed-script') as HTMLSelectElement).innerHTML = SCRIPTS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+($('ed-script') as HTMLSelectElement).innerHTML = SCRIPTS.map((k) => `<option value="${k}">${escapeHtml(scriptName(k))}</option>`).join('');
 
 const draft = localStorage.getItem(EDITOR_DRAFT);
 if (draft) {

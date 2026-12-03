@@ -10,6 +10,10 @@ export type { SeatChoice };
 import type { CombatEvent } from './sim/war';
 import type { Progress, Victory } from './sim/victory';
 import type { SaveMeta } from './sim/save';
+import type { TenetKey } from './sim/religion';
+import type { Msg } from './i18n/types';
+
+export type { Msg };
 
 export interface NewGameOptions {
   width: number;
@@ -92,10 +96,11 @@ export interface ReligionView {
   faith: number;
   faithPerTurn: number;
   /** null = founding possible, otherwise the reason. */
-  foundBlocker: string | null;
+  foundBlocker: Msg | null;
   /** State religion (name) or null. */
   state: string | null;
-  religions: { id: number; name: string; founder: string; tenet: string; cities: number; own: boolean }[];
+  /** `founder`: player ID, null = a civilization the viewer has not met. Names of religions are proper nouns. */
+  religions: { id: number; name: string; founder: number | null; tenet: TenetKey; cities: number; own: boolean }[];
 }
 
 /**
@@ -118,6 +123,13 @@ export interface PlayerView {
   ruler?: number;
   /** Color (slot in the player palette); missing in older save games → the civilization's slot. */
   color?: number;
+  /** Name parts – the browser composes the name in its language (i18n/render.ts displayName); `name` is the English fallback. */
+  user?: string;
+  peopleName?: string;
+  numbered?: boolean;
+  aiTakeover?: boolean;
+  /** Not met yet: civilization and leader are hidden (a human's lobby name `user` stays – it is public anyway). */
+  unknown?: boolean;
 }
 
 /** City from the human's point of view; details only for own cities. */
@@ -149,14 +161,15 @@ export interface CityView {
     workable: number[];
     available: BuildItem[];
     /** Units with a known technology but a missing resource (greyed out, with a hint). */
-    lockedUnits: { id: number; reason: string }[];
+    lockedUnits: { id: number; reason: Msg }[];
     report: CityReport;
     /** Turns until growth (null = not growing). */
     turnsToGrow: number | null;
     /** Turns until the current item is finished (null = no item / no production). */
     turnsToBuild: number | null;
     /** Current item (name with the civilization's unique unit, cost with its traits), null = none. */
-    producing: { name: string; cost: number } | null;
+    /** Item being built (unit: already the civilization's unique unit). */
+    producing: { item: BuildItem; cost: number } | null;
     /** Trade routes of this city (description). */
     routes: string[];
   };
@@ -204,7 +217,7 @@ export interface CivRelationView {
   openBorders: boolean;
   alliance: boolean;
   attitude: number;
-  attitudeLabel: string;
+  attitudeLabel: Msg;
   /** Military strength relative to one's own (1 = equal). */
   powerRatio: number;
   gold: number;
@@ -216,7 +229,7 @@ export interface CivRelationView {
 export interface DiplomacyView {
   civs: CivRelationView[];
   /** Open offers to the viewer, with readable content. */
-  pending: { id: number; from: number; kind: string; text: string }[];
+  pending: { id: number; from: number; kind: string; text: Msg }[];
 }
 
 export interface VictoryView {
@@ -240,6 +253,8 @@ export type ToWorker =
   | { type: 'save'; slot: string; label: string }
   | { type: 'load'; slot: string }
   | { type: 'listSaves' }
+  /** Delete a local save game; answers with the new list (`saves`). */
+  | { type: 'deleteSave'; slot: string }
   /** Load a save game from text (file import). */
   | { type: 'loadData'; data: string }
   /** Request the save game as text – current state or a saved slot (`slot`). */
@@ -290,7 +305,7 @@ export type FromWorker =
     }
   | { type: 'saves'; saves: SaveMeta[] }
   | { type: 'snapshot'; purpose: SnapshotPurpose; data: string; turn: number }
-  | { type: 'notice'; text: string; level: 'info' | 'error' }
+  | { type: 'notice'; msg: Msg; level: 'info' | 'error' }
   /** Only from the game server: seats, turn time, who is still moving. */
   | { type: 'session'; info: SessionInfo }
   // The worker's trail for reports written by the main thread (e.g. when the worker no longer responds)
@@ -299,7 +314,7 @@ export type FromWorker =
 // --- Server game (server/, src/net/backend.ts) --------------------------------------------------------------------
 
 /** Version of the server protocol; server and browser must match (otherwise reload the page). */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** Selectable turn times (seconds, 0 = none): short ones for games in one sitting, long ones for games over days. */
 export const TURN_TIMES: readonly (readonly [number, string])[] = [
@@ -427,8 +442,8 @@ export type ServerMsg =
   | { t: 'session'; info: SessionInfo }
   | { t: 'chat'; line: ChatLine }
   | { t: 'chatLog'; lines: ChatLine[] }
-  | { t: 'notice'; text: string; level: 'info' | 'error' }
+  | { t: 'notice'; msg: Msg; level: 'info' | 'error' }
   /** Game closed (end, resigned, error) – back to the overview. */
-  | { t: 'closed'; reason: string }
-  | { t: 'error'; code: 'version' | 'auth' | 'notFound' | 'full' | 'rate' | 'invalid' | 'state' | 'limit'; text: string };
+  | { t: 'closed'; reason: Msg }
+  | { t: 'error'; code: 'version' | 'auth' | 'notFound' | 'full' | 'rate' | 'invalid' | 'state' | 'limit'; msg: Msg };
 

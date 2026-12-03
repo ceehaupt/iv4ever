@@ -92,8 +92,9 @@ function play(opts: MapGenOptions, turns: number): GameStats {
     played++;
     for (const e of res.events) {
       // Events are reported per player; count each event only once (the message to the declaring party).
-      if (e.text.startsWith('Alliance between') && e.text.startsWith(`Alliance between ${s.players[e.player].name}`)) alliancesFormed++;
-      if (/declares war on|You declare war/.test(e.text) && e.text.startsWith(s.players[e.player].name)) wars++;
+      const first = (e.msg.params?.a as { player?: number } | undefined)?.player;
+      if (e.msg.key === 'event.alliance' && first === e.player) alliancesFormed++;
+      if (e.msg.key === 'event.warDeclared' && first === e.player) wars++;
     }
     captures += res.combats.filter((c) => c.capturedCity && !s.players[c.attackerOwner].barbarian).length;
     maxPolluted = Math.max(maxPolluted, pollutedTiles(s));

@@ -17,7 +17,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   // Slow CI machines: retry once to tell real failures from timing problems (the retry shows in the log).
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: 'http://localhost:5199', trace: 'retain-on-failure' },
+  // English browser: the game picks its language from the browser (tests expect English texts; e2e/i18n.spec.ts switches).
+  use: { baseURL: 'http://localhost:5199', trace: 'retain-on-failure', locale: 'en-US' },
   webServer: [
     // Vite forwards /ws to the game server (vite.config.ts) – the same origin as in production.
     { command: 'npx vite --port 5199 --strictPort', url: 'http://localhost:5199', reuseExistingServer: !process.env.CI },

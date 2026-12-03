@@ -11,13 +11,14 @@ interface Args {
   saves: number;
   onSave: () => void;
   onLoad: (slot: string) => void;
+  onDelete: (slot: string, label: string) => void;
   onExport: () => void;
   onImport: (text: string) => void;
 }
 
 const meta: Meta<Args> = {
   title: 'Menus/Save games',
-  args: { saves: 4, onSave: fn(), onLoad: fn(), onExport: fn(), onImport: fn() },
+  args: { saves: 4, onSave: fn(), onLoad: fn(), onDelete: fn(), onExport: fn(), onImport: fn() },
   argTypes: { saves: { control: { type: 'range', min: 0, max: 12 } } },
   render: (a, ctx) => {
     // Save list in a running game (💾 in the header bar) – GameUi needs the other elements for it as well.
@@ -32,6 +33,7 @@ const meta: Meta<Args> = {
       onSave: a.onSave,
       onOpenLoad: () => ui.showSaves(saveList(a.saves)),
       onLoad: a.onLoad,
+      onDelete: a.onDelete,
       onExport: a.onExport,
       onImport: a.onImport,
       onEventClick: fn(),

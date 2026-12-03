@@ -1,3 +1,4 @@
+import { type Msg, msg } from '../i18n/msg';
 import { religionAttitude } from './religion';
 import { isCoastal, type TurnEvent } from './city';
 import { type GameState, Orders, type Player, refreshVision } from './game';
@@ -112,37 +113,16 @@ export function attitude(state: GameState, from: number, to: number): number {
   return Math.max(-10, Math.min(10, v));
 }
 
-export function attitudeLabel(v: number): string {
-  return v >= 5 ? 'friendly' : v >= 2 ? 'favorable' : v > -2 ? 'neutral' : v > -5 ? 'suspicious' : 'hostile';
+export function attitudeLabel(v: number): Msg {
+  return msg(v >= 5 ? 'diplo.attitudeFriendly' : v >= 2 ? 'diplo.attitudeFavorable' : v > -2 ? 'diplo.attitudeNeutral' : v > -5 ? 'diplo.attitudeSuspicious' : 'diplo.attitudeHostile');
 }
 
 /**
- * Does an event text address the recipient themselves? Only humans – texts to computer players stay in the third
- * person (evaluations in tools/autoplay read them). Every recipient gets their own text, so that with several
- * humans nobody reads the other one as "You".
+ * The same event for several recipients. The message is the same for all: each browser renders it for its reader
+ * ("You declare war …" only for the player addressed).
  */
-function isYou(p: Player, recipient: number): boolean {
-  return p.human && p.id === recipient;
-}
-
-/** Name from the recipient's view; for the recipient themselves "You" (or "you" as object). */
-function nameFor(p: Player, recipient: number, object = false): string {
-  return isYou(p, recipient) ? (object ? 'you' : 'You') : p.name;
-}
-
-/** Verb ending for subject `p` from the recipient's view: "You declare" vs. "Rome declares". */
-function sFor(p: Player, recipient: number): string {
-  return isYou(p, recipient) ? '' : 's';
-}
-
-/** The same event for several recipients, text per recipient. */
-function tell(events: TurnEvent[], recipients: Iterable<number>, text: (r: number) => string, tile = -1): void {
-  for (const r of new Set(recipients)) events.push({ player: r, text: text(r), tile });
-}
-
-/** "A and B" from the recipient's view ("you and B"). */
-function between(state: GameState, a: number, b: number, recipient: number): string {
-  return `${nameFor(state.players[a], recipient, true)} and ${nameFor(state.players[b], recipient, true)}`;
+function tell(events: TurnEvent[], recipients: Iterable<number>, m: Msg, tile = -1): void {
+  for (const r of new Set(recipients)) events.push({ player: r, msg: m, tile });
 }
 
 function civs(state: GameState): Player[] {
@@ -164,8 +144,8 @@ export function updateContacts(state: GameState, events: TurnEvent[]): void {
       if (sees(a, b) || sees(b, a)) {
         r.met = true;
         r.since = state.turn;
-        events.push({ player: a.id, text: `First contact: ${b.name}${b.persona ? ` (${b.persona.leader})` : ''}`, tile: -1 });
-        events.push({ player: b.id, text: `First contact: ${a.name}${a.persona ? ` (${a.persona.leader})` : ''}`, tile: -1 });
+        events.push({ player: a.id, msg: msg('event.firstContact', { other: { player: b.id }, leader: { leaderOf: b.id } }), tile: -1 });
+        events.push({ player: b.id, msg: msg('event.firstContact', { other: { player: a.id }, leader: { leaderOf: a.id } }), tile: -1 });
       }
     }
   }
@@ -185,10 +165,7 @@ export function declareWar(state: GameState, a: number, b: number, events: TurnE
     // Third parties view the aggressor critically if they know and like the attacked party.
     if (relation(state, p.id, b).met && attitude(state, p.id, b) > 1) remember(state, p.id, a, -1);
   }
-  const an = state.players[a];
-  const bn = state.players[b];
-  tell(events, [a, b], (r) =>
-    isYou(an, r) ? `You declare war on ${bn.name}!` : isYou(bn, r) ? `${an.name} declares war on you!` : `${an.name} declares war on ${bn.name}!`);
+  tell(events, [a, b], msg('event.warDeclared', { a: { player: a }, b: { player: b } }));
   // Alliance case: allies of the attacked party join on its side (not vice versa – purely defensive alliance).
   for (const ally of alliesOf(state, b)) {
     if (ally === a) continue;
@@ -200,9 +177,7 @@ export function declareWar(state: GameState, a: number, b: number, events: TurnE
     ra.alliance = false;
     ra.since = state.turn;
     ra.aggressor = a;
-    const al = state.players[ally];
-    tell(events, [ally, a, b], (r) =>
-      `${nameFor(al, r)} join${sFor(al, r)} the war as an ally of ${nameFor(bn, r, true)} against ${nameFor(an, r, true)}`);
+    tell(events, [ally, a, b], msg('event.allyJoinsWar', { ally: { player: ally }, attacked: { player: b }, aggressor: { player: a } }));
   }
   cutWarRoutes(state, events);
 }
@@ -216,8 +191,8 @@ export function cutWarRoutes(state: GameState, events: TurnEvent[]): void {
     const from = state.cities.find((c) => c.id === r.from);
     const to = state.cities.find((c) => c.id === r.to);
     if (!from || !to || !isHostile(state, from.owner, to.owner)) return true;
-    const text = `Trade route ${from.name} → ${to.name} destroyed by the war`;
-    for (const p of new Set([from.owner, to.owner])) if (!state.players[p].barbarian) events.push({ player: p, text, tile: from.tile });
+    const m = msg('event.routeCut', { from: from.name, to: to.name });
+    for (const p of new Set([from.owner, to.owner])) if (!state.players[p].barbarian) events.push({ player: p, msg: m, tile: from.tile });
     return false;
   });
 }
@@ -228,8 +203,7 @@ export function cancelAlliance(state: GameState, a: number, b: number, events: T
   if (!r.alliance) return;
   r.alliance = false;
   remember(state, b, a, -3);
-  const pa = state.players[a];
-  tell(events, [a, b], (r) => `${nameFor(pa, r)} cancel${sFor(pa, r)} the alliance with ${nameFor(state.players[b], r, true)}`);
+  tell(events, [a, b], msg('event.allianceCancelled', { a: { player: a }, b: { player: b } }));
 }
 
 /** Make peace: foreign troops leave the respective territory (to their nearest own city). */
@@ -256,7 +230,7 @@ export function makePeace(state: GameState, a: number, b: number, events: TurnEv
     }
   }
   for (const p of [a, b]) refreshVision(state, p);
-  tell(events, [a, b], (r) => `Peace between ${between(state, a, b, r)}`);
+  tell(events, [a, b], msg('event.peace', { a: { player: a }, b: { player: b } }));
 }
 
 /** AI makes an offer: to humans as a pending offer, to AIs directly (with a reaction to rejection). */
@@ -264,8 +238,8 @@ function offer(state: GameState, a: Player, b: Player, p: Proposal, events: Turn
   if (b.human) {
     if (state.diplomacy.pending.some((x) => x.from === a.id && x.to === b.id)) return;
     state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: a.id, to: b.id, proposal: p, turn: state.turn });
-    const what = p.kind === 'alliance' ? 'offers you an alliance' : p.kind === 'demand' ? 'makes a demand' : 'makes you an offer';
-    events.push({ player: b.id, text: `${a.name} ${what} (🤝 Diplomacy)`, tile: -1 });
+    const kind = p.kind === 'alliance' ? 'alliance' : p.kind === 'demand' ? 'demand' : 'offer';
+    events.push({ player: b.id, msg: msg('event.aiOffer', { from: { player: a.id }, kind }), tile: -1 });
     return;
   }
   if (evaluate(state, b.id, a.id, p).accept) execute(state, a.id, b.id, p, events);
@@ -313,52 +287,52 @@ export function militaryPower(state: GameState, pid: number): number {
 }
 
 /** Does the AI (`ai`) accept the offer from `from`? Returns a reason. */
-export function evaluate(state: GameState, ai: number, from: number, p: Proposal): { accept: boolean; reason: string } {
+export function evaluate(state: GameState, ai: number, from: number, p: Proposal): { accept: boolean; reason: Msg } {
   const r = relation(state, ai, from);
   const att = attitude(state, ai, from);
   const persona = state.players[ai].persona;
   if (p.kind === 'peace') {
-    if (!r.war) return { accept: false, reason: 'We are not at war.' };
-    if (state.turn - r.since < 6) return { accept: false, reason: 'The war has only just begun.' };
+    if (!r.war) return { accept: false, reason: msg('ai.notAtWar') };
+    if (state.turn - r.since < 6) return { accept: false, reason: msg('ai.warJustBegun') };
     const ratio = militaryPower(state, ai) / Math.max(1, militaryPower(state, from));
     const want = ratio < 1.2 || state.turn - r.since > 25 || att > -3;
-    return want ? { accept: true, reason: 'Peace is in both our interests.' } : { accept: false, reason: 'We have the upper hand.' };
+    return want ? { accept: true, reason: msg('ai.peaceWelcome') } : { accept: false, reason: msg('ai.upperHand') };
   }
   if (p.kind === 'openBorders') {
-    if (r.war) return { accept: false, reason: 'Not during a war.' };
+    if (r.war) return { accept: false, reason: msg('ai.notDuringWar') };
     return att >= 1 || (persona && persona.aggression < 0.4)
-      ? { accept: true, reason: 'Our merchants will be pleased.' }
-      : { accept: false, reason: 'We do not trust you yet.' };
+      ? { accept: true, reason: msg('ai.merchantsPleased') }
+      : { accept: false, reason: msg('ai.noTrustYet') };
   }
   if (p.kind === 'alliance') {
-    if (r.war) return { accept: false, reason: 'We are at war with each other.' };
-    if (!r.openBorders) return { accept: false, reason: 'Open borders first, then we can talk about an alliance.' };
-    if (r.alliance) return { accept: false, reason: 'We are already allies.' };
+    if (r.war) return { accept: false, reason: msg('ai.atWarWithEachOther') };
+    if (!r.openBorders) return { accept: false, reason: msg('ai.bordersFirst') };
+    if (r.alliance) return { accept: false, reason: msg('ai.alreadyAllies') };
     const shared = commonEnemy(state, ai, from);
     return att >= 4 || (att >= 2 && shared)
-      ? { accept: true, reason: shared ? 'Together against our enemies!' : 'To a long friendship.' }
-      : { accept: false, reason: 'We don\'t know each other that well yet.' };
+      ? { accept: true, reason: shared ? msg('ai.togetherAgainstEnemies') : msg('ai.longFriendship') }
+      : { accept: false, reason: msg('ai.notWellKnown') };
   }
   if (p.kind === 'demand') {
-    if (r.war) return { accept: false, reason: 'We do not negotiate with enemies.' };
-    for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: 'We don\'t have that.' };
+    if (r.war) return { accept: false, reason: msg('ai.noNegotiation') };
+    for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: msg('ai.dontHaveThat') };
     const ratio = militaryPower(state, from) / Math.max(1, militaryPower(state, ai));
     const pride = persona ? persona.aggression : 0.5;
     const value = p.get.reduce((s, i) => s + itemValue(state, from, i), 0);
     const affordable = value <= Math.max(60, state.players[ai].gold * 0.6 + 80);
     return ratio >= 1.5 + pride && affordable && att > -6
-      ? { accept: true, reason: 'We yield – this time.' }
-      : { accept: false, reason: ratio >= 1.5 ? 'We will not be blackmailed!' : 'Who do you think you are?' };
+      ? { accept: true, reason: msg('ai.yield') }
+      : { accept: false, reason: ratio >= 1.5 ? msg('ai.noBlackmail') : msg('ai.whoDoYouThink') };
   }
-  if (r.war) return { accept: false, reason: 'We do not trade with enemies.' };
-  for (const i of p.give) if (!canGive(state, from, ai, i)) return { accept: false, reason: 'You cannot deliver that.' };
-  for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: 'We cannot deliver that.' };
+  if (r.war) return { accept: false, reason: msg('ai.noTradeWithEnemies') };
+  for (const i of p.give) if (!canGive(state, from, ai, i)) return { accept: false, reason: msg('ai.youCannotDeliver') };
+  for (const i of p.get) if (!canGive(state, ai, from, i)) return { accept: false, reason: msg('ai.weCannotDeliver') };
   const gain = p.give.reduce((s, i) => s + itemValue(state, ai, i), 0);
-  if (att <= -6) return { accept: false, reason: 'We do no business with you.' };
+  if (att <= -6) return { accept: false, reason: msg('ai.noBusiness') };
   // Markup depending on attitude: friends are generous, the distrustful demand more.
   const margin = att >= 3 ? 0.9 : att >= -2 ? 1 : 1.3;
   const loss = p.get.reduce((s, i) => s + itemValue(state, from, i), 0) * margin;
-  return gain >= loss ? { accept: true, reason: 'A fair deal.' } : { accept: false, reason: 'That is not enough for us.' };
+  return gain >= loss ? { accept: true, reason: msg('ai.fairDeal') } : { accept: false, reason: msg('ai.notEnough') };
 }
 
 function transferItem(state: GameState, giver: number, receiver: number, item: TradeItem): void {
@@ -385,26 +359,25 @@ export function execute(state: GameState, from: number, to: number, p: Proposal,
   if (p.kind === 'alliance') {
     r.alliance = true;
     r.openBorders = true;
-    tell(events, [from, to], (r) => `Alliance between ${between(state, from, to, r)} – shared vision, assistance against attacks`);
+    tell(events, [from, to], msg('event.alliance', { a: { player: from }, b: { player: to } }));
     return;
   }
   if (p.kind === 'demand') {
     for (const i of p.get) transferItem(state, to, from, i);
     remember(state, to, from, -2);
-    const pt = state.players[to];
-    tell(events, [from, to], (r) => `${nameFor(pt, r)} meet${sFor(pt, r)} the demand of ${nameFor(state.players[from], r, true)}`);
+    tell(events, [from, to], msg('event.demandMet', { giver: { player: to }, demander: { player: from } }));
     return;
   }
   if (p.kind === 'openBorders') {
     r.openBorders = true;
-    tell(events, [from, to], (r) => `Open borders between ${between(state, from, to, r)}`);
+    tell(events, [from, to], msg('event.openBorders', { a: { player: from }, b: { player: to } }));
     return;
   }
   for (const i of p.give) transferItem(state, from, to, i);
   for (const i of p.get) transferItem(state, to, from, i);
   remember(state, to, from, 1);
   remember(state, from, to, 1);
-  tell(events, [from, to], (r) => `Trade between ${between(state, from, to, r)} concluded`);
+  tell(events, [from, to], msg('event.trade', { a: { player: from }, b: { player: to } }));
 }
 
 /** Every MEMORY_FADE turns each memory moves 1 towards 0 (grudges and gratitude fade). */
@@ -465,7 +438,7 @@ export function aiDiplomacy(state: GameState, events: TurnEvent[]): void {
         if (b.human) {
           if (!state.diplomacy.pending.some((p) => p.from === a.id && p.to === b.id)) {
             state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: a.id, to: b.id, proposal: { kind: 'peace' }, turn: state.turn });
-            events.push({ player: b.id, text: `${a.name} offers peace (🤝 Diplomacy)`, tile: -1 });
+            events.push({ player: b.id, msg: msg('event.aiOffersPeace', { from: { player: a.id } }), tile: -1 });
           }
         } else if (evaluate(state, b.id, a.id, { kind: 'peace' }).accept) {
           makePeace(state, a.id, b.id, events);

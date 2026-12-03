@@ -1,3 +1,4 @@
+import { type Msg, msg } from '../i18n/msg';
 import { religionEffect, stateReligion } from './religion';
 import type { GameState } from './game';
 import { forEachNeighbor, tileDistance, tilesAround } from './hex';
@@ -5,7 +6,7 @@ import { hasFreshWater, type GameMap, type Knows, resourceActive, tileYields, to
 import { cityName } from './names';
 import { BUILDINGS, BuildingId } from './rules/buildings';
 import { RESOURCES, ResourceKind } from './rules/resources';
-import { TechId, TECHS } from './rules/techs';
+import { TechId } from './rules/techs';
 import { IMPROVEMENTS, RESOURCE_IMPROVEMENT } from './rules/improvements';
 import { Feature, isWater, Relief, Terrain, type Yields } from './rules/terrain';
 import { UNIT_TYPES } from './rules/units';
@@ -72,7 +73,8 @@ export interface CityReport {
 
 export interface TurnEvent {
   player: number;
-  text: string;
+  /** Message in the reader's language (rendered by the browser, i18n/render.ts). */
+  msg: Msg;
   tile: number;
   city?: number;
   /** Set when a civilization was eliminated: its player ID (the UI shows the leader's farewell). */
@@ -215,25 +217,30 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
  * Units whose technology is known but which fail due to missing strategic resources –
  * with a hint what to do (for the greyed-out display in the build list).
  */
-export function lockedUnits(state: GameState, c: City, ctx: PlayerContext = playerContext(state, c.owner)): { id: number; reason: string }[] {
-  const out: { id: number; reason: string }[] = [];
+export function lockedUnits(state: GameState, c: City, ctx: PlayerContext = playerContext(state, c.owner)): { id: number; reason: Msg }[] {
+  const out: { id: number; reason: Msg }[] = [];
   const coastal = isCoastal(state.map, c.tile);
   UNIT_TYPES.forEach((u, id) => {
     if (u.replaces !== undefined || (u.tech !== null && !ctx.knows(u.tech))) return;
     if (u.missionary && stateReligion(state, c.owner) === undefined) return;
     if (u.naval && !coastal) return;
     const missing = u.resources.filter((r) => !ctx.strategic.has(r));
-    if (missing.length) out.push({ id, reason: missing.map((k) => resourceHint(state, c.owner, k, ctx)).join(' · ') });
+    if (missing.length) {
+      // Several missing resources: "A · B" (nested messages).
+      const reason = missing.map((k) => resourceHint(state, c.owner, k, ctx)).reduce((a, b) => msg('blocker.list', { a: { msg: a }, b: { msg: b } }));
+      out.push({ id, reason });
+    }
   });
   return out;
 }
 
 /** What is missing for a strategic resource to count (deposit, improvement, connection). */
-function resourceHint(state: GameState, owner: number, key: string, ctx: PlayerContext): string {
+function resourceHint(state: GameState, owner: number, key: string, ctx: PlayerContext): Msg {
   const resId = RESOURCES.findIndex((r) => r?.key === key);
   const res = RESOURCES[resId]!;
-  const imp = IMPROVEMENTS[RESOURCE_IMPROVEMENT[key]];
-  const label = `${res.icon} ${res.name} missing`;
+  const impId = RESOURCE_IMPROVEMENT[key];
+  const imp = IMPROVEMENTS[impId];
+  const missing = (fix: Msg) => msg('blocker.resourceMissing', { icon: res.icon, resource: { resource: resId }, fix: { msg: fix } });
   let deposit = false;
   let improved = false;
   for (let i = 0; i < state.tileOwner.length; i++) {
@@ -241,12 +248,13 @@ function resourceHint(state: GameState, owner: number, key: string, ctx: PlayerC
     deposit = true;
     if (resourceActive(state.map, i, ctx.knows)) improved = true;
   }
-  if (!deposit) return `${label}: no deposit in own territory`;
+  if (!deposit) return missing(msg('blocker.resourceNoDeposit'));
   if (!improved) {
-    const tech = imp && !ctx.knows(imp.tech) ? ` (research ${TECHS[imp.tech].name} first)` : '';
-    return `${label}: build a ${imp?.name ?? 'improvement'} on the deposit${tech}`;
+    return missing(imp && !ctx.knows(imp.tech)
+      ? msg('blocker.resourceImproveTech', { improvement: { improvement: impId }, tech: { tech: imp.tech } })
+      : msg('blocker.resourceImprove', { improvement: { improvement: impId } }));
   }
-  return `${label}: connect the city at the deposit to the capital (road, river or coast)`;
+  return missing(msg('blocker.resourceConnect'));
 }
 
 export function cityAt(state: GameState, tile: number): City | undefined {
@@ -259,19 +267,19 @@ export function cityAt(state: GameState, tile: number): City | undefined {
  */
 export function foundingBlockerAt(
   map: GameMap, cityTiles: readonly number[], tileOwner: ArrayLike<number>, owner: number, tile: number,
-): string | null {
+): Msg | null {
   if (isWater(map.terrain[tile]) || map.relief[tile] === Relief.Mountain || map.feature[tile] === Feature.Ice) {
-    return 'No city can stand here';
+    return msg('blocker.noCityHere');
   }
   if (cityTiles.some((t) => tileDistance(map, t, tile) < CITY_MIN_DISTANCE)) {
-    return `Too close to another city (at least ${CITY_MIN_DISTANCE} tiles apart)`;
+    return msg('blocker.cityTooClose', { min: CITY_MIN_DISTANCE });
   }
   const o = tileOwner[tile];
-  if (o >= 0 && o !== owner) return 'Foreign territory';
+  if (o >= 0 && o !== owner) return msg('blocker.foreignTerritory');
   return null;
 }
 
-export function foundingBlocker(state: GameState, owner: number, tile: number): string | null {
+export function foundingBlocker(state: GameState, owner: number, tile: number): Msg | null {
   return foundingBlockerAt(state.map, state.cities.map((c) => c.tile), state.tileOwner, owner, tile);
 }
 
@@ -580,7 +588,8 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
   const res: CityTurnResult = {
     research: Math.floor(rep.research * ctx.bonus), gold: rep.gold, newUnits: [], radiusChanged: false,
   };
-  const ev = (text: string) => events.push({ player: c.owner, text: `${c.name}: ${text}`, tile: c.tile, city: c.id });
+  const ev = (m: Msg) => events.push({ player: c.owner, msg: m, tile: c.tile, city: c.id });
+  const city = c.name;
 
   // Food (the difficulty bonus only applies to the surplus)
   c.foodStored += rep.surplus > 0 ? Math.floor(rep.surplus * ctx.bonus) : rep.surplus;
@@ -588,12 +597,12 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
     const keep = Math.max(0, ...c.buildings.map((b) => BUILDINGS[b].keepFood));
     c.foodStored = c.foodStored - rep.foodToGrow + Math.floor(rep.foodToGrow * keep);
     c.size++;
-    ev(`grows to size ${c.size}`);
+    ev(msg('event.cityGrows', { city, size: c.size }));
   } else if (c.foodStored < 0) {
     c.foodStored = 0;
     if (c.size > 1) {
       c.size--;
-      ev(`Famine – shrinks to size ${c.size}`);
+      ev(msg('event.cityFamine', { city, size: c.size }));
     }
   }
 
@@ -601,14 +610,14 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
   c.prodStored += Math.floor(rep.yields.prod * ctx.bonus);
   const item = c.queue[0];
   if (!item) {
-    ev('needs something to build');
+    ev(msg('event.cityIdle', { city }));
   } else if (item.kind === 'building' && BUILDINGS[item.id].wonder && builtWonders(state).has(item.id)) {
     c.queue.shift();
-    ev(`${BUILDINGS[item.id].name} was completed elsewhere – production is kept`);
+    ev(msg('event.cityWonderLost', { city, building: { building: item.id } }));
   } else if (c.prodStored >= buildCost(item, ctx.traits)) {
     const unit = item.kind === 'unit' ? UNIT_TYPES[item.id] : null;
     if (unit && unit.popCost > 0 && c.size <= unit.popCost) {
-      ev(`${unit.name} requires size ${unit.popCost + 1}`);
+      ev(msg('event.cityNeedsSize', { city, unit: { unit: item.id }, size: unit.popCost + 1 }));
     } else {
       c.prodStored -= buildCost(item, ctx.traits);
       c.queue.shift();
@@ -619,7 +628,7 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
         c.buildings.push(item.id);
         if (BUILDINGS[item.id].wonder) res.wonder = item.id;
       }
-      ev(`${buildName(item)} completed`);
+      ev(item.kind === 'unit' ? msg('event.cityUnitDone', { city, unit: { unit: item.id } }) : msg('event.cityBuildingDone', { city, building: { building: item.id } }));
     }
   }
 
@@ -628,7 +637,7 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
   c.culture += rep.culture;
   if (cityRadius(c) !== before) {
     res.radiusChanged = true;
-    ev('Borders expand');
+    ev(msg('event.cityBorders', { city }));
   }
   assignTiles(state, c);
   return res;

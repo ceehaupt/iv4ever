@@ -1,5 +1,6 @@
 // Regression tests for fixed logic bugs (conquest, elimination, peace treaties, naval combat).
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../i18n/testing';
 import { foundCity, type TurnEvent } from './city';
 import { aiDiplomacy, declareWar, makePeace, MEMORY_FADE, relation } from './diplomacy';
 import { addUnit, createGame, endTurn, type GameState, HUMAN } from './game';
@@ -249,7 +250,7 @@ describe('raider camps', () => {
     expect(warrior.tile).toBe(target);
     expect(s.camps.length).toBe(0);
     expect(s.players[HUMAN].gold).toBe(gold + CAMP_REWARD);
-    expect(res.events?.some((e) => e.text.includes('camp destroyed'))).toBe(true);
+    expect(res.events?.some((e) => textOf(e, s, e.player).includes('camp destroyed'))).toBe(true);
   });
 
   it('does not place new raiders on foreign units in the camp', () => {
@@ -310,10 +311,10 @@ describe('trade routes at war', () => {
     const c = foundFor(s, 2);
     s.routes.push({ from: a.id, to: b.id }, { from: b.id, to: a.id }, { from: a.id, to: c.id });
     for (const [x, y] of [[HUMAN, 1], [HUMAN, 2]]) relation(s, x, y).met = true;
-    const events: { text: string }[] = [];
-    declareWar(s, HUMAN, 1, events as never);
+    const events: TurnEvent[] = [];
+    declareWar(s, HUMAN, 1, events);
     expect(s.routes).toEqual([{ from: a.id, to: c.id }]);
-    expect(events.some((e) => e.text.includes('destroyed by the war'))).toBe(true);
+    expect(events.some((e) => textOf(e, s, e.player).includes('destroyed by the war'))).toBe(true);
     s.turn += 10;
     makePeace(s, HUMAN, 1, []);
     expect(s.routes.length).toBe(1);

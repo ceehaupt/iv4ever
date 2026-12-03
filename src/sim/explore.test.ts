@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../i18n/testing';
 import { addUnit, applyCommand, CommandError, createGame, endTurn, type GameState, HUMAN, Orders, refreshVision } from './game';
 import { tileDistance } from './hex';
 import { generateWorld } from './mapgen';
@@ -35,7 +36,7 @@ describe('explore', () => {
 
     const texts: string[] = [];
     for (let k = 0; k < 30 && scout.orders === Orders.Explore; k++) {
-      texts.push(...endTurn(s).events.filter((e) => e.player === HUMAN).map((e) => e.text));
+      texts.push(...endTurn(s).events.filter((e) => e.player === HUMAN).map((e) => textOf(e, s, HUMAN)));
     }
     expect(scout.orders).toBe(Orders.None);
     expect(texts.some((t) => t.includes('nothing left to explore'))).toBe(true);
@@ -64,7 +65,7 @@ describe('explore', () => {
     expect(s.units.includes(scout)).toBe(true);
     expect(scout.orders).toBe(Orders.None);
     expect(scout.tile).toBe(tile);
-    expect(events.some((e) => e.player === HUMAN && e.text.includes('Exploration interrupted'))).toBe(true);
+    expect(events.some((e) => e.player === HUMAN && textOf(e, s, HUMAN).includes('Exploration interrupted'))).toBe(true);
     expect(scout.exploreSeen).toBeUndefined();
   });
 
@@ -79,7 +80,7 @@ describe('explore', () => {
       const sees = tileDistance(s.map, scout.tile, other.tile) <= 2;
       if (!sees) continue;
       expect(scout.orders).toBe(Orders.None);
-      expect(r.events?.some((e) => e.text.includes('Warrior') && e.text.includes('in sight'))).toBe(true);
+      expect(r.events?.some((e) => textOf(e, s, HUMAN).includes('Warrior') && textOf(e, s, HUMAN).includes('in sight'))).toBe(true);
       if (scout.moves > 0) stoppedMidMove++;
     }
     expect(stoppedMidMove).toBeGreaterThan(0);

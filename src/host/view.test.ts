@@ -47,10 +47,10 @@ describe("a player's view", () => {
     const s = game();
     const hidden = s.players[0].visible.indexOf(0);
     const out = filterOutcome(s, 0, {
-      events: [{ player: 0, text: 'a', tile: -1 }, { player: 1, text: 'b', tile: -1 }],
+      events: [{ player: 0, msg: { key: 'a' }, tile: -1 }, { player: 1, msg: { key: 'b' }, tile: -1 }],
       moves: [{ unit: 1, owner: 2, steps: [hidden] }],
     });
-    expect(out.events.map((e) => e.text)).toEqual(['a']);
+    expect(out.events.map((e) => e.msg.key)).toEqual(['a']);
     expect(out.moves).toEqual([]);
   });
 

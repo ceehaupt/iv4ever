@@ -47,6 +47,10 @@ export async function getSave(slot: string): Promise<SaveData | null> {
   return rec ? rec.data : null;
 }
 
+export function deleteSave(slot: string): Promise<undefined> {
+  return run('readwrite', (s) => s.delete(slot));
+}
+
 export async function listSaves(): Promise<SaveMeta[]> {
   const all = (await run('readonly', (s) => s.getAll())) as SaveRecord[];
   return all.map((r) => r.meta).sort((a, b) => b.savedAt - a.savedAt);

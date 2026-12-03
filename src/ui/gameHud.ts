@@ -1,16 +1,17 @@
-import { gameIcon, type GameIcon } from './gameChrome';
+import { t } from '../i18n';
+import { escapeUi, gameIcon, type GameIcon } from './gameChrome';
 
 /** Small-screen utilities and collapsible chat share the same controls as the full HUD. */
 export function installGameHud(): void {
   const buttons: [string, GameIcon, string, boolean?][] = [
-    ['save', 'save', 'Save'], ['load', 'load', 'Load'], ['handbookbtn', 'book', 'Handbook', true],
-    ['settingsbtn', 'settings', 'Settings', true], ['mainmenubtn', 'menu', 'Main menu'],
-    ['doctrinesbtn', 'doctrines', 'Doctrines and religion', true],
-    ['onlineplayersbtn', 'players', 'Players'], ['hudmenutoggle', 'menu', 'Menu'],
+    ['save', 'save', t('ui.save')], ['load', 'load', t('ui.load')], ['handbookbtn', 'book', t('ui.handbook'), true],
+    ['settingsbtn', 'settings', t('ui.settings'), true], ['mainmenubtn', 'menu', t('ui.mainMenuShort')],
+    ['doctrinesbtn', 'doctrines', t('ui.doctrinesAria'), true],
+    ['onlineplayersbtn', 'players', t('ui.players')], ['hudmenutoggle', 'menu', t('ui.menu')],
   ];
   for (const [id, icon, label, compact] of buttons) {
     const button = document.getElementById(id)!;
-    button.innerHTML = `${gameIcon(icon)}${compact ? '' : `<span>${label}</span>`}`;
+    button.innerHTML = `${gameIcon(icon)}${compact ? '' : `<span>${escapeUi(label)}</span>`}`;
     if (compact) { button.classList.add('icon-only'); button.setAttribute('aria-label', label); }
   }
   const trigger = document.getElementById('hudmenutoggle')!;

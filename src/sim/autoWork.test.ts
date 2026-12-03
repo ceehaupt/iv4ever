@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../i18n/testing';
 import { chooseWorkerTask, desiredRoads } from './autoWork';
 import { assignTiles } from './city';
 import { addUnit, applyCommand, endTurn, type GameState, HUMAN, Orders, refreshVision } from './game';
@@ -94,7 +95,7 @@ describe('automated workers', () => {
     const r = applyCommand(s, HUMAN, { type: 'automate', unit: w.id });
     expect(w.auto).toBe(false);
     expect(w.orders).toBe(Orders.None);
-    expect(r.events?.some((e) => e.text.includes('Automation interrupted'))).toBe(true);
+    expect(r.events?.some((e) => textOf(e, s, e.player).includes('Automation interrupted'))).toBe(true);
   });
 
   it('repeatedly enabling automation with a raider right next to it: no hang, worker stays controllable', () => {

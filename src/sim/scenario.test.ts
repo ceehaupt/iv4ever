@@ -28,22 +28,22 @@ describe('scenarios', () => {
     const s = sample();
     expect(validateScenario(s)).toEqual([]);
     const water = Array.from(s.map.terrain).findIndex((t) => t === Terrain.Ocean);
-    expect(validateScenario({ ...s, starts: [s.starts[0]] })[0]).toMatch(/at least 2/);
-    expect(validateScenario({ ...s, starts: [...s.starts, water] }).join()).toMatch(/water/);
+    expect(validateScenario({ ...s, starts: [s.starts[0]] })[0]).toEqual({ key: 'scenario.minStarts', params: { n: 2 } });
+    expect(JSON.stringify(validateScenario({ ...s, starts: [...s.starts, water] }))).toMatch(/scenario\.water/);
     const near = neighborOf(s.map, s.starts[0], 0);
     s.map.terrain[near] = Terrain.Grassland;
     s.map.relief[near] = Relief.Flat;
-    expect(validateScenario({ ...s, starts: [...s.starts, near] }).join()).toMatch(/too close/);
+    expect(validateScenario({ ...s, starts: [...s.starts, near] }).map((m) => m.key)).toContain('scenario.startsTooClose');
   });
 
   it('reject foreign and corrupted files; drafts without start tiles can be loaded', () => {
     expect(() => decodeScenario('{}')).toThrow(ScenarioError);
     expect(() => decodeScenario('not json')).toThrow(ScenarioError);
     const raw = JSON.parse(encodeScenario(sample())) as { map: { terrain: string }; version: number; starts: number[] };
-    expect(() => decodeScenario(JSON.stringify({ ...raw, version: 99 }))).toThrow(/newer version/);
-    expect(() => decodeScenario(JSON.stringify({ ...raw, map: { ...raw.map, terrain: 'AAAA' } }))).toThrow(/wrong size/);
+    expect(() => decodeScenario(JSON.stringify({ ...raw, version: 99 }))).toThrow('scenario.newer');
+    expect(() => decodeScenario(JSON.stringify({ ...raw, map: { ...raw.map, terrain: 'AAAA' } }))).toThrow('scenario.layerSize');
     const draft = JSON.stringify({ ...raw, starts: [] });
-    expect(() => decodeScenario(draft)).toThrow(/start tiles/);
+    expect(() => decodeScenario(draft)).toThrow('scenario.minStarts');
     expect(decodeScenario(draft, false).starts).toEqual([]);
   });
 
@@ -73,6 +73,6 @@ describe('scenarios', () => {
     s.map.terrain[a] = Terrain.Ocean;
     tidyTile(s.map, a);
     expect(s.map.relief[a]).toBe(Relief.Flat);
-    expect(startBlocker(s.map, a)).toBe('water');
+    expect(startBlocker(s.map, a)?.key).toBe('scenario.water');
   });
 });

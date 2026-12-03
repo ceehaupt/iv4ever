@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../i18n/testing';
+import type { TurnEvent } from './city';
 import { barbarianTurn, BARB_START_TURN } from './barbarians';
 import { type Battlefield, defensePower, type Fighter, predictCombat, resolveCombat } from './combat';
 import { addUnit, applyCommand, CommandError, createGame, endTurn, type GameState, HUMAN, Orders, refreshVision } from './game';
@@ -149,14 +151,14 @@ describe('attack and conquest', () => {
 
 describe('ranks, awards and healing', () => {
   it('experience grants rank automatically, heals and strengthens', () => {
-    const { warrior } = battle();
+    const { s, warrior } = battle();
     warrior.hp = 50;
-    const events: { player: number; text: string; tile: number }[] = [];
+    const events: TurnEvent[] = [];
     gainXp(warrior, xpForLevel(1), events);
     expect(warrior.level).toBe(1);
     expect(warrior.picks).toBe(1);
     expect(warrior.hp).toBe(75);
-    expect(events[0].text).toContain('Veteran');
+    expect(textOf(events[0], s, HUMAN)).toContain('Veteran');
     const m = flat();
     const bf: Battlefield = { map: m, attackerTile: 11, defenderTile: 12, cityDefense: null };
     const att = fighter(UnitTypeId.Warrior);
@@ -300,7 +302,7 @@ describe('sentry', () => {
     addUnit(s, s.barbarian, UnitTypeId.Warrior, target);
     const { events } = endTurn(s);
     expect(warrior.orders).toBe(Orders.None);
-    expect(events.some((e) => e.player === HUMAN && e.text.includes('on sentry') && e.text.includes('Raiders'))).toBe(true);
+    expect(events.some((e) => e.player === HUMAN && textOf(e, s, HUMAN).includes('on sentry') && textOf(e, s, HUMAN).includes('Raiders'))).toBe(true);
   });
 
   it('an enemy already in sight when ordered does not wake it every turn; waking up ends the sentry', () => {

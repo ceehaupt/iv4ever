@@ -1,38 +1,46 @@
 // Key bindings: actions ⇄ keys, stored in the browser and changeable in the settings dialog.
 // A key is e.g. "b", "Shift+R", "Enter", "ArrowUp" (KeyboardEvent.key, letters lowercase; Shift as a prefix).
+import { t } from '../i18n';
 
 export type KeyAction =
   | 'endTurn' | 'skip' | 'nextUnit' | 'disband' | 'fortify' | 'sentry' | 'moveMode' | 'found' | 'load' | 'route' | 'spread' | 'explore' | 'automate' | 'center'
   | 'grid' | 'resources' | 'techs' | 'diplomacy' | 'doctrines' | 'newMap' | 'handbook'
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight' | 'cursorMode';
 
-export const KEY_ACTIONS: { id: KeyAction; label: string; group: string }[] = [
-  { id: 'endTurn', label: 'End turn', group: 'General' },
-  { id: 'nextUnit', label: 'Next unit', group: 'General' },
-  { id: 'center', label: 'Center on selected unit', group: 'General' },
-  { id: 'techs', label: 'Technologies', group: 'General' },
-  { id: 'diplomacy', label: 'Diplomacy', group: 'General' },
-  { id: 'doctrines', label: 'Doctrines', group: 'General' },
-  { id: 'handbook', label: 'Handbook', group: 'General' },
-  { id: 'newMap', label: 'New game …', group: 'General' },
-  { id: 'skip', label: 'Skip unit', group: 'Units' },
-  { id: 'fortify', label: 'Fortify / wake up', group: 'Units' },
-  { id: 'sentry', label: 'Sentry (wakes when enemies come into sight)', group: 'Units' },
-  { id: 'moveMode', label: 'Move (then choose a tile)', group: 'Units' },
-  { id: 'explore', label: 'Explore automatically', group: 'Units' },
-  { id: 'automate', label: 'Automate worker', group: 'Units' },
-  { id: 'found', label: 'Found city', group: 'Units' },
-  { id: 'load', label: 'Load onto ship', group: 'Units' },
-  { id: 'route', label: 'Trade route', group: 'Units' },
-  { id: 'spread', label: 'Spread religion', group: 'Units' },
-  { id: 'disband', label: 'Disband unit', group: 'Units' },
-  { id: 'grid', label: 'Grid on/off', group: 'Map' },
-  { id: 'resources', label: 'Resources on/off', group: 'Map' },
-  { id: 'panUp', label: 'Scroll map up', group: 'Map' },
-  { id: 'panDown', label: 'Scroll map down', group: 'Map' },
-  { id: 'panLeft', label: 'Scroll map left', group: 'Map' },
-  { id: 'panRight', label: 'Scroll map right', group: 'Map' },
-  { id: 'cursorMode', label: 'Map cursor (keyboard/screen reader)', group: 'Map' },
+type KeyGroup = 'general' | 'units' | 'map';
+
+/** Action with its label and group in the current language (getters: the texts follow the language). */
+function action(id: KeyAction, group: KeyGroup): { id: KeyAction; readonly label: string; readonly group: string } {
+  return { id, get label() { return t(`keys.${id}`); }, get group() { return t(`keys.group.${group}`); } };
+}
+
+export const KEY_ACTIONS: { id: KeyAction; readonly label: string; readonly group: string }[] = [
+  action('endTurn', 'general'),
+  action('nextUnit', 'general'),
+  action('center', 'general'),
+  action('techs', 'general'),
+  action('diplomacy', 'general'),
+  action('doctrines', 'general'),
+  action('handbook', 'general'),
+  action('newMap', 'general'),
+  action('skip', 'units'),
+  action('fortify', 'units'),
+  action('sentry', 'units'),
+  action('moveMode', 'units'),
+  action('explore', 'units'),
+  action('automate', 'units'),
+  action('found', 'units'),
+  action('load', 'units'),
+  action('route', 'units'),
+  action('spread', 'units'),
+  action('disband', 'units'),
+  action('grid', 'map'),
+  action('resources', 'map'),
+  action('panUp', 'map'),
+  action('panDown', 'map'),
+  action('panLeft', 'map'),
+  action('panRight', 'map'),
+  action('cursorMode', 'map'),
 ];
 
 /** Default bindings. Several keys per action are possible. */
@@ -77,7 +85,7 @@ export function keyOf(e: Pick<KeyboardEvent, 'key' | 'shiftKey'>): string {
 
 /** Display form of a key for humans. */
 export function keyLabel(k: string): string {
-  const names: Record<string, string> = { ' ': 'Space', Enter: '⏎', Tab: 'Tab', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Delete: 'Del', Backspace: '⌫', Escape: 'Esc' };
+  const names: Record<string, string> = { ' ': t('keys.space'), Enter: '⏎', Tab: 'Tab', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Delete: t('keys.delete'), Backspace: '⌫', Escape: 'Esc' };
   return names[k] ?? (k.length === 1 ? k.toUpperCase() : k);
 }
 

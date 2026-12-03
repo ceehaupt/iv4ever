@@ -1,4 +1,6 @@
 import type { ResearchView } from '../protocol';
+import { t } from '../i18n';
+import * as N from '../i18n/rules';
 import { canResearch, costTowards, nextStepTowards, TECHS, techCost } from '../sim/rules/techs';
 
 import { peopleWith, techUnlocks } from '../sim/rules/catalog';
@@ -8,11 +10,11 @@ import { CLEAR_TECH, IMPROVEMENTS, ROAD_TECH } from '../sim/rules/improvements';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { linkify, tipTerm } from './glossary';
 import { closeTooltips, installTooltips } from './tooltip';
-import { bindWindowFocus, gameHeader, replaceWindowContents } from './gameChrome';
+import { bindWindowFocus, escapeUi, gameHeader, replaceWindowContents } from './gameChrome';
 
 export { techUnlocks };
 
-const plural = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+const plural = (n: number) => t('tech.turns', { n });
 
 /**
  * What a technology unlocks, as HTML with nested tooltips (buildings, units, terms in effects).
@@ -21,21 +23,21 @@ const plural = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 function unlockHtml(id: number): string[] {
   const term = (tip: string, label: string) => tipTerm(tip, label, false);
   const out: string[] = [];
-  BUILDINGS.forEach((b) => {
-    if (b.tech === id) out.push(`${b.icon} ${term(`building:${b.key}`, b.name)}${b.wonder ? ' (world wonder)' : ''}`);
+  BUILDINGS.forEach((b, i) => {
+    if (b.tech === id) out.push(`${b.icon} ${term(`building:${b.key}`, escapeUi(N.buildingName(i)))}${b.wonder ? ` (${t('tech.worldWonder')})` : ''}`);
   });
-  IMPROVEMENTS.forEach((i) => {
-    if (i && i.tech === id) out.push(`${i.icon} ${i.name}`);
+  IMPROVEMENTS.forEach((imp, i) => {
+    if (imp && imp.tech === id) out.push(`${imp.icon} ${escapeUi(N.improvementName(i))}`);
   });
   UNIT_TYPES.forEach((u, k) => {
-    if (u.tech === id) out.push(`${u.icon} ${term(`unit:${k}`, u.name)}${u.replaces !== undefined ? ` (${peopleWith(u)})` : ''}`);
+    if (u.tech === id) out.push(`${u.icon} ${term(`unit:${k}`, escapeUi(N.unitName(k)))}${u.replaces !== undefined ? ` (${escapeUi(peopleWith(u))})` : ''}`);
   });
-  DOCTRINES.forEach((d) => {
-    if (d.tech === id) out.push(`📜 ${d.name}`);
+  DOCTRINES.forEach((d, i) => {
+    if (d.tech === id) out.push(`📜 ${escapeUi(N.doctrineName(i))}`);
   });
-  if (id === ROAD_TECH) out.push('🛤️ Road');
-  if (id === CLEAR_TECH) out.push('🪓 Clear forest');
-  const effect = TECHS[id].effect;
+  if (id === ROAD_TECH) out.push(`🛤️ ${escapeUi(N.jobName('road'))}`);
+  if (id === CLEAR_TECH) out.push(`🪓 ${escapeUi(t('tech.clearForest'))}`);
+  const effect = N.techEffect(id);
   if (effect) out.push(`✨ ${linkify(effect, `tech:${id}`, false)}`);
   return out;
 }
@@ -180,10 +182,10 @@ export class TechPanel {
 
   /** Short description for the turn display. */
   static summary(r: ResearchView): string {
-    if (r.current < 0) return 'No research chosen';
+    if (r.current < 0) return t('tech.none');
     const left = Math.max(0, techCost(r.current) - r.progress);
     const turns = r.perTurn > 0 ? plural(Math.max(1, Math.ceil(left / r.perTurn))) : '–';
-    return `${TECHS[r.current].name} (${Math.min(r.progress, techCost(r.current))}/${techCost(r.current)}, ${turns})`;
+    return `${N.techName(r.current)} (${Math.min(r.progress, techCost(r.current))}/${techCost(r.current)}, ${turns})`;
   }
 
   private highlight(id: number): void {
@@ -355,7 +357,7 @@ export class TechPanel {
       }
     }
     const card = (id: number): string => {
-      const t = TECHS[id];
+      const tech = TECHS[id];
       const state = known[id]
         ? 'known'
         : id === r.current
@@ -365,29 +367,29 @@ export class TechPanel {
             : canResearch(known, id)
               ? 'available'
               : 'locked';
-      const reqs = t.prereqs.length
-        ? `<span class="reqs">Requires: ${t.prereqs
-            .map((p) => `<span class="req${known[p] ? ' met' : ''}">${tipTerm(`tech:${p}`, TECHS[p].name, false)}</span>`)
+      const reqs = tech.prereqs.length
+        ? `<span class="reqs">${t('tech.requires')} ${tech.prereqs
+            .map((p) => `<span class="req${known[p] ? ' met' : ''}">${tipTerm(`tech:${p}`, escapeUi(N.techName(p)), false)}</span>`)
             .join(', ')}</span>`
-        : '<span class="reqs none">No prerequisites</span>';
+        : `<span class="reqs none">${t('tech.noPrereqs')}</span>`;
       const unlocks = unlockHtml(id);
-      const cost = known[id] ? 'researched' : `${techCost(id)} 🔬`;
+      const cost = known[id] ? t('tech.researched') : `${techCost(id)} 🔬`;
       const turns = !known[id] && r.perTurn > 0 ? ` · ~${plural(Math.ceil(costTowards(known, id) / r.perTurn))}` : '';
       return `<button type="button" class="tech ${state}" data-tech="${id}">
-        <strong>${t.name}</strong><small>${cost}${turns}</small>
+        <strong>${escapeUi(N.techName(id))}</strong><small>${cost}${turns}</small>
         ${reqs}
         ${unlocks.length ? `<span class="unlocks">${unlocks.join('<br>')}</span>` : ''}
       </button>`;
     };
     const columns = planRows().map(
-      (ids, i) => `<div class="tier"><h3>Tier ${i + 1}</h3>${ids.map(card).join('')}</div>`,
+      (ids, i) => `<div class="tier"><h3>${t('tech.tier', { n: i + 1 })}</h3>${ids.map(card).join('')}</div>`,
     );
     replaceWindowContents(this.el, `
       <div class="tech-box panel ui-dialog">
-        ${gameHeader('Technologies', 'Every discovery opens a new possibility.', 'research')}
-        <div class="research-status"><strong>${TechPanel.summary(r)}</strong><small>+${r.perTurn} research per turn · ${r.known.length} / ${TECHS.length} discovered</small></div>
+        ${gameHeader(t('tech.title'), t('tech.subtitle'), 'research')}
+        <div class="research-status"><strong>${escapeUi(TechPanel.summary(r))}</strong><small>${t('tech.status', { perTurn: r.perTurn, known: r.known.length, total: TECHS.length })}</small></div>
         <div class="tech-scroll"><div class="tiers"><svg class="tech-links" aria-hidden="true"></svg>${columns.join('')}</div></div>
-        <footer class="ui-footer"><span>Choose a research goal. Its prerequisites are researched in order.<br />Drag to explore the tree. Hover a discovery to trace its path.</span><div class="research-legend"><span><i></i>Discovered</span><span class="current"><i></i>Researching</span><span class="available"><i></i>Available</span></div></footer>
+        <footer class="ui-footer"><span>${t('tech.footerGoal')}<br />${t('tech.footerDrag')}</span><div class="research-legend"><span><i></i>${t('tech.legendKnown')}</span><span class="current"><i></i>${t('tech.legendCurrent')}</span><span class="available"><i></i>${t('tech.legendAvailable')}</span></div></footer>
       </div>`);
     this.drawLinks();
   }

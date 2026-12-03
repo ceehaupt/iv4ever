@@ -1,3 +1,4 @@
+import { msg } from '../i18n/msg';
 // Environment (our own design, see docs/RULES.md):
 // - Industrial buildings and very large cities cause pollution; the Recycling Center provides relief.
 // - Per point of pollution there is a 4% chance each turn that a land tile in the city's territory becomes polluted.
@@ -42,7 +43,7 @@ export function environmentTurn(state: GameState, events: TurnEvent[]): void {
     const pool = worked.length ? worked : candidates;
     const t = pool[Math.floor(state.rng.next() * pool.length)];
     state.map.pollution[t] = 1;
-    events.push({ player: c.owner, text: `Pollution near ${c.name} – workers can clean up the tile`, tile: t });
+    events.push({ player: c.owner, msg: msg('event.pollution', { city: c.name }), tile: t });
   }
   // Climate change
   const g = pollutedTiles(state);
@@ -55,7 +56,7 @@ export function environmentTurn(state: GameState, events: TurnEvent[]): void {
       if (state.map.relief[t] === Relief.Mountain) continue;
       state.map.terrain[t] = ter === Terrain.Grassland ? Terrain.Plains : Terrain.Desert;
       for (const p of state.players) {
-        if (p.explored[t]) events.push({ player: p.id, text: `Climate change: a tile degrades (${g} polluted tiles worldwide)`, tile: t });
+        if (p.explored[t]) events.push({ player: p.id, msg: msg('event.climate', { tiles: g }), tile: t });
       }
       break;
     }

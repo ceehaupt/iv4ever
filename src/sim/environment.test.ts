@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../i18n/testing';
 import type { TurnEvent } from './city';
 import { addUnit, applyCommand, endTurn, HUMAN, refreshVision } from './game';
 import { cityPollution, environmentTurn, pollutedTiles } from './environment';
@@ -28,7 +29,7 @@ describe('environment', () => {
     for (let t = 0; t < 40; t++) environmentTurn(s, events);
     expect(pollutedTiles(s)).toBeGreaterThan(0);
     for (let i = 0; i < s.map.pollution.length; i++) if (s.map.pollution[i]) expect(s.tileOwner[i]).toBe(HUMAN);
-    expect(events.some((e) => e.text.startsWith('Pollution near'))).toBe(true);
+    expect(events.some((e) => textOf(e, s, e.player).startsWith('Pollution near'))).toBe(true);
     c.buildings.push(BuildingId.Recycling);
     expect(cityPollution(c)).toBe(2);
   });

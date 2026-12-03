@@ -1,3 +1,6 @@
+import { t } from '../i18n';
+import { NO_PLAYERS, render } from '../i18n/render';
+import type { Msg } from '../i18n/types';
 import {
   type ChatLine, type ClientMsg, type FromWorker, type GameAction, type GameSummary, type GameView, type LobbyView,
   PROTOCOL_VERSION, type SeatKey, type ServerMsg,
@@ -35,8 +38,8 @@ export interface ServerHandlers {
   onChat(line: ChatLine): void;
   onChatLog(lines: ChatLine[]): void;
   /** Game closed by the server (resigned, internal error). */
-  onClosed(reason: string): void;
-  onError(code: Extract<ServerMsg, { t: 'error' }>['code'], text: string): void;
+  onClosed(reason: Msg): void;
+  onError(code: Extract<ServerMsg, { t: 'error' }>['code'], msg: Msg): void;
   /** Connection: 'open' after a successful login, 'lost' on disconnect (it reconnects). */
   onConnection(state: 'open' | 'lost'): void;
 }
@@ -96,7 +99,7 @@ export class ServerBackend implements GameBackend {
         }
         if (msg.t === 'error' && msg.code === 'version') {
           this.stopped = true;
-          reject(new Error(msg.text));
+          reject(new Error(render(msg.msg, NO_PLAYERS)));
         }
         this.receive(msg);
       };
@@ -105,7 +108,7 @@ export class ServerBackend implements GameBackend {
         this.ready = false;
         this.ws = null;
         this.connecting = null;
-        if (!welcomed) reject(new Error('No connection to the game server'));
+        if (!welcomed) reject(new Error(t('online.noConnection')));
         if (this.stopped) return;
         if (was) this.h.onConnection('lost');
         // Only reconnect if it was connected before or a game is open.
@@ -176,7 +179,7 @@ export class ServerBackend implements GameBackend {
         this.h.onHost({ type: 'session', info: msg.info });
         break;
       case 'notice':
-        this.h.onHost({ type: 'notice', text: msg.text, level: msg.level });
+        this.h.onHost({ type: 'notice', msg: msg.msg, level: msg.level });
         break;
       case 'gameList':
         this.h.onGameList(msg.games);
@@ -204,7 +207,7 @@ export class ServerBackend implements GameBackend {
       case 'error':
         // No access anymore (resigned, game cleaned up): do not keep retrying.
         if (msg.code === 'auth' || msg.code === 'notFound') this.current = null;
-        this.h.onError(msg.code, msg.text);
+        this.h.onError(msg.code, msg.msg);
         break;
       case 'welcome':
         break;

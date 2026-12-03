@@ -1,13 +1,15 @@
 /**
  * Glossary for nested tooltips: for every term (trait, unit, building, technology, rank, award, game concept)
  * an entry from the rule tables. Known terms in texts automatically become links (`<span data-tip="…">`)
- * that have a tooltip of their own. Pure and DOM-free.
+ * that have a tooltip of their own. Pure and DOM-free. Texts in the current language (src/i18n).
  */
+import { type Key, lang, type Lang, t, tUnchecked } from '../i18n';
+import * as N from '../i18n/rules';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { techUnlocks, unitTraits } from '../sim/rules/catalog';
 import { TECHS, techCost } from '../sim/rules/techs';
 import { TRAITS, type TraitKey } from '../sim/rules/traits';
-import { CLASS_NAMES, UNIT_TYPES } from '../sim/rules/units';
+import { UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS, xpForLevel } from '../sim/rules/veterancy';
 
 export interface TipEntry {
@@ -19,125 +21,98 @@ export interface TipEntry {
   body: string;
 }
 
-/** Game concepts without a rule table of their own – texts follow docs/RULES.md. */
-const CONCEPTS: Record<string, TipEntry & { aliases: string[] }> = {
-  experienced: {
-    title: 'Battle-hardened', kind: 'Concept', aliases: ['battle-hardened', 'Battle-hardened'],
-    body: 'New units start one rank higher, i.e. as Veteran.\nTogether with Barracks they start as Elite.',
-  },
-  wonder: {
-    title: 'World wonder', kind: 'Concept', aliases: ['World wonders', 'world wonders', 'World wonder', 'world wonder'],
-    body: 'Exists only once in the world. If a world wonder is completed elsewhere first, it disappears from the build queue; the production is kept.',
-  },
-  traderoute: {
-    title: 'Trade route', kind: 'Concept', aliases: ['Trade routes', 'trade routes', 'Trade route', 'trade route'],
-    body: 'A merchant establishes it in or next to a city at least 6 tiles away (at most 2 per city).\nYield: 2 + 1 per 8 tiles + 1 abroad; the destination city gets +1.\nWar destroys trade routes between the warring parties.',
-  },
-  faith: {
-    title: 'Faith', kind: 'Concept', aliases: ['Faith', 'faith'],
-    body: 'Produced by Shrine (+1), Cathedral (+2) and Eternal Flame (+2) per turn.\nWith 40 faith and Mysticism a civilization founds a religion.',
-  },
-  doctrine: {
-    title: 'Doctrine change', kind: 'Concept', aliases: ['doctrine changes', 'doctrine change', 'Doctrine change'],
-    body: 'One doctrine applies per category. Whoever changes it goes through one turn of upheaval.\nChosen in the "Doctrines and religion" window (P).',
-  },
-  upheaval: {
-    title: 'Upheaval', kind: 'Concept', aliases: ['Upheaval', 'upheaval'],
-    body: 'Consequence of a doctrine change: one turn without research and without gold.',
-  },
-  award: {
-    title: 'Award', kind: 'Concept', aliases: ['Awards', 'awards', 'Award', 'award'],
-    body: 'Permanent bonus of a unit, earned through deeds (e.g. victories in the forest or repelled attacks in a city).\nEvery rank-up grants a free award.',
-  },
-};
+/** Game concepts without a rule table of their own – texts (glossary.<concept>.*) follow docs/RULES.md. */
+const CONCEPTS = ['experienced', 'wonder', 'traderoute', 'faith', 'doctrine', 'upheaval', 'award'] as const;
+type Concept = (typeof CONCEPTS)[number];
+/** Title, body or spellings ("|"-separated) of a concept in the current language. */
+const conceptText = (c: Concept, part: 'title' | 'body' | 'aliases'): string => tUnchecked(`glossary.${c}.${part}` satisfies Key);
 
-/** Additional spellings (plural) for buildings. */
-const BUILDING_PLURALS: Record<string, string[]> = { palisade: ['palisades', 'Palisades'], castle: ['castles', 'Castles'], harbor: ['harbors', 'Harbors'] };
-
-const pct = (v: number) => `${v > 0 ? '+' : ''}${v}%`;
+/** Buildings with additional spellings (plural, glossary.plural.<key>). */
+const BUILDING_PLURALS = ['palisade', 'castle', 'harbor'] as const;
 
 /** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `concept:wonder`). */
 export function tipEntry(id: string): TipEntry | null {
   const [kind, key] = id.split(':');
   switch (kind) {
     case 'trait': {
-      const t = TRAITS[key as TraitKey];
-      return t ? { title: t.name, icon: t.icon, kind: 'Civilization trait', body: t.description } : null;
+      const tr = TRAITS[key as TraitKey];
+      return tr ? { title: N.traitName(tr.key), icon: tr.icon, kind: t('tip.kindTrait'), body: N.traitDescription(tr.key) } : null;
     }
     case 'unit': {
-      const u = UNIT_TYPES[Number(key)];
+      const type = Number(key);
+      const u = UNIT_TYPES[type];
       if (!u) return null;
+      const traits = unitTraits(u);
       const lines = [
-        `${CLASS_NAMES[u.cls]} · cost ${u.cost}`,
-        `Strength ${u.strength || '–'}${u.ranged ? ` · ranged ${u.ranged} (range ${u.range})` : ''} · movement ${u.moves} · sight ${u.sight}`,
-        u.popCost ? `Costs ${u.popCost} citizen${u.popCost === 1 ? '' : 's'} (city needs size ${u.popCost + 1})` : '',
-        u.tech !== null ? `Requires ${TECHS[u.tech].name}` : '',
-        unitTraits(u) !== '–' ? unitTraits(u) : '',
-        u.replaces !== undefined ? `Replaces ${UNIT_TYPES[u.replaces].name}` : '',
+        t('tip.unitClassCost', { cls: N.className(u.cls), cost: u.cost }),
+        t('tip.unitStats', { strength: String(u.strength || '–'), ranged: u.ranged ?? 0, range: u.range ?? 0, moves: u.moves, sight: u.sight }),
+        u.popCost ? t('tip.unitPopCost', { n: u.popCost, size: u.popCost + 1 }) : '',
+        u.tech !== null ? t('tip.requires', { tech: N.techName(u.tech) }) : '',
+        traits !== '–' ? traits : '',
+        u.replaces !== undefined ? t('tip.replaces', { unit: N.unitName(u.replaces) }) : '',
       ];
-      return { title: u.name, kind: 'Unit', body: lines.filter(Boolean).join('\n') };
+      return { title: N.unitName(type), kind: t('tip.kindUnit'), body: lines.filter(Boolean).join('\n') };
     }
     case 'building': {
-      const b = BUILDINGS.find((x) => x.key === key);
+      const i = BUILDINGS.findIndex((x) => x.key === key);
+      const b = BUILDINGS[i];
       if (!b) return null;
-      const head = [b.buildable ? `Cost ${b.cost}` : 'not buildable', b.tech !== null ? `requires ${TECHS[b.tech].name}` : ''].filter(Boolean).join(' · ');
-      return { title: b.name, icon: b.icon, kind: b.wonder ? 'World wonder' : 'Building', body: `${head}\n${b.description}` };
+      const head = [b.buildable ? t('tip.cost', { cost: b.cost }) : t('tip.notBuildable'), b.tech !== null ? t('tip.requiresLower', { tech: N.techName(b.tech) }) : ''].filter(Boolean).join(' · ');
+      return { title: N.buildingName(i), icon: b.icon, kind: b.wonder ? t('tip.kindWonder') : t('tip.kindBuilding'), body: `${head}\n${N.buildingDescription(i)}` };
     }
     case 'tech': {
       const id = Number(key);
-      const t = TECHS[id];
-      if (!t) return null;
+      const x = TECHS[id];
+      if (!x) return null;
       const unlocks = techUnlocks(id);
       return {
-        title: t.name, kind: `Technology · tier ${t.tier}`,
-        body: [`Cost ${techCost(id)}`, t.prereqs.length ? `Prerequisites: ${t.prereqs.map((p) => TECHS[p].name).join(', ')}` : '',
-          unlocks.length ? `Unlocks: ${unlocks.map((s) => s.replace(/^\S+\s/, '')).join(', ')}` : ''].filter(Boolean).join('\n'),
+        title: N.techName(id), kind: t('tip.kindTech', { tier: x.tier }),
+        body: [t('tip.cost', { cost: techCost(id) }), x.prereqs.length ? t('tip.prereqs', { list: x.prereqs.map((p) => N.techName(p)).join(', ') }) : '',
+          unlocks.length ? t('tip.unlocks', { list: unlocks.map((s) => s.replace(/^\S+\s/, '')).join(', ') }) : ''].filter(Boolean).join('\n'),
       };
     }
     case 'rank': {
       const level = Number(key);
       const r = RANKS[level];
       if (!r || level === 0) return null;
-      return {
-        title: r.name, icon: r.icon, kind: 'Rank',
-        body: `From ${xpForLevel(level)} experience points, ${pct(r.strength)} strength.\nEvery level-up heals +25 HP and grants a free award.`,
-      };
+      return { title: N.rankName(level), icon: r.icon, kind: t('tip.kindRank'), body: t('tip.rankBody', { xp: xpForLevel(level), strength: r.strength }) };
     }
     case 'award': {
-      const a = AWARDS.find((x) => x.key === key);
-      return a ? { title: a.name, icon: a.icon, kind: 'Award', body: `${a.description}.\nEarned by: ${a.need}× ${a.deed}.` } : null;
+      const i = AWARDS.findIndex((x) => x.key === key);
+      const a = AWARDS[i];
+      return a ? { title: N.awardName(i), icon: a.icon, kind: t('tip.kindAward'), body: t('tip.awardBody', { description: N.awardDescription(i), need: a.need, deed: N.awardDeed(i) }) } : null;
     }
     case 'concept': {
-      const c = CONCEPTS[key];
-      return c ? { title: c.title, kind: c.kind, body: c.body } : null;
+      const c = key as Concept;
+      return CONCEPTS.includes(c) ? { title: conceptText(c, 'title'), kind: t('tip.kindConcept'), body: conceptText(c, 'body') } : null;
     }
   }
   return null;
 }
 
-/** Spelling → tooltip ID; longer terms first so "trade routes" wins over "trade route". */
-let aliasCache: { re: RegExp; ids: Map<string, string> } | null = null;
+/** Spelling → tooltip ID per language; longer terms first so "trade routes" wins over "trade route". */
+const aliasCache = new Map<Lang, { re: RegExp; ids: Map<string, string> }>();
 function aliases(): { re: RegExp; ids: Map<string, string> } {
-  if (aliasCache) return aliasCache;
+  const cached = aliasCache.get(lang());
+  if (cached) return cached;
   const ids = new Map<string, string>();
   const add = (word: string, id: string) => {
-    if (!ids.has(word)) ids.set(word, id);
+    if (word && !ids.has(word)) ids.set(word, id);
   };
-  for (const [key, c] of Object.entries(CONCEPTS)) for (const a of c.aliases) add(a, `concept:${key}`);
-  RANKS.forEach((r, i) => i > 0 && add(r.name, `rank:${i}`));
-  for (const a of AWARDS) add(a.name, `award:${a.key}`);
-  UNIT_TYPES.forEach((u, i) => add(u.name, `unit:${i}`));
-  for (const b of BUILDINGS) {
-    add(b.name, `building:${b.key}`);
-    for (const p of BUILDING_PLURALS[b.key] ?? []) add(p, `building:${b.key}`);
-  }
-  TECHS.forEach((t, i) => add(t.name, `tech:${i}`));
+  for (const c of CONCEPTS) for (const a of conceptText(c, 'aliases').split('|')) add(a, `concept:${c}`);
+  RANKS.forEach((_, i) => i > 0 && add(N.rankName(i), `rank:${i}`));
+  AWARDS.forEach((a, i) => add(N.awardName(i), `award:${a.key}`));
+  UNIT_TYPES.forEach((_, i) => add(N.unitName(i), `unit:${i}`));
+  BUILDINGS.forEach((b, i) => add(N.buildingName(i), `building:${b.key}`));
+  for (const key of BUILDING_PLURALS) for (const p of t(`glossary.plural.${key}`).split('|')) add(p, `building:${key}`);
+  TECHS.forEach((_, i) => add(N.techName(i), `tech:${i}`));
   const words = [...ids.keys()].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  aliasCache = { re: new RegExp(`(?<![\\p{L}])(${words.join('|')})(?![\\p{L}])`, 'gu'), ids };
-  return aliasCache;
+  const entry = { re: new RegExp(`(?<![\\p{L}])(${words.join('|')})(?![\\p{L}])`, 'gu'), ids };
+  aliasCache.set(lang(), entry);
+  return entry;
 }
 
-const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /**
  * Link to a term with its own tooltip. `focusable = false` inside buttons (technology cards,

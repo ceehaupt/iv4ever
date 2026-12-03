@@ -51,7 +51,7 @@ Settings (⚙): sound, animations, contrast, text size, colors for color vision 
 
 - **Hotseat**: choose "Local game" from the main menu, then "Mode: Hotseat (2–4)" and "Start game". Between turns a handoff screen hides the map.
 - **Online** (2–8 humans): the game server computes the game and sends everyone only what they see (no peeking behind the
-  fog). One server runs any number of games; it also serves the page (`npm run build && npm run server` or
+  fog). One server runs any number of games; it also serves the page (`npm run server` or
   `docker compose up -d --build`). Choose "Online lobby" from the main menu. Enter your name, choose the world and turn time,
   then "Create lobby". Friends join with the invite link or lobby code. Meet in lobby chat and choose civilization,
   leader and banner color before the host starts. World settings update live for everyone; unclaimed civilizations use AI.

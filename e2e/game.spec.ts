@@ -151,6 +151,49 @@ test('quicksave and load', async ({ page }) => {
   await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
 });
 
+test('delete a save game (asks first)', async ({ page }) => {
+  await newGame(page);
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('#toast')).toContainText('Saved', { timeout: 10_000 });
+  await page.click('#load');
+  const quicksave = page.locator('#saves .save-row').filter({ hasText: 'Quicksave' });
+  await expect(quicksave).toHaveCount(1);
+  // Cancel keeps it, confirming removes it.
+  await quicksave.locator('[data-delete]').click();
+  await page.getByRole('button', { name: 'Keep save game' }).click();
+  await expect(quicksave).toHaveCount(1);
+  await quicksave.locator('[data-delete]').click();
+  await page.getByRole('button', { name: 'Delete save game' }).click();
+  await expect(quicksave).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 20_000 });
+  await page.click('#load');
+  await expect(page.locator('#saves')).toBeVisible();
+  await expect(page.locator('#saves .save-row').filter({ hasText: 'Quicksave' })).toHaveCount(0);
+});
+
+test('main-menu save actions keep delete separate from keyboard loading', async ({ page }) => {
+  await newGame(page);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });
+  await page.click('#save');
+  await expect(page.locator('#toast')).toContainText('Saved');
+  await page.click('#mainmenubtn');
+  await page.click('#title [data-act="load"]');
+  const quicksave = page.locator('#title .save-row').filter({ hasText: 'Quicksave' });
+  const remove = quicksave.getByRole('button', { name: 'Delete Quicksave (turn 2)', exact: true });
+  await remove.press('Enter');
+  await expect(page.getByRole('alertdialog', { name: 'Delete this save game?' })).toBeVisible();
+  await expect(page.locator('#title')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep save game', exact: true }).click();
+  await expect(remove).toBeFocused();
+  await expect(quicksave).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await quicksave.getByRole('button', { name: 'Load Quicksave (turn 2)', exact: true }).press('Enter');
+  await expect(page.locator('#title')).toBeHidden();
+  await expect(page.locator('#turn')).toHaveText('Turn 2');
+});
+
 test('handbook opens with F1 and shows the technologies', async ({ page }) => {
   await newGame(page);
   await page.keyboard.press('F1');

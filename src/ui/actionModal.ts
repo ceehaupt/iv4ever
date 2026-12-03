@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { closeTooltips } from './tooltip';
 import './actionModal.css';
 
@@ -22,7 +23,7 @@ export function confirmAction(options: Confirmation): Promise<boolean> {
 
 /** Clipboard permissions are not always available; let the player copy the link in the UI. */
 export async function showCopyLink(link: string): Promise<void> {
-  await openModal({ title: 'Copy link', message: 'Select and copy the link below. Keep private seat links to yourself.', confirmLabel: 'Done' }, link);
+  await openModal({ title: t('modal.copyLink'), message: t('modal.copyLinkText'), confirmLabel: t('settingsUi.done') }, link);
 }
 
 function openModal(options: Confirmation, link?: string): Promise<boolean> {
@@ -42,21 +43,21 @@ function openModal(options: Confirmation, link?: string): Promise<boolean> {
   modal.setAttribute('aria-labelledby', 'actionmodal-title');
   modal.setAttribute('aria-describedby', 'actionmodal-message');
   modal.innerHTML = `<div class="action-dialog ui-dialog${options.danger ? ' is-danger' : ''}">
-    <header class="ui-header"><div class="ui-heading"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="m16 3 12 7v12l-12 7-12-7V10L16 3Z" stroke="currentColor" stroke-width="1.3"/><path d="M16 10v8m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h2 id="actionmodal-title"></h2></div><button type="button" class="ui-close" data-modal-cancel aria-label="Close confirmation"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
+    <header class="ui-header"><div class="ui-heading"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="m16 3 12 7v12l-12 7-12-7V10L16 3Z" stroke="currentColor" stroke-width="1.3"/><path d="M16 10v8m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h2 id="actionmodal-title"></h2></div><button type="button" class="ui-close" data-modal-cancel aria-label="${t('modal.closeConfirm')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
     <div class="action-modal-body"><p id="actionmodal-message"></p></div>
     <footer class="ui-footer"><button type="button" data-modal-cancel></button><button type="button" class="primary" data-modal-confirm></button></footer></div>`;
   modal.querySelector('#actionmodal-title')!.textContent = options.title;
   modal.querySelector('#actionmodal-message')!.textContent = options.message;
   const cancel = modal.querySelector<HTMLButtonElement>('.ui-footer [data-modal-cancel]')!;
   const accept = modal.querySelector<HTMLButtonElement>('[data-modal-confirm]')!;
-  cancel.textContent = options.cancelLabel ?? 'Cancel';
+  cancel.textContent = options.cancelLabel ?? t('common.cancel');
   accept.textContent = options.confirmLabel;
   let input: HTMLInputElement | undefined;
   if (link !== undefined) {
     cancel.hidden = true;
-    modal.querySelector('.ui-close')!.setAttribute('aria-label', 'Close link');
+    modal.querySelector('.ui-close')!.setAttribute('aria-label', t('modal.closeLink'));
     const label = document.createElement('label');
-    label.textContent = 'Link';
+    label.textContent = t('modal.link');
     input = document.createElement('input');
     input.value = link;
     input.readOnly = true;

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
-import type { ClientMsg, GameView, NewGameOptions, SeatKey, ServerMsg } from '../src/protocol';
+import { type ClientMsg, type GameView, type NewGameOptions, PROTOCOL_VERSION, type SeatKey, type ServerMsg } from '../src/protocol';
 import { decodeWire, encodeWire } from '../src/net/wire';
 import { applyViewDelta } from '../src/net/viewDelta';
 import { MAP_FIELDS } from '../src/sim/map';
@@ -76,7 +76,7 @@ async function client(hello = true): Promise<Client> {
   await new Promise((r) => ws.once('open', r));
   clients.push(c);
   if (hello) {
-    c.send({ t: 'hello', protocol: 1, version: V });
+    c.send({ t: 'hello', protocol: PROTOCOL_VERSION, version: V });
     await c.next('welcome');
   }
   return c;
@@ -113,7 +113,7 @@ describe('game server', () => {
     b.send({ t: 'join', gameId: key.gameId.toLowerCase(), name: 'Bo' });
     expect((await b.next('joined')).seat).toBe(1);
     b.send({ t: 'seat', choice: { leader: 3 } });
-    expect((await b.next('error')).text).toContain('already');
+    expect((await b.next('error')).msg.key).toBe('server.choiceTaken');
     b.send({ t: 'seat', choice: { leader: 5 } });
     const lobby = await a.next('lobby', (m) => m.lobby.seats[1]?.choice.leader === 5);
     expect(lobby.lobby.options.seed).toBe(0);
@@ -167,14 +167,14 @@ describe('game server', () => {
 
   it('rejects a wrong version, a wrong key and invalid actions', async () => {
     const old = await client(false);
-    old.send({ t: 'hello', protocol: 1, version: 'old' });
+    old.send({ t: 'hello', protocol: PROTOCOL_VERSION, version: 'old' });
     expect((await old.next('error')).code).toBe('version');
     // Vite dev server: fixed dev version, only the protocol must match.
     const dev = await client(false);
-    dev.send({ t: 'hello', protocol: 1, version: '0.1.0+dev' });
+    dev.send({ t: 'hello', protocol: PROTOCOL_VERSION, version: '0.1.0+dev' });
     await dev.next('welcome');
     const devOld = await client(false);
-    devOld.send({ t: 'hello', protocol: 0, version: '0.1.0+dev' });
+    devOld.send({ t: 'hello', protocol: PROTOCOL_VERSION - 1, version: '0.1.0+dev' });
     expect((await devOld.next('error')).code).toBe('version');
     await old.closed;
 

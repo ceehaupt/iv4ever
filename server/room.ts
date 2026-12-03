@@ -1,3 +1,4 @@
+import { type Msg, msg as message } from '../src/i18n/msg';
 import { randomInt } from 'node:crypto';
 import type { ChatLine, ClientMsg, GameView, LobbyView, SeatInfo, ServerMsg, SessionInfo, ViewReason } from '../src/protocol';
 import { CommandError, createGame, type GameState } from '../src/sim/game';
@@ -65,9 +66,9 @@ export class GameRoom {
     return MAP_SIZES.find((s) => s.width === this.meta.options.width && s.height === this.meta.options.height)?.players ?? 2;
   }
 
-  canJoin(): string | null {
-    if (this.meta.status !== 'lobby') return 'The game is already running – joining only before the start';
-    if (this.meta.seats.length >= this.maxSeats()) return 'All seats are taken';
+  canJoin(): Msg | null {
+    if (this.meta.status !== 'lobby') return message('server.joinRunning');
+    if (this.meta.seats.length >= this.maxSeats()) return message('server.seatsTaken');
     return null;
   }
 
@@ -142,28 +143,28 @@ export class GameRoom {
   }
 
   private dispatch(conn: Conn, msg: ClientMsg): void {
-    const error = (text: string, code: 'invalid' | 'state' = 'invalid') => conn.send({ t: 'error', code, text });
+    const error = (m: Msg, code: 'invalid' | 'state' = 'invalid') => conn.send({ t: 'error', code, msg: m });
     switch (msg.t) {
       case 'seat': {
-        if (this.meta.status !== 'lobby') return error('Only before the start', 'state');
+        if (this.meta.status !== 'lobby') return error(message('server.onlyBeforeStart'), 'state');
         const choice = validSeatChoice(msg.choice);
         const name = msg.name === undefined ? this.meta.seats[conn.seat].name : validName(msg.name);
-        if (!choice || !name) return error('Invalid input');
+        if (!choice || !name) return error(message('server.invalidInput'));
         const taken = this.meta.seats.some((x, i) => i !== conn.seat &&
           ((choice.leader !== undefined && x.choice.leader === choice.leader) || (choice.color !== undefined && x.choice.color === choice.color)));
-        if (taken) return error('Another player has already chosen this civilization or color');
+        if (taken) return error(message('server.choiceTaken'));
         this.meta.seats[conn.seat] = { ...this.meta.seats[conn.seat], name, choice };
         this.saveMeta();
         this.broadcastLobby();
         return;
       }
       case 'settings': {
-        if (this.meta.status !== 'lobby') return error('Only before the start', 'state');
-        if (conn.seat !== 0) return error('Only the creator changes the settings', 'state');
+        if (this.meta.status !== 'lobby') return error(message('server.onlyBeforeStart'), 'state');
+        if (conn.seat !== 0) return error(message('server.creatorSettings'), 'state');
         const options = validOptions(msg.options);
         const turnSeconds = validTurnSeconds(msg.turnSeconds);
-        if (!options || turnSeconds === null) return error('Invalid settings');
-        if (options.players < this.meta.seats.length) return error('Fewer civilizations than players');
+        if (!options || turnSeconds === null) return error(message('server.invalidSettings'));
+        if (options.players < this.meta.seats.length) return error(message('server.fewerCivs'));
         this.meta.options = { ...options, seed: this.meta.options.seed };
         this.meta.turnSeconds = turnSeconds;
         this.saveMeta();
@@ -171,8 +172,8 @@ export class GameRoom {
         return;
       }
       case 'start':
-        if (this.meta.status !== 'lobby') return error('The game is already running', 'state');
-        if (conn.seat !== 0) return error('Only the creator starts the game', 'state');
+        if (this.meta.status !== 'lobby') return error(message('server.running'), 'state');
+        if (conn.seat !== 0) return error(message('server.creatorStarts'), 'state');
         this.start();
         return;
       case 'act':
@@ -189,12 +190,12 @@ export class GameRoom {
       }
       case 'resign': {
         const s = this.session;
-        if (!s) return error('The game has not started yet', 'state');
+        if (!s) return error(message('server.notStarted'), 'state');
         this.meta.seats[conn.seat].resigned = true;
         const seat = conn.seat;
         for (const c of [...this.conns]) {
           if (c.seat !== seat) continue;
-          c.send({ t: 'closed', reason: 'You resigned – the AI continues to lead your civilization.' });
+          c.send({ t: 'closed', reason: message('server.resigned') });
           this.detach(c);
         }
         this.seatToAi(seat);
@@ -202,19 +203,19 @@ export class GameRoom {
       }
       case 'handOver': {
         const s = this.session;
-        if (!s) return error('The game has not started yet', 'state');
-        if (conn.seat !== 0) return error('Only the creator can hand over seats', 'state');
+        if (!s) return error(message('server.notStarted'), 'state');
+        if (conn.seat !== 0) return error(message('server.creatorHandsOver'), 'state');
         const seat = msg.seat;
         const stored = Number.isInteger(seat) ? this.meta.seats[seat] : undefined;
         if (!stored || seat === 0 || this.seatConnected(seat) || !s.state.players[seat]?.human) {
-          return error('Only seats of absent players can be handed over', 'state');
+          return error(message('server.handOverAbsent'), 'state');
         }
         stored.handedOver = true;
         this.seatToAi(seat);
         return;
       }
       default:
-        error('Unknown message');
+        error(message('server.unknownMessage'));
     }
   }
 
@@ -255,20 +256,20 @@ export class GameRoom {
 
   private act(conn: Conn, raw: unknown): void {
     const s = this.session;
-    if (!s) return conn.send({ t: 'error', code: 'state', text: 'The game has not started yet' });
+    if (!s) return conn.send({ t: 'error', code: 'state', msg: message('server.notStarted') });
     const seat = conn.seat;
     const map = s.state.map;
     const action = validAction(raw, map.width * map.height, s.state.players.length);
-    if (!action) return conn.send({ t: 'error', code: 'invalid', text: 'Invalid action' });
-    if (!s.state.players[seat]?.human) return conn.send({ t: 'notice', text: 'Your civilization is led by the AI', level: 'error' });
+    if (!action) return conn.send({ t: 'error', code: 'invalid', msg: message('server.invalidAction') });
+    if (!s.state.players[seat]?.human) return conn.send({ t: 'notice', msg: message('server.aiLeads'), level: 'error' });
     this.touch();
     if (action.type === 'command') {
-      if (s.ended.has(seat)) return conn.send({ t: 'notice', text: 'Turn already ended – take it back first', level: 'error' });
+      if (s.ended.has(seat)) return conn.send({ t: 'notice', msg: message('server.turnEnded'), level: 'error' });
       let res;
       try {
         res = s.command(seat, action.command);
       } catch (e) {
-        if (e instanceof CommandError) return conn.send({ t: 'notice', text: e.message, level: 'error' });
+        if (e instanceof CommandError) return conn.send({ t: 'notice', msg: e.msg, level: 'error' });
         throw e;
       }
       if (res.kind !== 'command') return;
@@ -442,7 +443,7 @@ export class GameRoom {
     void this.deps.store.writeCrash(this.gameId, this.session?.state ?? null, e);
     this.dispose();
     for (const c of [...this.conns]) {
-      c.send({ t: 'closed', reason: 'Internal error – the game was reset to the last saved state. Please open it again.' });
+      c.send({ t: 'closed', reason: message('server.internalError') });
       this.conns.delete(c);
       c.room = null;
       c.seat = -1;

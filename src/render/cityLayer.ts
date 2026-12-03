@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { buildItemName } from '../i18n/rules';
 import { BitmapText, Container, Graphics, GraphicsContext } from 'pixi.js';
 import type { CityView } from '../protocol';
 import { neighborOf } from '../sim/hex';
@@ -236,7 +238,7 @@ export class CityLayer {
     const item = o.producing;
     const turns = o.turnsToBuild !== null ? ` · ${o.turnsToBuild}` : ' · –';
     const label = new BitmapText({
-      text: item ? `${item.name}${turns}` : 'Nothing to build',
+      text: item ? `${buildItemName(item.item)}${turns}` : t('map.nothingToBuild'),
       style: { fontFamily: 'Arial', fontSize: 10, fill: item ? 0xffffff : 0xffb74a, fontWeight: 'bold' },
     });
     const w = Math.max(60, label.width + 12);

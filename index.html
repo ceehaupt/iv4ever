@@ -20,7 +20,7 @@
     </style>
   </head>
   <body>
-    <div id="boot" role="status" aria-label="Loading …"><strong class="game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</strong><span class="boot-spinner"></span></div>
+    <div id="boot" role="status" aria-label="Loading …" data-i18n-aria-label="ui.loading"><strong class="game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</strong><span class="boot-spinner"></span></div>
     <!-- Fallback: if startup fails, reveal anyway after 8 s (errors are then in the crash log) -->
     <script>setTimeout(function () { document.body.classList.add('ready'); }, 8000);</script>
     <div id="game"></div>
@@ -36,15 +36,15 @@
       <strong class="brand game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</strong>
       <span id="stats"></span>
       <!-- Menu (save, load, handbook, settings, main menu) on the right – it is not part of the game action -->
-      <button id="hudmenutoggle" type="button" aria-expanded="false" aria-controls="hudtools" aria-label="Game menu">Menu</button><nav id="hudtools" class="topbar-menu" aria-label="Menu">
-        <button id="onlineplayersbtn" type="button" hidden>Players</button>
-        <button id="save" type="button" title="Ctrl/⌘ + S">Save</button>
-        <button id="load" type="button">Load ▾</button>
-        <button id="doctrinesbtn" type="button" title="Doctrines and religion (P)" aria-label="Doctrines and religion"></button>
-        <button id="handbookbtn" type="button" title="Handbook (F1)" aria-label="Handbook">📖</button>
-        <button id="settingsbtn" type="button" title="Settings" aria-label="Settings">⚙️</button>
+      <button id="hudmenutoggle" type="button" aria-expanded="false" aria-controls="hudtools" aria-label="Game menu" data-i18n-aria-label="ui.gameMenu" data-i18n="ui.menu">Menu</button><nav id="hudtools" class="topbar-menu" aria-label="Menu" data-i18n-aria-label="ui.menu">
+        <button id="onlineplayersbtn" type="button" hidden data-i18n="ui.players">Players</button>
+        <button id="save" type="button" title="Ctrl/⌘ + S" data-i18n="ui.save">Save</button>
+        <button id="load" type="button" data-i18n="ui.loadMenu">Load ▾</button>
+        <button id="doctrinesbtn" type="button" title="Doctrines and religion (P)" aria-label="Doctrines and religion" data-i18n-title="ui.doctrinesTitle" data-i18n-aria-label="ui.doctrinesAria"></button>
+        <button id="handbookbtn" type="button" title="Handbook (F1)" aria-label="Handbook" data-i18n-title="ui.handbookTitle" data-i18n-aria-label="ui.handbook">📖</button>
+        <button id="settingsbtn" type="button" title="Settings" aria-label="Settings" data-i18n-title="ui.settings" data-i18n-aria-label="ui.settings">⚙️</button>
         <span class="sep"></span>
-        <button id="mainmenubtn" type="button" title="To the main menu – the game is saved first (Continue resumes here)">☰ Main menu</button>
+        <button id="mainmenubtn" type="button" title="To the main menu – the game is saved first (Continue resumes here)" data-i18n-title="ui.mainMenuTitle" data-i18n="ui.mainMenu">☰ Main menu</button>
       </nav>
     </header>
 
@@ -56,26 +56,26 @@
         <div class="title-content">
           <div class="title-identity">
             <h1 id="title-name" class="game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</h1>
-            <p class="tagline">A world to make your own.</p>
-            <p class="title-description">Found a civilization. Cross unknown seas. <br />Write the history that follows.</p>
+            <p class="tagline" data-i18n="title.tagline">A world to make your own.</p>
+            <p class="title-description" data-i18n-html="title.descriptionHtml">Found a civilization. Cross unknown seas. <br />Write the history that follows.</p>
           </div>
           <div class="title-actions ui-surface">
-            <nav class="title-menu" aria-label="Play">
-              <button type="button" data-act="continue" class="title-action title-continue" hidden><span>Continue local game</span><small></small></button>
-              <button type="button" data-act="online" class="title-action primary"><span class="title-online-label">Online lobby</span><small class="title-online-detail">Gather your players. Build a world together.</small></button>
-              <button type="button" data-act="new" class="title-action"><span>Local game</span><small>Single player or hotseat on this device.</small></button>
+            <nav class="title-menu" aria-label="Play" data-i18n-aria-label="title.play">
+              <button type="button" data-act="continue" class="title-action title-continue" hidden><span data-i18n="title.continue">Continue local game</span><small></small></button>
+              <button type="button" data-act="online" class="title-action primary"><span class="title-online-label" data-i18n="title.online">Online lobby</span><small class="title-online-detail" data-i18n="title.onlineDetail">Gather your players. Build a world together.</small></button>
+              <button type="button" data-act="new" class="title-action"><span data-i18n="title.local">Local game</span><small data-i18n="title.localDetail">Single player or hotseat on this device.</small></button>
             </nav>
-            <nav class="title-menu-tools" aria-label="More ways to play">
-              <button type="button" data-act="load" aria-expanded="false" aria-controls="title-saves">Load game</button>
-              <a class="btn" href="editor.html">Map editor</a>
+            <nav class="title-menu-tools" aria-label="More ways to play" data-i18n-aria-label="title.moreWays">
+              <button type="button" data-act="load" aria-expanded="false" aria-controls="title-saves" data-i18n="title.loadGame">Load game</button>
+              <a class="btn" href="editor.html" data-i18n="title.editor">Map editor</a>
             </nav>
             <div id="title-saves" class="title-saves" hidden></div>
-            <p class="title-play-note">Your next chapter starts here.</p>
+            <p class="title-play-note" data-i18n="title.playNote">Your next chapter starts here.</p>
           </div>
         </div>
         <footer class="title-footer">
-          <span>One world. Many histories.</span>
-          <nav aria-label="Help and preferences"><button type="button" data-act="handbook">Handbook</button><button type="button" data-act="settings">Settings</button></nav>
+          <span data-i18n="title.footer">One world. Many histories.</span>
+          <nav aria-label="Help and preferences" data-i18n-aria-label="title.helpNav"><button type="button" data-act="handbook" data-i18n="ui.handbook">Handbook</button><button type="button" data-act="settings" data-i18n="ui.settings">Settings</button></nav>
 
         </footer>
       </div>
@@ -83,43 +83,43 @@
 
     <div id="newgame" class="overlay ui-screen" hidden>
       <div class="panel settings-box newgame-box ui-dialog civ-picker" role="dialog" aria-modal="true" aria-labelledby="newgame-title">
-        <header class="newgame-header ui-header"><div class="newgame-heading ui-heading"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="m16 2 12 7v14l-12 7-12-7V9L16 2Zm0 0v28M4 9l24 14M28 9 4 23M4 16h24" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><div><h2 id="newgame-title">New game</h2><p>Choose your people. Shape their world.</p></div></div><button type="button" class="newgame-close ui-close" data-close aria-label="Close new game"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
+        <header class="newgame-header ui-header"><div class="newgame-heading ui-heading"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="m16 2 12 7v14l-12 7-12-7V9L16 2Zm0 0v28M4 9l24 14M28 9 4 23M4 16h24" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><div><h2 id="newgame-title" data-i18n="newGame.title">New game</h2><p data-i18n="newGame.subtitle">Choose your people. Shape their world.</p></div></div><button type="button" class="newgame-close ui-close" data-close aria-label="Close new game" data-i18n-aria-label="newGame.close"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
         <div class="newgame-body">
-          <section class="newgame-civilizations ui-sidebar" aria-labelledby="newgame-civs-title"><div class="newgame-section-heading"><h3 id="newgame-civs-title">Your civilization</h3><p>Every people has a story.</p></div>
-            <div id="peoplegrid" class="people-list" role="radiogroup" aria-label="Civilization"></div>
+          <section class="newgame-civilizations ui-sidebar" aria-labelledby="newgame-civs-title"><div class="newgame-section-heading"><h3 id="newgame-civs-title" data-i18n="newGame.civsTitle">Your civilization</h3><p data-i18n="newGame.civsSub">Every people has a story.</p></div>
+            <div id="peoplegrid" class="people-list" role="radiogroup" aria-label="Civilization" data-i18n-aria-label="newGame.civilization"></div>
           </section>
           <div class="newgame-identity">
-            <section class="newgame-profile" aria-label="Civilization and leader"><div class="people-detail" aria-live="polite">
+            <section class="newgame-profile" aria-label="Civilization and leader" data-i18n-aria-label="newGame.profileAria"><div class="people-detail" aria-live="polite">
               <div id="peoplehead" class="people-head"></div>
               <p id="peopleinfo" class="people-info"></p>
-              <div id="leaderpick" class="leader-pick" role="radiogroup" aria-label="Leader" hidden></div>
+              <div id="leaderpick" class="leader-pick" role="radiogroup" aria-label="Leader" data-i18n-aria-label="newGame.leader" hidden></div>
               <div id="leaderbio" class="leader-bio" hidden></div>
             </div></section>
-            <section class="newgame-personalize"><div class="newgame-section-heading"><h3>Make it your own</h3><p>Keep the historical names, or write your own.</p></div>
-              <div class="newgame-names"><label for="leadername">Leader name <input id="leadername" type="text" maxlength="24" autocomplete="off" /></label>
-              <label for="peoplename">Civilization name <input id="peoplename" type="text" maxlength="24" autocomplete="off" /></label></div>
-              <div class="color-field"><span id="colorlabel">Banner color <small>First swatch uses your civilization’s color.</small></span><div id="colorpick" class="color-pick" role="radiogroup" aria-labelledby="colorlabel"></div></div>
+            <section class="newgame-personalize"><div class="newgame-section-heading"><h3 data-i18n="newGame.personalize">Make it your own</h3><p data-i18n="newGame.personalizeSub">Keep the historical names, or write your own.</p></div>
+              <div class="newgame-names"><label for="leadername"><span data-i18n="newGame.leaderName">Leader name</span> <input id="leadername" type="text" maxlength="24" autocomplete="off" /></label>
+              <label for="peoplename"><span data-i18n="newGame.peopleName">Civilization name</span> <input id="peoplename" type="text" maxlength="24" autocomplete="off" /></label></div>
+              <div class="color-field"><span id="colorlabel"><span data-i18n="newGame.color">Banner color</span> <small data-i18n="newGame.colorHint">First swatch uses your civilization’s color.</small></span><div id="colorpick" class="color-pick" role="radiogroup" aria-labelledby="colorlabel"></div></div>
             </section>
           </div>
-          <aside class="newgame-world" aria-label="World and game settings"><section><div class="newgame-section-heading"><h3>Your world</h3><p id="newgame-world-summary"></p></div>
-            <label for="size">World size <select id="size"></select></label>
-            <label for="script">Land & sea <select id="script"></select></label>
-            <div class="newgame-map-pair"><label for="sea">Sea level <select id="sea"></select></label><label for="climate">Climate <select id="climate"></select></label></div>
-            <label for="resources">Resources <select id="resources"></select></label>
-            <label for="seed">Map number <span class="newgame-seed"><input id="seed" type="text" inputmode="numeric" placeholder="Random on launch" title="Empty = a new random map. The same number and settings produce the same world." /><button type="button" id="seeddice" data-roll-seed aria-label="Roll a random map number" title="Roll a random map number">↻</button></span></label>
-            <p class="newgame-seed-hint">Use the same map number and settings to revisit a world.</p>
-          </section><section class="newgame-rules"><div class="newgame-section-heading"><h3>How you’ll play</h3></div>
-            <label for="mode">Game mode <select id="mode"></select></label>
-            <label for="difficulty">AI difficulty <select id="difficulty"></select></label>
-            <label for="elimination">Civilization eliminated <select id="elimination"></select></label>
+          <aside class="newgame-world" aria-label="World and game settings" data-i18n-aria-label="newGame.worldAria"><section><div class="newgame-section-heading"><h3 data-i18n="newGame.world">Your world</h3><p id="newgame-world-summary"></p></div>
+            <label for="size"><span data-i18n="newGame.size">World size</span> <select id="size"></select></label>
+            <label for="script"><span data-i18n="newGame.script">Land & sea</span> <select id="script"></select></label>
+            <div class="newgame-map-pair"><label for="sea"><span data-i18n="newGame.sea">Sea level</span> <select id="sea"></select></label><label for="climate"><span data-i18n="newGame.climate">Climate</span> <select id="climate"></select></label></div>
+            <label for="resources"><span data-i18n="newGame.resources">Resources</span> <select id="resources"></select></label>
+            <label for="seed"><span data-i18n="newGame.seed">Map number</span> <span class="newgame-seed"><input id="seed" type="text" inputmode="numeric" placeholder="Random on launch" title="Empty = a new random map. The same number and settings produce the same world." data-i18n-placeholder="newGame.seedPlaceholder" data-i18n-title="newGame.seedTitle" /><button type="button" id="seeddice" data-roll-seed aria-label="Roll a random map number" title="Roll a random map number" data-i18n-aria-label="newGame.rollSeed" data-i18n-title="newGame.rollSeed">↻</button></span></label>
+            <p class="newgame-seed-hint" data-i18n="newGame.seedHint">Use the same map number and settings to revisit a world.</p>
+          </section><section class="newgame-rules"><div class="newgame-section-heading"><h3 data-i18n="newGame.howPlay">How you’ll play</h3></div>
+            <label for="mode"><span data-i18n="newGame.mode">Game mode</span> <select id="mode"></select></label>
+            <label for="difficulty"><span data-i18n="newGame.difficulty">AI difficulty</span> <select id="difficulty"></select></label>
+            <label for="elimination"><span data-i18n="newGame.elimination">Civilization eliminated</span> <select id="elimination"></select></label>
             <p id="newgame-mode-hint" class="newgame-mode-hint"></p>
           </section></aside>
         </div>
         <footer class="newgame-footer ui-footer">
           <p id="newgame-summary" role="status" aria-live="polite"></p>
           <div class="newgame-launch ui-footer-actions">
-          <button type="button" data-close>Back</button>
-          <button id="newmap" type="button" class="primary">Start game</button>
+          <button type="button" data-close data-i18n="newGame.back">Back</button>
+          <button id="newmap" type="button" class="primary" data-i18n="newGame.start">Start game</button>
           </div>
         </footer>
       </div>
@@ -130,51 +130,51 @@
     <div class="hud-strategy-rail">
       <section id="turnpanel" class="panel hud-surface">
         <div id="civname" hidden><span class="swatch" aria-hidden="true"></span> <span></span></div>
-        <div class="turn-heading"><strong id="turn">Turn –</strong> <span id="turntimer" hidden title="Time left this turn (host's time limit)"></span> <small id="ready"></small></div>
-        <button id="research" type="button" class="research" title="Technologies (T)">🔬</button>
-        <button id="diplobtn" type="button" class="research" title="Diplomacy and victory conditions (K)">🤝 Diplomacy</button>
-        <label class="rate" title="Share of trade going to research, the rest becomes gold">
-          <span class="rate-label">Research</span><input aria-label="Research share" id="rate" type="range" min="0" max="100" step="10" value="60" /> <span id="rateval">60%</span>
+        <div class="turn-heading"><strong id="turn" data-i18n="hud.turnNone">Turn –</strong> <span id="turntimer" hidden title="Time left this turn (host's time limit)" data-i18n-title="hud.turnTimerTitle"></span> <small id="ready"></small></div>
+        <button id="research" type="button" class="research" title="Technologies (T)" data-i18n-title="hud.researchTitle">🔬</button>
+        <button id="diplobtn" type="button" class="research" title="Diplomacy and victory conditions (K)" data-i18n-title="hud.diploTitle" data-i18n="hud.diplomacy">🤝 Diplomacy</button>
+        <label class="rate" title="Share of trade going to research, the rest becomes gold" data-i18n-title="hud.rateTitle">
+          <span class="rate-label" data-i18n="hud.research">Research</span><input aria-label="Research share" data-i18n-aria-label="hud.rateAria" id="rate" type="range" min="0" max="100" step="10" value="60" /> <span id="rateval">60%</span>
         </label>
-        <button id="idlecities" type="button" class="research pulse" hidden title="Jump to the next city without a build order"></button>
-        <button id="endturn" type="button" class="primary">End turn <kbd>⏎</kbd></button>
+        <button id="idlecities" type="button" class="research pulse" hidden title="Jump to the next city without a build order" data-i18n-title="hud.idleTitle"></button>
+        <button id="endturn" type="button" class="primary"><span data-i18n="hud.endTurn">End turn</span> <kbd>⏎</kbd></button>
       </section>
       <aside id="worldmap" class="hud-surface">
-        <header><strong>World map</strong><span aria-hidden="true">⌖</span></header>
-        <canvas id="minimap" aria-label="World overview"></canvas>
-        <small>Drag to navigate</small>
+        <header><strong data-i18n="hud.worldMap">World map</strong><span aria-hidden="true">⌖</span></header>
+        <canvas id="minimap" aria-label="World overview" data-i18n-aria-label="hud.worldOverview"></canvas>
+        <small data-i18n="hud.dragNavigate">Drag to navigate</small>
       </aside>
     </div>
     <div class="hud-intel-rail">
       <aside id="log" class="panel hud-surface" hidden></aside>
       <aside id="info" class="panel hud-surface" hidden></aside>
-      <aside id="chat" class="panel hud-surface" hidden aria-label="Chat">
-        <header class="game-chat-heading"><button type="button" id="chat-toggle" aria-expanded="true" aria-controls="chat-content"><strong>Game chat</strong><span aria-hidden="true">−</span></button></header>
+      <aside id="chat" class="panel hud-surface" hidden aria-label="Chat" data-i18n-aria-label="ui.chat">
+        <header class="game-chat-heading"><button type="button" id="chat-toggle" aria-expanded="true" aria-controls="chat-content"><strong data-i18n="ui.gameChat">Game chat</strong><span aria-hidden="true">−</span></button></header>
         <div id="chat-content">
-          <p class="chat-audience">All players</p>
+          <p class="chat-audience" data-i18n="ui.allPlayers">All players</p>
           <ol id="chatlog" aria-live="polite"></ol>
-          <form id="chatform"><input id="chatinput" maxlength="300" autocomplete="off" placeholder="Message …" aria-label="Chat message" /> <button type="submit">Send</button></form>
+          <form id="chatform"><input id="chatinput" maxlength="300" autocomplete="off" placeholder="Message …" aria-label="Chat message" data-i18n-placeholder="ui.chatPlaceholder" data-i18n-aria-label="ui.chatMessage" /> <button type="submit" data-i18n="ui.send">Send</button></form>
         </div>
       </aside>
     </div>
     <aside id="citypanel" class="panel hud-surface" hidden></aside>
 
-    <div id="techpanel" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Technologies"></div>
+    <div id="techpanel" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Technologies" data-i18n-aria-label="ui.technologies"></div>
 
-    <div id="diplopanel" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Diplomacy"></div>
+    <div id="diplopanel" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Diplomacy" data-i18n-aria-label="ui.diplomacy"></div>
 
-    <div id="doctrinepanel" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Doctrines"></div>
+    <div id="doctrinepanel" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Doctrines" data-i18n-aria-label="ui.doctrines"></div>
 
-    <div id="victory" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Game over"></div>
+    <div id="victory" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Game over" data-i18n-aria-label="ui.gameOver"></div>
 
     <div id="settingspanel" class="overlay ui-screen" hidden></div>
 
     <div id="onlinepanel" class="overlay ui-screen" hidden></div>
 
-    <div id="farewell" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Farewell of a defeated leader"></div>
+    <div id="farewell" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Farewell of a defeated leader" data-i18n-aria-label="ui.farewellAria"></div>
 
 
-    <div id="handoff" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Player change"></div>
+    <div id="handoff" class="overlay ui-screen game-window" hidden role="dialog" aria-modal="true" aria-label="Player change" data-i18n-aria-label="ui.playerChange"></div>
 
     <div id="handbook" class="overlay ui-screen" hidden></div>
 
@@ -184,7 +184,7 @@
 
     <div id="combat" class="panel hud-surface" hidden></div>
 
-    <footer id="help" class="panel hud-surface">
+    <footer id="help" class="panel hud-surface" data-i18n="hud.helpDefault">
       Drag / WASD: map · wheel: zoom · click: select · right-click or M: move/attack · Space: skip ·
 
       F: fortify · B: found city · Tab: next unit · Enter: end turn · T: technologies · K: diplomacy · P: doctrines · F1: handbook · H: center on unit · G / Shift+R: grid/resources

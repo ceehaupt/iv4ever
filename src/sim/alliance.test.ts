@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../i18n/testing';
 import { addUnit, applyCommand, CommandError, createGame, HUMAN, refreshVision } from './game';
 import { attitude, declareWar, evaluate, execute, relation } from './diplomacy';
 import { generateWorld } from './mapgen';
@@ -36,7 +37,7 @@ describe('alliances', () => {
     declareWar(s, 2, HUMAN, events);
     expect(relation(s, 2, HUMAN).war).toBe(true);
     expect(relation(s, 2, 1).war).toBe(true);
-    expect(events.some((e) => e.text.includes('the war as an ally'))).toBe(true);
+    expect(events.some((e) => textOf(e, s, e.player).includes('the war as an ally'))).toBe(true);
     expect(() => applyCommand(s, HUMAN, { type: 'declareWar', target: 1 })).toThrow(CommandError);
   });
 

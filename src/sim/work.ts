@@ -1,10 +1,10 @@
+import { type Msg, msg } from '../i18n/msg';
 import type { GameMap, Knows } from './map';
 import {
-  CLEANUP_TECH, CLEANUP_TURNS, CLEAR_TECH, CLEAR_TURNS, IMPROVEMENTS, improvementForJob, type JobKind, JOB_NAMES, ROAD_TECH, ROAD_TURNS,
+  CLEANUP_TECH, CLEANUP_TURNS, CLEAR_TECH, CLEAR_TURNS, IMPROVEMENTS, improvementForJob, type JobKind, ROAD_TECH, ROAD_TURNS,
 } from './rules/improvements';
 import { RESOURCES, resourceFits } from './rules/resources';
 import { Feature, isWater, Relief } from './rules/terrain';
-import { TECHS } from './rules/techs';
 
 /**
  * Worker jobs – pure check and apply functions on the map,
@@ -29,27 +29,27 @@ export function jobTech(job: JobKind): number {
 /** Reason why the job is not possible here – or null. */
 export function jobBlocker(
   map: GameMap, tileOwner: ArrayLike<number>, owner: number, tile: number, job: JobKind, knows: Knows,
-): string | null {
-  if (isWater(map.terrain[tile])) return 'Land only';
-  if (map.relief[tile] === Relief.Mountain || map.feature[tile] === Feature.Ice) return 'Not on this terrain';
-  if (!knows(jobTech(job))) return `Requires ${TECHS[jobTech(job)].name}`;
+): Msg | null {
+  if (isWater(map.terrain[tile])) return msg('blocker.landOnly');
+  if (map.relief[tile] === Relief.Mountain || map.feature[tile] === Feature.Ice) return msg('blocker.notOnTerrain');
+  if (!knows(jobTech(job))) return msg('blocker.requiresTech', { tech: { tech: jobTech(job) } });
   const o = tileOwner[tile];
-  if (o >= 0 && o !== owner) return 'Foreign territory';
+  if (o >= 0 && o !== owner) return msg('blocker.foreignTerritory');
   const res = RESOURCES[map.resource[tile]];
-  if (job === 'road') return map.road[tile] ? 'There is already a road here' : null;
-  if (job === 'cleanup') return !map.pollution[tile] ? 'Nothing is polluted here' : o !== owner ? 'Own territory only' : null;
+  if (job === 'road') return map.road[tile] ? msg('blocker.roadExists') : null;
+  if (job === 'cleanup') return !map.pollution[tile] ? msg('blocker.notPolluted') : o !== owner ? msg('blocker.ownTerritoryOnly') : null;
   if (job === 'clear') {
     const f = map.feature[tile];
-    if (f !== Feature.Forest && f !== Feature.Jungle) return 'Forest or jungle only';
-    if (res && !resourceFits(res, map.terrain[tile], map.relief[tile], Feature.None)) return `${res.name} needs the vegetation`;
+    if (f !== Feature.Forest && f !== Feature.Jungle) return msg('blocker.forestOnly');
+    if (res && !resourceFits(res, map.terrain[tile], map.relief[tile], Feature.None)) return msg('blocker.needsVegetation', { resource: { resource: map.resource[tile] } });
     return null;
   }
-  if (o !== owner) return 'Own territory only';
+  if (o !== owner) return msg('blocker.ownTerritoryOnly');
   const id = improvementForJob(job);
-  if (map.improvement[tile] === id) return `${JOB_NAMES[job]} already exists`;
+  if (map.improvement[tile] === id) return msg('blocker.jobExists', { job: { job } });
   const imp = IMPROVEMENTS[id]!;
   if (!imp.allowed(map.terrain[tile], map.relief[tile], map.feature[tile], res ? res.key : null)) {
-    return `${JOB_NAMES[job]} does not fit on this tile`;
+    return msg('blocker.jobDoesNotFit', { job: { job } });
   }
   return null;
 }
