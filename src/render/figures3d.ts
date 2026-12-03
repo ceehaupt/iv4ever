@@ -21,10 +21,19 @@ export type Shape =
   | { readonly kind: 'loft'; readonly rings: readonly FigureRing[]; readonly seg: number; readonly sculpt?: 'face' | 'cloth' | 'torso' };
 
 export interface Part {
-  readonly material?: 'cloth' | 'skin' | 'leather' | 'wood' | 'steel' | 'bronze' | 'glass' | 'mail';
+  /** Authored muzzle attachment; the rig keeps it on the moving weapon bone. */
+  readonly muzzle?: { tip: Vec3; direction: Vec3; size: number; burst?: boolean };
+  readonly projectile?: {origin:Vec3;direction:Vec3;length:number};
+  /** The loaded arrow/bolt disappears on release; its flying counterpart uses a frozen firing transform. */
+  readonly ammunition?: boolean;
+  readonly motion?: { kind:'recoil'|'lever'|'oar'|'sail'|'projectile'; pivot:Vec3; direction?:Vec3; amount:number; axis?:'x'|'y'|'z' };
+  readonly material?: 'cloth' | 'skin' | 'leather' | 'wood' | 'steel' | 'bronze' | 'glass' | 'mail' | 'fur' | 'hide' | 'bone';
   /** Optional articulation, used only while generating movement frames. */
   readonly joint?: { kind: 'leg' | 'arm' | 'wheel' | 'propeller'; side: number; pivot: Vec3;
-    knee?: Vec3; ankle?: Vec3; segment?: 'upper' | 'lower' | 'foot' };
+    knee?: Vec3; ankle?: Vec3; elbow?: Vec3; hand?: Vec3; grip?: Vec3; held?: boolean; gaitOffset?: number;
+    partner?: {pivot:Vec3;elbow:Vec3;hand:Vec3};
+    segment?: 'upper' | 'lower' | 'foot' | 'hand'; attack?:'slash'|'thrust'|'throw'|'firearm'|'crossbow'|'bowDraw'|'bowHold'|'guard'; aim?:number; tool?:'hoe' };
+  readonly secondary?: { kind: 'cloth' | 'gear' | 'head' | 'ear' | 'tail' | 'trunk'; pivot: Vec3 };
   readonly shape: Shape;
   readonly color: string;
   readonly pos: Vec3;
@@ -131,11 +140,14 @@ export function limb(color: string, a: Vec3, b: Vec3, r1: number, r2: number): P
   const h = len(sub(b, a));
   const body = loft(color, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [
     { y: -h / 2, rx: r1 * 0.85, rz: r1 * 0.85 },
-    { y: -h * 0.3, rx: r1, rz: r1 * 0.95 },
+    { y: -h * 0.38, rx: r1 * 0.97, rz: r1 * 0.9 },
+    { y: -h * 0.23, x: -r1 * 0.05, rx: r1 * 1.04, rz: r1 * 0.98 },
+    { y: -h * 0.1, x: -r1 * 0.03, rx: r1, rz: r1 * 0.95 },
     { y: h * 0.05, rx: (r1 + r2) * 0.51, rz: (r1 + r2) * 0.48 },
-    { y: h * 0.35, rx: r2 * 1.05, rz: r2 },
+    { y: h * 0.23, rx: r2 * 1.16, rz: r2 * 1.08 },
+    { y: h * 0.38, rx: r2 * 1.02, rz: r2 * 0.94 },
     { y: h / 2, rx: r2 * 0.9, rz: r2 * 0.85 },
-  ], 16, 'sSmMnyY'.includes(color) ? undefined : 'cloth');
+  ], 20, 'sSmMnyY'.includes(color) ? undefined : 'cloth');
   return { ...body, axes: alongAxes(sub(b, a)) };
 }
 
@@ -153,12 +165,19 @@ export function rod(color: string, a: Vec3, b: Vec3, r1: number, r2 = r1, seg = 
 /** Move parts. */
 export function moved(parts: readonly Part[], d: Vec3): Part[] {
   const shift = (v: Vec3): Vec3 => [v[0] + d[0], v[1] + d[1], v[2] + d[2]];
-  return parts.map((p) => ({ ...p, pos: shift(p.pos), ...(p.joint ? { joint: { ...p.joint, pivot: shift(p.joint.pivot),
-    knee: p.joint.knee && shift(p.joint.knee), ankle: p.joint.ankle && shift(p.joint.ankle) } } : {}) }));
+  return parts.map((p) => ({ ...p, pos: shift(p.pos),
+    ...(p.muzzle?{muzzle:{...p.muzzle,tip:shift(p.muzzle.tip)}}:{}),
+    ...(p.projectile?{projectile:{...p.projectile,origin:shift(p.projectile.origin)}}:{}),
+    ...(p.motion?{motion:{...p.motion,pivot:shift(p.motion.pivot)}}:{}),
+    ...(p.joint ? { joint: { ...p.joint, pivot: shift(p.joint.pivot),
+    knee: p.joint.knee && shift(p.joint.knee), ankle: p.joint.ankle && shift(p.joint.ankle),
+    elbow: p.joint.elbow && shift(p.joint.elbow), hand: p.joint.hand && shift(p.joint.hand), grip: p.joint.grip && shift(p.joint.grip),
+      partner:p.joint.partner&&{pivot:shift(p.joint.partner.pivot),elbow:shift(p.joint.partner.elbow),hand:shift(p.joint.partner.hand)} } } : {}),
+    ...(p.secondary ? { secondary: { ...p.secondary, pivot: shift(p.secondary.pivot) } } : {}) }));
 }
 
 export function jointed(parts: readonly Part[], kind: NonNullable<Part['joint']>['kind'], side: number, pivot: Vec3): Part[] {
-  return parts.map((p) => ({ ...p, joint: { kind, side, pivot } }));
+  return parts.map((p) => ({ ...p, joint: { ...p.joint, kind, side, pivot } }));
 }
 
 /** Scale parts around the origin and then move them (e.g. a smaller draft horse). */
@@ -175,8 +194,15 @@ export function scaled(parts: readonly Part[], k: number, d: Vec3 = [0, 0, 0]): 
             : { ...s, rings: s.rings.map((ring) => ({ y: ring.y * k, x: (ring.x ?? 0) * k,
               z: (ring.z ?? 0) * k, rx: ring.rx * k, rz: ring.rz * k })) };
     const scalePoint = (v: Vec3): Vec3 => [v[0] * k + d[0], v[1] * k + d[1], v[2] * k + d[2]];
-    return { ...p, shape, pos: scalePoint(p.pos), ...(p.joint ? { joint: { ...p.joint, pivot: scalePoint(p.joint.pivot),
-      knee: p.joint.knee && scalePoint(p.joint.knee), ankle: p.joint.ankle && scalePoint(p.joint.ankle) } } : {}) };
+    return { ...p, shape, pos: scalePoint(p.pos),
+      ...(p.muzzle?{muzzle:{...p.muzzle,tip:scalePoint(p.muzzle.tip),size:p.muzzle.size*k}}:{}),
+      ...(p.projectile?{projectile:{...p.projectile,origin:scalePoint(p.projectile.origin),length:p.projectile.length*k}}:{}),
+      ...(p.motion?{motion:{...p.motion,pivot:scalePoint(p.motion.pivot),amount:p.motion.kind==='recoil'||p.motion.kind==='projectile'?p.motion.amount*k:p.motion.amount}}:{}),
+      ...(p.joint ? { joint: { ...p.joint, pivot: scalePoint(p.joint.pivot),
+      knee: p.joint.knee && scalePoint(p.joint.knee), ankle: p.joint.ankle && scalePoint(p.joint.ankle),
+      elbow: p.joint.elbow && scalePoint(p.joint.elbow), hand: p.joint.hand && scalePoint(p.joint.hand), grip: p.joint.grip && scalePoint(p.joint.grip),
+      partner:p.joint.partner&&{pivot:scalePoint(p.joint.partner.pivot),elbow:scalePoint(p.joint.partner.elbow),hand:scalePoint(p.joint.partner.hand)} } } : {}),
+      ...(p.secondary ? { secondary: { ...p.secondary, pivot: scalePoint(p.secondary.pivot) } } : {}) };
   });
 }
 
@@ -239,7 +265,7 @@ export function lowPolyMesh(fig: Figure): FigureMesh {
     const material = p.material ?? ('sS'.includes(p.color) ? 'skin' : 'mMn'.includes(p.color) ? 'steel'
       : 'yY'.includes(p.color) ? 'bronze' : 'wW'.includes(p.color) ? 'wood' : 'hlB'.includes(p.color) ? 'leather'
         : p.color === 'v' ? 'glass' : 'cloth');
-    mb.metal = ['cloth', 'skin', 'leather', 'wood', 'steel', 'bronze', 'glass', 'mail'].indexOf(material);
+    mb.metal = ['cloth', 'skin', 'leather', 'wood', 'steel', 'bronze', 'glass', 'mail', 'fur', 'hide', 'bone'].indexOf(material);
     const w = (x: number, y: number, z: number): Vec3 => toWorld(p, [x, y, z]);
     const normal = (v: Vec3): Vec3 => norm([
       p.axes[0][0] * v[0] + p.axes[1][0] * v[1] + p.axes[2][0] * v[2],

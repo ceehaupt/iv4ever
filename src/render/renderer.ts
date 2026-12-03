@@ -12,7 +12,7 @@ import { note, reportIssue, track } from '../diag/diag';
 import { BACKGROUND } from './palette';
 import { HeightField } from './heightfield';
 import { centerX, centerY, HEX, heightField, liftOf, pickTile, setHeightField, tileOutline, worldSize } from './projection';
-import { TOKEN_SIZE, tokenPos, UnitLayer, type UnitStyle } from './unitLayer';
+import { tokenPos, UnitLayer, type UnitStyle } from './unitLayer';
 import { EffectsLayer } from './effects';
 
 export interface RendererEvents {
@@ -62,6 +62,8 @@ export class GameRenderer {
   allowIdleAnimation: () => boolean = () => true;
 
   private readonly world = new Container();
+  /** Ground markers render beneath units, including the selected hex's yellow border. */
+  private readonly tileOutlines = new Graphics();
   private readonly overlay = new Graphics();
   private readonly pathLabels = new Container();
   private units!: UnitLayer;
@@ -106,7 +108,6 @@ export class GameRenderer {
   private unitStyle: UnitStyle = 'lowpoly';
   private hover = -1;
   private selectedTile = -1;
-  private selectedUnitTile = -1;
   /** Close zoom: unit figures from the sharp sheets (see SHARP_FIGURES_ON). */
   private sharpUnits = false;
   private path: { from: number; tiles: number[]; turns: number[] } | null = null;
@@ -150,6 +151,7 @@ export class GameRenderer {
     this.app.ticker.stop();
     this.app.stage.eventMode = 'none';
     this.world.eventMode = 'none';
+    this.tileOutlines.eventMode = 'none';
     this.overlay.eventMode = 'none';
     this.pathLabels.eventMode = 'none';
     this.icons = createResourceAtlas();
@@ -160,9 +162,9 @@ export class GameRenderer {
     };
     this.units.setStyle(this.unitStyle);
     this.app.stage.addChild(this.world);
-    // Order: (map) · borders/houses · units · city names · city tiles · markers
+    // Order: (map) · borders/houses · hex outlines · units · city names · city tiles · markers
     this.world.addChild(
-      this.cities.ground, this.units.root, this.cities.labels, this.cities.work, this.overlay, this.pathLabels, this.effects.root,
+      this.cities.ground, this.tileOutlines, this.units.root, this.cities.labels, this.cities.work, this.overlay, this.pathLabels, this.effects.root,
     );
     this.host.appendChild(this.app.canvas);
     this.bindInput();
@@ -202,6 +204,7 @@ export class GameRenderer {
   private applyQuality(level: QualityLevel): void {
     this.quality = level;
     setSurfaceQuality(level);
+    this.units?.setQuality(level);
     if (this.app.renderer) this.app.renderer.resize(this.host.clientWidth, this.host.clientHeight, this.resolution());
     this.dirty = true;
   }
@@ -238,7 +241,6 @@ export class GameRenderer {
     this.cities.setMap(map, this.view.offsets);
     this.hover = -1;
     this.selectedTile = -1;
-    this.selectedUnitTile = -1;
     this.path = null;
     this.camera.zoom = START_ZOOM;
     this.overlayDirty = true;
@@ -407,9 +409,8 @@ export class GameRenderer {
     this.dirty = true;
   }
 
-  setSelectedUnit(unitId: number, tile: number): void {
+  setSelectedUnit(unitId: number, _tile: number): void {
     this.units.setSelected(unitId);
-    this.selectedUnitTile = tile;
     this.overlayDirty = true;
     this.dirty = true;
   }
@@ -574,6 +575,7 @@ export class GameRenderer {
     // Close up: sharp unit figures (with hysteresis, so they don't switch back and forth at the threshold).
     this.sharpUnits = this.sharpUnits ? z >= SHARP_FIGURES_OFF : z >= SHARP_FIGURES_ON;
     this.units?.setSharp(this.sharpUnits);
+    this.units?.setZoom(z);
 
     if (!this.view) return;
     const top = this.camera.y - height / 2 / z;
@@ -604,20 +606,17 @@ export class GameRenderer {
     this.overlayDirty = false;
     const g = this.overlay;
     g.clear();
+    this.tileOutlines.clear();
     for (const c of this.pathLabels.removeChildren()) c.destroy();
     const map = this.map;
     if (!map || !this.view) return;
     const w = 1 / this.camera.zoom;
     for (const off of this.view.offsets) {
       if (this.hover >= 0 && this.hover !== this.selectedTile) {
-        g.poly(this.tileTop(this.hover, off)).stroke({ width: 2 * w, color: 0xffffff, alpha: 0.7 });
+        this.tileOutlines.poly(this.tileTop(this.hover, off)).stroke({ width: 2 * w, color: 0xffffff, alpha: 0.7 });
       }
       if (this.selectedTile >= 0) {
-        g.poly(this.tileTop(this.selectedTile, off)).stroke({ width: 3 * w, color: 0xffd54a, alpha: 1 });
-      }
-      if (this.selectedUnitTile >= 0) {
-        const p = tokenPos(map, this.selectedUnitTile);
-        g.circle(p.x + off, p.y, TOKEN_SIZE / 2 + 3).stroke({ width: 3 * w, color: 0xffd54a });
+        this.tileOutlines.poly(this.tileTop(this.selectedTile, off)).stroke({ width: 3 * w, color: 0xffd54a, alpha: 1 });
       }
       if (this.path) this.drawPath(g, off, w);
     }

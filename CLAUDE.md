@@ -75,6 +75,11 @@ Attribution in the game below the text and in `docs/SOURCES.md`. Historical term
   geometry and bone clips; `liveUnitFigures.ts` renders GPU-skinned meshes in Pixi's existing WebGL context,
   with continuous walking, turning, attacks and selected-unit idle motion. Player-color clothing accents are
   shader uniforms. DOM portraits use the selected appearance and color. See `docs/UNIT-FIGURES.md`.
+  Detailed anatomy and grips: `figureAnatomy.ts`; 3D arm IK/work strokes: `figureKinematics.ts`; shared,
+  quality-controlled material response: `figureMaterials.ts`. Cloth/skin blend at elbow/knee seams, while tools
+  stay rigid. Selected workers animate active jobs cosmetically; this never blocks turns.
+  `animalFigures.ts` authors smooth, articulated mounts; `figureEquipment.ts` adds weapon fittings and scales
+  weapons around their grip. Selection rings follow tokens on the ground, with a thin light silhouette.
 - `src/ui/` – DOM UI (HUD, minimap).
   Symbols or numbers on a player color (unit badges, city size): pick the ink with `inkOn`/`inkColor` (`render/palette.ts`,
   WCAG contrast); a test requires ≥ 4.5:1 for every player color, so check new colors against it.

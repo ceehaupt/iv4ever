@@ -80,7 +80,7 @@ const meta: Meta<Args> = {
   title: 'Map/3D figures',
   args: { action: 'move', color: PLAYER_COLOR_NAMES[0], people: 'Romans', era: 0, zoom: 1, scale: 2.6, outline: false, ground: 'grass', facing: 1 },
   argTypes: {
-    action: { control: 'inline-radio', options: ['move', 'idle', 'attack'] },
+    action: { control: 'inline-radio', options: ['move', 'idle', 'attack', 'work'] },
     people: { control: 'select', options: FIGURE_PEOPLES },
     era: { control: 'select', options: ERAS.map((_, i) => i) },
     color: { control: 'select', options: PLAYER_COLOR_NAMES },
@@ -104,7 +104,7 @@ export const LiveAnimation: Story = {
     void app.init({ width: 1100, height: 600, background: GROUNDS[a.ground], antialias: true,
       resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, autoStart: false, preference: 'webgl' }).then(() => {
       root.append(app.canvas);
-      const actors = ['spearman', 'swordsman', 'infantry', 'horseman', 'tank', 'galley'].map((key, i) => {
+      const actors = ['worker', 'spearman', 'infantry', 'horseman', 'tank', 'galley'].map((key, i) => {
         const x = 170 + (i % 3) * 350, y = 240 + Math.floor(i / 3) * 280;
         app.stage.addChild(new Graphics().ellipse(x, y, 42, 12).fill({ color: 0, alpha: 0.3 }));
         const actor = models.create(unitFigure(key, a), PLAYER_COLORS[Math.max(0, PLAYER_COLOR_NAMES.indexOf(a.color))], a.facing);
@@ -121,7 +121,7 @@ export const LiveAnimation: Story = {
       const frame = (now: number): void => {
         connected ||= root.isConnected;
         if (connected && !root.isConnected) { app.destroy(true, { children: true }); models.destroy(); return; }
-        for (const actor of actors) actor.pose(a.action, reduced ? 0 : (now / (a.action === 'idle' ? 3040 : a.action === 'attack' ? 1000 : 650)) % 1, a.facing);
+        for (const actor of actors) actor.pose(a.action, reduced ? 0 : (now / (a.action === 'idle' ? 3040 : a.action === 'work' ? 2400 : a.action === 'attack' ? 1000 : 750)) % 1, a.facing);
         app.renderer.render(app.stage);
         if (!reduced || !connected) requestAnimationFrame(frame);
       };
@@ -225,7 +225,7 @@ export const Movement: Story = {
   render: (a) => {
     const root = page(a, true);
     const players: { frames: HTMLCanvasElement[]; view: HTMLCanvasElement }[] = [];
-    for (const key of ['spearman', 'infantry', 'horseman', 'war_elephant', 'cannon', 'tank', 'galley', 'fighter']) {
+    for (const key of ['worker', 'spearman', 'infantry', 'horseman', 'war_elephant', 'cannon', 'tank', 'galley', 'fighter']) {
       const fig = unitFigure(key, a);
       const frames = Array.from({ length: actionFrames(a.action) }, (_, i) =>
         bakeFigure(lowPolyMesh(actionFigure(fig, i, a.action)), opts(a, fig, FACING_DEGREES[a.facing])));

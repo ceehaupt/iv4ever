@@ -5,6 +5,7 @@
  */
 import { type FigureMesh, VERTEX_FLOATS } from './figures3d';
 import { TILT } from './projection';
+import { FIGURE_MATERIAL_GLSL } from './figureMaterials';
 
 /** Frame in figure units (square) and position of the foot point in it (from the top left). */
 export const BAKE_BOX = 56;
@@ -94,6 +95,7 @@ uniform vec3 uLight;
 uniform vec2 uView;
 uniform highp int uMode;
 out vec4 outColor;
+${FIGURE_MATERIAL_GLSL}
 float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float shadowAt(vec3 n) {
   float bias = 0.0012 + 0.0015 * (1.0 - max(dot(n, uLight), 0.0));
@@ -116,10 +118,10 @@ void main() {
     outColor = vec4(min(base * shade, vec3(1.0)), 1.0);
     return;
   }
-  vec3 n = normalize(vNormal);
+  vec3 n = figureSurfaceNormal(vLocal,normalize(vNormal),floor(vMetal+0.5),2.0);
   float material = floor(vMetal + 0.5);
   bool metallic = material == 4.0 || material == 5.0 || material == 7.0;
-  float rough = material == 6.0 ? 0.18 : metallic ? 0.35 : material == 2.0 ? 0.67 : 0.88;
+  float rough = figureRoughness(material);
   float visibility = shadowAt(n);
   float nl = max(dot(n, uLight), 0.0);
   float ambient = 0.31 + 0.14 * (n.y * 0.5 + 0.5);
@@ -156,7 +158,7 @@ void main() {
   vec3 base = team ? (uMode == 1 ? vec3(0.32) : uTeam * (vTeam / 0.84)) : vCol;
   vec3 lightColor = vec3(0.87, 0.93, 1.0) * ambient + vec3(1.0, 0.96, 0.88) * direct;
   if (team) lightColor = mix(lightColor, vec3(1.0), 0.36);
-  vec3 color = base * lightColor * textureShade + (metallic ? base * 0.65 + 0.35 : vec3(1.0)) * shine;
+  vec3 color = base * lightColor * textureShade * figurePatina(vLocal,material,2.0) + (metallic ? base * 0.65 + 0.35 : vec3(1.0)) * shine;
   if (material == 1.0) color += base * vec3(0.07, 0.025, 0.015) * (1.0 - visibility);
   outColor = vec4(min(color, vec3(1.0)), 1.0);
 }`;
