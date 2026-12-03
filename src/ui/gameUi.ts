@@ -6,6 +6,8 @@ import type { EconomyView, UnitView } from '../protocol';
 import { type JobKind, JOB_ICONS } from '../sim/rules/improvements';
 import { playerColor } from '../render/palette';
 import { unitPortraitUrl } from '../render/unitPortrait';
+import type { UnitStyle } from '../render/unitAppearance';
+import type { FigureStyle } from '../render/unitFigureStyle';
 import { Orders } from '../sim/game';
 import type { SaveMeta } from '../sim/save';
 import { saveButton } from './saveEntry';
@@ -85,6 +87,8 @@ export function economyHtml(e: EconomyView): string {
 
 /** Unit panel, turn display, save games and messages (DOM). */
 export class GameUi {
+  unitStyle: UnitStyle = 'lowpoly';
+  unitCultures: ReadonlyMap<number, FigureStyle> = new Map();
   private readonly unitPanel = $('unitpanel');
   private readonly turnLabel = $('turn');
   private readonly readyLabel = $('ready');
@@ -316,7 +320,7 @@ export class GameUi {
       .map((u) => {
         const ready = u.owner === human && u.moves > 0 && u.orders === Orders.None;
         // Same badge as on the map (player color, symbol light or dark by contrast)
-        const badge = `<img class="chip-badge" alt="" src="${unitPortraitUrl(u.type, 'badge', playerColor(u.owner))}">`;
+        const badge = `<img class="chip-badge" alt="" src="${unitPortraitUrl(u.type, this.unitStyle, playerColor(u.owner), this.unitCultures.get(u.owner))}">`;
         return `<button type="button" class="chip${ready ? ' ready' : ''}" data-unit="${u.id}" aria-label="${escapeHtml(unitName(u.type))}">${tipTerm(`unit:${u.type}`, badge, false)}</button>`;
       })
       .join('');
@@ -325,7 +329,7 @@ export class GameUi {
     this.unitPanel.hidden = false;
     this.unitPanel.innerHTML = `
       <div class="unit-head">
-        <span class="unit-portrait"><img alt="" src="${unitPortraitUrl(selected.type, 'lowpoly', playerColor(selected.owner))}" /><img class="unit-map-badge" alt="" src="${badge}" />${ut.strength > 0 ? `<span class="unit-health" role="meter" aria-label="${escapeHtml(t('unit.hitPoints'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${selected.hp}"><i style="width:${selected.hp}%"></i></span>` : ''}</span>
+        <span class="unit-portrait"><img alt="" src="${unitPortraitUrl(selected.type, this.unitStyle, playerColor(selected.owner), this.unitCultures.get(selected.owner))}" />${this.unitStyle !== 'badge' ? `<img class="unit-map-badge" alt="" src="${badge}" />` : ''}${ut.strength > 0 ? `<span class="unit-health" role="meter" aria-label="${escapeHtml(t('unit.hitPoints'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${selected.hp}"><i style="width:${selected.hp}%"></i></span>` : ''}</span>
 
         <div>
           <strong>${tipTerm(`unit:${selected.type}`, escapeHtml(unitName(selected.type)))}</strong> <small class="unit-status">${escapeHtml(own ? status : t('unit.foreign'))}</small>

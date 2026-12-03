@@ -3,6 +3,7 @@ import type { CityView, UnitView } from '../protocol';
 import type { GameMap } from '../sim/map';
 import { CityLayer } from './cityLayer';
 import { sharpBakeScale } from './figureAtlas';
+import type { FigureStyle } from './unitFigureStyle';
 import { createResourceAtlas, createUnitAtlas } from './icons';
 import { buildMapView, changedRows, destroyMapView, type Fog, type MapView, rebuildRow } from './mapView';
 import { setSurfaceQuality, urbanWeights } from './satellite';
@@ -57,6 +58,8 @@ export class GameRenderer {
   readonly app = new Application();
   readonly camera = { x: 0, y: 0, zoom: START_ZOOM };
   lastRenderMs = 0;
+  /** The game pauses decorative unit motion while its main menu covers the map. */
+  allowIdleAnimation: () => boolean = () => true;
 
   private readonly world = new Container();
   private readonly overlay = new Graphics();
@@ -212,6 +215,7 @@ export class GameRenderer {
     // The detailed view's heightfield is global (projection.ts) – otherwise the next renderer inherits it.
     if (this.detailed) setHeightField(null);
     this.cities.destroy();
+    this.units?.destroy();
     this.app.destroy({ removeView: true }, { children: true });
   }
 
@@ -344,6 +348,10 @@ export class GameRenderer {
   }
 
   /** Returns the duration of the move animations in ms. sequential = show own moves one after another (turn change). */
+  setUnitCultures(cultures: ReadonlyMap<number, FigureStyle>): void {
+    this.units.setCultures(cultures);
+  }
+
   setUnits(units: UnitView[], human: number, moves: { unit: number; steps: number[] }[], sequential = false): number {
     return track('Draw units', () => this.setUnitsImpl(units, human, moves, sequential));
   }
@@ -380,9 +388,10 @@ export class GameRenderer {
   }
 
   /** Show combat: damage floats up above both tiles. */
-  showCombat(from: number, tile: number, dmgAtt: number, dmgDef: number): void {
+  showCombat(from: number, tile: number, dmgAtt: number, dmgDef: number, attacker?: number): void {
     if (!this.map) return;
     const now = performance.now();
+    this.units.noteCombat(from, tile, attacker);
     const p = tokenPos(this.map, tile);
     const q = tokenPos(this.map, from);
     this.effects.flash(p.x, p.y, 0xff5a4a, now);
@@ -514,9 +523,9 @@ export class GameRenderer {
     this.lastTime = time;
     this.applyKeyboard(dt);
     this.applyGlide(performance.now());
-    if (this.units.animating) {
-      track('Unit animation', () => this.units.tick(performance.now()));
-      this.dirty = true;
+    if (this.units.needsTick && (this.units.animating || (!document.hidden && this.allowIdleAnimation()))) {
+      const changed = track('Unit animation', () => this.units.tick(performance.now()));
+      if (changed) this.dirty = true;
     }
     if (this.effects.active) {
       track('Effects', () => this.effects.tick(performance.now()));
@@ -571,6 +580,7 @@ export class GameRenderer {
     const bottom = this.camera.y + height / 2 / z;
     const left = this.camera.x - width / 2 / z;
     const right = this.camera.x + width / 2 / z;
+    this.units.cull(left, top, right, bottom);
     const ww = this.view.worldWidth;
     const showGrid = this.gridVisible && z >= GRID_MIN_ZOOM;
     const showIcons = this.iconsVisible && z >= ICON_MIN_ZOOM;

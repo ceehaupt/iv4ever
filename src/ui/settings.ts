@@ -7,6 +7,7 @@ import { unitPortraitUrl } from '../render/unitPortrait';
 import { UnitTypeId } from '../sim/rules/units';
 import './settings.css';
 import type { QualitySetting } from '../render/quality';
+import type { UnitStyle } from '../render/unitAppearance';
 
 
 /**
@@ -26,8 +27,8 @@ export interface Settings extends SoundSettings {
   graphics: 'simple' | 'detailed';
   /** Quality of the detailed view (render/quality.ts): auto adapts to the frame rate. */
   graphicsQuality: QualitySetting;
-  /** Units as low-poly figures (default) or as badges with a symbol. */
-  unitStyle: 'badge' | 'lowpoly';
+  /** Classic sprite figures (default), live detailed meshes, or symbol badges. */
+  unitStyle: UnitStyle;
   /** Turn off the rotating globe behind the main menu (plain dark background, saves graphics power). */
   titleGlobeOff: boolean;
   /** Language of the texts – stored by i18n (LANG_STORAGE), mirrored here for the panel; a change reloads the page (main.ts). */
@@ -268,7 +269,7 @@ export class SettingsPanel {
         <div class="settings-section-heading"><h4>${esc(t('newGame.world'))}</h4></div>
         ${select('graphics', t('settingsUi.mapDetail'), t('settingsUi.mapDetailText'), [['simple', t('settingsUi.simple')], ['detailed', t('settingsUi.detailed')]])}
         ${select('graphicsQuality', t('settingsUi.quality'), t('settingsUi.qualityText'), [['auto', t('settingsUi.auto')], ['low', t('online.low')], ['medium', t('settingsUi.medium')], ['high', t('online.high')]])}
-        ${select('unitStyle', t('settingsUi.unitStyle'), t('settingsUi.unitStyleText'), [['lowpoly', t('settingsUi.figures')], ['badge', t('settingsUi.badges')]])}
+        ${select('unitStyle', t('settingsUi.unitStyle'), t('settingsUi.unitStyleText'), [['lowpoly', t('settingsUi.figures')], ['detailed', t('settingsUi.detailedFigures')], ['badge', t('settingsUi.badges')]])}
         <div class="settings-preview" aria-label="${esc(t('settingsUi.previewAria'))}">${this.unitPreview()}</div>
         ${select('animations', t('settingsUi.animations'), t('settingsUi.animationsText'), [['fast', t('settingsUi.fast')], ['normal', t('online.normal')], ['off', t('settingsUi.off')]])}
         ${check('titleGlobeOff', t('settingsUi.simpleMenu'), t('settingsUi.simpleMenuText'))}

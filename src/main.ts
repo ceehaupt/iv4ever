@@ -17,6 +17,8 @@ import { foundingBlockerAt, type TurnEvent } from './sim/city';
 import { type Battlefield, bestDefender, type Fighter, predictCombat } from './sim/combat';
 import { tileDistance } from './sim/hex';
 import { playerColor, setBarbarianId, setPlayerSlots } from './render/palette';
+import { visibleFigureStyles } from './render/unitFigureStyle';
+import { setPortraitStyle } from './render/unitPortrait';
 import { Orders } from './sim/game';
 import { UNIT_TYPES } from './sim/rules/units';
 import { leaderOf, PERSONAS } from './sim/rules/leaders';
@@ -623,6 +625,8 @@ function applySettings(s: Settings): void {
   renderer.setDetailed(s.graphics === 'detailed');
   renderer.setQuality(s.graphicsQuality);
   renderer.setUnitStyle(s.unitStyle);
+  ui.unitStyle = s.unitStyle;
+  setPortraitStyle(s.unitStyle);
   globe?.setAnimate(s.animations !== 'off');
   if (s.titleGlobeOff) hideTitleBackdrop();
   updateTitleBackground();
@@ -630,6 +634,11 @@ function applySettings(s: Settings): void {
   document.body.classList.toggle('large-text', s.largeText);
   setColorblind(s.colorblind);
   if (view) {
+    ui.unitCultures = visibleFigureStyles(view.players, view.cities, view.human, view.research);
+    eventNotifications.unitCultures = ui.unitCultures;
+    setTooltipUnitLook(s.unitStyle, playerColor(view.human), ui.unitCultures.get(view.human));
+    const unit = selectedUnit();
+    if (unit) ui.showUnits(stackAt(unit.tile), unit, view.human, foundBlocker(unit), isOwn(unit) ? jobOptions(unit) : []);
     renderer.redrawColors(view.units, view.human, view.cities, view.tileOwner, view.camps, view.villages);
     minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
     showCivName(view); // emblem and color dot follow the color scheme (color vision setting)
@@ -764,6 +773,7 @@ const title = new TitleScreen({
   onHandbook: () => void toggleHandbook(),
   onSettings: () => settingsPanel.toggle(),
 });
+renderer.allowIdleAnimation = () => !title.visible;
 if (pendingOnlineLink.join) title.setOnlineEntry(t('title.joinInvited'), t('title.lobbyCode', { code: pendingOnlineLink.join }));
 else if (pendingOnlineLink.seat) title.setOnlineEntry(t('title.resumeOnline'), t('title.gameCode', { code: pendingOnlineLink.seat.gameId }));
 document.getElementById('onlineplayersbtn')!.addEventListener('click', () => onlinePanel.show());
@@ -780,6 +790,7 @@ async function toggleHandbook(): Promise<void> {
   const { openHandbook } = await import('./ui/handbook');
   // Unit images as on the map: selected style, in your own color in the game.
   openHandbook(handbookEl, {
+    figureStyle: view ? visibleFigureStyles(view.players, view.cities, view.human, view.research).get(view.human) : undefined,
     unitStyle: settings.unitStyle, ...(view ? { color: playerColor(view.human) } : {}),
     // Terrain previews in the chosen map view and quality (auto: the level the renderer currently uses).
     tileStyle: settings.graphics === 'detailed' ? renderer.qualityLevel : 'simple',
@@ -1474,7 +1485,10 @@ function handleHostMessage(msg: FromWorker): void {
       setCityPanelPeople(me?.slot, me?.ruler);
       techPanel.setPeople(me?.slot);
       // Unit images in tooltips: configured style, own color.
-      setTooltipUnitLook(settings.unitStyle, playerColor(view.human));
+      const figureStyles = visibleFigureStyles(view.players, view.cities, view.human, view.research);
+      ui.unitCultures = figureStyles;
+      eventNotifications.unitCultures = figureStyles;
+      setTooltipUnitLook(settings.unitStyle, playerColor(view.human), figureStyles.get(view.human));
       setBarbarianId(view.barbarian);
       // Online: whoever has ended the turn waits for the others (the turn button takes back the end of turn).
       const waiting = view.mode === 'online' && view.victory.humanAlive && !view.waitingFor.includes(view.human) && msg.reason !== 'turn';
@@ -1500,7 +1514,7 @@ function handleHostMessage(msg: FromWorker): void {
       // Sound and effects as feedback
       if (msg.combats.length) {
         sound.play('hit');
-        for (const c of msg.combats) renderer.showCombat(c.from, c.tile, c.dmgAtt, c.dmgDef);
+        for (const c of msg.combats) renderer.showCombat(c.from, c.tile, c.dmgAtt, c.dmgDef, c.attacker);
       } else if (msg.foundedCity !== undefined) sound.play('found');
       else if (msg.reason === 'turn') sound.play(msg.events.some((e) => e.msg.key === 'event.researched') ? 'tech' : 'turn');
       else if (msg.moves.some((m) => m.owner === view!.human)) sound.play('move');
@@ -1525,6 +1539,7 @@ function handleHostMessage(msg: FromWorker): void {
                 : c.dmgAtt ? t('combat.hitBoth', { def: c.dmgDef, att: c.dmgAtt }) : t('combat.hit', { def: c.dmgDef });
         ui.toast(text, c.attackerDied ? 'error' : 'info');
       }
+      renderer.setUnitCultures(figureStyles);
       const animMs = renderer.setUnits(view.units, view.human, msg.moves, msg.reason === 'turn' || msg.reason === 'handoff');
       // Initial/reloaded views may carry historical turn events; pending offers are always current.
       // Defer presentation to the end of this task so handoffs and other windows take precedence.

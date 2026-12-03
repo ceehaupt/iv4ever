@@ -7,15 +7,16 @@
 import { PLAYER_COLORS } from '../render/palette';
 import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
+import { DEFAULT_FIGURE_STYLE, type FigureStyle } from '../render/unitFigureStyle';
 import { PERSONAS } from '../sim/rules/leaders';
 import { tipHtml } from './glossary';
 import { leaderImageUrl } from './leaderBios';
 import { techImageUrl } from './techImages';
 
 /** Look of the unit images in tooltips: configured style, in-game in the own color. */
-let unitLook: { style: UnitStyle; color: number } = { style: 'lowpoly', color: PLAYER_COLORS[0] };
-export function setTooltipUnitLook(style: UnitStyle, color: number): void {
-  unitLook = { style, color };
+let unitLook: { style: UnitStyle; color: number; appearance: FigureStyle } = { style: 'lowpoly', color: PLAYER_COLORS[0], appearance: DEFAULT_FIGURE_STYLE };
+export function setTooltipUnitLook(style: UnitStyle, color: number, appearance: FigureStyle = DEFAULT_FIGURE_STYLE): void {
+  unitLook = { style, color, appearance };
 }
 
 /** Image for the term (units, leader portraits), otherwise empty. */
@@ -32,7 +33,7 @@ function tipImage(id: string): string {
     return url ? `<img class="tt-img tech" alt="" src="${url}">` : '';
   }
   if (kind !== 'unit') return '';
-  const url = unitPortraitUrl(Number(key), unitLook.style, unitLook.color);
+  const url = unitPortraitUrl(Number(key), unitLook.style, unitLook.color, unitLook.appearance);
   return url ? `<img class="tt-img" alt="" src="${url}">` : '';
 }
 

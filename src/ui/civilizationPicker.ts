@@ -1,6 +1,6 @@
 import { PERSONAS, PLAYER_COLOR_COUNT } from '../sim/rules/leaders';
 import { emblemUrl } from '../render/emblems';
-import { unitPortraitUrl } from '../render/unitPortrait';
+import { portraitStyle, unitPortraitUrl } from '../render/unitPortrait';
 import { PLAYER_COLOR_NAMES, slotColor } from '../render/palette';
 import { lang, t } from '../i18n';
 import * as N from '../i18n/rules';
@@ -51,7 +51,7 @@ export function civilizationPicker(people: number, rulerIndex: number, colorInde
     const base = UNIT_TYPES[baseId];
     result.head = `<img class="emblem big" alt="" src="${emblemUrl(people, color, 96)}">
       <div class="people-title"><strong>${esc(N.peopleName(people))}</strong><small>${esc(t('civ.peopleSub', { leaders: sel.leaders.length, capital: sel.cities[0] }))}</small></div>
-      <figure class="people-unit"><img alt="" src="${unitPortraitUrl(sel.unique, 'lowpoly', color)}"><figcaption>${esc(N.unitName(sel.unique))}</figcaption></figure>`;
+      <figure class="people-unit"><img alt="" src="${unitPortraitUrl(sel.unique, portraitStyle(), color, { people: sel.people })}"><figcaption>${esc(N.unitName(sel.unique))}</figcaption></figure>`;
     const diff: string[] = [];
     if (u.strength !== base.strength) diff.push(esc(t('civ.diffStrength', { a: u.strength, b: base.strength })));
     if (u.ranged !== base.ranged) diff.push(esc(t('civ.diffRanged', { a: u.ranged ?? 0, b: base.ranged ?? 0 })));
