@@ -68,7 +68,8 @@ water resource (at most one boat per three cities).
 (the AI uses the same logic). It rates the extra yield per work turn including the way there, weighted by the needs of the city
 the tile belongs to: when starving, food counts triple; with weak production, production counts more. Worked tiles
 (and the city tile) have priority. Tapping resources and cleaning up pollution count extra; it builds roads on the
-connection of unconnected cities to the capital. Priorities empire-wide (also beyond the 6 tiles): first roads to big and
+connection of cities to the capital that are not yet linked to it by road (rivers and the sea count for trade, not here).
+Connecting roads are worth clearly more than farms, mines and the like. Priorities empire-wide (also beyond the 6 tiles): first roads to big and
 strategically important cities (importance = citizens + 2 per strategic resource in the city's area) and tapping strategic
 resources (they count fully even on unworked tiles), then roads to smaller cities. Each road connection is a project of its own:
 once a worker has taken it on, no other automated worker is sent there. It only clears forest or jungle if the follow-up improvement (e.g. farm)
