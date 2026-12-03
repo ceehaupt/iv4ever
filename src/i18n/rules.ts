@@ -4,6 +4,7 @@ import { CATEGORY_NAMES, type DoctrineCategory, DOCTRINES } from '../sim/rules/d
 import { ERAS } from '../sim/rules/eras';
 import { IMPROVEMENTS, JOB_NAMES, type JobKind } from '../sim/rules/improvements';
 import { DIFFICULTY_NAMES, type Difficulty, PERSONAS } from '../sim/rules/leaders';
+import { PROCESSES } from '../sim/rules/processes';
 import { RESOURCE_KIND_NAME, RESOURCES } from '../sim/rules/resources';
 import { TECHS } from '../sim/rules/techs';
 import { FEATURE, RELIEF, TERRAIN } from '../sim/rules/terrain';
@@ -22,7 +23,7 @@ export interface RulesTranslation {
   units: Record<string, string>;
   classes: Record<UnitClass, string>;
   buildings: Record<string, { name: string; description: string }>;
-  techs: Record<string, { name: string; effect?: string }>;
+  techs: Record<string, { name: string; effect?: string; description: string }>;
   improvements: Record<string, string>;
   jobs: Record<JobKind, string>;
   terrain: Record<string, string>;
@@ -42,6 +43,8 @@ export interface RulesTranslation {
   peoples: Record<string, { people: string; leaders: Record<string, string> }>;
   difficulties: Record<Difficulty, string>;
   tenets: Record<TenetKey, { name: string; description: string }>;
+  /** Conversions of the production (rules/processes.ts), by key. */
+  processes: Record<string, { name: string; description: string }>;
 }
 
 const other = (): RulesTranslation | null => (lang() === 'de' ? deRules : null);
@@ -79,6 +82,13 @@ export function techName(id: number): string {
   const tt = TECHS[id];
   if (!tt) return '?';
   return other()?.techs[tt.key]?.name || tt.name;
+}
+
+/** Short descriptive text of a technology. */
+export function techDescription(id: number): string {
+  const tt = TECHS[id];
+  if (!tt) return '';
+  return other()?.techs[tt.key]?.description || tt.description;
 }
 
 /** Special effect of a technology (missing for most). */
@@ -191,9 +201,19 @@ export function tenetDescription(k: TenetKey): string {
   return other()?.tenets[k]?.description || TENETS.find((x) => x.key === k)?.description || '';
 }
 
-/** Name of a build item (unit or building). */
-export function buildItemName(item: { kind: 'unit' | 'building'; id: number }): string {
-  return item.kind === 'unit' ? unitName(item.id) : buildingName(item.id);
+export function processName(id: number): string {
+  const p = PROCESSES[id];
+  return p ? other()?.processes[p.key]?.name || p.name : '?';
+}
+
+export function processDescription(id: number): string {
+  const p = PROCESSES[id];
+  return p ? other()?.processes[p.key]?.description || p.description : '';
+}
+
+/** Name of a build item (unit, building or conversion). */
+export function buildItemName(item: { kind: 'unit' | 'building' | 'process'; id: number }): string {
+  return item.kind === 'unit' ? unitName(item.id) : item.kind === 'process' ? processName(item.id) : buildingName(item.id);
 }
 
 /** Name of a tile ("Grassland · Hill · Forest") in the current language – like rules/terrain.ts tileName. */

@@ -1452,6 +1452,7 @@ function handleHostMessage(msg: FromWorker): void {
       showCivName(view);
       const me = view.players.find((p) => p.id === view!.human);
       setCityPanelPeople(me?.slot, me?.ruler);
+      techPanel.setPeople(me?.slot);
       // Unit images in tooltips: configured style, own color.
       setTooltipUnitLook(settings.unitStyle, playerColor(view.human));
       setBarbarianId(view.barbarian);

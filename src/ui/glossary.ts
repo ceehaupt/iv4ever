@@ -8,11 +8,13 @@ import * as N from '../i18n/rules';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { DOCTRINES } from '../sim/rules/doctrines';
 import { CLEAR_TECH, CLEAR_TURNS, IMPROVEMENTS, RESOURCE_IMPROVEMENT, ROAD_TECH, ROAD_TURNS } from '../sim/rules/improvements';
+import { PROCESSES } from '../sim/rules/processes';
 import { RESOURCES } from '../sim/rules/resources';
 import { peopleWith, techUnlocks, unitTraits } from '../sim/rules/catalog';
-import { PERSONAS } from '../sim/rules/leaders';
+import { type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
 import { TECHS, techCost } from '../sim/rules/techs';
 import { leaderBio } from './leaderBios';
+import { techImage } from './techImages';
 import { TRAITS, type TraitKey } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS, xpForLevel } from '../sim/rules/veterancy';
@@ -39,7 +41,7 @@ const conceptText = (c: Concept, part: 'title' | 'body' | 'aliases'): string => 
 /** Buildings with additional spellings (plural, glossary.plural.<key>). */
 const BUILDING_PLURALS = ['palisade', 'castle', 'harbor'] as const;
 
-/** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `improvement:2`, `resource:5`, `leader:3.1`, `job:road`, `doctrine:3`, `resourcekind:1`, `concept:wonder`). */
+/** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `improvement:2`, `process:1`, `resource:5`, `leader:3.1`, `job:road`, `doctrine:3`, `resourcekind:1`, `concept:wonder`). */
 export function tipEntry(id: string): TipEntry | null {
   const [kind, key] = id.split(':');
   switch (kind) {
@@ -74,9 +76,11 @@ export function tipEntry(id: string): TipEntry | null {
       const x = TECHS[id];
       if (!x) return null;
       const unlocks = techUnlocks(id);
+      const img = techImage(id);
       return {
         title: N.techName(id), kind: t('tip.kindTech', { tier: x.tier }),
-        body: [t('tip.cost', { cost: techCost(id) }), x.prereqs.length ? t('tip.prereqs', { list: x.prereqs.map((p) => N.techName(p)).join(', ') }) : '',
+        credit: img ? t('tip.leaderImage', { artist: img.artist, license: img.license }) : undefined,
+        body: [N.techDescription(id), t('tip.cost', { cost: techCost(id) }), x.prereqs.length ? t('tip.prereqs', { list: x.prereqs.map((p) => N.techName(p)).join(', ') }) : '',
           unlocks.length ? t('tip.unlocks', { list: unlocks.map((s) => s.replace(/^\S+\s/, '')).join(', ') }) : ''].filter(Boolean).join('\n'),
       };
     }
@@ -126,6 +130,12 @@ export function tipEntry(id: string): TipEntry | null {
         title: N.leaderName(slot, r), kind: t('tip.kindLeader', { people: N.peopleName(slot) }),
         traits: l.traits, body: bio?.text ?? '', credit,
       };
+    }
+    case 'process': {
+      const i = Number(key);
+      const p = PROCESSES[i];
+      if (!p) return null;
+      return { title: N.processName(i), icon: p.icon, kind: t('tip.kindProcess'), body: `${t('tip.requires', { tech: N.techName(p.tech) })}\n${N.processDescription(i)}\n${t('tip.processBody')}` };
     }
     case 'resource': {
       const i = Number(key);
@@ -200,7 +210,12 @@ export function linkify(text: string, self?: string, focusable = true): string {
  * What a technology unlocks, as HTML with nested tooltips (buildings, improvements, units, doctrines, terms in effects).
  * Same order as techUnlocks. focusable = false inside buttons (technology cards).
  */
-export function techUnlockHtml(id: number, focusable = true): string[] {
+/**
+ * Unlocks of a technology as HTML lines. With `own`: only what this player can build – their civilization's unique
+ * unit in place of the standard unit, other civilizations' unique units left out (technology window).
+ * Without: everything, unique units with their civilization (handbook).
+ */
+export function techUnlockHtml(id: number, focusable = true, own?: { people: People | undefined }): string[] {
   const term = (tip: string, label: string) => tipTerm(tip, label, focusable);
   const out: string[] = [];
   BUILDINGS.forEach((b, i) => {
@@ -210,10 +225,20 @@ export function techUnlockHtml(id: number, focusable = true): string[] {
     if (imp && imp.tech === id) out.push(`${imp.icon} ${term(`improvement:${i}`, esc(N.improvementName(i)))}`);
   });
   UNIT_TYPES.forEach((u, k) => {
+    if (own) {
+      if (u.replaces !== undefined) return;
+      const shown = unitForPeople(own.people, k);
+      const s = UNIT_TYPES[shown];
+      if (s.tech === id) out.push(`${s.icon} ${term(`unit:${shown}`, esc(N.unitName(shown)))}`);
+      return;
+    }
     if (u.tech === id) out.push(`${u.icon} ${term(`unit:${k}`, esc(N.unitName(k)))}${u.replaces !== undefined ? ` (${esc(peopleWith(u))})` : ''}`);
   });
   DOCTRINES.forEach((d, i) => {
     if (d.tech === id) out.push(`📜 ${term(`doctrine:${i}`, esc(N.doctrineName(i)))}`);
+  });
+  PROCESSES.forEach((p, i) => {
+    if (p.tech === id) out.push(`${p.icon} ${term(`process:${i}`, esc(N.processName(i)))} (${esc(t('tip.kindProcess'))})`);
   });
   if (id === ROAD_TECH) out.push(`🛤️ ${term('job:road', esc(N.jobName('road')))}`);
   if (id === CLEAR_TECH) out.push(`🪓 ${term('job:clear', esc(t('tech.clearForest')))}`);

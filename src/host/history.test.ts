@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame } from '../sim/game';
 import { generateWorld } from '../sim/mapgen';
-import { fromSaveData, toSaveData } from '../sim/save';
+import { fromSaveData, SAVE_VERSION, toSaveData } from '../sim/save';
 import { decodeSave, encodeSave } from '../sim/saveCodec';
 import { UnitTypeId } from '../sim/rules/units';
 import { GameSession } from './session';
@@ -56,7 +56,7 @@ describe('saved event history', () => {
     const restored = fromSaveData(data);
     expect(restored.history).toEqual([]);
     expect(restored.villages).toEqual(villages);
-    expect(toSaveData(restored).version).toBe(14);
+    expect(toSaveData(restored).version).toBe(SAVE_VERSION);
   });
 
   it('preserves history from development version 13 saves without villages', () => {

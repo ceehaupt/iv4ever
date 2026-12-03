@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TENETS } from '../sim/religion';
+import { PROCESSES } from '../sim/rules/processes';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { DOCTRINES } from '../sim/rules/doctrines';
 import { ERAS } from '../sim/rules/eras';
@@ -42,6 +43,7 @@ function englishSources(): Record<string, string> {
   TECHS.forEach((x) => {
     put(`techs.${x.key}.name`, x.name);
     put(`techs.${x.key}.effect`, x.effect);
+    put(`techs.${x.key}.description`, x.description);
   });
   IMPROVEMENTS.forEach((i) => i && put(`improvements.${i.key}`, i.name));
   TERRAIN.forEach((x) => put(`terrain.${x.key}`, x.name));
@@ -70,6 +72,10 @@ function englishSources(): Record<string, string> {
   TENETS.forEach((x) => {
     put(`tenets.${x.key}.name`, x.name);
     put(`tenets.${x.key}.description`, x.description);
+  });
+  PROCESSES.forEach((x) => {
+    put(`processes.${x.key}.name`, x.name);
+    put(`processes.${x.key}.description`, x.description);
   });
   return out;
 }
@@ -112,7 +118,7 @@ describe('translations', () => {
     const named = (v: unknown) => typeof v === 'object' && v !== null && text((v as { name?: unknown }).name);
     check('units', UNIT_TYPES.map((u) => u.key), deRules.units, text);
     check('buildings', BUILDINGS.map((b) => b.key), deRules.buildings, (v) => named(v) && text((v as { description: unknown }).description));
-    check('techs', TECHS.map((x) => x.key), deRules.techs, named);
+    check('techs', TECHS.map((x) => x.key), deRules.techs, (v) => named(v) && text((v as { description: unknown }).description));
     for (const x of TECHS) if (x.effect && !deRules.techs[x.key]?.effect) problems.push(`techs.${x.key}.effect missing`);
     check('improvements', IMPROVEMENTS.flatMap((i) => (i ? [i.key] : [])), deRules.improvements, text);
     check('terrain', TERRAIN.map((x) => x.key), deRules.terrain, text);
@@ -124,6 +130,7 @@ describe('translations', () => {
     check('traits', Object.keys(TRAITS), deRules.traits, (v) => named(v) && text((v as { description: unknown }).description));
     check('awards', AWARDS.map((a) => a.key), deRules.awards, (v) => named(v) && text((v as { deed: unknown }).deed) && text((v as { description: unknown }).description));
     check('tenets', TENETS.map((x) => x.key), deRules.tenets, (v) => named(v) && text((v as { description: unknown }).description));
+    check('processes', PROCESSES.map((x) => x.key), deRules.processes, (v) => named(v) && text((v as { description: unknown }).description));
     if (deRules.ranks.length !== RANKS.length || deRules.ranks.some((r) => !r)) problems.push('ranks: one name per rank');
     check('peoples', PERSONAS.map((_, slot) => peopleKey(slot)), deRules.peoples, (v) => text((v as { people?: unknown }).people));
     PERSONAS.forEach((p, slot) => {

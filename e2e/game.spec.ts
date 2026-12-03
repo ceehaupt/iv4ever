@@ -63,7 +63,8 @@ test('turn button and Enter offer research choices, with access to the full tech
   await page.keyboard.press('Enter');
   await expect(panel.locator('.tech-choice')).toBeVisible();
   await expect(page.locator('#turn')).toHaveText('Turn 1');
-  await panel.locator('[data-tech]').first().click();
+  // The choice window closes by itself once a technology is picked.
+  await panel.locator('[data-tech]:not(.known)').first().click();
   await expect(panel).toBeHidden();
   await expect(page.locator('#endturn')).toContainText('End turn');
   await page.keyboard.press('Enter');

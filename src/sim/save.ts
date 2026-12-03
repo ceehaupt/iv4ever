@@ -33,8 +33,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 12 – Name parts per player (user, custom civilization name, numbering, AI takeover) for names in the reader's language
  * 13 – Tribal villages (older games continue without any)
  * 14 – Recipient-specific event history (older games start recording upon loading)
+ * 15 – Conversions in the build list (build item kind "process"; older games have none)
  */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 interface SavedPlayer {
   id: number;
@@ -243,6 +244,8 @@ function migrate(d: SaveData): SaveData {
   if (d.version === 12) d = { ...d, version: 13, villages: [] };
   // Also accept development saves that introduced history as version 13 before villages were merged.
   if (d.version === 13) d = { ...d, version: 14, history: d.history ?? [], villages: d.villages ?? [] };
+  // 14 → 15: conversions are a new build item kind; older build lists contain none.
+  if (d.version === 14) d = { ...d, version: 15 };
   return d;
 }
 

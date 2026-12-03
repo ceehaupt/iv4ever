@@ -106,8 +106,8 @@ graphics, texts and balancing are our own design (see `CLAUDE.md`, section "Lega
 ### M9 – Presentation ✅
 - Our own unit pictograms (canvas paths, 16 motifs) instead of emojis
 - Combat effects: flash ring and rising damage numbers; animation speed fast/normal/off
-- Sound without audio files: synthesized effects (click, movement, combat, founding, turn, research, victory, error)
-  and generative background music (WebAudio)
+- Sound: synthesized effects (click, movement, combat, founding, turn, research, victory, error; WebAudio)
+  and a looped background track ("Shakkar" by Chris Murphy, CC0 – see `docs/SOURCES.md`)
 - Settings (volumes, music, animations, high contrast, large text, colors for color vision deficiency), stored in the browser
 - Tutorial with 7 steps that complete themselves based on the game state; handbook (F1) with all content from the rule tables
 - Accessibility: focus outlines, ARIA roles for dialogs and messages, reduced motion is respected

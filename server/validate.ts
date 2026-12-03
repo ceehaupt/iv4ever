@@ -6,6 +6,7 @@ import { ALL_JOBS } from '../src/sim/work';
 import { TECHS } from '../src/sim/rules/techs';
 import { UNIT_TYPES } from '../src/sim/rules/units';
 import { BUILDINGS } from '../src/sim/rules/buildings';
+import { PROCESSES } from '../src/sim/rules/processes';
 import { AWARDS } from '../src/sim/rules/veterancy';
 import { DOCTRINES } from '../src/sim/rules/doctrines';
 import { TENETS, type TenetKey } from '../src/sim/religion';
@@ -40,9 +41,9 @@ function str(x: unknown, max: number): string | null {
 
 function buildItem(x: unknown): BuildItem | null {
   if (!isObj(x)) return null;
-  const kind = oneOf(x.kind, ['unit', 'building'] as const);
+  const kind = oneOf(x.kind, ['unit', 'building', 'process'] as const);
   if (!kind) return null;
-  const n = kind === 'unit' ? UNIT_TYPES.length : BUILDINGS.length;
+  const n = kind === 'unit' ? UNIT_TYPES.length : kind === 'process' ? PROCESSES.length : BUILDINGS.length;
   const i = int(x.id, 0, n - 1);
   return i === null ? null : { kind, id: i };
 }

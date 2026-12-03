@@ -186,6 +186,9 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 🏟 Stadium | 180 | Ideologies | +4 mood. |
 | 📡 Radio Tower | 160 | Radio | +4 culture, +1 mood. |
 | ♻️ Recycling Center | 160 | Ecology | −3 pollution, +1 mood. |
+| 🔬 Research (conversion) | – | Writing | Turns the city's production into research (1 : 1). |
+| 💰 Wealth (conversion) | – | Currency | Turns the city's production into gold (1 : 1). |
+| 🎭 Festivals (conversion) | – | Drama | Turns the city's production into culture (1 : 1). |
 
 ## Wonders and project
 
@@ -217,19 +220,19 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | Pottery | 2 | 42 | Agriculture | 🌾 Granary |
 | Bronze Working | 2 | 42 | Mining | 🛡️ Barracks<br>🔱 Spearman<br>🏺 Hoplite (Greeks)<br>🌙 Immortal (Persians)<br>🐂 Iklwa Warrior (Zulu)<br>🪓 Clear<br>✨ Workers can clear forest and jungle |
 | The Wheel | 2 | 42 | Agriculture | 🛤️ Road<br>✨ Workers build roads |
-| Writing | 3 | 70 | Pottery | 📚 Library |
+| Writing | 3 | 70 | Pottery | 📚 Library<br>🔬 Research (conversion) |
 | Sailing | 2 | 42 | Fishing | ⚓ Harbor<br>🛶 Galley |
 | Irrigation | 3 | 70 | Pottery, The Wheel | 🪴 Terrace Gardens (world wonder)<br>✨ Farms +1 🍞 next to rivers and lakes |
 | Calendar | 3 | 70 | Mysticism, Agriculture | 🌿 Plantation |
 | Woodworking | 3 | 70 | Bronze Working | 🪵 Lumber Mill |
-| Currency | 4 | 110 | Writing, The Wheel | 🏪 Market<br>🐪 Merchant<br>📜 Guild System |
+| Currency | 4 | 110 | Writing, The Wheel | 🏪 Market<br>🐪 Merchant<br>📜 Guild System<br>💰 Wealth (conversion) |
 | Masonry | 3 | 70 | Mining, Mysticism | 🧱 Quarry |
 | Seafaring | 4 | 110 | Sailing, Calendar | ⛵ Traders' Harbor (world wonder)<br>⛵ War Galley<br>🐉 Longship (Norsemen)<br>✨ Coastal cities are connected by sea |
 | Iron Working | 4 | 110 | Bronze Working | ⚒️ Forge<br>⚔️ Swordsman<br>🛡️ Legionary (Romans)<br>🗡️ Almogávar (Spanish) |
 | Mathematics | 4 | 110 | Writing, Masonry | 🪨 Catapult |
 | Astronomy | 5 | 165 | Calendar, Mathematics | 🔭 Sky Watch (world wonder)<br>🚢 Caravel |
 | Philosophy | 4 | 110 | Writing, Mysticism | 🦉 Academy of Sages (world wonder) |
-| Drama | 5 | 165 | Mysticism, Currency | 🎭 Theater<br>🏟️ Great Amphitheater (world wonder) |
+| Drama | 5 | 165 | Mysticism, Currency | 🎭 Theater<br>🏟️ Great Amphitheater (world wonder)<br>🎭 Festivals (conversion) |
 | Law | 5 | 165 | Currency | ⚖️ Courthouse<br>📜 Civic Republic |
 | Engineering | 5 | 165 | Mathematics, The Wheel | 🚰 Aqueduct<br>✨ Roads cost only ¼ movement |
 | Architecture | 5 | 165 | Mathematics | 🎯 Longbowman<br>🏹 Crossbowman (Chinese) |

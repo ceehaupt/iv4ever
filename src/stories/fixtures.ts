@@ -6,7 +6,8 @@ import { tilesAround } from '../sim/hex';
 import type { GameMap } from '../sim/map';
 import { generateWorld } from '../sim/mapgen';
 import type { SaveMeta } from '../sim/save';
-import { BuildingId } from '../sim/rules/buildings';
+import { BuildingId } from '../sim/rules/buildings';
+import { ProcessId } from '../sim/rules/processes';
 import { TECHS } from '../sim/rules/techs';
 import { UNIT_TYPES, UnitTypeId } from '../sim/rules/units';
 
@@ -70,6 +71,7 @@ export function ownCity(over: Partial<Omit<CityView, 'own'>> = {}, own: Partial<
       available: [
         unit(UnitTypeId.Settler), unit(UnitTypeId.Worker), unit(UnitTypeId.Warrior), unit(UnitTypeId.Archer),
         building(BuildingId.Monument), building(BuildingId.Granary), building(BuildingId.Palisade),
+        { kind: 'process', id: ProcessId.Research }, { kind: 'process', id: ProcessId.Wealth },
       ],
       lockedUnits: [{
         id: UnitTypeId.Horseman,

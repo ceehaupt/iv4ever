@@ -15,6 +15,7 @@ import { nearVictory } from './victory';
 import { isWater, Relief } from './rules/terrain';
 import { TECHS, TechId } from './rules/techs';
 import { isNaval, MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
+import { ProcessId } from './rules/processes';
 import { awardChoices } from './veterancy';
 import { cityDefenseAt, fighterOf } from './war';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads, type RoadPlan } from './autoWork';
@@ -167,6 +168,13 @@ function untappedWater(state: GameState, c: City): boolean {
   return false;
 }
 
+/** Nothing worth building: convert the production – gold when the treasury shrinks, otherwise research. */
+function conversion(state: GameState, c: City, ctx: PlayerContext, broke: boolean): BuildItem | null {
+  const items = availableItems(state, c, ctx).filter((i) => i.kind === 'process');
+  const want = broke ? ProcessId.Wealth : ProcessId.Research;
+  return items.find((i) => i.id === want) ?? items.find((i) => i.id === ProcessId.Wealth) ?? null;
+}
+
 function chooseBuild(state: GameState, c: City, persona: Persona, sit: Situation, ctx: PlayerContext): BuildItem | null {
   const items = availableItems(state, c, ctx);
   const landMil = (type: number) => isMilitary(type) ? 1 : 0;
@@ -238,9 +246,12 @@ function chooseBuild(state: GameState, c: City, persona: Persona, sit: Situation
 
 function manageCities(state: GameState, p: Player, sit: Situation, out: Out): void {
   const ctx = playerContext(state, p.id);
+  const broke = economy(state, p.id).net < 0;
   for (const c of sit.cities) {
-    if (c.queue.length) continue;
-    const item = chooseBuild(state, c, p.persona!, sit, ctx);
+    // A conversion alone never finishes: such cities are re-planned every turn (a real order replaces it).
+    const converting = c.queue.length === 1 && c.queue[0].kind === 'process';
+    if (c.queue.length && !converting) continue;
+    const item = chooseBuild(state, c, p.persona!, sit, ctx) ?? (converting ? null : conversion(state, c, ctx, broke));
     if (item) {
       run(state, p.id, { type: 'build', city: c.id, item, append: false }, out);
       if (item.kind === 'unit' && item.id === UnitTypeId.Settler) sit.queuedSettlers++;

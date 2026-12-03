@@ -72,7 +72,7 @@ export const events = {
 
   'event.cityGrows': (p: { city: string; size: number }) => `${p.city}: grows to size ${p.size}`,
   'event.cityFamine': (p: { city: string; size: number }) => `${p.city}: Famine – shrinks to size ${p.size}`,
-  'event.cityIdle': (p: { city: string }) => `${p.city}: needs something to build`,
+  'event.cityIdle': (p: { city: string; gold: number }) => `${p.city}: needs something to build (production → +${p.gold} gold)`,
   'event.cityWonderLost': (p: { city: string; building: Ref<'building'> }) => `${p.city}: ${p.building} was completed elsewhere – production is kept`,
   'event.cityNeedsSize': (p: { city: string; unit: Ref<'unit'>; size: number }) => `${p.city}: ${p.unit} requires size ${p.size}`,
   'event.cityUnitDone': (p: { city: string; unit: Ref<'unit'> }) => `${p.city}: ${p.unit} completed`,

@@ -10,14 +10,17 @@ interface Args {
   onGoal: (tech: number) => void;
   /** Compact choice of the next technology instead of the whole tree. */
   choice: boolean;
+  /** Civilization of the viewer (PERSONAS slot, 0 = Romans): their unique unit replaces the standard unit. */
+  people: number | undefined;
 }
 
 const meta: Meta<Args> = {
   title: 'UI/Technology tree',
-  args: { research: research(), onGoal: fn(), choice: false },
+  args: { research: research(), onGoal: fn(), choice: false, people: 0 },
   render: (a, ctx) => {
     const root = stage(ctx, fromIndex('techpanel'));
     const panel = new TechPanel(a.onGoal);
+    panel.setPeople(a.people);
     panel.update(a.research);
     if (a.choice) panel.showChoice();
     else panel.show();
@@ -44,5 +47,5 @@ export const WithGoal: Story = {
 
 export const NextChoice: Story = {
   name: 'Choice of the next research',
-  args: { choice: true, research: research({ known: [tech('agriculture'), tech('hunting'), tech('mining'), tech('pottery')], goal: -1, current: -1 }) },
+  args: { choice: true, research: research({ known: [tech('agriculture'), tech('hunting'), tech('mining'), tech('pottery'), tech('bronze'), tech('mysticism'), tech('fishing')], goal: -1, current: -1 }) },
 };

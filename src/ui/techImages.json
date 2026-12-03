@@ -1,0 +1,562 @@
+{
+  "agriculture": {
+    "image": {
+      "file": "techs/agriculture.jpg",
+      "title": "File:Maler der Grabkammer des Sennudem 001.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Maler_der_Grabkammer_des_Sennudem_001.jpg",
+      "artist": "Painter of the burial chamber of Sennedjem",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "hunting": {
+    "image": {
+      "file": "techs/hunting.jpg",
+      "title": "File:Lascaux2.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Lascaux2.jpg",
+      "artist": "unknown",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "mysticism": {
+    "image": {
+      "file": "techs/mysticism.jpg",
+      "title": "File:Stonehenge from the north.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Stonehenge_from_the_north.jpg",
+      "artist": "Sumit Surai",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "mining": {
+    "image": {
+      "file": "techs/mining.jpg",
+      "title": "File:Plate from De re metallica showing three methods of ventilating mines LCCN2006675899.tif",
+      "source": "https://commons.wikimedia.org/wiki/File:Plate_from_De_re_metallica_showing_three_methods_of_ventilating_mines_LCCN2006675899.tif",
+      "artist": "Agricola, Georg, 1494-1555.",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "fishing": {
+    "image": {
+      "file": "techs/fishing.jpg",
+      "title": "File:Maler der Grabkammer des Ipi 002.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Maler_der_Grabkammer_des_Ipi_002.jpg",
+      "artist": "Maler der Grabkammer des Ipi",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "husbandry": {
+    "image": {
+      "file": "techs/husbandry.jpg",
+      "title": "File:Maler der Grabkammer des Menna 012.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Maler_der_Grabkammer_des_Menna_012.jpg",
+      "artist": "Maler der Grabkammer des Menna",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "pottery": {
+    "image": {
+      "file": "techs/pottery.jpg",
+      "title": "File:Ancient Greek Pottery Amphora (28190209820).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ancient_Greek_Pottery_Amphora_(28190209820).jpg",
+      "artist": "Gary Todd from Xinzheng, China",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "bronze": {
+    "image": {
+      "file": "techs/bronze.jpg",
+      "title": "File:Bronze swords-MGR Lyon-IMG 9734.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bronze_swords-MGR_Lyon-IMG_9734.jpg",
+      "artist": "Rama",
+      "license": "CC BY-SA 2.0 fr",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en"
+    }
+  },
+  "wheel": {
+    "image": {
+      "file": "techs/wheel.jpg",
+      "title": "File:Standard of Ur - Chariots.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Standard_of_Ur_-_Chariots.jpg",
+      "artist": "O.Mustafin",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "writing": {
+    "image": {
+      "file": "techs/writing.jpg",
+      "title": "File:Cuneiform tablet with Sumerian inscription, Ur III, Museum of Archaeology and Anthropology.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Cuneiform_tablet_with_Sumerian_inscription,_Ur_III,_Museum_of_Archaeology_and_Anthropology.jpg",
+      "artist": "SpeakingArch",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "sailing": {
+    "image": {
+      "file": "techs/sailing.jpg",
+      "title": "File:Ancient Egyptians on a small craft - mastaba of Nikauisesi, Saqqara.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ancient_Egyptians_on_a_small_craft_-_mastaba_of_Nikauisesi,_Saqqara.jpg",
+      "artist": "Sémhur (talk)",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "irrigation": {
+    "image": {
+      "file": "techs/irrigation.jpg",
+      "title": "File:Egyptian Man Using Shaduf for Water movement.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Egyptian_Man_Using_Shaduf_for_Water_movement.webp",
+      "artist": "Epichippo",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "calendar": {
+    "image": {
+      "file": "techs/calendar.jpg",
+      "title": "File:Dendera zodiac 702.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Dendera_zodiac_702.jpg",
+      "artist": "Vania Teofilo",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  "woodworking": {
+    "image": {
+      "file": "techs/woodworking.jpg",
+      "title": "File:Carpenters at Work, Tomb of Rekhmire MET DP256369.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Carpenters_at_Work,_Tomb_of_Rekhmire_MET_DP256369.jpg",
+      "artist": "Nina M. Davies",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "currency": {
+    "image": {
+      "file": "techs/currency.jpg",
+      "title": "File:Electrum trite, Alyattes, Lydia, 620-563 BC.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Electrum_trite,_Alyattes,_Lydia,_620-563_BC.jpg",
+      "artist": "Unknown / Photography by CNG coins",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "masonry": {
+    "image": {
+      "file": "techs/masonry.jpg",
+      "title": "File:Lion Gate, Mycenae, 201507.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Lion_Gate,_Mycenae,_201507.jpg",
+      "artist": "Zde",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "seafaring": {
+    "image": {
+      "file": "techs/seafaring.jpg",
+      "title": "File:Arkesilas Cup Cdm Paris DeRidder189 n2.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Arkesilas_Cup_Cdm_Paris_DeRidder189_n2.jpg",
+      "artist": "Marie-Lan Nguyen",
+      "license": "CC BY 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5"
+    }
+  },
+  "iron": {
+    "image": {
+      "file": "techs/iron.jpg",
+      "title": "File:Hydria Achilles weapons Louvre E869.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Hydria_Achilles_weapons_Louvre_E869.jpg",
+      "artist": "Near the Tyrrhenian Group",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "mathematics": {
+    "image": {
+      "file": "techs/mathematics.jpg",
+      "title": "File:Rhind Mathematical Papyrus.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Rhind_Mathematical_Papyrus.jpg",
+      "artist": "unknown (c. 2000 B.C)",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "astronomy": {
+    "image": {
+      "file": "techs/astronomy.jpg",
+      "title": "File:NAMA Machine d'Anticythère 1.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:NAMA_Machine_d%27Anticyth%C3%A8re_1.jpg",
+      "artist": "No machine-readable author provided. Marsyas assumed (based on copyright claims).",
+      "license": "CC BY 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5"
+    }
+  },
+  "philosophy": {
+    "image": {
+      "file": "techs/philosophy.jpg",
+      "title": "File:Plato's Academy mosaic from Pompeii.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Plato%27s_Academy_mosaic_from_Pompeii.jpg",
+      "artist": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "drama": {
+    "image": {
+      "file": "techs/drama.jpg",
+      "title": "File:Ancient Greek terracotta mask - AGMA.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ancient_Greek_terracotta_mask_-_AGMA.jpg",
+      "artist": "Dorieo",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "law": {
+    "image": {
+      "file": "techs/law.jpg",
+      "title": "File:Code of Hammurabi (Louvre Sb 8)-31434550325.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Code_of_Hammurabi_(Louvre_Sb_8)-31434550325.jpg",
+      "artist": "Fred Romero from Paris, France",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  "engineering": {
+    "image": {
+      "file": "techs/engineering.jpg",
+      "title": "File:Pont-du-gard-hubert-robert-1786.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Pont-du-gard-hubert-robert-1786.jpg",
+      "artist": "Hubert Robert",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "architecture": {
+    "image": {
+      "file": "techs/architecture.jpg",
+      "title": "File:Parthenon from west.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Parthenon_from_west.jpg",
+      "artist": "User:Mountain",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "scholarship": {
+    "image": {
+      "file": "techs/scholarship.jpg",
+      "title": "File:Gero-Kodex01.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Gero-Kodex01.jpg",
+      "artist": "Buchmaler der Reichenauer Schule",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "theology": {
+    "image": {
+      "file": "techs/theology.jpg",
+      "title": "File:KellsFol292rIncipJohn.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:KellsFol292rIncipJohn.jpg",
+      "artist": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "fortification": {
+    "image": {
+      "file": "techs/fortification.jpg",
+      "title": "File:Les Très Riches Heures du duc de Berry septembre.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Les_Tr%C3%A8s_Riches_Heures_du_duc_de_Berry_septembre.jpg",
+      "artist": "Limbourg brothers / Barthélemy d'Eyck / Jean Colombe",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "feudalism": {
+    "image": {
+      "file": "techs/feudalism.jpg",
+      "title": "File:Scène de vendange - Septembre - Très Riches Heures du duc de Berry (f.9).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Sc%C3%A8ne_de_vendange_-_Septembre_-_Tr%C3%A8s_Riches_Heures_du_duc_de_Berry_(f.9).jpg",
+      "artist": "Limbourg brothers / Barthélemy d'Eyck",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "banking": {
+    "image": {
+      "file": "techs/banking.jpg",
+      "title": "File:Massysm Quentin — The Moneylender and his Wife — 1514.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Massysm_Quentin_%E2%80%94_The_Moneylender_and_his_Wife_%E2%80%94_1514.jpg",
+      "artist": "Quinten Massijs",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "printing": {
+    "image": {
+      "file": "techs/printing.jpg",
+      "title": "File:Bodleian Library Gutenberg Bible Vol2 563.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bodleian_Library_Gutenberg_Bible_Vol2_563.jpg",
+      "artist": "Unknown authorUnknown author",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    }
+  },
+  "gunpowder": {
+    "image": {
+      "file": "techs/gunpowder.jpg",
+      "title": "File:Lgehumble 1400.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Lgehumble_1400.jpg",
+      "artist": "Konrad Kyeser",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "navigation": {
+    "image": {
+      "file": "techs/navigation.jpg",
+      "title": "File:Andalusian astrolabe 420 AH.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Andalusian_astrolabe_420_AH.jpg",
+      "artist": "unknown",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "economics": {
+    "image": {
+      "file": "techs/economics.jpg",
+      "title": "File:Berckheyde, Job Adriaensz.—Binnenplaats van de Oude Beurs te Amsterdam na 1668—c.1670—Museum Boijmans Van Beuningen—1043 (OK)—WD item Q19924911.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Berckheyde,_Job_Adriaensz.%E2%80%94Binnenplaats_van_de_Oude_Beurs_te_Amsterdam_na_1668%E2%80%94c.1670%E2%80%94Museum_Boijmans_Van_Beuningen%E2%80%941043_(OK)%E2%80%94WD_item_Q19924911.jpg",
+      "artist": "Job Adriaenszoon Berckheyde",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "constitution": {
+    "image": {
+      "file": "techs/constitution.jpg",
+      "title": "File:Declaration of the Rights of Man and of the Citizen in 1789 cropped header.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Declaration_of_the_Rights_of_Man_and_of_the_Citizen_in_1789_cropped_header.jpg",
+      "artist": "Localcosmos",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "physics": {
+    "image": {
+      "file": "techs/physics.png",
+      "title": "File:Newton's Principia title page.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Newton%27s_Principia_title_page.png",
+      "artist": "The original uploader was Zhaladshar at English Wikisource.",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "metallurgy": {
+    "image": {
+      "file": "techs/metallurgy.jpg",
+      "title": "File:Loutherbourg, Coalbrookdale by Night.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Loutherbourg,_Coalbrookdale_by_Night.jpg",
+      "artist": "Philip James de Loutherbourg",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "military_tradition": {
+    "image": {
+      "file": "techs/military_tradition.jpg",
+      "title": "File:2-12th Madras Native Infantry at the Battle of Assaye, 1803. Painting by JC Stadler (1780-1822), c. 1815..jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:2-12th_Madras_Native_Infantry_at_the_Battle_of_Assaye,_1803._Painting_by_JC_Stadler_(1780-1822),_c._1815..jpg",
+      "artist": "Joseph Constantine Stadler",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "education": {
+    "image": {
+      "file": "techs/education.jpg",
+      "title": "File:Steen, Jan Havickszoon - The Village School - c. 1670.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Steen,_Jan_Havickszoon_-_The_Village_School_-_c._1670.jpg",
+      "artist": "Jan Steen",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "steam": {
+    "image": {
+      "file": "techs/steam.jpg",
+      "title": "File:Engineering; a Newcomen steam-engine. Engraving, 174-. Wellcome V0024483ER.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Engineering;_a_Newcomen_steam-engine._Engraving,_174-._Wellcome_V0024483ER.jpg",
+      "artist": "unknown",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+    }
+  },
+  "chemistry": {
+    "image": {
+      "file": "techs/chemistry.jpg",
+      "title": "File:David - Portrait of Monsieur Lavoisier and His Wife.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:David_-_Portrait_of_Monsieur_Lavoisier_and_His_Wife.jpg",
+      "artist": "Jacques-Louis David",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "railroad": {
+    "image": {
+      "file": "techs/railroad.jpg",
+      "title": "File:Stephenson's Rocket drawing.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Stephenson%27s_Rocket_drawing.jpg",
+      "artist": "unknown",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "industrialization": {
+    "image": {
+      "file": "techs/industrialization.png",
+      "title": "File:Baines 1835-Weaving Shed.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Baines_1835-Weaving_Shed.png",
+      "artist": "Baines",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "electricity": {
+    "image": {
+      "file": "techs/electricity.jpg",
+      "title": "File:Edison carbon filament light bulb.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Edison_carbon_filament_light_bulb.jpg",
+      "artist": "Joseph E. Hinds",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "rifling": {
+    "image": {
+      "file": "techs/rifling.jpg",
+      "title": "File:Pattern 1851 rifle musket.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Pattern_1851_rifle_musket.jpg",
+      "artist": "上野ネズミ",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "medicine": {
+    "image": {
+      "file": "techs/medicine.jpg",
+      "title": "File:Thomas Eakins, American - Portrait of Dr. Samuel D. Gross (The Gross Clinic) - Google Art Project.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Thomas_Eakins,_American_-_Portrait_of_Dr._Samuel_D._Gross_(The_Gross_Clinic)_-_Google_Art_Project.jpg",
+      "artist": "Thomas Eakins, American, 1844 - 1916 (1844 - 1916) – Artist/Maker (American) Born in Philadelphia, Pennsylvania, United States. Died in Philadelphia, Pennsylvania, United States. Details on Google Art Project",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "combustion": {
+    "image": {
+      "file": "techs/combustion.jpg",
+      "title": "File:1885Benz.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:1885Benz.jpg",
+      "artist": "Supplied by Benz to William Worby Beaumont and used in his book Motor Vehicles and Motors (1900)",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "ideologies": {
+    "image": {
+      "file": "techs/ideologies.jpg",
+      "title": "File:France-003348 - Liberty Leading the People (16238458795).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:France-003348_-_Liberty_Leading_the_People_(16238458795).jpg",
+      "artist": "Eugène Delacroix",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  "radio": {
+    "image": {
+      "file": "techs/radio.jpg",
+      "title": "File:Vintage Atwater Kent Breadboard Radio, Circa 1920s (9176456895).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Vintage_Atwater_Kent_Breadboard_Radio,_Circa_1920s_(9176456895).jpg",
+      "artist": "Joe Haupt from USA",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  "motorization": {
+    "image": {
+      "file": "techs/motorization.png",
+      "title": "File:1910 Ford Souvenir Booklet - Model T Roadster - left front.png",
+      "source": "https://commons.wikimedia.org/wiki/File:1910_Ford_Souvenir_Booklet_-_Model_T_Roadster_-_left_front.png",
+      "artist": "Ford Motor Company",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "rocketry": {
+    "image": {
+      "file": "techs/rocketry.jpg",
+      "title": "File:Goddard and Rocket.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Goddard_and_Rocket.jpg",
+      "artist": "Esther C. Goddard",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "computers": {
+    "image": {
+      "file": "techs/computers.jpg",
+      "title": "File:Eniac Aberdeen.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Eniac_Aberdeen.jpg",
+      "artist": "USGov-Military-Army",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "spaceflight": {
+    "image": {
+      "file": "techs/spaceflight.jpg",
+      "title": "File:Aldrin Apollo 11.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11.jpg",
+      "artist": "Neil A. Armstrong",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "globalization": {
+    "image": {
+      "file": "techs/globalization.png",
+      "title": "File:SOS - Day-Night cycle with Blue Marble and Black Marble Nightlights (SVS5477 - day-night KSC SOS stills 00297).png",
+      "source": "https://commons.wikimedia.org/wiki/File:SOS_-_Day-Night_cycle_with_Blue_Marble_and_Black_Marble_Nightlights_(SVS5477_-_day-night_KSC_SOS_stills_00297).png",
+      "artist": "NASA's Scientific Visualization Studio - USRA/Kel Elkins, University of Maryland/Zhuosen Wang, Leidos/Miguel Román, SSAI/Ranjay Shrestha, USRA/Srija Chakraborty, NASA/Virginia Kalb",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "aviation": {
+    "image": {
+      "file": "techs/aviation.jpg",
+      "title": "File:First flight3.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:First_flight3.jpg",
+      "artist": "John T. Daniels",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "ecology": {
+    "image": {
+      "file": "techs/ecology.jpg",
+      "title": "File:Cropped NASA-Apollo8-Dec24-Earthrise (cropped).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Cropped_NASA-Apollo8-Dec24-Earthrise_(cropped).jpg",
+      "artist": "NASA/Bill Anders",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  }
+}
