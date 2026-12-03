@@ -86,6 +86,8 @@ Do not add blur to every nested card: put the shared backdrop filter on the cont
 City name and production plates are drawn in Pixi. They read the shared navy, text, brass, border, and control-radius
 tokens when labels rebuild. Player colors stay on the population badges with contrasting ink. Map plates use
 `--ui-map-plate-opacity` and become opaque in high contrast or with reduced transparency.
+Own city name plates show the rounds until growth at the right edge, with a dash for stagnation and an exclamation
+mark for a food deficit.
 
 ## Visualize buttons consistently
 

@@ -26,6 +26,7 @@ function cityPlateTheme() {
     text: color('text'),
     muted: color('muted'),
     gold: color('gold'),
+    danger: color('danger'),
     radius: Number.parseFloat(token('radius-control')),
     opacity: Number(token('map-plate-opacity')),
     displayFont: token('font-display').split(',').map((family) => family.trim().replaceAll("'", '')),
@@ -330,17 +331,27 @@ export class CityLayer {
       style: { fontFamily: 'system-ui', fontSize: 11 * theme.textScale, fill: 0xffffff, fontWeight: 'bold' },
     });
     size.tint = inkColor(color);
+    const own = c.own;
+    const starving = (own?.report.surplus ?? 0) < 0;
+    const growth = own ? new BitmapText({
+      text: String(own.turnsToGrow ?? (starving ? '!' : '–')),
+      style: {
+        fontFamily: 'system-ui', fontSize: 11 * theme.textScale, fontWeight: 'bold',
+        fill: starving ? theme.danger : own.turnsToGrow === null ? theme.muted : theme.gold,
+      },
+    }) : null;
     // Own city connected to the capital (trade network): chain link after the name.
     const linked = !c.capital && !!c.own?.connected;
     const badgeWidth = Math.max(16, size.width + 8);
     const badgeHeight = Math.max(15, size.height + 2);
-    const h = Math.ceil(Math.max(name.height, badgeHeight) + 6);
+    const h = Math.ceil(Math.max(name.height, badgeHeight, growth?.height ?? 0) + 6);
     const nameOffset = badgeWidth + 9;
-    const w = Math.ceil(name.width + nameOffset + (linked ? 22 : 8));
+    const growthWidth = growth ? Math.ceil(growth.width) + 12 : 0;
+    const w = Math.ceil(name.width + nameOffset + (linked ? 22 : 8) + growthWidth);
     const bg = plate(w, h, theme, c.capital ? theme.gold : theme.edge);
     bg.roundRect(-w / 2 + 3, -badgeHeight / 2, badgeWidth, badgeHeight, 4).fill(color);
     if (linked) {
-      const lx = w / 2 - 11;
+      const lx = w / 2 - growthWidth - 11;
       bg.roundRect(lx - 5.5, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: theme.gold });
       bg.roundRect(lx - 1, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: theme.gold });
     }
@@ -349,6 +360,13 @@ export class CityLayer {
     name.anchor.set(0, 0.5);
     name.position.set(-w / 2 + nameOffset, 0);
     box.addChild(bg, size, name);
+    if (growth) {
+      const divider = w / 2 - growthWidth;
+      bg.moveTo(divider, -5).lineTo(divider, 5).stroke({ width: 1, color: theme.edge });
+      growth.anchor.set(1, 0.5);
+      growth.position.set(w / 2 - 6, 0);
+      box.addChild(growth);
+    }
     // Above the unit badge so both stay readable.
     box.position.set(p.x, p.y - 34 - h / 2);
     return box;

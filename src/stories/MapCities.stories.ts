@@ -7,6 +7,7 @@ import { pixiStage } from './helpers';
 interface Args {
   detailed: boolean;
   size: number;
+  growth: 'growing' | 'stagnant' | 'starving';
   item: string;
   cost: number;
   prodStored: number;
@@ -23,6 +24,7 @@ const meta: Meta<Args> = {
   args: {
     detailed: false,
     size: 4,
+    growth: 'growing',
     item: 'Settler',
     cost: 35,
     prodStored: 12,
@@ -35,6 +37,7 @@ const meta: Meta<Args> = {
   argTypes: {
     prodStored: { control: { type: 'range', min: 0, max: 60 } },
     size: { control: { type: 'range', min: 1, max: 20 } },
+    growth: { control: 'select', options: ['growing', 'stagnant', 'starving'] },
     seed: { control: { type: 'number' } },
   },
   render: (a, ctx) => {
@@ -45,6 +48,10 @@ const meta: Meta<Args> = {
         ? { queue: [], producing: null, turnsToBuild: null }
         : { prodStored: a.prodStored, producing: { item: { kind: 'unit', id: Math.max(0, UNIT_TYPES.findIndex((u) => u.name === a.item)) }, cost: a.cost }, turnsToBuild: a.turnsToBuild },
     );
+    if (mine.own && a.growth !== 'growing') {
+      mine.own.turnsToGrow = null;
+      mine.own.report.surplus = a.growth === 'starving' ? -1 : 0;
+    }
     const cities: CityView[] = [mine];
     // Foreign city: without own – the fog doesn't reveal what it builds.
     if (a.showForeign && starts[1] !== undefined) {
