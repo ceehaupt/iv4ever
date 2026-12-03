@@ -23,7 +23,7 @@ export interface RulesTranslation {
   units: Record<string, string>;
   classes: Record<UnitClass, string>;
   buildings: Record<string, { name: string; description: string }>;
-  techs: Record<string, { name: string; effect?: string }>;
+  techs: Record<string, { name: string; effect?: string; description: string }>;
   improvements: Record<string, string>;
   jobs: Record<JobKind, string>;
   terrain: Record<string, string>;
@@ -82,6 +82,13 @@ export function techName(id: number): string {
   const tt = TECHS[id];
   if (!tt) return '?';
   return other()?.techs[tt.key]?.name || tt.name;
+}
+
+/** Short descriptive text of a technology. */
+export function techDescription(id: number): string {
+  const tt = TECHS[id];
+  if (!tt) return '';
+  return other()?.techs[tt.key]?.description || tt.description;
 }
 
 /** Special effect of a technology (missing for most). */

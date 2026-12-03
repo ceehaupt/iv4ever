@@ -13,6 +13,8 @@ const obj = (p: PlayerArg) => (p.you ? 'you' : p.name);
 const s = (p: PlayerArg, plural = false) => (p.you || plural ? '' : 's');
 
 export const events = {
+  'event.gameStarted': 'Your empire’s chronicle begins.',
+  'event.cityFounded': (p: { city: string }) => `You founded ${p.city}.`,
   // --- Turn events -----------------------------------------------------------------------------------------------
   'event.sentry': (p: { unit: Ref<'unit'>; enemy: Ref<'unit'>; owner: PlayerArg }) => `${p.unit} on sentry: ${p.enemy} (${p.owner.name}) in sight`,
   'event.unitStopped': (p: { unit: Ref<'unit'>; reason: Text }) => `${p.unit}: ${p.reason}`,
@@ -32,8 +34,11 @@ export const events = {
   'event.noResearch': 'No research chosen – progress is being saved up (T)',
 
   'event.firstContact': (p: { other: PlayerArg; leader: Ref<'leaderOf'> }) => `First contact: ${p.other.name}${p.leader ? ` (${p.leader})` : ''}`,
-  'event.warDeclared': (p: { a: PlayerArg; b: PlayerArg }) =>
-    p.a.you ? `You declare war on ${p.b.name}!` : p.b.you ? `${p.a.name} declares war on you!` : `${p.a.name} declares war on ${p.b.name}!`,
+  'event.warDeclared': (p: { a: PlayerArg; b: PlayerArg }) => {
+    if (p.a.you) return `You declare war on ${p.b.leader || p.b.name}!`;
+    if (p.a.leader) return `${p.a.leader} declares war on ${p.b.you ? 'you' : p.b.leader || p.b.name}!`;
+    return p.b.you ? `Declaration of war from ${p.a.name}!` : `Declaration of war: ${p.a.name} against ${p.b.name}!`;
+  },
   'event.allyJoinsWar': (p: { ally: PlayerArg; attacked: PlayerArg; aggressor: PlayerArg }) =>
     `${subj(p.ally)} join${s(p.ally)} the war as an ally of ${obj(p.attacked)} against ${obj(p.aggressor)}`,
   'event.routeCut': (p: { from: string; to: string }) => `Trade route ${p.from} → ${p.to} destroyed by the war`,

@@ -12,6 +12,7 @@ const paths = {
   trade: '<path d="M12 3v18M6 21h12M3 7l9-3 9 3M5 7l-3 7h6L5 7Zm14 0-3 7h6l-3-7Z"/>',
   shield: '<path d="M12 3 3 6v6c0 5 9 10 9 10s9-5 9-10V6l-9-3Z"/>',
   book: '<path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1m0-15c3-2 6-2 10-1v15c-4-1-7-1-10 1V5Z"/>',
+  history: '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7m2-4v5l3 2"/>',
   settings: '<path d="M3 6h18M3 12h18M3 18h18"/><rect x="7" y="3" width="4" height="6" rx="1"/><rect x="15" y="9" width="4" height="6" rx="1"/><rect x="6" y="15" width="4" height="6" rx="1"/>',
   save: '<path d="M4 3h13l4 4v14H3V3h1Zm3 0v7h10V3M7 21v-7h10v7"/>',
   load: '<path d="M3 7V4h7l3 3h8v3M3 21l3-10h16l-3 10H3Z"/>',

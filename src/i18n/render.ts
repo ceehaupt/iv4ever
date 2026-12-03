@@ -76,7 +76,7 @@ function resolve(v: RawValue, ctx: MsgContext): unknown {
   if (typeof v !== 'object' || v === null) return v;
   if ('player' in v) {
     const p = ctx.player(v.player);
-    return { name: p ? displayName(p) : '?', you: v.player === ctx.viewer && ctx.viewer >= 0 };
+    return { name: p ? displayName(p) : '?', you: v.player === ctx.viewer && ctx.viewer >= 0, leader: p ? leaderOfName(p) : '' };
   }
   if ('msg' in v) return render(v.msg, ctx);
   if ('unit' in v) return R.unitName(v.unit);

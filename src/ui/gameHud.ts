@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { escapeUi, gameIcon, type GameIcon } from './gameChrome';
+import { closeTooltips } from './tooltip';
 
 /** Small-screen utilities and collapsible chat share the same controls as the full HUD. */
 export function installGameHud(): void {
@@ -7,15 +8,18 @@ export function installGameHud(): void {
     ['save', 'save', t('ui.save')], ['load', 'load', t('ui.load')], ['handbookbtn', 'book', t('ui.handbook'), true],
     ['settingsbtn', 'settings', t('ui.settings'), true], ['mainmenubtn', 'menu', t('ui.mainMenuShort')],
     ['doctrinesbtn', 'doctrines', t('ui.doctrinesAria'), true],
+    ['eventlogbtn', 'history', t('eventLog.title'), true],
     ['onlineplayersbtn', 'players', t('ui.players')], ['hudmenutoggle', 'menu', t('ui.menu')],
   ];
   for (const [id, icon, label, compact] of buttons) {
     const button = document.getElementById(id)!;
-    button.innerHTML = `${gameIcon(icon)}${compact ? '' : `<span>${escapeUi(label)}</span>`}`;
+    button.innerHTML = `${gameIcon(icon)}<span${compact ? ' class="hud-tool-label"' : ''}>${escapeUi(label)}</span>`;
     if (compact) { button.classList.add('icon-only'); button.setAttribute('aria-label', label); }
   }
   const trigger = document.getElementById('hudmenutoggle')!;
   const menu = document.getElementById('hudtools')!;
+  menu.addEventListener('pointerenter', closeTooltips);
+  menu.addEventListener('focusin', closeTooltips);
   const closeMenu = () => { document.body.classList.remove('hud-tools-open'); trigger.setAttribute('aria-expanded', 'false'); };
   trigger.addEventListener('click', () => {
     const open = document.body.classList.toggle('hud-tools-open');

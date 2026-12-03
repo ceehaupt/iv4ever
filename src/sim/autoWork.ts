@@ -1,6 +1,6 @@
 // Automated workers: choosing the next job (tile + work) – shared by AI and human.
 // Pure and deterministic; execution (walking there, issuing the job) is handled by game.ts and ai.ts.
-import { type City, cityReport, knowsFn, playerContext } from './city';
+import { type City, cityReport, knowsFn } from './city';
 import type { GameState, Unit } from './game';
 import { Orders } from './game';
 import { forEachNeighbor, tileDistance, tilesAround } from './hex';
@@ -17,8 +17,11 @@ import { ALL_JOBS, applyJob, jobBlocker, jobsFor, jobTurns } from './work';
 
 /** Search radius around the worker. */
 const SEARCH_RADIUS = 6;
-/** Value of a road tile on the connection between cities (per work turn, in weighted yield points). */
-const CONNECT_ROAD_VALUE = 1.2;
+/**
+ * Value of a road tile on the connection between cities (per work turn, in weighted yield points). Clearly above
+ * ordinary improvements (farm/mine: about 0.4–0.8 per turn) so that connecting roads come first even with some way to go.
+ */
+const CONNECT_ROAD_VALUE = 3;
 /** Extra value when an improvement taps a resource (bonus/luxury). */
 const RESOURCE_BONUS = 2;
 /** Extra value when an improvement taps a strategic resource (needed for units) – on a par with roads for big cities. */
@@ -62,18 +65,43 @@ function strategicPerCity(state: GameState): Map<number, number> {
   return out;
 }
 
-/** Road projects that would connect unconnected cities to the capital (see RoadPlan). */
+/**
+ * Own cities linked to the capital by an unbroken road (cities count as road; not through foreign territory).
+ * Deliberately stricter than the trade network: rivers and the sea carry trade, but no troops.
+ */
+export function roadConnected(state: GameState, pid: number, capital: City): Set<number> {
+  const m = state.map;
+  const cityByTile = new Map(state.cities.filter((c) => c.owner === pid).map((c) => [c.tile, c.id]));
+  const out = new Set<number>();
+  const seen = new Uint8Array(m.width * m.height);
+  const queue = [capital.tile];
+  seen[capital.tile] = 1;
+  while (queue.length) {
+    const t = queue.pop()!;
+    const id = cityByTile.get(t);
+    if (id !== undefined) out.add(id);
+    forEachNeighbor(m, t, (n) => {
+      if (seen[n] || !(m.road[n] === 1 || cityByTile.has(n))) return;
+      if (state.tileOwner[n] >= 0 && state.tileOwner[n] !== pid) return;
+      seen[n] = 1;
+      queue.push(n);
+    });
+  }
+  return out;
+}
+
+/** Road projects that would connect cities to the capital by road (see RoadPlan). */
 export function desiredRoads(state: GameState, pid: number): RoadPlan {
   const plan: RoadPlan = { tiles: new Set(), project: new Map(), priority: new Map() };
   const cities = state.cities.filter((c) => c.owner === pid);
   const capital = cities.find((c) => c.buildings.includes(BuildingId.Palace));
   if (!capital) return plan;
-  const ctx = playerContext(state, pid);
+  const connected = roadConnected(state, pid, capital);
   const cost = landCost(state.map, () => true, (i) => state.tileOwner[i] >= 0 && state.tileOwner[i] !== pid);
   const strategic = strategicPerCity(state);
   // Importance of a city for its connection: citizens plus strategic resources in its area.
   const open = cities
-    .filter((c) => c !== capital && !ctx.connected.has(c.id))
+    .filter((c) => c !== capital && !connected.has(c.id))
     .map((c) => ({ c, importance: c.size + STRATEGIC_CITY_WEIGHT * (strategic.get(c.id) ?? 0) }))
     // Most important first (ties: lower ID, deterministic).
     .sort((a, b) => b.importance - a.importance || a.c.id - b.c.id);

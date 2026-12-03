@@ -33,6 +33,8 @@ Paths in this table are relative to the repository root.
 | [`src/ui/gameChrome.ts`](../src/ui/gameChrome.ts) | SVG icons, headers, close buttons, HTML escaping, Tab containment, and live-content replacement |
 | [`src/ui/actionModal.ts`](../src/ui/actionModal.ts), [`actionModal.css`](../src/ui/actionModal.css) | Shared asynchronous confirmations and copy-link fallback |
 | [`src/ui/gameHud.ts`](../src/ui/gameHud.ts) | Compact utility menu, collapsible chat, and measured mobile dock spacing |
+| [`src/ui/eventNotifications.ts`](../src/ui/eventNotifications.ts), [`eventNoticeState.ts`](../src/ui/eventNoticeState.ts) | Queued diplomatic dispatches and at most two live combat reports |
+| [`src/ui/eventLog.ts`](../src/ui/eventLog.ts) | Searchable, saved event history by turn, available from the HUD menu |
 | [`src/ui/saveEntry.ts`](../src/ui/saveEntry.ts), [`saveEntry.css`](../src/ui/saveEntry.css) | Shared local-save load cards, delete controls, and file actions in the main menu and in-game list |
 | [`src/ui/civilizationPicker.ts`](../src/ui/civilizationPicker.ts), [`civilizationPicker.css`](../src/ui/civilizationPicker.css) | The same civilization, leader, trait, and banner presentation for local and online setup |
 | [`src/ui/newGame.css`](../src/ui/newGame.css), [`online.css`](../src/ui/online.css), [`settings.css`](../src/ui/settings.css), [`handbook.css`](../src/ui/handbook.css) | Screen-specific layout and controls |
@@ -298,6 +300,27 @@ switching tabs or selecting a brush; selecting a tool should not recreate the co
   the UI access to hidden map state or remove the need for server validation.
 
 ## Preserve accessibility and visual preferences
+
+Major event dispatches use the native `#eventmodal` dialog, with shared window chrome, credited leader portraits,
+and civilization emblems. They wait while another full window, confirmation, event log, or hotseat handoff is open;
+only one dispatch is presented at a time. Incoming offers are validated against the current view before responding.
+Dismissed offers remain available in Diplomacy and expired offers leave the queue automatically.
+
+The upper-right `#combatnotices` stack holds at most two reports. Another attack on the same unit updates its report;
+a new unit replaces the oldest report. Reports expire after 12 seconds, restarting when the outcome changes and
+pausing while hovered, focused, or covered by a full window. The single **Jump to location** action uses
+`renderer.scrollToTile`: normal/fast animations glide, and off jumps immediately. Entry/update/exit animations use
+the same normal/fast/off preference and honor reduced motion.
+
+The HUD's event log uses the native `#eventlog` dialog. Its recipient-filtered history is retained in saves and
+restored when rejoining online; network deltas append only new entries. Show recent entries first, with search
+and an explicit action to reveal older entries. Search must preserve focus during updates; Escape closes the
+window even from its search field. Older saves can only record events occurring after they are loaded.
+
+The legacy upper-left **This turn** summary is optional in Settings → Game and defaults to off, including for
+existing settings without that preference. Turning it off leaves the saved event log and event notifications active.
+Event Log uses the history icon; Handbook uses the book icon. Compact HUD menu labels are real spans, hidden on
+the desktop icon row and shown in the menu drawer; avoid generated label text that can escape its button.
 
 The shared system supports `body.high-contrast`, `body.large-text`, reduced motion, reduced transparency, and opaque
 fallbacks for browsers without backdrop filtering. Use the material and text tokens so these modes continue to work.

@@ -5,6 +5,8 @@ import { canResearch, costTowards, nextStepTowards, TECHS, techCost } from '../s
 
 import { techUnlocks } from '../sim/rules/catalog';
 import { techUnlockHtml, tipTerm } from './glossary';
+import { techImageUrl } from './techImages';
+import { type People, PERSONAS } from '../sim/rules/leaders';
 import { closeTooltips, installTooltips } from './tooltip';
 import { bindWindowFocus, escapeUi, gameHeader, gameIcon, replaceWindowContents } from './gameChrome';
 
@@ -72,6 +74,8 @@ export class TechPanel {
   private returnFocus: HTMLElement | null = null;
   /** choice: compact window with only the technologies researchable now; tree: the whole tree. */
   private mode: 'choice' | 'tree' = 'tree';
+  /** Own civilization: its unique unit replaces the standard unit, other civilizations' unique units are hidden. */
+  private people: People | undefined;
 
   constructor(onGoal: (tech: number) => void) {
     bindWindowFocus(this.el);
@@ -177,6 +181,14 @@ export class TechPanel {
 
   update(r: ResearchView): void {
     this.research = r;
+    if (this.open) this.render();
+  }
+
+  /** Civilization of the player viewing the tree (PERSONAS slot); undefined = none (standard units only). */
+  setPeople(slot: number | undefined): void {
+    const people = slot !== undefined ? PERSONAS[slot] : undefined;
+    if (people === this.people) return;
+    this.people = people;
     if (this.open) this.render();
   }
 
@@ -379,12 +391,15 @@ export class TechPanel {
             .map((p) => `<span class="req${known[p] ? ' met' : ''}">${tipTerm(`tech:${p}`, escapeUi(N.techName(p)), false)}</span>`)
             .join(', ')}</span>`
         : `<span class="reqs none">${t('tech.noPrereqs')}</span>`;
-      const unlocks = techUnlockHtml(id, false);
+      const unlocks = techUnlockHtml(id, false, { people: this.people });
       const cost = known[id] ? t('tech.researched') : `${techCost(id)} 🔬`;
       const turns = !known[id] && r.perTurn > 0 ? ` · ~${plural(Math.ceil(costTowards(known, id) / r.perTurn))}` : '';
+      // Choice window: period image and descriptive text – there is room, and it is the moment of decision.
+      const pic = this.mode === 'choice' ? techImageUrl(id) : undefined;
+      const about = this.mode === 'choice' ? `<span class="tech-about">${escapeUi(N.techDescription(id))}</span>` : '';
       return `<button type="button" class="tech ${state}" data-tech="${id}">
-        <strong>${escapeUi(N.techName(id))}</strong><small>${cost}${turns}</small>
-        ${reqs}
+        ${pic ? `<img class="tech-pic" alt="" src="${pic}">` : ''}<strong>${escapeUi(N.techName(id))}</strong><small>${cost}${turns}</small>
+        ${about}${reqs}
         ${unlocks.length ? `<span class="unlocks">${unlocks.join('<br>')}</span>` : ''}
       </button>`;
     };

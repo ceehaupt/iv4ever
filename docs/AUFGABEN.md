@@ -54,6 +54,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Arbeiter-Automatik: Straßen zuerst zu großen/strategisch wichtigen Städten, strategische Ressourcen vorrangig, jedes Straßenprojekt nur ein Arbeiter ✅ 2026-12-02
 - [x] Entdecken: nur erreichbare Unbekannte als Ziel (Land/Wasser je Einheit), feindliches Gebiet ausgenommen ✅ 2026-12-02
 - [ ] Arbeiter-Prioritäten in einem großen Reich im Spiel prüfen (ggf. `npm run autoplay` auf Balancing-Folgen)
+- [x] Arbeiter-Automatik: Straßen auch zu Städten, die nur über Fluss/Küste im Handelsnetz hängen; Verbindungsstraßen deutlich höher bewertet als Farmen/Minen ✅ 2026-12-03
 - [ ] Englische Namen (Einheiten, Gebäude, Technologien) vor einer Veröffentlichung nochmals gegen „Legal“ in der `CLAUDE.md` prüfen
 - [x] Neues Spiel: Ressourcen-Menge als Auswahl (wenig/normal/viel), „Seed“ heißt jetzt „Map number“ mit 🎲-Knopf, leeres Feld = zufällige Karte ✅ 2026-12-02
 - [x] Einheiten-Badges: Einheitenfeld zeigt dasselbe Badge wie die Karte; Symbol und Stadtgröße hell auf dunklen, dunkel auf hellen Spielerfarben (WCAG-Kontrast ≥ 4,5:1, Blau leicht aufgehellt) ✅ 2026-12-02

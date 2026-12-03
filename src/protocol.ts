@@ -1,4 +1,4 @@
-import type { BuildItem, CityReport, TurnEvent } from './sim/city';
+import type { BuildItem, CityReport, HistoryEvent, TurnEvent } from './sim/city';
 import type { Command, Economy, MoveEvent } from './sim/game';
 import type { GameMap, MAP_FIELDS } from './sim/map';
 import type { Climate, Elimination, MapScript, ResourceAmount, SeaLevel } from './sim/mapgen';
@@ -187,6 +187,8 @@ export interface EconomyView extends Economy {
 
 /** Everything the main thread may see of the game state (fog of war!). */
 export interface GameView {
+  /** Complete event history for this player only. */
+  history: HistoryEvent[];
   turn: number;
   /** Player whose view this is. */
   human: number;
@@ -320,7 +322,7 @@ export type FromWorker =
 // --- Server game (server/, src/net/backend.ts) --------------------------------------------------------------------
 
 /** Version of the server protocol; server and browser must match (otherwise reload the page). */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /** Selectable turn times (seconds, 0 = none): short ones for games in one sitting, long ones for games over days. */
 export const TURN_TIMES: readonly (readonly [number, string])[] = [
@@ -427,7 +429,9 @@ export type ClientMsg =
 export interface ViewDelta {
   /** Path (e.g. "fog", "layers.road") → [positions, values]. */
   arrays: Record<string, [number[], number[]]>;
-  rest: Omit<GameView, 'fog' | 'tileOwner' | 'layers'>;
+  rest: Omit<GameView, 'fog' | 'tileOwner' | 'layers' | 'history'>;
+  /** Append-only history: only new entries travel after the initial full view. */
+  history: { from: number; entries: GameView['history'] };
 }
 
 /** Messages server → browser. */

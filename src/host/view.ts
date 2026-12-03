@@ -198,6 +198,7 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
   const layers = maskedLayers(s, viewer, ctx.revealAll);
   return {
     turn: s.turn,
+    history: s.history.filter((event) => event.player === viewer),
     tileOwner,
     cities: citiesFor(s, viewer, !!ctx.revealAll),
     economy: { ...econ, gold: p.gold, researchTotal: p.research, rate: p.rate },

@@ -11,9 +11,10 @@ import { CLEAR_TECH, CLEAR_TURNS, IMPROVEMENTS, RESOURCE_IMPROVEMENT, ROAD_TECH,
 import { PROCESSES } from '../sim/rules/processes';
 import { RESOURCES } from '../sim/rules/resources';
 import { peopleWith, techUnlocks, unitTraits } from '../sim/rules/catalog';
-import { PERSONAS } from '../sim/rules/leaders';
+import { type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
 import { TECHS, techCost } from '../sim/rules/techs';
 import { leaderBio } from './leaderBios';
+import { techImage } from './techImages';
 import { TRAITS, type TraitKey } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS, xpForLevel } from '../sim/rules/veterancy';
@@ -75,9 +76,11 @@ export function tipEntry(id: string): TipEntry | null {
       const x = TECHS[id];
       if (!x) return null;
       const unlocks = techUnlocks(id);
+      const img = techImage(id);
       return {
         title: N.techName(id), kind: t('tip.kindTech', { tier: x.tier }),
-        body: [t('tip.cost', { cost: techCost(id) }), x.prereqs.length ? t('tip.prereqs', { list: x.prereqs.map((p) => N.techName(p)).join(', ') }) : '',
+        credit: img ? t('tip.leaderImage', { artist: img.artist, license: img.license }) : undefined,
+        body: [N.techDescription(id), t('tip.cost', { cost: techCost(id) }), x.prereqs.length ? t('tip.prereqs', { list: x.prereqs.map((p) => N.techName(p)).join(', ') }) : '',
           unlocks.length ? t('tip.unlocks', { list: unlocks.map((s) => s.replace(/^\S+\s/, '')).join(', ') }) : ''].filter(Boolean).join('\n'),
       };
     }
@@ -207,7 +210,12 @@ export function linkify(text: string, self?: string, focusable = true): string {
  * What a technology unlocks, as HTML with nested tooltips (buildings, improvements, units, doctrines, terms in effects).
  * Same order as techUnlocks. focusable = false inside buttons (technology cards).
  */
-export function techUnlockHtml(id: number, focusable = true): string[] {
+/**
+ * Unlocks of a technology as HTML lines. With `own`: only what this player can build – their civilization's unique
+ * unit in place of the standard unit, other civilizations' unique units left out (technology window).
+ * Without: everything, unique units with their civilization (handbook).
+ */
+export function techUnlockHtml(id: number, focusable = true, own?: { people: People | undefined }): string[] {
   const term = (tip: string, label: string) => tipTerm(tip, label, focusable);
   const out: string[] = [];
   BUILDINGS.forEach((b, i) => {
@@ -217,6 +225,13 @@ export function techUnlockHtml(id: number, focusable = true): string[] {
     if (imp && imp.tech === id) out.push(`${imp.icon} ${term(`improvement:${i}`, esc(N.improvementName(i)))}`);
   });
   UNIT_TYPES.forEach((u, k) => {
+    if (own) {
+      if (u.replaces !== undefined) return;
+      const shown = unitForPeople(own.people, k);
+      const s = UNIT_TYPES[shown];
+      if (s.tech === id) out.push(`${s.icon} ${term(`unit:${shown}`, esc(N.unitName(shown)))}`);
+      return;
+    }
     if (u.tech === id) out.push(`${u.icon} ${term(`unit:${k}`, esc(N.unitName(k)))}${u.replaces !== undefined ? ` (${esc(peopleWith(u))})` : ''}`);
   });
   DOCTRINES.forEach((d, i) => {

@@ -159,6 +159,16 @@ describe('automated workers: priorities and teamwork', () => {
     expect(plan.project.get(task.tile)).toBe(south.id);
   });
 
+  it('a river link is no road: cities on a river still get their road', () => {
+    const { s, capital, north, south } = empire();
+    s.map.river.fill(0x3f); // rivers everywhere: the trade network already links all cities
+    const plan = desiredRoads(s, HUMAN);
+    expect(plan.priority.has(north.id)).toBe(true);
+    expect(plan.priority.has(south.id)).toBe(true);
+    const w = addUnit(s, HUMAN, UnitTypeId.Worker, capital.tile);
+    expect(chooseWorkerTask(s, w, plan)?.job).toBe('road');
+  });
+
   it('a strategic resource counts like a big city', () => {
     const { s, north, south } = empire();
     north.size = 2;

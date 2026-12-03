@@ -56,8 +56,9 @@ test('turn button and Enter without a research goal open the technology tree', a
   await page.keyboard.press('Enter');
   await expect(page.locator('#techpanel')).toBeVisible();
   await expect(page.locator('#turn')).toHaveText('Turn 1');
+  // The choice window closes by itself once a technology is picked.
   await page.locator('#techpanel [data-tech]:not(.known)').first().click();
-  await page.click('#techpanel [data-close]');
+  await expect(page.locator('#techpanel')).toBeHidden();
   await expect(page.locator('#endturn')).toContainText('End turn');
   await page.keyboard.press('Enter');
   await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 20_000 });

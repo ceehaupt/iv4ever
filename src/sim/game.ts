@@ -6,7 +6,7 @@ import { frontierTiles, hasUnexplored } from './explore';
 import { airStrike, rebase } from './air';
 import {
   assignTiles, availableItems, normalizeQueue, type BuildItem, type City, cityAt, cityReport, foundCity, foundingBlocker, knowsFn,
-  playerContext, processCity, recomputeOwnership, sameItem, type TurnEvent, workableTiles,
+  playerContext, processCity, recomputeOwnership, sameItem, type HistoryEvent, type TurnEvent, workableTiles,
 } from './city';
 import { tilesAround } from './hex';
 import type { GameMap } from './map';
@@ -156,6 +156,7 @@ export interface Economy {
 }
 
 export interface GameState {
+  history: HistoryEvent[];
   turn: number;
   map: GameMap;
   options: MapGenOptions;
@@ -305,6 +306,7 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
   const barbarian = players.length;
   players.push({ ...newPlayer(barbarian, n, 'Raiders', false), barbarian: true });
   const state: GameState = {
+    history: players.filter((p) => !p.barbarian).map((p) => ({ turn: 1, player: p.id, tile: -1, msg: msg('event.gameStarted') })),
     turn: 1,
     map: world.map,
     options,
@@ -942,7 +944,7 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       const c = foundCity(state, player, u.tile);
       for (const city of state.cities) assignTiles(state, city);
       for (const p of state.players) refreshVision(state, p.id);
-      return { moves: [], foundedCity: c.id };
+      return { moves: [], foundedCity: c.id, events: [{ player, tile: c.tile, city: c.id, msg: msg('event.cityFounded', { city: c.name }) }] };
     }
     case 'attack': {
       const events: TurnEvent[] = [];

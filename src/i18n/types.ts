@@ -39,6 +39,8 @@ export type Ref<K extends keyof RefKinds> = string & { readonly [brand]: K };
 export interface PlayerArg {
   readonly name: string;
   readonly you: boolean;
+  /** Localized leader name, when known; use for personal diplomatic statements. */
+  readonly leader?: string;
   readonly [brand]: 'player';
 }
 
