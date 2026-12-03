@@ -1,11 +1,12 @@
 import { generateRivers, type RiverCourse } from './gen/rivers';
 import { plateTectonics } from './gen/tectonics';
 import { placeResources } from './gen/resources';
-import { chooseStarts } from './gen/starts';
+import { chooseCityStateSites, chooseStarts } from './gen/starts';
 import { forEachNeighbor, neighborOf } from './hex';
 import { createMap, type GameMap } from './map';
 import { WrapNoise } from './noise';
 import { hash2, Rng } from './rng';
+import { MAX_CITY_STATES } from './rules/cityStates';
 import type { Difficulty, SeatChoice } from './rules/leaders';
 import { Feature, Relief, Terrain } from './rules/terrain';
 
@@ -48,6 +49,8 @@ export interface MapGenOptions {
   humans?: number;
   /** Online: choice per human seat (replaces leader/ruler/color/leaderName/peopleName of the first human). */
   seats?: SeatChoice[];
+  /** Number of city-states (missing or 0 = none). */
+  cityStates?: number;
 }
 
 export interface GeneratedWorld {
@@ -56,6 +59,8 @@ export interface GeneratedWorld {
   rivers?: RiverCourse[];
   /** Start tile per player (index 0 = human player). */
   starts: number[];
+  /** City tiles of the city-states (empty without them). */
+  cityStateSites?: number[];
 }
 
 /** Row spacing in column widths – noise runs in "flat" hex coordinates so nothing is distorted. */
@@ -304,7 +309,9 @@ export function generateWorld(opts: MapGenOptions): GeneratedWorld {
   const rivers = generateRivers(map, { elev: terrainHeight, count: Math.round(land.length / 30), rng });
   placeResources(map, rng, opts.resources);
   const starts = chooseStarts(map, opts.players, rng);
-  return { map, starts, rivers };
+  // Own generator: with or without city-states the world stays the same.
+  const cityStateSites = chooseCityStateSites(map, starts, Math.min(MAX_CITY_STATES, opts.cityStates ?? 0), new Rng(opts.seed ^ 0xc17a57a7));
+  return { map, starts, rivers, ...(cityStateSites.length ? { cityStateSites } : {}) };
 }
 
 /** Small enclosed water bodies become lakes, water next to land becomes coast. */

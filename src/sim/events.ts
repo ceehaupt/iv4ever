@@ -15,7 +15,7 @@ const CHANCE = 0.04;
 export function randomEvents(state: GameState, events: TurnEvent[]): void {
   if (state.turn < 10) return;
   for (const p of state.players) {
-    if (p.barbarian || !p.alive) continue;
+    if (p.barbarian || p.cityState || !p.alive) continue;
     const cities = state.cities.filter((c) => c.owner === p.id);
     if (!cities.length || state.rng.next() >= CHANCE) continue;
     const c = cities[state.rng.int(cities.length)];

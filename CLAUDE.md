@@ -54,6 +54,7 @@ Attribution in the game below the text and in `docs/SOURCES.md`. Historical term
 - Rivers lie on edges; query only via `hasRiver`/`touchesRiver` (`src/sim/map.ts`).
 - `src/sim/city.ts` – cities: founding, tile ownership, worked tiles, growth, production, mood/supply.
 - `src/sim/work.ts` – worker jobs (checking/applying, also used by the UI); `rules/techs.ts`, `rules/improvements.ts`, `rules/buildings.ts` (only append indices at the end – they are stored in save games).
+- `src/sim/cityStates.ts` – optional city-states (numbers in `rules/cityStates.ts`): extra players after the raiders with `Player.cityState`, no persona, own turn logic (`cityStatesTurn`). Civilization-only logic (victory, ranking, events, AI targets) filters with `isMajor()` from `sim/players.ts`.
 - `src/sim/combat.ts` – combat formula (pure, also used for the prediction in the UI); `war.ts` – attack, conquest, healing; `barbarians.ts` – raiders.
 - `src/sim/game.ts` – game state, commands, turn change, economy, research; `path.ts` (A*), `vision.ts` (line of sight), `memory.ts` (last seen state in the fog), `save.ts` (versioned save format – increase `SAVE_VERSION` on changes; the server loads old saves).
 - `src/worker/` – worker entry point, holds the game state; `storage.ts` = IndexedDB.

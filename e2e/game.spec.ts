@@ -348,3 +348,26 @@ test('title screen: choose civilization, names and color and start the game', as
   await expect(page.locator('#seed')).toHaveValue('12345');
   await expect(page.locator('#resources')).toHaveValue('low');
 });
+
+test('new game with city-states: switch them on, choose how many and play a turn', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.click('#title [data-act="new"]');
+  await expect(page.locator('#citystatecount')).toBeDisabled();
+  await page.check('#citystates');
+  await expect(page.locator('#citystatecount')).toBeEnabled();
+  await page.selectOption('#citystatecount', '4');
+  await page.fill('#seed', '4242');
+  await page.click('#newmap');
+  await expect(page.locator('#turn')).toHaveText('Turn 1', { timeout: 30_000 });
+  await expect(page.locator('#ready')).toContainText('unit', { timeout: 30_000 });
+  await page.keyboard.press('k');
+  await expect(page.locator('#diplopanel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await chooseResearch(page);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#turn')).toHaveText('Turn 2', { timeout: 30_000 });
+  expect(errors).toEqual([]);
+});

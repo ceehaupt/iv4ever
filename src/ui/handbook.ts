@@ -1,3 +1,4 @@
+import { INFLUENCE_ALLY, INFLUENCE_FRIEND } from '../sim/rules/cityStates';
 import { emblemUrl } from '../render/emblems';
 import { PLAYER_COLORS, slotColor } from '../render/palette';
 import type { UnitStyle } from '../render/unitLayer';
@@ -49,6 +50,7 @@ function searchEntries() {
     { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.firstTurns'), text: t('hb.search.firstTurnsText') },
     { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.together'), text: t('hb.search.togetherText') },
     { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.victory'), text: t('hb.search.victoryText') },
+    { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.cityStates'), text: t('hb.search.cityStatesText') },
   ];
   return searchIndex;
 }
@@ -224,6 +226,7 @@ function content(tab: Tab): string {
         </aside>
         <section class="hb-victory"><h4>${t('hb.basics.victory')}</h4><p>${linkify(t('hb.basics.victoryText'))}</p><button type="button" data-tab="wonders">${t('hb.basics.victoryLink')}</button></section>
         <section class="hb-online"><h4>${t('hb.basics.online')}</h4><p>${linkify(t('hb.basics.onlineText'))}</p></section>
+        <section class="hb-online hb-city-states"><h4>${t('hb.basics.cityStates')}</h4><p>${linkify(t('hb.basics.cityStatesText', { friend: INFLUENCE_FRIEND, ally: INFLUENCE_ALLY }))}</p></section>
       </div>`;
     case 'units':
       return unitTable();

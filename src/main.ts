@@ -416,6 +416,7 @@ const diploPanel = new DiploPanel({
   onPropose: (civ, proposal) => command({ type: 'command', command: { type: 'propose', target: civ, proposal } }),
   onRespond: (id, accept) => command({ type: 'command', command: { type: 'respond', proposal: id, accept } }),
   onCancelAlliance: (civ) => command({ type: 'command', command: { type: 'cancelAlliance', target: civ } }),
+  onGift: (cs, gold) => command({ type: 'command', command: { type: 'giftGold', target: cs, amount: gold } }),
 });
 // Emblems in the diplomacy window: civilization slot from the game view (raiders without an emblem)
 diploPanel.slotOf = (id) => {
@@ -495,6 +496,8 @@ function queueFarewells(events: { player: number; eliminated?: number; by?: numb
   if (!view) return;
   for (const e of events) {
     if (e.eliminated === undefined || e.player !== view.human || e.eliminated === view.human) continue;
+    // City-states have no leader to say goodbye.
+    if (view.players.find((x) => x.id === e.eliminated)?.cityState) continue;
     if (!farewellQueue.some((f) => f.eliminated === e.eliminated)) farewellQueue.push({ eliminated: e.eliminated, by: e.by });
   }
   if (farewellEl.hidden) showNextFarewell();
@@ -1240,7 +1243,7 @@ function peacefulOwnerAt(u: UnitView, tile: number): number {
   if (c && c.owner !== u.owner) owners.add(c.owner);
   for (const o of owners) {
     if (o === view.barbarian) continue;
-    const rel = view.diplomacy.civs.find((x) => x.id === o);
+    const rel = view.diplomacy.civs.find((x) => x.id === o) ?? view.diplomacy.cityStates.find((x) => x.id === o);
     if (!rel || !rel.war) return o;
   }
   return -1;
@@ -1249,7 +1252,7 @@ function peacefulOwnerAt(u: UnitView, tile: number): number {
 /** Visible enemy air defense against an attack on `tile` (text) – fighters within radius, anti-air nearby. */
 function airThreats(u: UnitView, tile: number): string {
   if (!map || !view) return '';
-  const hostile = new Set([view.barbarian, ...view.diplomacy.civs.filter((c) => c.war).map((c) => c.id)]);
+  const hostile = new Set([view.barbarian, ...[...view.diplomacy.civs, ...view.diplomacy.cityStates].filter((c) => c.war).map((c) => c.id)]);
   let jets = 0;
   let flak = 0;
   for (const x of view.units) {
