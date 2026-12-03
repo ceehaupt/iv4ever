@@ -36,6 +36,7 @@ Paths in this table are relative to the repository root.
 | [`src/ui/saveEntry.ts`](../src/ui/saveEntry.ts), [`saveEntry.css`](../src/ui/saveEntry.css) | Shared local-save load cards, delete controls, and file actions in the main menu and in-game list |
 | [`src/ui/civilizationPicker.ts`](../src/ui/civilizationPicker.ts), [`civilizationPicker.css`](../src/ui/civilizationPicker.css) | The same civilization, leader, trait, and banner presentation for local and online setup |
 | [`src/ui/newGame.css`](../src/ui/newGame.css), [`online.css`](../src/ui/online.css), [`settings.css`](../src/ui/settings.css), [`handbook.css`](../src/ui/handbook.css) | Screen-specific layout and controls |
+| [`src/editor/editor.css`](../src/editor/editor.css), [`main.ts`](../src/editor/main.ts), [`editor.html`](../editor.html) | Map editor workspace, tabbed inspector, action bar, and mobile tool drawer |
 | [`index.html`](../index.html) | Persistent roots and IDs used by the game and Storybook |
 | [`src/main.ts`](../src/main.ts) | Screen lifecycle, game shortcuts, auto-end-turn blocking, camera focus, and game/backend integration |
 | [`src/render/palette.ts`](../src/render/palette.ts) | Player colors and contrasting ink for badges and numbers |
@@ -272,6 +273,12 @@ and a strategy rail with turn controls and minimap on the right. City management
 - Hotseat handoff hides the map and uses an opaque backdrop for privacy. Transparent glass alone must never expose another player's map.
 
 ## Reuse game data and accessible states
+
+The map editor uses the same materials, buttons, fields, and confirmations. Keep file actions and Undo/Play in its
+toolbar, and painting, scenario details, and map generation in the inspector tabs. The inspector scrolls independently
+above its validation footer and becomes a collapsible bottom drawer at 700px. Its measured toolbar and drawer sizes
+also define the remaining map area for camera centering. Preserve active tools, scenario fields, and focus when
+switching tabs or selecting a brush; selecting a tool should not recreate the controls.
 
 - Reuse `civilizationPicker(...)` for civilization profiles. It returns list, heading, unit information, leaders,
   biography, and color markup. Keep local and online presentation consistent; register new picker containers in the
