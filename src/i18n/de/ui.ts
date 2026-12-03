@@ -359,6 +359,8 @@ export const ui: Translation<typeof en> = {
   'city.doneIn': (p) => `fertig in ${p.n} ${p.n === 1 ? 'Runde' : 'Runden'}`,
   'city.noProduction': 'keine Produktion',
   'city.nothingToBuild': 'nichts zu bauen',
+  'city.nothingToBuildGold': (p) => `nichts zu bauen – die Produktion geht in Gold (+${p.n} 💰)`,
+  'city.converts': (p) => `+${p.n} ${p.icon} je Runde`,
   'city.build': 'Bauen',
   'city.buildHint': 'Klick = ersetzen · Umschalt+Klick = anhängen',
   'city.trade': 'Handel',

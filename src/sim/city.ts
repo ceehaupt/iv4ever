@@ -9,6 +9,7 @@ import { RESOURCES, ResourceKind } from './rules/resources';
 import { TechId } from './rules/techs';
 import { IMPROVEMENTS, RESOURCE_IMPROVEMENT } from './rules/improvements';
 import { Feature, isWater, Relief, Terrain, type Yields } from './rules/terrain';
+import { PROCESSES } from './rules/processes';
 import { UNIT_TYPES } from './rules/units';
 import { AI_BONUS, peopleOf, playerTraits, unitForPeople } from './rules/leaders';
 import { NO_TRAITS, type TraitFx } from './rules/traits';
@@ -25,7 +26,8 @@ import { type DoctrineEffects, sumEffects } from './rules/doctrines';
  *   Cities connected to the palace get +2 trade; luxury goods only count when improved and connected.
  */
 
-export type BuildItem = { kind: 'unit' | 'building'; id: number };
+/** Build order: unit, building or conversion of the production (rules/processes.ts – never finishes, always last). */
+export type BuildItem = { kind: 'unit' | 'building' | 'process'; id: number };
 
 export interface City {
   id: number;
@@ -141,6 +143,8 @@ export function cultureToNextRadius(c: City): number | null {
 export function buildCost(item: BuildItem, fx: TraitFx = NO_TRAITS): number {
   let base: number;
   let discount = 0;
+  // Conversions have no cost: they never finish.
+  if (item.kind === 'process') return 0;
   if (item.kind === 'unit') {
     const u = UNIT_TYPES[item.id];
     base = u.cost;
@@ -159,7 +163,7 @@ export function buildCost(item: BuildItem, fx: TraitFx = NO_TRAITS): number {
 
 
 export function buildName(item: BuildItem): string {
-  return item.kind === 'unit' ? UNIT_TYPES[item.id].name : BUILDINGS[item.id].name;
+  return item.kind === 'unit' ? UNIT_TYPES[item.id].name : item.kind === 'process' ? PROCESSES[item.id].name : BUILDINGS[item.id].name;
 }
 
 export function sameItem(a: BuildItem, b: BuildItem): boolean {
@@ -222,6 +226,9 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
     // Grand project parts only once per player.
     if (b.project && state.cities.some((o) => o.owner === c.owner && (o.buildings.includes(id) || o.queue.some((q) => q.kind === 'building' && q.id === id)))) return;
     items.push({ kind: 'building', id });
+  });
+  PROCESSES.forEach((p, id) => {
+    if (knows(p.tech) && !c.queue.some((q) => q.kind === 'process' && q.id === id)) items.push({ kind: 'process', id });
   });
   return items;
 }
@@ -594,6 +601,16 @@ export interface CityTurnResult {
   wonder?: number;
 }
 
+/**
+ * Conversions only ever stand at the end of the build list, at most one: they never finish, everything behind
+ * them would wait forever. Keeps the last conversion and moves it behind the other orders.
+ */
+export function normalizeQueue(c: City): void {
+  const process = c.queue.filter((q) => q.kind === 'process').pop();
+  if (!process) return;
+  c.queue = [...c.queue.filter((q) => q.kind !== 'process'), process];
+}
+
 /** One turn for a city: food, production, culture. */
 export function processCity(state: GameState, c: City, events: TurnEvent[], ctx: PlayerContext): CityTurnResult {
   assignTiles(state, c);
@@ -620,10 +637,23 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
   }
 
   // Production (at most one finished item per turn)
-  c.prodStored += Math.floor(rep.yields.prod * ctx.bonus);
+  const made = Math.floor(rep.yields.prod * ctx.bonus);
   const item = c.queue[0];
+  let converted = 0;
+  if (item?.kind === 'process') {
+    // Conversion: this turn's production becomes research, gold or culture; stored production waits for the next order.
+    const out = PROCESSES[item.id].output;
+    if (out === 'research') res.research += made;
+    else if (out === 'gold') res.gold += made;
+    else converted = made;
+  } else if (!item) {
+    // Without an order the production is not lost: it goes into gold (like the Wealth conversion, even without its technology).
+    res.gold += made;
+  } else c.prodStored += made;
   if (!item) {
-    ev(msg('event.cityIdle', { city }));
+    ev(msg('event.cityIdle', { city, gold: made }));
+  } else if (item.kind === 'process') {
+    // Conversions never finish.
   } else if (item.kind === 'building' && BUILDINGS[item.id].wonder && builtWonders(state).has(item.id)) {
     c.queue.shift();
     ev(msg('event.cityWonderLost', { city, building: { building: item.id } }));
@@ -647,7 +677,7 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
 
   // Culture
   const before = cityRadius(c);
-  c.culture += rep.culture;
+  c.culture += rep.culture + converted;
   if (cityRadius(c) !== before) {
     res.radiusChanged = true;
     ev(msg('event.cityBorders', { city }));

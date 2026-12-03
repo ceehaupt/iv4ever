@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TENETS } from '../sim/religion';
+import { PROCESSES } from '../sim/rules/processes';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { DOCTRINES } from '../sim/rules/doctrines';
 import { ERAS } from '../sim/rules/eras';
@@ -72,6 +73,10 @@ function englishSources(): Record<string, string> {
     put(`tenets.${x.key}.name`, x.name);
     put(`tenets.${x.key}.description`, x.description);
   });
+  PROCESSES.forEach((x) => {
+    put(`processes.${x.key}.name`, x.name);
+    put(`processes.${x.key}.description`, x.description);
+  });
   return out;
 }
 
@@ -125,6 +130,7 @@ describe('translations', () => {
     check('traits', Object.keys(TRAITS), deRules.traits, (v) => named(v) && text((v as { description: unknown }).description));
     check('awards', AWARDS.map((a) => a.key), deRules.awards, (v) => named(v) && text((v as { deed: unknown }).deed) && text((v as { description: unknown }).description));
     check('tenets', TENETS.map((x) => x.key), deRules.tenets, (v) => named(v) && text((v as { description: unknown }).description));
+    check('processes', PROCESSES.map((x) => x.key), deRules.processes, (v) => named(v) && text((v as { description: unknown }).description));
     if (deRules.ranks.length !== RANKS.length || deRules.ranks.some((r) => !r)) problems.push('ranks: one name per rank');
     check('peoples', PERSONAS.map((_, slot) => peopleKey(slot)), deRules.peoples, (v) => text((v as { people?: unknown }).people));
     PERSONAS.forEach((p, slot) => {

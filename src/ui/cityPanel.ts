@@ -6,6 +6,7 @@ import { type BuildItem, buildCost as baseCost } from '../sim/city';
 import { leaderOf, type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
 import { NO_TRAITS, type TraitFx, traitFx } from '../sim/rules/traits';
 import { BUILDINGS } from '../sim/rules/buildings';
+import { PROCESSES } from '../sim/rules/processes';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { tipTerm } from './glossary';
 import { closeTooltips, installTooltips } from './tooltip';
@@ -32,16 +33,19 @@ const buildCost = (item: BuildItem) => baseCost(item, fx);
 const buildName = (item: BuildItem) => buildItemName(shown(item));
 
 function itemIcon(item: BuildItem): string {
-  return item.kind === 'unit' ? UNIT_TYPES[shown(item).id].icon : BUILDINGS[item.id].icon;
+  return item.kind === 'unit' ? UNIT_TYPES[shown(item).id].icon : item.kind === 'process' ? PROCESSES[item.id].icon : BUILDINGS[item.id].icon;
 }
 
 /** Tooltip ID of a build order (unit: the one actually built, possibly the unique unit). */
 function tipId(item: BuildItem): string {
-  return item.kind === 'building' ? `building:${BUILDINGS[item.id].key}` : `unit:${shown(item).id}`;
+  return item.kind === 'building' ? `building:${BUILDINGS[item.id].key}` : item.kind === 'process' ? `process:${item.id}` : `unit:${shown(item).id}`;
 }
 
 /** Name with a nested tooltip; not focusable inside buttons (the button is). */
 const named = (item: BuildItem, focusable = false) => tipTerm(tipId(item), escapeUi(buildName(item)), focusable);
+
+/** Symbol of what a conversion produces. */
+const OUTPUT_ICON = { research: '🔬', gold: '💰', culture: '🎭' } as const;
 
 function bar(value: number, max: number, cls: string): string {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
@@ -95,20 +99,23 @@ export class CityPanel {
     const current = o.queue[0];
     const prod = y.prod;
     // "Replace" keeps the stored production – so it counts for every choice.
+    // Conversion: this turn's production becomes the output ("+12 🔬 per turn").
+    const converts = (item: BuildItem) => escapeUi(t('city.converts', { n: prod, icon: OUTPUT_ICON[PROCESSES[item.id].output] }));
     const turnsFor = (item: BuildItem) =>
       prod > 0 ? Math.max(1, Math.ceil((buildCost(item) - o.prodStored) / prod)) : null;
 
     const queue = o.queue
       .map(
-        (q, k) => `<li>${itemIcon(q)} ${named(q, true)} <small>${k === 0 ? `${o.prodStored}/${buildCost(q)}` : buildCost(q)}</small>
+        (q, k) => `<li>${itemIcon(q)} ${named(q, true)} <small>${q.kind === 'process' ? converts(q) : k === 0 ? `${o.prodStored}/${buildCost(q)}` : buildCost(q)}</small>
           <button type="button" class="ui-close" data-unqueue="${k}" title="${escapeUi(t('city.removeQueue'))}" aria-label="${escapeUi(t('city.removeQueueNamed', { item: buildName(q) }))}">${gameIcon('close')}</button></li>`,
       )
       .join('');
     const options = o.available
       .map((item) => {
         const turns = turnsFor(item);
+        const info = item.kind === 'process' ? converts(item) : `${buildCost(item)} ⚒ · ${turns ? escapeUi(t('city.turns', { n: turns })) : '–'}`;
         return `<button type="button" class="build" data-build="${item.kind}:${item.id}">
-          <span>${itemIcon(item)} ${named(item)}</span><small>${buildCost(item)} ⚒ · ${turns ? escapeUi(t('city.turns', { n: turns })) : '–'}</small></button>`;
+          <span>${itemIcon(item)} ${named(item)}</span><small>${info}</small></button>`;
       })
       .join('') + o.lockedUnits
       .map((l) => {
@@ -152,8 +159,8 @@ export class CityPanel {
       </section>
       <section>
         <div class="row"><span>⚒️ ${e(t('city.production'))} <b>${prod}</b></span>
-          <small>${current ? e(o.turnsToBuild ? t('city.doneIn', { n: o.turnsToBuild }) : t('city.noProduction')) : warn(t('city.nothingToBuild'))}</small></div>
-        ${current ? bar(o.prodStored, buildCost(current), 'prod') : ''}
+          <small>${current?.kind === 'process' ? converts(current) : current ? e(o.turnsToBuild ? t('city.doneIn', { n: o.turnsToBuild }) : t('city.noProduction')) : warn(t('city.nothingToBuildGold', { n: prod }))}</small></div>
+        ${current && current.kind !== 'process' ? bar(o.prodStored, buildCost(current), 'prod') : ''}
         ${queue ? `<ol class="queue">${queue}</ol>` : ''}
       </section>
       <section>

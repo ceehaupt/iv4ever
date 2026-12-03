@@ -5,6 +5,7 @@ const pct = (v: number) => `${v > 0 ? '+' : ''}${v} %`;
 
 export const handbook: Translation<typeof en> = {
   // --- Regeltabellen ---
+  'cat.unlockProcess': (p) => `${p.icon} ${p.name} (Umwandlung)`,
   'cat.unlockWonder': (p) => `${p.icon} ${p.name} (Weltwunder)`,
   'cat.trait.founds': 'Gründet Städte',
   'cat.trait.works': 'Verbessert Felder',
@@ -230,6 +231,8 @@ export const handbook: Translation<typeof en> = {
   'tip.leaderImage': (p) => `Bild: ${p.artist} (${p.license})`,
   'tip.kindResource': (p) => `Ressource · ${p.kind}`,
   'tip.resourceNeeds': (p) => `Wirkt mit: ${p.improvement}`,
+  'tip.kindProcess': 'Umwandlung',
+  'tip.processBody': 'Wird nie fertig: steht immer am Ende der Bauliste und läuft, solange nichts anderes ansteht.',
   'tip.kindDoctrine': (p) => `Leitbild · ${p.category}`,
   'tip.roadBody': 'Bewegung zwischen zwei Straßenfeldern kostet ⅓ (mit Ingenieurwesen ¼).\nVerbindet Städte mit dem Handelsnetz. Nicht in fremdem Gebiet.',
   'tip.clearBody': 'Entfernt Wald oder Dschungel vom Feld – nicht, wenn eine Ressource die Vegetation braucht.',

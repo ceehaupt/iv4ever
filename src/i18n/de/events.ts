@@ -64,7 +64,7 @@ export const events: Translation<typeof en> = {
 
   'event.cityGrows': (p) => `${p.city}: wächst auf Größe ${p.size}`,
   'event.cityFamine': (p) => `${p.city}: Hungersnot – schrumpft auf Größe ${p.size}`,
-  'event.cityIdle': (p) => `${p.city}: braucht einen Bauauftrag`,
+  'event.cityIdle': (p) => `${p.city}: braucht einen Bauauftrag (Produktion → +${p.gold} Gold)`,
   'event.cityWonderLost': (p) => `${p.city}: ${p.building} wurde anderswo vollendet – Produktion bleibt erhalten`,
   'event.cityNeedsSize': (p) => `${p.city}: ${p.unit} braucht Größe ${p.size}`,
   'event.cityUnitDone': (p) => `${p.city}: ${p.unit} fertiggestellt`,

@@ -238,4 +238,9 @@ export const rules: RulesTranslation = {
     fellowship: { name: 'Gemeinschaft', description: '+1 Versorgung in jeder Stadt der Religion' },
     tithe: { name: 'Zehnt', description: 'Der Gründer erhält +1 Gold je Stadt der Religion (auch im Ausland)' },
   },
+  processes: {
+    research: { name: 'Forschung', description: 'Wandelt die Produktion der Stadt in Forschung um (1 : 1).' },
+    wealth: { name: 'Wohlstand', description: 'Wandelt die Produktion der Stadt in Gold um (1 : 1).' },
+    festivals: { name: 'Feste', description: 'Wandelt die Produktion der Stadt in Kultur um (1 : 1).' },
+  },
 };

@@ -8,6 +8,7 @@ import * as N from '../i18n/rules';
 import { BUILDINGS } from '../sim/rules/buildings';
 import { DOCTRINES } from '../sim/rules/doctrines';
 import { CLEAR_TECH, CLEAR_TURNS, IMPROVEMENTS, RESOURCE_IMPROVEMENT, ROAD_TECH, ROAD_TURNS } from '../sim/rules/improvements';
+import { PROCESSES } from '../sim/rules/processes';
 import { RESOURCES } from '../sim/rules/resources';
 import { peopleWith, techUnlocks, unitTraits } from '../sim/rules/catalog';
 import { type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
@@ -40,7 +41,7 @@ const conceptText = (c: Concept, part: 'title' | 'body' | 'aliases'): string => 
 /** Buildings with additional spellings (plural, glossary.plural.<key>). */
 const BUILDING_PLURALS = ['palisade', 'castle', 'harbor'] as const;
 
-/** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `improvement:2`, `resource:5`, `leader:3.1`, `job:road`, `doctrine:3`, `resourcekind:1`, `concept:wonder`). */
+/** Entry for a tooltip ID (`trait:martial`, `unit:3`, `building:palisade`, `tech:5`, `rank:1`, `award:woodsman`, `improvement:2`, `process:1`, `resource:5`, `leader:3.1`, `job:road`, `doctrine:3`, `resourcekind:1`, `concept:wonder`). */
 export function tipEntry(id: string): TipEntry | null {
   const [kind, key] = id.split(':');
   switch (kind) {
@@ -129,6 +130,12 @@ export function tipEntry(id: string): TipEntry | null {
         title: N.leaderName(slot, r), kind: t('tip.kindLeader', { people: N.peopleName(slot) }),
         traits: l.traits, body: bio?.text ?? '', credit,
       };
+    }
+    case 'process': {
+      const i = Number(key);
+      const p = PROCESSES[i];
+      if (!p) return null;
+      return { title: N.processName(i), icon: p.icon, kind: t('tip.kindProcess'), body: `${t('tip.requires', { tech: N.techName(p.tech) })}\n${N.processDescription(i)}\n${t('tip.processBody')}` };
     }
     case 'resource': {
       const i = Number(key);
@@ -229,6 +236,9 @@ export function techUnlockHtml(id: number, focusable = true, own?: { people: Peo
   });
   DOCTRINES.forEach((d, i) => {
     if (d.tech === id) out.push(`📜 ${term(`doctrine:${i}`, esc(N.doctrineName(i)))}`);
+  });
+  PROCESSES.forEach((p, i) => {
+    if (p.tech === id) out.push(`${p.icon} ${term(`process:${i}`, esc(N.processName(i)))} (${esc(t('tip.kindProcess'))})`);
   });
   if (id === ROAD_TECH) out.push(`🛤️ ${term('job:road', esc(N.jobName('road')))}`);
   if (id === CLEAR_TECH) out.push(`🪓 ${term('job:clear', esc(t('tech.clearForest')))}`);
