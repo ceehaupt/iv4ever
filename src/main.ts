@@ -1409,6 +1409,7 @@ function handleHostMessage(msg: FromWorker): void {
     }
     case 'view': {
       if (view && (view.turn !== msg.view.turn || view.human !== msg.view.human)) cancelActionModal();
+      const initialOnlineView = serverGame && !view;
       const prevSelected = selected;
       view = msg.view;
       setMsgContext({ viewer: view.human, player: (id) => view?.players[id] });
@@ -1500,19 +1501,22 @@ function handleHostMessage(msg: FromWorker): void {
       if (msg.reason === 'waiting') {
         const names = view.waitingFor.map((h) => (view!.players[h] ? displayName(view!.players[h]) : '?')).join(', ');
         ui.toast(names ? t('toast.waitingFor', { names }) : t('toast.waitingForOthers'));
-        break;
+        if (!initialOnlineView) break;
       }
       if (msg.reason === 'handoff') {
         showHandoff(view);
         ui.showEvents(eventTexts(msg.events.filter((e) => e.player === view!.human)));
       }
-      if (msg.reason === 'new' || msg.reason === 'load' || msg.reason === 'handoff') {
+      if (initialOnlineView || msg.reason === 'new' || msg.reason === 'load' || msg.reason === 'handoff') {
         selected = -1;
         const first = readyUnits()[0] ?? view.units.find(isOwn);
-        if (first) {
-          selectUnit(first.id, false);
-          renderer.centerOnTile(first.tile);
-        }
+        if (first) selectUnit(first.id, false);
+        // Rejoining belongs at home, even when the player has already ended the turn.
+        const home = initialOnlineView
+          ? view.cities.find((c) => c.owner === view!.human && c.capital) ?? view.cities.find((c) => c.owner === view!.human)
+          : undefined;
+        const tile = home?.tile ?? first?.tile;
+        if (tile !== undefined) renderer.centerOnTile(tile);
         break;
       }
       const u = view.units.find((x) => x.id === prevSelected);

@@ -130,6 +130,61 @@ test('online: continue via "My games" after reloading', async ({ browser }) => {
   await endRound(host, guest, 3);
 });
 
+test('online: rejoining centers on the capital, including while waiting with no units', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { guest, code } = await twoPlayers(browser);
+  // Observe the real camera target without exposing game state in the application.
+  const observeCamera = () => guest.evaluate(async () => {
+    // Vite may add a cache-busting query; use the module the game actually loaded.
+    const modulePath = performance.getEntriesByType('resource')
+      .find((entry) => new URL(entry.name).pathname === '/src/render/renderer.ts')!.name;
+    const { GameRenderer } = await import(modulePath);
+    const state = globalThis as unknown as { centeredTile: number | null };
+    state.centeredTile = null;
+    const center = GameRenderer.prototype.centerOnTile;
+    GameRenderer.prototype.centerOnTile = function (tile: number) {
+      state.centeredTile = tile;
+      center.call(this, tile);
+    };
+  });
+  const centeredTile = () => guest.evaluate(() => (globalThis as unknown as { centeredTile: number | null }).centeredTile);
+  await observeCamera();
+  await guest.keyboard.press('Escape');
+  await guest.keyboard.press('Tab');
+  await guest.keyboard.press('b');
+  await expect(guest.locator('#citypanel')).toBeVisible();
+  const capital = await centeredTile();
+  expect(capital).not.toBeNull();
+  await guest.keyboard.press('Escape');
+  // A city-only empire must still have a useful initial camera position.
+  for (let i = 0; i < 2; i++) {
+    await guest.keyboard.press('Tab');
+    const disband = guest.locator('#unitpanel [data-action="disband"]');
+    await expect(disband).toBeVisible();
+    const id = await disband.getAttribute('data-unit-id');
+    await disband.click();
+    await guest.getByRole('button', { name: 'Disband unit', exact: true }).click();
+    await expect(guest.locator(`#unitpanel:visible [data-unit-id="${id}"]`)).toHaveCount(0);
+  }
+  await expect(guest.locator('#unitpanel')).toBeHidden();
+
+  for (const waiting of [false, true]) {
+    if (waiting) {
+      await clickEndTurn(guest);
+      await expect(guest.locator('#endturn')).toContainText('Take back');
+    }
+    await guest.reload();
+    await guest.click('#title [data-act="online"]');
+    const entry = guest.locator('#onlinepanel ul.games li', { hasText: code });
+    await expect(entry).toContainText('Turn 1');
+    await observeCamera();
+    await entry.locator('[data-act="open"]').click();
+    await expect(guest.locator('#turn')).toHaveText('Turn 1');
+    await expect.poll(centeredTile).toBe(capital);
+    if (waiting) await expect(guest.locator('#endturn')).toContainText('Take back');
+  }
+});
+
 test('online: lobby re-entry preserves chat; mobile starts in the main menu', async ({ browser }) => {
   const host = await (await browser.newContext()).newPage();
   await openOnline(host, 'Ada');
