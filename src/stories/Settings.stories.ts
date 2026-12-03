@@ -40,7 +40,7 @@ const meta: Meta<Args> = {
   argTypes: {
     tab: { control: 'inline-radio', options: ['sound', 'game', 'display', 'keys'] },
     graphics: { control: 'inline-radio', options: ['simple', 'detailed'] },
-    unitStyle: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
+    unitStyle: { control: 'inline-radio', options: ['lowpoly', 'detailed', 'badge'] },
     animations: { control: 'inline-radio', options: ['fast', 'normal', 'off'] },
   },
   render: ({ tab, onChange, onCapture, ...s }, ctx) => {

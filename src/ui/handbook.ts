@@ -2,6 +2,7 @@ import { emblemUrl } from '../render/emblems';
 import { PLAYER_COLORS, slotColor } from '../render/palette';
 import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
+import type { FigureStyle } from '../render/unitFigureStyle';
 import { t } from '../i18n';
 import * as N from '../i18n/rules';
 import { catalog, type CatalogTab, peopleWith } from '../sim/rules/catalog';
@@ -88,7 +89,7 @@ function resourceTerms(keys: readonly string[]): string {
 
 /** Unit image in the configured style (low-poly figure or badge). */
 function portrait(type: number): string {
-  return `<img class="unit-portrait${options.unitStyle === 'lowpoly' ? ' lowpoly' : ''}" alt="" src="${unitPortraitUrl(type, options.unitStyle, options.color)}">`;
+  return `<img class="unit-portrait${options.unitStyle !== 'badge' ? ' lowpoly' : ''}" alt="" src="${unitPortraitUrl(type, options.unitStyle, options.color, options.figureStyle)}">`;
 }
 
 /**
@@ -266,6 +267,7 @@ function content(tab: Tab): string {
 }
 
 export interface HandbookOptions {
+  figureStyle?: FigureStyle;
   /** Unit images as on the map (setting "Units"). */
   unitStyle: UnitStyle;
   /** Player color for the unit images. */
@@ -351,7 +353,7 @@ function render(el: HTMLElement): void {
 export function openHandbook(el: HTMLElement, opts: Partial<HandbookOptions> = {}): void {
   options = { ...options, ...opts };
   installTooltips();
-  setTooltipUnitLook(options.unitStyle, options.color);
+  setTooltipUnitLook(options.unitStyle, options.color, options.figureStyle);
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('click', (e) => {

@@ -68,10 +68,13 @@ Attribution in the game below the text and in `docs/SOURCES.md`. Historical term
   (uniform `uQuality`) and the render resolution; "auto" steps down while scrolling renders below ≈ 30 fps.
   Expensive new shader effects belong behind `uQuality` so older computers keep running.
   In the detailed view cities grow with their size and change their look with the owner's era (`rules/eras.ts`).
-  Units (⚙ → Units): low-poly (default) or badges. Low-poly = 3D models made of primitives
-  (`unitFigures.ts`, toolkit `figures3d.ts`), pre-rendered once in 6 facing directions (`figureBake.ts`, its own
-  WebGL2 context) and drawn as sprites (`figureAtlas.ts`, base image + player color mask via tint). New unit → model
-  in `unitFigures.ts` (a test checks completeness). Facing from the last move (`facing.ts`).
+  Units (⚙ → Display): Classic figures (default, stored as `lowpoly`), Detailed figures (`detailed`), or badges.
+  Classic models are frozen in `blockyUnitFigures.ts`, baked into six facings (`figureBake.ts`, `figureAtlas.ts`).
+  Detailed models in `unitFigures.ts` use original smooth anatomy/materials (`figures3d.ts`) and faction/period
+  outfits (`unitFigureStyle.ts`). `figureRig.ts` compiles the authored poses in `figureMotion.ts` into shared
+  geometry and bone clips; `liveUnitFigures.ts` renders GPU-skinned meshes in Pixi's existing WebGL context,
+  with continuous walking, turning, attacks and selected-unit idle motion. Player-color clothing accents are
+  shader uniforms. DOM portraits use the selected appearance and color. See `docs/UNIT-FIGURES.md`.
 - `src/ui/` – DOM UI (HUD, minimap).
   Symbols or numbers on a player color (unit badges, city size): pick the ink with `inkOn`/`inkColor` (`render/palette.ts`,
   WCAG contrast); a test requires ≥ 4.5:1 for every player color, so check new colors against it.

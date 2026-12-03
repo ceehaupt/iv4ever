@@ -21,10 +21,13 @@ describe('3D figures', () => {
   it('figures fit into the frame (horizontal ≤ 24, height ≤ 44 units)', () => {
     for (const t of UNIT_TYPES) {
       const d = lowPolyMesh(unitFigure(t.key)).data;
+      let radius = 0, height = -Infinity;
       for (let i = 0; i < d.length; i += VERTEX_FLOATS) {
-        expect(Math.hypot(d[i], d[i + 2]), t.key).toBeLessThanOrEqual(24);
-        expect(d[i + 1], t.key).toBeLessThanOrEqual(44);
+        radius = Math.max(radius, Math.hypot(d[i], d[i + 2]));
+        height = Math.max(height, d[i + 1]);
       }
+      expect(radius, t.key).toBeLessThanOrEqual(24);
+      expect(height, t.key).toBeLessThanOrEqual(44);
     }
   });
 

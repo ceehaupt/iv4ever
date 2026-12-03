@@ -5,9 +5,12 @@ import { tilesAround } from '../sim/hex';
 import { isWater } from '../sim/rules/terrain';
 import { unitView, world } from './fixtures';
 import { pixiStage } from './helpers';
+import { FIGURE_PEOPLES } from '../render/unitFigureStyle';
 
 interface Args {
-  style: 'badge' | 'lowpoly';
+  people: string;
+  era: number;
+  style: 'badge' | 'lowpoly' | 'detailed';
   detailed: boolean;
   seed: number;
   /** Camera zoom (0.2–3; from 1.5 on the sharp figure sheets are used). */
@@ -20,9 +23,11 @@ const SEA = ['work_boat', 'galley', 'caravel', 'frigate', 'ironclad', 'destroyer
 /** Units on the map – drawn by the real game renderer, as low-poly figures or badges. */
 const meta: Meta<Args> = {
   title: 'Map/Units',
-  args: { style: 'lowpoly', detailed: false, seed: 7, zoom: 1 },
+  args: { style: 'lowpoly', people: 'Romans', era: 0, detailed: false, seed: 7, zoom: 1 },
   argTypes: {
-    style: { control: 'inline-radio', options: ['lowpoly', 'badge'] },
+    people: { control: 'select', options: FIGURE_PEOPLES },
+    era: { control: { type: 'range', min: 0, max: 5, step: 1 } },
+    style: { control: 'inline-radio', options: ['lowpoly', 'detailed', 'badge'] },
     seed: { control: { type: 'number' } },
     zoom: { control: { type: 'range', min: 0.2, max: 3, step: 0.1 } },
   },
@@ -46,7 +51,9 @@ const meta: Meta<Args> = {
     });
     return pixiStage(ctx, map, (r) => {
       r.setUnitStyle(a.style);
+      r.setUnitCultures(new Map([[0, { people: a.people, era: a.era }], [1, { people: 'Japanese', era: a.era }]]));
       r.setUnits(units, 0, []);
+      if (units[0]) r.setSelectedUnit(units[0].id, units[0].tile);
       r.camera.zoom = a.zoom;
       r.centerOnTile(starts[0]);
     }, { detailed: a.detailed });
@@ -59,4 +66,5 @@ type Story = StoryObj<Args>;
 export const LowPoly: Story = { name: 'Low-poly' };
 export const LowPolyDetailed: Story = { name: 'Low-poly (detailed view)', args: { detailed: true } };
 export const Badges: Story = { args: { style: 'badge' } };
+export const DetailedFigures: Story = { name: 'Detailed figures', args: { style: 'detailed' } };
 export const CloseUp: Story = { name: 'Low-poly close up (zoom 3)', args: { zoom: 3 } };

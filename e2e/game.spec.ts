@@ -139,7 +139,10 @@ test('left click only selects, right click moves the selected unit', async ({ pa
     }
     // Missed (water, unit, city): select the scout again.
     await page.keyboard.press('Escape');
-    for (let k = 0; k < 3 && !SCOUT.test((await page.locator('#unitpanel').textContent()) ?? ''); k++) await page.keyboard.press('Tab');
+    for (let k = 0; k < 4; k++) {
+      await page.keyboard.press('Tab');
+      if (await page.locator('#unitpanel').isVisible() && SCOUT.test((await page.locator('#unitpanel').textContent()) ?? '')) break;
+    }
     await page.keyboard.press('h');
   }
   expect(moved).toBe(true);

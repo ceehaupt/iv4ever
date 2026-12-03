@@ -7,6 +7,7 @@ import { techImage, techImageUrl } from './techImages';
 import { emblemUrl } from '../render/emblems';
 import { playerColor } from '../render/palette';
 import { unitPortraitUrl } from '../render/unitPortrait';
+import type { FigureStyle } from '../render/unitFigureStyle';
 import type { TurnEvent } from '../sim/city';
 import type { CombatEvent } from '../sim/war';
 import { bindWindowFocus, escapeUi, gameHeader, gameIcon, replaceWindowContents } from './gameChrome';
@@ -52,6 +53,7 @@ export class EventNotifications {
   private lastTick = performance.now();
   private animation: Settings['animations'] = 'normal';
   private unitStyle: Settings['unitStyle'] = 'lowpoly';
+  unitCultures: ReadonlyMap<number, FigureStyle> = new Map();
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(private readonly h: Handlers) {
@@ -91,8 +93,13 @@ export class EventNotifications {
   refresh(): void { this.sync(); }
 
   applySettings(settings: Pick<Settings, 'animations' | 'unitStyle'>): void {
+    const changed = this.unitStyle !== settings.unitStyle;
     this.animation = settings.animations;
     this.unitStyle = settings.unitStyle;
+    if (changed) for (const n of this.state.small) {
+      const card = this.cards.get(n.unit);
+      if (card && this.view) this.renderSmall(card.el, n);
+    }
     if (this.animation === 'off') {
       this.modal.getAnimations({ subtree: true }).forEach((a) => a.cancel());
       this.stack.getAnimations({ subtree: true }).forEach((a) => a.cancel());
@@ -206,7 +213,7 @@ export class EventNotifications {
     const enemy = this.view?.players.find((p) => p.id === n.enemy);
     const name = enemy ? displayName(enemy) : t('combat.enemy');
     replaceWindowContents(el, `<div class="combat-notice-body">
-      <img class="notice-unit" src="${unitPortraitUrl(n.type, this.unitStyle, playerColor(this.view!.human))}" alt="">
+      <img class="notice-unit" src="${unitPortraitUrl(n.type, this.unitStyle, playerColor(this.view!.human), this.unitCultures.get(this.view!.human))}" alt="">
       <div class="combat-notice-copy" aria-live="polite" aria-atomic="true"><h3>${escapeUi(t(`notice.${n.outcome}`, { unit: unitName(n.type) }))}</h3>
       <p>${escapeUi(t('notice.opponent', { name, unit: unitName(n.enemyType) }))}</p>
       ${n.hp !== undefined && n.outcome !== 'lost' ? `<span class="notice-hp">${escapeUi(t('notice.hp', { hp: n.hp }))}</span>` : ''}</div>

@@ -4,8 +4,17 @@ import { type Figure, type FigureMesh, lowPolyMesh } from '../render/figures3d';
 import { PLAYER_COLOR_NAMES, PLAYER_COLORS } from '../render/palette';
 import { unitFigure } from '../render/unitFigures';
 import { UNIT_TYPES } from '../sim/rules/units';
+import { FIGURE_PEOPLES } from '../render/unitFigureStyle';
+import { ERAS } from '../sim/rules/eras';
+import { actionFigure, actionFrames, type FigureAction } from '../render/figureMotion';
+import { Application, BitmapText, Graphics } from 'pixi.js';
+import { LiveUnitFigures } from '../render/liveUnitFigures';
+import { unitName } from '../i18n/rules';
 
 interface Args {
+  action: FigureAction;
+  people: string;
+  era: number;
   color: string;
   /** Display magnification (CSS). */
   zoom: number;
@@ -69,8 +78,11 @@ function row(title: string): { el: HTMLElement; add: (e: HTMLElement) => void } 
 /** Low-poly figures of all units (render/unitFigures.ts), pre-rendered once into images (render/figureBake.ts). */
 const meta: Meta<Args> = {
   title: 'Map/3D figures',
-  args: { color: PLAYER_COLOR_NAMES[0], zoom: 1, scale: 2.6, outline: true, ground: 'grass', facing: 1 },
+  args: { action: 'move', color: PLAYER_COLOR_NAMES[0], people: 'Romans', era: 0, zoom: 1, scale: 2.6, outline: false, ground: 'grass', facing: 1 },
   argTypes: {
+    action: { control: 'inline-radio', options: ['move', 'idle', 'attack'] },
+    people: { control: 'select', options: FIGURE_PEOPLES },
+    era: { control: 'select', options: ERAS.map((_, i) => i) },
     color: { control: 'select', options: PLAYER_COLOR_NAMES },
     zoom: { control: { type: 'range', min: 1, max: 6, step: 1 } },
     scale: { control: { type: 'range', min: 1, max: 6, step: 0.1 } },
@@ -82,12 +94,49 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
+/** The actual map meshes and GPU bones, with no intermediate canvas or sprite frames. */
+export const LiveAnimation: Story = {
+  args: { scale: 3, ground: 'dark' },
+  render: (a) => {
+    const root = page(a);
+    const app = new Application();
+    const models = new LiveUnitFigures();
+    void app.init({ width: 1100, height: 600, background: GROUNDS[a.ground], antialias: true,
+      resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, autoStart: false, preference: 'webgl' }).then(() => {
+      root.append(app.canvas);
+      const actors = ['spearman', 'swordsman', 'infantry', 'horseman', 'tank', 'galley'].map((key, i) => {
+        const x = 170 + (i % 3) * 350, y = 240 + Math.floor(i / 3) * 280;
+        app.stage.addChild(new Graphics().ellipse(x, y, 42, 12).fill({ color: 0, alpha: 0.3 }));
+        const actor = models.create(unitFigure(key, a), PLAYER_COLORS[Math.max(0, PLAYER_COLOR_NAMES.indexOf(a.color))], a.facing);
+        actor.mesh.position.set(x, y);
+        actor.mesh.scale.set(a.scale * a.zoom);
+        app.stage.addChild(actor.mesh);
+        const label = new BitmapText({ text: unitName(UNIT_TYPES.findIndex((u) => u.key === key)), style: { fontFamily: 'Arial', fontSize: 15, fill: 0xe8edf5 } });
+        label.anchor.set(0.5); label.position.set(x, y + 32);
+        app.stage.addChild(label);
+        return actor;
+      });
+      let connected = false;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const frame = (now: number): void => {
+        connected ||= root.isConnected;
+        if (connected && !root.isConnected) { app.destroy(true, { children: true }); models.destroy(); return; }
+        for (const actor of actors) actor.pose(a.action, reduced ? 0 : (now / (a.action === 'idle' ? 3040 : a.action === 'attack' ? 1000 : 650)) % 1, a.facing);
+        app.renderer.render(app.stage);
+        if (!reduced || !connected) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    return root;
+  },
+};
+
 /** All units in one facing. */
 export const Gallery: Story = {
   render: (a) => {
     const root = page(a, true);
     for (const t of UNIT_TYPES) {
-      const fig = unitFigure(t.key);
+      const fig = unitFigure(t.key, a);
       root.append(cell(t.name, show(bakeFigure(mesh(fig), opts(a, fig, FACING_DEGREES[a.facing])), a.zoom)));
     }
     return root;
@@ -100,7 +149,7 @@ export const Blickrichtungen: Story = {
   render: (a) => {
     const root = page(a);
     for (const t of UNIT_TYPES) {
-      const fig = unitFigure(t.key);
+      const fig = unitFigure(t.key, a);
       const r = row(t.name);
       FACING_DEGREES.forEach((deg, i) => r.add(cell(FACING_NAMES[i], show(bakeFigure(mesh(fig), opts(a, fig, deg)), a.zoom))));
       root.append(r.el);
@@ -116,7 +165,7 @@ export const Drehteller: Story = {
     const root = page(a, true);
     const players: { frames: HTMLCanvasElement[]; view: HTMLCanvasElement }[] = [];
     for (const key of ['warrior', 'knight', 'war_elephant', 'catapult', 'frigate', 'tank', 'bomber']) {
-      const fig = unitFigure(key);
+      const fig = unitFigure(key, a);
       const frames = Array.from({ length: 24 }, (_, i) => bakeFigure(mesh(fig), opts(a, fig, i * 15)));
       const view = document.createElement('canvas');
       view.width = view.height = frames[0].width;
@@ -133,6 +182,71 @@ export const Drehteller: Story = {
       }
       i++;
     }, 90);
+    return root;
+  },
+};
+
+/** Same unit role and player color across every faction: costume must carry the distinction. */
+export const Civilizations: Story = {
+  args: { scale: 2.2 },
+  render: (a) => {
+    const root = page(a);
+    for (const people of FIGURE_PEOPLES) {
+      const r = row(people);
+      for (const key of ['warrior', 'spearman', 'swordsman', 'musketeer', 'rifleman', 'infantry']) {
+        const fig = unitFigure(key, { people, era: a.era });
+        r.add(cell(key, show(bakeFigure(mesh(fig), opts(a, fig, FACING_DEGREES[a.facing])), a.zoom)));
+      }
+      root.append(r.el);
+    }
+    return root;
+  },
+};
+
+export const Eras: Story = {
+  args: { scale: 2.2 },
+  render: (a) => {
+    const root = page(a);
+    ERAS.forEach((era, i) => {
+      const r = row(era.name);
+      for (const key of ['settler', 'worker', 'scout', 'infantry', 'tank']) {
+        const fig = unitFigure(key, { people: a.people, era: i });
+        r.add(cell(key, show(bakeFigure(mesh(fig), opts(a, fig, FACING_DEGREES[a.facing])), a.zoom)));
+      }
+      root.append(r.el);
+    });
+    return root;
+  },
+};
+
+/** Articulated movement frames use the same poses as the map, including the selected faction. */
+export const Movement: Story = {
+  args: { scale: 3 },
+  render: (a) => {
+    const root = page(a, true);
+    const players: { frames: HTMLCanvasElement[]; view: HTMLCanvasElement }[] = [];
+    for (const key of ['spearman', 'infantry', 'horseman', 'war_elephant', 'cannon', 'tank', 'galley', 'fighter']) {
+      const fig = unitFigure(key, a);
+      const frames = Array.from({ length: actionFrames(a.action) }, (_, i) =>
+        bakeFigure(lowPolyMesh(actionFigure(fig, i, a.action)), opts(a, fig, FACING_DEGREES[a.facing])));
+      const view = document.createElement('canvas');
+      view.width = view.height = frames[0].width;
+      players.push({ frames, view });
+      root.append(cell(key, show(view, a.zoom)));
+    }
+    let frame = 0;
+    const draw = (): void => {
+      for (const p of players) {
+        const ctx = p.view.getContext('2d')!;
+        ctx.clearRect(0, 0, p.view.width, p.view.height);
+        ctx.drawImage(p.frames[frame % p.frames.length], 0, 0);
+      }
+      frame++;
+    };
+    draw();
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const timer = setInterval(() => { if (!root.isConnected) clearInterval(timer); else draw(); }, a.action === 'idle' ? 350 : 70);
+    }
     return root;
   },
 };

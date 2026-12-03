@@ -7,18 +7,22 @@ import { DEFAULT_FACING, facingBetween } from './facing';
 import { FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y, FigureAtlas, type FigureTextures } from './figureAtlas';
 import { ICON_CELL, type UnitAtlas } from './icons';
 import { inkOn, playerColor } from './palette';
-import { centerX, centerY, liftOf } from './projection';
+import { centerX, centerY, liftOf, TILT, worldSize } from './projection';
+import { DEFAULT_FIGURE_STYLE, type FigureStyle } from './unitFigureStyle';
+import type { UnitStyle } from './unitAppearance';
+import { unitFigure } from './unitFigures';
+import { LiveUnitFigures, type LiveFigure } from './liveUnitFigures';
+import { travelFraction, WALK_CYCLE_DISTANCE } from './figureMotion';
+export type { UnitStyle } from './unitAppearance';
 
 /** Diameter of a unit badge in world pixels. */
 export const TOKEN_SIZE = 30;
 /** The badge floats slightly above the tile center (billboard). */
 export const TOKEN_RAISE = 13;
-/** Unit display: low-poly figure (pre-rendered 3D) or badge with symbol. */
-export type UnitStyle = 'badge' | 'lowpoly';
 /** Duration of an animation step (setting "Animations": fast/normal/off). */
-let STEP_MS = 140;
+let STEP_MS = 1800;
 export function setAnimationSpeed(speed: 'fast' | 'normal' | 'off'): void {
-  STEP_MS = speed === 'fast' ? 60 : speed === 'off' ? 0 : 140;
+  STEP_MS = speed === 'fast' ? 220 : speed === 'off' ? 0 : 1800;
 }
 
 export function tokenPos(map: GameMap, tile: number): { x: number; y: number } {
@@ -28,32 +32,68 @@ export function tokenPos(map: GameMap, tile: number): { x: number; y: number } {
 }
 
 interface Animation {
+  action: 'move' | 'attack';
   unit: UnitView;
   points: { x: number; y: number }[];
+  distances: number[];
+  stride: number;
   /** Facing per path segment. */
   facings: number[];
   start: number;
+  delay: number;
+  started: boolean;
   tokens: Container[];
 }
 
 /** Sprites of a low-poly figure whose image is swapped when it turns during the animation. */
-const figureSprites = new WeakMap<Container, { base: Sprite; team: Sprite; type: number }>();
+interface FigureSprites {
+  base: Sprite;
+  team: Sprite;
+  textures: FigureTextures;
+  facing: number;
+}
+const figureSprites = new WeakMap<Container, FigureSprites>();
+const liveFigures = new WeakMap<Container, { figure: LiveFigure; facing: number }>();
 
 /**
- * Units as low-poly figures or badges (player color + type symbol). Stacked units show the
+ * Units as classic sprites, live detailed meshes, or badges. Stacked units show the
  * most important unit plus a count. Movements are animated along the path.
  */
 export class UnitLayer {
   readonly root = new Container();
   private copies: Container[] = [];
   private animations: Animation[] = [];
+  private readonly pendingAttacks = new Map<number, { from: number; target: number }>();
+  private idleLive: { figure: LiveFigure; facing: number }[] = [];
+  private readonly liveModels = new LiveUnitFigures();
+  private lastIdleTick = -Infinity;
+  private viewLeft = -Infinity;
+  private viewTop = -Infinity;
+  private viewRight = Infinity;
+  private viewBottom = Infinity;
   private map: GameMap | null = null;
   private units: UnitView[] = [];
   private human = 0;
   private selected = -1;
   private style: UnitStyle = 'badge';
+  private get stepMs(): number {
+    return this.style === 'detailed' || STEP_MS === 0 ? STEP_MS : STEP_MS < 300 ? 60 : 140;
+  }
   /** Low-poly figures, only created when switching to this style. */
   private figures: FigureAtlas | null = null;
+  private cultures: ReadonlyMap<number, FigureStyle> = new Map();
+
+  setCultures(cultures: ReadonlyMap<number, FigureStyle>): void {
+    this.cultures = cultures;
+  }
+  /** Conservative figure/HUD bounds in world pixels, including all wrap copies. */
+  cull(left: number, top: number, right: number, bottom: number): void {
+    this.viewLeft = left; this.viewTop = top; this.viewRight = right; this.viewBottom = bottom;
+    for (const copy of this.copies) for (const token of copy.children) {
+      token.visible = token.x + copy.x + 42 >= left && token.x + copy.x - 42 <= right
+        && token.y + 24 >= top && token.y - 72 <= bottom;
+    }
+  }
   /** Facing per unit (from the last movement). */
   private readonly facing = new Map<number, number>();
   /** Close zoom: figures from the sharp sheets (FigureAtlas.sharp). */
@@ -70,8 +110,15 @@ export class UnitLayer {
 
   setMap(map: GameMap, offsets: number[]): void {
     this.map = map;
+    this.units = [];
+    this.selected = -1;
+    this.facing.clear();
+    this.cultures = new Map();
     this.animations = [];
+    this.pendingAttacks.clear();
+    this.idleLive = [];
     this.root.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.liveModels.destroy();
     this.copies = offsets.map((off) => {
       const c = new Container();
       c.x = off;
@@ -88,6 +135,7 @@ export class UnitLayer {
     this.units = units;
     this.human = human;
     this.finishAnimations();
+    const stepMs = this.stepMs;
     let longest = 0;
     let queued = 0; // start delay for the next own move
     if (this.map) {
@@ -98,34 +146,62 @@ export class UnitLayer {
         this.facing.set(u.id, facings[facings.length - 1]);
         if (STEP_MS === 0) continue;
         const points = m.steps.map((t) => tokenPos(this.map!, t));
+        if (this.map.wrapX) {
+          const width = worldSize(this.map).width;
+          for (let i = 1; i < points.length; i++) points[i].x -= Math.round((points[i].x - points[i - 1].x) / width) * width;
+        }
+        const distances = [0];
+        for (let i = 1; i < points.length; i++) distances.push(distances[i - 1]
+          + Math.hypot(points[i].x - points[i - 1].x, (points[i].y - points[i - 1].y) / TILT));
+        const stride = this.style === 'detailed' && unitFigure(UNIT_TYPES[u.type].key,
+          this.cultures.get(u.owner) ?? DEFAULT_FIGURE_STYLE).shadow === 6 ? WALK_CYCLE_DISTANCE * 1.55 : 30;
         const tokens = this.copies.map((copy) => {
-          const t = this.makeToken(u, 1, facings[0]);
+          const t = this.makeToken(u, 1, facings[0], 'move');
+          t.position.set(points[0].x, points[0].y);
           copy.addChild(t);
           return t;
         });
-        const duration = (m.steps.length - 1) * STEP_MS;
+        const duration = (m.steps.length - 1) * stepMs;
         const delay = sequential && u.owner === human ? queued : 0;
-        if (sequential && u.owner === human) queued += duration + STEP_MS;
-        this.animations.push({ unit: u, points, facings, start: now + delay, tokens });
+        if (sequential && u.owner === human) queued += duration + Math.min(stepMs, 120);
+        this.animations.push({ action: 'move', unit: u, points, distances, stride, facings, start: now + delay, delay, started: false, tokens });
         longest = Math.max(longest, delay + duration);
       }
+      for (const [id, combat] of this.pendingAttacks) {
+        const unit = units.find((u) => u.id === id);
+        if (this.style !== 'detailed' || !unit || STEP_MS === 0 || this.animations.some((a) => a.unit.id === id)) continue;
+        const facing = facingBetween(this.map, combat.from, combat.target);
+        const point = tokenPos(this.map, unit.tile);
+        const tokens = this.copies.map((copy) => {
+          const token = this.makeToken(unit, 1, facing, 'attack');
+          token.position.set(point.x, point.y);
+          copy.addChild(token);
+          return token;
+        });
+        this.animations.push({ action: 'attack', unit, points: [point, point], distances: [0, 0], stride: 1,
+          facings: [facing], start: now, delay: 0, started: false, tokens });
+        longest = Math.max(longest, Math.min(stepMs, 800) * 1.25);
+      }
     }
+    this.pendingAttacks.clear();
     this.rebuild();
-    this.tick(now);
+    // The clock starts on the first rendered tick, after cold baking and HUD updates have finished.
     return longest;
   }
 
-  /** Switch display (setting "Units"); running animations keep their old look. */
+  /** Switch appearance immediately and release the previous style's render resources. */
   setStyle(style: UnitStyle): void {
     if (style === this.style) return;
+    this.finishAnimations();
+    this.figures?.destroy();
+    this.figures = null;
     this.style = style;
     if (style === 'lowpoly') {
       this.figures ??= new FigureAtlas(this.sharpScale, () => {
-        if (!this.sharpFigures || this.style !== 'lowpoly') return;
+        if (this.style === 'badge') return;
         this.rebuild();
         this.onRedraw();
-      });
-      this.figures.prefetch();
+      }, style);
     }
     this.rebuild();
   }
@@ -137,8 +213,9 @@ export class UnitLayer {
     if (this.style === 'lowpoly') this.rebuild();
   }
 
-  private figureTextures(type: number): FigureTextures {
-    return this.sharpFigures ? this.figures!.sharp(type) : this.figures!.get(type);
+  private figureTextures(unit: UnitView): FigureTextures {
+    const style = this.cultures.get(unit.owner) ?? DEFAULT_FIGURE_STYLE;
+    return this.sharpFigures ? this.figures!.sharp(unit.type, style) : this.figures!.get(unit.type, style);
   }
 
   setSelected(unitId: number): void {
@@ -151,12 +228,59 @@ export class UnitLayer {
     return this.animations.length > 0;
   }
 
+  /** Idle breathing is visual only: it must never block turn progression or auto-end-turn. */
+  get needsTick(): boolean { return this.animating || this.idleLive.length > 0; }
+
+  noteCombat(from: number, target: number, attacker?: number): void {
+    if (attacker !== undefined) {
+      this.pendingAttacks.set(attacker, { from, target });
+      return;
+    }
+    const stack = this.units.filter((u) => u.tile === from);
+    if (stack.length) this.pendingAttacks.set(this.representative(stack).id, { from, target });
+  }
+
+  private tickIdle(now: number): boolean {
+    if (STEP_MS === 0) {
+      const hadIdle = this.idleLive.length > 0;
+      if (hadIdle) this.rebuild();
+      return hadIdle;
+    }
+    if (now - this.lastIdleTick < 1000 / 30) return false;
+    this.lastIdleTick = now;
+    const phase = now / (STEP_MS < 300 ? 2080 : 3040);
+    let changed = false;
+    for (const live of this.idleLive) if (live.figure.mesh.parent?.visible) {
+      live.figure.pose('idle', phase, live.facing);
+      changed = true;
+    }
+    return changed;
+  }
+
   /** Advance animations; true while something is still running. */
   tick(now: number): boolean {
-    if (!this.animations.length) return false;
+    if (!this.animations.length) return this.tickIdle(now);
+    if (STEP_MS === 0) {
+      this.finishAnimations();
+      this.rebuild();
+      return true;
+    }
     let done = false;
-    for (const a of this.animations) {
-      const t = Math.max(0, now - a.start) / STEP_MS;
+    const stepMs = this.stepMs;
+    for (let i = 0; i < this.animations.length; i++) {
+      const a = this.animations[i];
+      if (!a.started) { a.start = now + a.delay; a.started = true; }
+      const duration = a.action === 'attack' ? Math.min(stepMs, 800) * 1.25 : (a.points.length - 1) * stepMs;
+      const elapsed = Math.max(0, now - a.start);
+      const t = (a.points.length - 1) * (a.action === 'move' && this.style === 'detailed'
+        ? travelFraction(elapsed / duration) : elapsed / duration);
+      // Retire each arrival independently: longer and queued moves must not keep it walking in place.
+      if (t >= a.points.length - 1) {
+        for (const token of a.tokens) token.destroy({ children: true });
+        this.animations.splice(i--, 1);
+        done = true;
+        continue;
+      }
       const k = Math.min(a.points.length - 1, Math.floor(t));
       const f = k >= a.points.length - 1 ? 0 : t - k;
       const p0 = a.points[k];
@@ -164,22 +288,28 @@ export class UnitLayer {
       const facing = a.facings[Math.min(k, a.facings.length - 1)];
       for (const tok of a.tokens) {
         tok.position.set(p0.x + (p1.x - p0.x) * f, p0.y + (p1.y - p0.y) * f);
+        const live = liveFigures.get(tok);
+        if (live) {
+          const phase = a.action === 'attack' ? t : (a.distances[k] + (a.distances[k + 1] - a.distances[k]) * f) / a.stride;
+          const weight = a.action === 'move' ? Math.max(0, Math.min(1, elapsed / Math.min(180, stepMs * 0.15),
+            (duration - elapsed) / Math.min(220, stepMs * 0.18))) : 1;
+          const previous = a.facings[Math.max(0, Math.min(k - 1, a.facings.length - 1))];
+          const turn = ((facing - previous + 9) % 6) - 3;
+          const heading = k > 0 && k < a.points.length - 1 ? previous + turn * Math.min(1, f * stepMs / 120) : facing;
+          live.figure.pose(a.action, phase, heading, weight);
+        }
         const fig = figureSprites.get(tok);
         if (fig && this.figures) {
-          const tex = this.figureTextures(fig.type);
+          const tex = fig.textures;
           fig.base.texture = tex.base[facing];
           fig.team.texture = tex.team[facing];
           fig.base.scale.set(tex.scale);
           fig.team.scale.set(tex.scale);
         }
       }
-      if (t >= a.points.length - 1) done = true;
     }
-    if (done && this.animations.every((a) => now - a.start >= (a.points.length - 1) * STEP_MS)) {
-      this.finishAnimations();
-      this.rebuild();
-      return false;
-    }
+    if (done) this.rebuild();
+    this.tickIdle(now);
     return true;
   }
 
@@ -188,9 +318,17 @@ export class UnitLayer {
     this.animations = [];
   }
 
+  destroy(): void {
+    this.finishAnimations();
+    this.root.removeChildren().forEach((copy) => copy.destroy({ children: true }));
+    this.figures?.destroy();
+    this.liveModels.destroy();
+  }
+
   private rebuild(): void {
     const map = this.map;
     if (!map) return;
+    this.idleLive = [];
     for (const copy of this.copies) {
       for (const child of copy.removeChildren()) {
         if (!this.animations.some((a) => a.tokens.includes(child as Container))) child.destroy({ children: true });
@@ -216,6 +354,14 @@ export class UnitLayer {
       }
       for (const a of this.animations) copy.addChild(a.tokens[k]);
     });
+    const active = new Set<string>();
+    for (const copy of this.copies) for (const token of copy.children) {
+      const figure = figureSprites.get(token as Container);
+      if (figure) active.add(figure.textures.key);
+    }
+    this.figures?.retain(active);
+    this.liveModels.retain();
+    this.cull(this.viewLeft, this.viewTop, this.viewRight, this.viewBottom);
   }
 
   /** Which unit is shown on top of the stack: selected > waiting for orders > strongest. */
@@ -228,12 +374,12 @@ export class UnitLayer {
   }
 
   /** Low-poly figure or badge with symbol; the extra indicators are the same for both. */
-  private makeToken(u: UnitView, count: number, facing = this.facing.get(u.id) ?? DEFAULT_FACING): Container {
+  private makeToken(u: UnitView, count: number, facing = this.facing.get(u.id) ?? DEFAULT_FACING, action?: 'move' | 'attack'): Container {
     const at = this.atlas;
     const c = new Container();
     const scale = TOKEN_SIZE / ICON_CELL;
-    if (this.style === 'lowpoly' && this.figures) {
-      // Pre-rendered 3D figure in its facing, feet just above the tile center; below it a spot in the player color.
+    if (this.style !== 'badge') {
+      // Feet just above the tile center; below them a spot in the player color.
       const feet = TOKEN_RAISE - 3;
       const ground = new Sprite(at.ground);
       ground.anchor.set(0.5);
@@ -241,17 +387,28 @@ export class UnitLayer {
       ground.position.set(0, feet);
       ground.tint = playerColor(u.owner);
       ground.alpha = 0.55;
-      const tex = this.figureTextures(u.type);
-      const base = new Sprite(tex.base[facing]);
-      const team = new Sprite(tex.team[facing]);
-      for (const s of [base, team]) {
-        s.anchor.set(FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y);
-        s.scale.set(tex.scale);
-        s.position.set(0, feet);
+      const appearance = this.cultures.get(u.owner) ?? DEFAULT_FIGURE_STYLE;
+      if (this.style === 'detailed') {
+        const figure = this.liveModels.create(unitFigure(UNIT_TYPES[u.type].key, appearance), playerColor(u.owner), facing);
+        figure.mesh.position.set(0, feet);
+        figure.pose(action ?? 'idle', 0, facing);
+        c.addChild(ground, figure.mesh);
+        const live = { figure, facing };
+        liveFigures.set(c, live);
+        if (!action && u.id === this.selected && STEP_MS > 0) this.idleLive.push(live);
+      } else {
+        const tex = this.figureTextures(u);
+        const base = new Sprite(tex.base[facing]);
+        const team = new Sprite(tex.team[facing]);
+        for (const s of [base, team]) {
+          s.anchor.set(FIGURE_ANCHOR_X, FIGURE_ANCHOR_Y);
+          s.scale.set(tex.scale);
+          s.position.set(0, feet);
+        }
+        team.tint = playerColor(u.owner);
+        c.addChild(ground, base, team);
+        figureSprites.set(c, { base, team, textures: tex, facing });
       }
-      team.tint = playerColor(u.owner);
-      c.addChild(ground, base, team);
-      figureSprites.set(c, { base, team, type: u.type });
     } else {
       const disc = new Sprite(at.disc);
       disc.anchor.set(0.5);
