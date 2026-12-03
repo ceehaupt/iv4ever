@@ -33,6 +33,13 @@ export interface SeenCity {
   religion: number | null;
   holy: boolean;
   era: number;
+  /** Visible fortification (wallsOf); missing in older save games = none. */
+  walls?: number;
+}
+
+/** Fortification seen from outside: 0 none, 1 palisade, 2 castle. */
+export function wallsOf(buildings: readonly number[]): number {
+  return buildings.includes(BuildingId.Castle) ? 2 : buildings.includes(BuildingId.Palisade) ? 1 : 0;
 }
 
 /** Tiles whose state the memory keeps (the rest of the map never changes). */
@@ -43,6 +50,7 @@ function seeCity(state: GameState, c: GameState['cities'][number]): SeenCity {
     id: c.id, owner: c.owner, name: c.name, size: c.size, capital: c.buildings.includes(BuildingId.Palace),
     defense: cityDefenseAt(state, c.tile) ?? 0, religion: c.religion ?? null,
     holy: state.religions.some((r) => r.holyCity === c.id), era: eraOfTechs(state.players[c.owner].techs),
+    walls: wallsOf(c.buildings),
   };
 }
 

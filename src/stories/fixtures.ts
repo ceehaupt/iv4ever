@@ -51,6 +51,7 @@ export function ownCity(over: Partial<Omit<CityView, 'own'>> = {}, own: Partial<
     religion: null,
     holy: false,
     era: 0,
+    walls: 1,
     ...over,
     own: {
       foodStored: 12,

@@ -1,7 +1,7 @@
 import { leaderOf, peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
 import type { CityView, GameMode, GameView, MapLayers, NewGameOptions, PlayerView } from '../protocol';
 import { type GameMap, MAP_FIELDS } from '../sim/map';
-import { MEMORY_FIELDS, type SeenCity } from '../sim/memory';
+import { MEMORY_FIELDS, type SeenCity, wallsOf } from '../sim/memory';
 import { Dir, neighborOf } from '../sim/hex';
 import { availableItems, lockedUnits, buildCost, buildName, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
 import { currentResearch, economy, type GameState, type MoveEvent } from '../sim/game';
@@ -45,7 +45,7 @@ export interface Outcome {
 function seenCityView(s: GameState, tile: number, c: SeenCity): CityView {
   return {
     id: c.id, owner: c.owner, name: c.name, tile, size: c.size, capital: c.capital, defense: c.defense,
-    religion: religionById(s, c.religion ?? undefined)?.name ?? null, holy: c.holy, era: c.era,
+    religion: religionById(s, c.religion ?? undefined)?.name ?? null, holy: c.holy, era: c.era, walls: c.walls ?? 0,
   };
 }
 
@@ -73,6 +73,7 @@ export function cityView(s: GameState, c: City, viewer: number): CityView | null
     religion: religionById(s, c.religion)?.name ?? null,
     holy: s.religions.some((r) => r.holyCity === c.id),
     era: eraOfTechs(s.players[c.owner].techs),
+    walls: wallsOf(c.buildings),
   };
   if (c.owner !== viewer) return base;
   const report = cityReport(s, c);

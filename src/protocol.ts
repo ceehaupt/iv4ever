@@ -135,6 +135,8 @@ export interface CityView {
   holy: boolean;
   /** The owner's era (rules/eras.ts) – determines the city's look in the detailed view. */
   era: number;
+  /** Fortification visible on the map: 0 none, 1 palisade, 2 castle. */
+  walls: number;
   own?: {
     foodStored: number;
       /** Pollution per turn (4% chance per point that a tile becomes polluted). */
