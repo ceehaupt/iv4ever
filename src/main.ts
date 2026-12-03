@@ -583,6 +583,7 @@ function applySettings(s: Settings): void {
   settings = s;
   sound.apply(s);
   setAnimationSpeed(s.animations);
+  renderer.scrollSpeed = s.animations;
   renderer.effects.enabled = s.animations !== 'off';
   renderer.setDetailed(s.graphics === 'detailed');
   renderer.setQuality(s.graphicsQuality);
@@ -852,7 +853,8 @@ function foundBlocker(u: UnitView): Msg | null {
 
 // --- City view ------------------------------------------------------------------
 
-function openCity(id: number): void {
+/** scroll = move the map there smoothly instead of jumping (cycling through idle cities). */
+function openCity(id: number, scroll = false): void {
   const c = view?.cities.find((x) => x.id === id);
   if (!c?.own) return;
   selectUnit(-1, false);
@@ -861,7 +863,8 @@ function openCity(id: number): void {
   ui.hideEvents();
   cityPanel.show(c, stackAt(c.tile).filter(isOwn));
   renderer.setCityFocus(c);
-  renderer.centerOnTile(c.tile);
+  if (scroll) renderer.scrollToTile(c.tile);
+  else renderer.centerOnTile(c.tile);
 }
 
 function closeCity(): void {
@@ -902,8 +905,7 @@ function openNextIdleCity(): void {
   if (!idle.length) return;
   const at = idle.findIndex((c) => c.id === cityPanel.openCityId);
   const next = idle[(at + 1) % idle.length];
-  renderer.centerOnTile(next.tile);
-  openCity(next.id);
+  openCity(next.id, true);
 }
 /** Last reported reason (report only once per turn). */
 let autoEndNotice = '';
@@ -961,7 +963,8 @@ async function confirmDiscard(): Promise<boolean> {
 
 // --- Selection -------------------------------------------------------------------
 
-function selectUnit(id: number, center: boolean): void {
+/** center: true = jump the map to the unit, 'scroll' = scroll there smoothly. */
+function selectUnit(id: number, center: boolean | 'scroll'): void {
   selected = id;
   moveMode = false;
   const u = selectedUnit();
@@ -977,7 +980,8 @@ function selectUnit(id: number, center: boolean): void {
   renderer.setSelectedTile(-1);
   hud.unpin();
   ui.showUnits(stackAt(u.tile), u, view!.human, foundBlocker(u), isOwn(u) ? jobOptions(u) : []);
-  if (center) renderer.centerOnTile(u.tile);
+  if (center === 'scroll') renderer.scrollToTile(u.tile);
+  else if (center) renderer.centerOnTile(u.tile);
   updatePathPreview();
 }
 
@@ -989,7 +993,7 @@ function selectNext(): void {
     return;
   }
   const next = ready.find((u) => u.id > selected) ?? ready[0];
-  selectUnit(next.id, true);
+  selectUnit(next.id, 'scroll');
 }
 
 function handleClick(tile: number): void {
