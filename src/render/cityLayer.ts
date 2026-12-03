@@ -325,7 +325,8 @@ export class CityLayer {
     const p = tileCenter(map, c.tile);
     const box = new Container();
     const item = o.producing;
-    const turns = o.turnsToBuild !== null ? ` · ${o.turnsToBuild}` : ' · –';
+    // Conversions never finish: no turn count.
+    const turns = item?.item.kind === 'process' ? '' : o.turnsToBuild !== null ? ` · ${o.turnsToBuild}` : ' · –';
     const label = new BitmapText({
       text: item ? `${buildItemName(item.item)}${turns}` : t('map.nothingToBuild'),
       style: { fontFamily: 'Arial', fontSize: 10, fill: item ? 0xffffff : 0xffb74a, fontWeight: 'bold' },

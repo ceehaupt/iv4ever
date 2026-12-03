@@ -6,6 +6,7 @@ import * as N from '../../i18n/rules';
 import { BUILDINGS } from './buildings';
 import { DOCTRINES } from './doctrines';
 import { CLEAR_TECH, IMPROVEMENTS, RESOURCE_IMPROVEMENT, ROAD_TECH } from './improvements';
+import { PROCESSES } from './processes';
 import { RESOURCES } from './resources';
 import { TECHS, techCost } from './techs';
 import { FEATURE, RELIEF, TERRAIN } from './terrain';
@@ -45,6 +46,9 @@ export function techUnlocks(id: number): string[] {
   });
   DOCTRINES.forEach((d, i) => {
     if (d.tech === id) out.push(`📜 ${N.doctrineName(i)}`);
+  });
+  PROCESSES.forEach((p, i) => {
+    if (p.tech === id) out.push(t('cat.unlockProcess', { icon: p.icon, name: N.processName(i) }));
   });
   if (id === ROAD_TECH) out.push(`🛤️ ${N.jobName('road')}`);
   if (id === CLEAR_TECH) out.push(`🪓 ${N.jobName('clear')}`);
@@ -137,7 +141,9 @@ export function catalog(tab: CatalogTab): CatalogTable {
     case 'buildings':
       return table(t('cat.buildings.title'), ['name', 'cost', 'tech', 'effect'],
         [t('cat.buildings.name'), t('cat.buildings.cost'), t('cat.buildings.tech'), t('cat.buildings.effect')],
-        BUILDINGS.flatMap((b, i) => (!b.wonder && !b.project ? [[`${b.icon} ${N.buildingName(i)}`, b.buildable ? String(b.cost) : '–', techName(b.tech), N.buildingDescription(i)]] : [])));
+        [...BUILDINGS.flatMap((b, i) => (!b.wonder && !b.project ? [[`${b.icon} ${N.buildingName(i)}`, b.buildable ? String(b.cost) : '–', techName(b.tech), N.buildingDescription(i)]] : [])),
+          // Conversions: in the build list like buildings, but they never finish.
+          ...PROCESSES.map((p, i) => [t('cat.unlockProcess', { icon: p.icon, name: N.processName(i) }), '–', techName(p.tech), N.processDescription(i)])]);
     case 'wonders':
       return table(t('cat.wonders.title'), ['name', 'cost', 'tech', 'effect'],
         [t('cat.wonders.name'), t('cat.buildings.cost'), t('cat.buildings.tech'), t('cat.buildings.effect')],

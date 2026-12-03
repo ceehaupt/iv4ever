@@ -314,6 +314,11 @@ One doctrine applies per category; a change costs one turn of **upheaval** (no r
 - **Growth:** the surplus fills the store; the requirement for the next size = 14 + 6 × size. When starving, the city shrinks.
 - **Production:** build list, at most one finished item per turn; surplus production is kept,
   also when switching the item.
+- **Conversions** (in the build list, `rules/processes.ts`): instead of an item the city turns its production 1 : 1 into
+  research (Research, from Writing), gold (Wealth, from Currency) or culture (Festivals, from Drama). A conversion never
+  finishes; it always stands last in the build list (at most one) and runs while nothing else is queued. Stored production
+  is kept for the next item. **A city without any order** turns its production into gold (even without Currency).
+  The AI converts when nothing is worth building (gold with a shrinking treasury, otherwise research).
 - **Culture and borders:** 1 culture per turn + buildings. Radius 1 → 2 (from 15 culture) → 3 (from 150 culture).
   Where territories overlap, a tile belongs to the closer city, on a tie to the older one.
 - **Trade network:** roads, rivers and cities connect (not through foreign territory); with Seafaring all own

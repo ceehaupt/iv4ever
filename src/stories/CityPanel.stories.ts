@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { fn } from 'storybook/test';
+import { ProcessId } from '../sim/rules/processes';
+import { UnitTypeId } from '../sim/rules/units';
 import { CityPanel } from '../ui/cityPanel';
 import { cityReport, ownCity } from './fixtures';
 import { fromIndex, stage } from './helpers';
@@ -15,6 +17,8 @@ interface Args {
   unhappy: number;
   unrest: boolean;
   noQueue: boolean;
+  /** Settler first, then the Research conversion. */
+  converting: boolean;
   onClose: () => void;
   onBuild: () => void;
   onUnqueue: () => void;
@@ -34,6 +38,7 @@ const meta: Meta<Args> = {
     unhappy: 0,
     unrest: false,
     noQueue: false,
+    converting: false,
     onClose: fn(),
     onBuild: fn(),
     onUnqueue: fn(),
@@ -58,6 +63,7 @@ const meta: Meta<Args> = {
           turnsToGrow: a.surplus > 0 ? Math.ceil((20 - a.foodStored) / a.surplus) : null,
           report: cityReport({ surplus: a.surplus, unhappy: a.unhappy, unrest: a.unrest, efficiency: 1 - a.unhappy * 0.1 }),
           ...(a.noQueue ? { queue: [], producing: null, turnsToBuild: null } : {}),
+          ...(a.converting ? { queue: [{ kind: 'unit', id: UnitTypeId.Settler }, { kind: 'process', id: ProcessId.Research }] } : {}),
         },
       ),
       [],
@@ -70,6 +76,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Standard: Story = {};
+export const Converting: Story = { name: 'With a conversion', args: { converting: true } };
 export const NothingToBuild: Story = { name: 'Nothing to build', args: { noQueue: true } };
 export const Starving: Story = { args: { surplus: -2, foodStored: 3 } };
 export const Unrest: Story = { args: { unhappy: 2, unrest: true } };

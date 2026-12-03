@@ -5,7 +5,7 @@ import { environmentTurn } from './environment';
 import { frontierTiles, hasUnexplored } from './explore';
 import { airStrike, rebase } from './air';
 import {
-  assignTiles, availableItems, type BuildItem, type City, cityAt, cityReport, foundCity, foundingBlocker, knowsFn,
+  assignTiles, availableItems, normalizeQueue, type BuildItem, type City, cityAt, cityReport, foundCity, foundingBlocker, knowsFn,
   playerContext, processCity, recomputeOwnership, sameItem, type TurnEvent, workableTiles,
 } from './city';
 import { tilesAround } from './hex';
@@ -810,6 +810,7 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
       if (cmd.append) c.queue.push(cmd.item);
       else if (c.queue.length) c.queue[0] = cmd.item;
       else c.queue.push(cmd.item);
+      normalizeQueue(c);
       return { moves: [] };
     }
     case 'unqueue': {

@@ -29,7 +29,7 @@ describe('input validation', () => {
       if (r < 0.7) return 1.5;
       if (r < 0.75) return 'x';
       if (r < 0.8) return null;
-      if (r < 0.85) return { kind: rng.next() < 0.5 ? 'unit' : 'building', id: Math.floor(rng.next() * 40) };
+      if (r < 0.85) return { kind: ['unit', 'building', 'process'][Math.floor(rng.next() * 3)], id: Math.floor(rng.next() * 40) };
       if (r < 0.9) return { kind: 'trade', give: [{ kind: 'gold', amount: 5 }], get: [{ kind: 'tech', tech: 1 }] };
       if (r < 0.95) return rng.next() < 0.5;
       return ['farm', 'road', 'pilgrimage', 'nope'][Math.floor(rng.next() * 4)];
@@ -54,6 +54,13 @@ describe('input validation', () => {
       }
     }
     expect(accepted).toBeGreaterThan(200);
+  });
+
+  it('build orders: conversions only with a known index', () => {
+    const build = (item: unknown) => validCommand({ type: 'build', city: 1, item, append: false }, 100, 2);
+    expect(build({ kind: 'process', id: 2 })).toEqual({ type: 'build', city: 1, item: { kind: 'process', id: 2 }, append: false });
+    expect(build({ kind: 'process', id: 3 })).toBeNull();
+    expect(build({ kind: 'magic', id: 0 })).toBeNull();
   });
 
   it('game settings: only known map sizes, the server sets seed and mode', () => {

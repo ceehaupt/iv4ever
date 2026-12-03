@@ -352,6 +352,8 @@ export const ui = {
   'city.doneIn': (p: { n: number }) => `done in ${p.n} ${p.n === 1 ? 'turn' : 'turns'}`,
   'city.noProduction': 'no production',
   'city.nothingToBuild': 'nothing to build',
+  'city.nothingToBuildGold': (p: { n: number }) => `nothing to build – production goes into gold (+${p.n} 💰)`,
+  'city.converts': (p: { n: number; icon: string }) => `+${p.n} ${p.icon} per turn`,
   'city.build': 'Build',
   'city.buildHint': 'click = replace · Shift+click = append',
   'city.trade': 'Trade',

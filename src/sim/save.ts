@@ -32,8 +32,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 11 – Humans' memory of tiles in the fog (if missing, it is created on loading from the explored tiles)
  * 12 – Name parts per player (user, custom civilization name, numbering, AI takeover) for names in the reader's language
  * 13 – Tribal villages (older games continue without any)
+ * 14 – Conversions in the build list (build item kind "process"; older games have none)
  */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 interface SavedPlayer {
   id: number;

@@ -9,6 +9,7 @@ const pct = (v: number) => `${v > 0 ? '+' : ''}${v}%`;
 
 export const handbook = {
   // --- Rule tables (src/sim/rules/catalog.ts) ---
+  'cat.unlockProcess': (p: { icon: string; name: string }) => `${p.icon} ${p.name} (conversion)`,
   'cat.unlockWonder': (p: { icon: string; name: string }) => `${p.icon} ${p.name} (world wonder)`,
   'cat.trait.founds': 'Founds cities',
   'cat.trait.works': 'Improves tiles',
@@ -234,6 +235,8 @@ export const handbook = {
   'tip.leaderImage': (p: { artist: string; license: string }) => `Image: ${p.artist} (${p.license})`,
   'tip.kindResource': (p: { kind: string }) => `Resource · ${p.kind}`,
   'tip.resourceNeeds': (p: { improvement: string }) => `Takes effect with: ${p.improvement}`,
+  'tip.kindProcess': 'Conversion',
+  'tip.processBody': 'Never finishes: it stays last in the build list and runs while nothing else is queued.',
   'tip.kindDoctrine': (p: { category: string }) => `Doctrine · ${p.category}`,
   'tip.roadBody': 'Movement between two road tiles costs ⅓ (with Engineering ¼).\nConnects cities to the trade network. Not in foreign territory.',
   'tip.clearBody': 'Removes forest or jungle from the tile – not if a resource needs the vegetation.',
