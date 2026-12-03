@@ -45,6 +45,21 @@ export async function pageImage(article) {
   return { title: page?.pageimage ? `File:${page.pageimage}` : null, article: page?.title ?? article, url: page?.fullurl ?? '' };
 }
 
+/** Rendered description page of a Commons file as plain text (templates expanded – author notes often live in them). */
+export async function descriptionText(title) {
+  const q = await json(`https://commons.wikimedia.org/w/api.php?action=parse&format=json&prop=text&page=${encodeURIComponent(title)}`);
+  return stripHtml(q.parse?.text?.['*'] ?? '');
+}
+
+/**
+ * Wishes beyond the license that we do not want to deal with (notify the author, send an e-mail, ask first …).
+ * Returns the matching passage or null.
+ */
+export function extraRequest(text) {
+  const m = text.match(/[^.]{0,60}\b(notify|inform(?:ed)? (?:me|the (?:author|photographer|creator|uploader))|let me know|e-?mail me|send me|contact (?:me|the author)|drop me|ask (?:me|for permission)|benachrichtig|informier|teilen sie mir)\w*[^.]{0,60}/i);
+  return m ? m[0].trim() : null;
+}
+
 /**
  * Downloads a Commons file scaled to `width` px as public/<dir>/<name>.jpg|png – only with a free license.
  * Returns { image } with credits, or { imageSkipped } with the reason.
@@ -56,6 +71,8 @@ export async function commonsImage(title, width, dir, name) {
   const meta = info.extmetadata ?? {};
   const license = freeLicense(meta);
   if (!license) return { imageSkipped: `${title}: license "${meta.LicenseShortName?.value ?? '?'}" not free enough` };
+  const ask = extraRequest(await descriptionText(title));
+  if (ask) return { imageSkipped: `${title}: the author asks for more than attribution ("${ask}")` };
   if (/\.(svg|gif|tiff?|webm|ogv|pdf)$/i.test(title) && !/\.(png|jpe?g)($|\?)/i.test(info.thumburl)) return { imageSkipped: `${title}: no raster thumbnail` };
   const ext = /\.png($|\?)/i.test(info.thumburl) ? 'png' : 'jpg';
   const file = `${dir}/${name}.${ext}`;

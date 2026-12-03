@@ -1431,6 +1431,16 @@ body.large-text .panel input {
   border-radius: 4px;
 }
 
+/* Technology image: strip across the top of the tooltip */
+.tooltip .tt-img.tech {
+  float: none;
+  display: block;
+  width: calc(100% + 20px);
+  height: 120px;
+  margin: -8px -10px 8px;
+  object-fit: cover;
+}
+
 /* Sources below the text (leader texts and images) */
 .tooltip .tt-credit {
   display: block;

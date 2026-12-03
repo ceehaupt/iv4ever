@@ -1,5 +1,5 @@
 /**
- * Writes docs/SOURCES.md from the fetched data (leader texts/images, technology images).
+ * Writes docs/SOURCES.md from the fetched data (leader texts and images, technology images).
  * Shared by scripts/fetch-leaders.mjs and scripts/fetch-techs.mjs so neither overwrites the other's section.
  */
 import { existsSync } from 'node:fs';
@@ -49,12 +49,13 @@ export async function writeSources() {
     '',
     '## Technologies: images',
     '',
-    'One image per technology from Wikimedia Commons (usually the lead image of the English Wikipedia article).',
-    'Only public domain files or files under CC0, CC BY or CC BY-SA are used (scaled down to 320 px).',
+    'One image per technology from Wikimedia Commons, picked by hand from the technology’s own era (paintings, reliefs,',
+    'manuscripts, engravings, period photographs). Only public domain files or files under CC0, CC BY or CC BY-SA are used',
+    '(scaled down to 330 px). The descriptive texts are our own.',
     '',
-    '| Technology | Article | Image | Author | License |',
-    '|---|---|---|---|---|',
-    ...Object.entries(techs).map(([key, e]) => `| ${key} | ${e.article ? `[${e.article}](${e.url})` : '–'} | ${imageCells(e)} |`),
+    '| Technology | Image | Author | License |',
+    '|---|---|---|---|',
+    ...Object.entries(techs).map(([key, e]) => `| ${key} | ${imageCells(e)} |`),
     '',
     ...MUSIC_SECTION,
   ];

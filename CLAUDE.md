@@ -33,7 +33,10 @@ Genre mechanics are allowed, a clone of an existing game is not. Therefore do **
 game names, leaders/personalities, the tech tree structure and numbers in detail, quotes,
 encyclopedia texts, graphics, UI layout/look, music, sounds, scenarios. Exception with a license: short leader texts (English
 Wikipedia, CC BY-SA) and images (Commons, only public domain/CC0/CC BY/CC BY-SA) via `npm run leaders`
-(`scripts/fetch-leaders.mjs`, fetches only what is missing); attribution in the game below the text and in `docs/SOURCES.md`. Historical terms
+(`scripts/fetch-leaders.mjs`, fetches only what is missing), plus one period image per technology via `npm run techs`
+(`scripts/fetch-techs.mjs`, files picked by hand; technology texts are our own, `description` in `rules/techs.ts`).
+Both scripts refuse files whose author asks for more than attribution (notification, e-mail …).
+Attribution in the game below the text and in `docs/SOURCES.md`. Historical terms
 (Bronze Working, Spearman, Pyramids …) are free to use. We design balancing and content ourselves.
 
 ## Architecture

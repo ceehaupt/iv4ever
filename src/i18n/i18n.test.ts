@@ -42,6 +42,7 @@ function englishSources(): Record<string, string> {
   TECHS.forEach((x) => {
     put(`techs.${x.key}.name`, x.name);
     put(`techs.${x.key}.effect`, x.effect);
+    put(`techs.${x.key}.description`, x.description);
   });
   IMPROVEMENTS.forEach((i) => i && put(`improvements.${i.key}`, i.name));
   TERRAIN.forEach((x) => put(`terrain.${x.key}`, x.name));
@@ -112,7 +113,7 @@ describe('translations', () => {
     const named = (v: unknown) => typeof v === 'object' && v !== null && text((v as { name?: unknown }).name);
     check('units', UNIT_TYPES.map((u) => u.key), deRules.units, text);
     check('buildings', BUILDINGS.map((b) => b.key), deRules.buildings, (v) => named(v) && text((v as { description: unknown }).description));
-    check('techs', TECHS.map((x) => x.key), deRules.techs, named);
+    check('techs', TECHS.map((x) => x.key), deRules.techs, (v) => named(v) && text((v as { description: unknown }).description));
     for (const x of TECHS) if (x.effect && !deRules.techs[x.key]?.effect) problems.push(`techs.${x.key}.effect missing`);
     check('improvements', IMPROVEMENTS.flatMap((i) => (i ? [i.key] : [])), deRules.improvements, text);
     check('terrain', TERRAIN.map((x) => x.key), deRules.terrain, text);

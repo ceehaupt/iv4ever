@@ -9,7 +9,8 @@ import type { UnitStyle } from '../render/unitLayer';
 import { unitPortraitUrl } from '../render/unitPortrait';
 import { PERSONAS } from '../sim/rules/leaders';
 import { tipHtml } from './glossary';
-import { leaderImageUrl } from './leaderBios';
+import { leaderImageUrl } from './leaderBios';
+import { techImageUrl } from './techImages';
 
 /** Look of the unit images in tooltips: configured style, in-game in the own color. */
 let unitLook: { style: UnitStyle; color: number } = { style: 'lowpoly', color: PLAYER_COLORS[0] };
@@ -25,6 +26,10 @@ function tipImage(id: string): string {
     const name = PERSONAS[slot]?.leaders[r]?.name;
     const url = name && leaderImageUrl(name);
     return url ? `<img class="tt-img leader" alt="" src="${url}">` : '';
+  }
+  if (kind === 'tech') {
+    const url = techImageUrl(Number(key));
+    return url ? `<img class="tt-img tech" alt="" src="${url}">` : '';
   }
   if (kind !== 'unit') return '';
   const url = unitPortraitUrl(Number(key), unitLook.style, unitLook.color);

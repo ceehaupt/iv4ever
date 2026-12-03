@@ -198,7 +198,9 @@ function techTable(): string {
   const data = catalog('techs');
   const pre = data.cols.indexOf('prereqs');
   const unl = data.cols.indexOf('unlocks');
+  const name = data.cols.indexOf('name');
   const rows = data.rows.map((r, id) => r.map((c, col) => {
+    if (col === name) return tipTerm(`tech:${id}`, esc(c));
     if (col === pre) return TECHS[id].prereqs.map((p) => tipTerm(`tech:${p}`, esc(N.techName(p)))).join(', ') || '–';
     if (col === unl) return techUnlockHtml(id).join('\n') || '–';
     return esc(c);
