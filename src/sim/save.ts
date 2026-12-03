@@ -31,8 +31,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 10 – Leader choice per civilization
  * 11 – Humans' memory of tiles in the fog (if missing, it is created on loading from the explored tiles)
  * 12 – Name parts per player (user, custom civilization name, numbering, AI takeover) for names in the reader's language
+ * 13 – Tribal villages (older games continue without any)
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 interface SavedPlayer {
   id: number;
@@ -76,6 +77,7 @@ export interface SaveData {
   jobs: Record<string, number>;
   barbarian: number;
   camps: Camp[];
+  villages: number[];
   diplomacy: Diplomacy;
   winner: Victory | null;
   routes: TradeRoute[];
@@ -151,6 +153,7 @@ export function toSaveData(s: GameState): SaveData {
     jobs: { ...s.jobs },
     barbarian: s.barbarian,
     camps: s.camps.map((c) => ({ ...c })),
+    villages: s.villages.slice(),
     diplomacy: structuredClone(s.diplomacy),
     winner: s.winner ? { ...s.winner } : null,
     routes: s.routes.map((r) => ({ ...r })),
@@ -233,6 +236,8 @@ function migrate(d: SaveData): SaveData {
   // 10 → 11: the memory is optional and is created on loading (refreshVision) from the explored tiles.
   if (d.version === 10) d = { ...d, version: 11 };
   if (d.version === 11) d = { ...d, version: 12, players: d.players.map(nameParts) };
+  // 12 → 13: villages are only placed in new games.
+  if (d.version === 12) d = { ...d, version: 13, villages: [] };
   return d;
 }
 
@@ -266,6 +271,7 @@ function cloneMemory(m: PlayerMemory): PlayerMemory {
   return {
     terrain: m.terrain.slice(), feature: m.feature.slice(), improvement: m.improvement.slice(), road: m.road.slice(),
     pollution: m.pollution.slice(), owner: m.owner.slice(), cities: structuredClone(m.cities), camps: m.camps.slice(),
+    villages: (m.villages ?? []).slice(),
   };
 }
 
@@ -315,6 +321,7 @@ export function fromSaveData(raw: SaveData): GameState {
     jobs: d.jobs,
     barbarian: d.barbarian,
     camps: d.camps,
+    villages: d.villages,
     diplomacy: d.diplomacy,
     winner: d.winner,
     routes: d.routes,

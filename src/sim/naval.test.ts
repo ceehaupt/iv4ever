@@ -28,6 +28,7 @@ function seaWorld(): GameState {
   }
   s.units = [];
   s.cities = [];
+  s.villages = []; // placed for the replaced map
   // A settler keeps the human in the game (without a city and settler they would be eliminated at the end of the turn).
   addUnit(s, HUMAN, UnitTypeId.Settler, 3 * 14 + 2);
   return s;

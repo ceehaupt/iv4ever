@@ -22,6 +22,7 @@ import { isHostile, mayEnterTerritory } from './diplomacy';
 import { DOCTRINES } from './rules/doctrines';
 import { RESOURCE_IMPROVEMENT } from './rules/improvements';
 import { RESOURCES } from './rules/resources';
+import { knownVillages } from './villages';
 
 /**
  * Computer player. Uses the same command interface as the human (all rules are checked)
@@ -422,6 +423,9 @@ function work(state: GameState, u: Unit, out: Out, roads: RoadPlan, claimed: Set
   }
 }
 
+/** Scouts head for known tribal villages up to this distance. */
+const AI_VILLAGE_RANGE = 10;
+
 /** Next tile at the edge of the known area (for scouts). */
 function frontier(state: GameState, u: Unit): number {
   const p = state.players[u.owner];
@@ -445,7 +449,25 @@ function frontier(state: GameState, u: Unit): number {
   return -1;
 }
 
+/** Known tribal village worth a detour for this scout, or -1. */
+function nearVillage(state: GameState, u: Unit): number {
+  const p = state.players[u.owner];
+  let best = -1;
+  let bestDist = AI_VILLAGE_RANGE + 1;
+  for (const t of knownVillages(state, u.owner)) {
+    const d = tileDistance(state.map, u.tile, t);
+    if (d < bestDist && mayEnterTerritory(state, p.id, state.tileOwner[t])) {
+      best = t;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
 function explore(state: GameState, u: Unit, out: Out): void {
+  const village = nearVillage(state, u);
+  // A village beats the current exploration target (even mid-way).
+  if (village >= 0 && u.path?.[u.path.length - 1] !== village && moveTo(state, u, village, out)) return;
   if (u.orders === Orders.Goto) return;
   const t = frontier(state, u);
   if (t < 0 || !moveTo(state, u, t, out)) run(state, u.owner, { type: 'fortify', unit: u.id }, out);

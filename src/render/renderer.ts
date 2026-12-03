@@ -93,6 +93,7 @@ export class GameRenderer {
   private lastCities: readonly CityView[] = [];
   private lastTileOwner: Int16Array | null = null;
   private lastCamps: readonly number[] = [];
+  private lastVillages: readonly number[] = [];
   private dirty = true;
   private overlayDirty = true;
   private gridVisible = true;
@@ -319,7 +320,7 @@ export class GameRenderer {
     setHeightField(on ? new HeightField(this.map) : null);
     heightField()?.setKnown(this.revealAll ? null : this.fog);
     // Borders and plates lie on the terrain – redraw after the heightfield changes.
-    if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps);
+    if (this.lastTileOwner) this.cities.update([...this.lastCities], this.lastTileOwner, this.lastCamps, this.lastVillages);
     this.view = buildMapView(this.map, on);
     this.app.renderer.resize(this.host.clientWidth, this.host.clientHeight, this.resolution());
     if (on) this.view.urban = urbanWeights(this.map, this.lastCities);
@@ -358,15 +359,16 @@ export class GameRenderer {
     return this.units.animating;
   }
 
-  setCities(cities: CityView[], tileOwner: Int16Array, camps: readonly number[] = []): void {
-    track('Draw cities and borders', () => this.setCitiesImpl(cities, tileOwner, camps));
+  setCities(cities: CityView[], tileOwner: Int16Array, camps: readonly number[] = [], villages: readonly number[] = []): void {
+    track('Draw cities and borders', () => this.setCitiesImpl(cities, tileOwner, camps, villages));
   }
 
-  private setCitiesImpl(cities: CityView[], tileOwner: Int16Array, camps: readonly number[]): void {
-    this.cities.update(cities, tileOwner, camps);
+  private setCitiesImpl(cities: CityView[], tileOwner: Int16Array, camps: readonly number[], villages: readonly number[]): void {
+    this.cities.update(cities, tileOwner, camps, villages);
     this.lastCities = cities;
     this.lastTileOwner = tileOwner;
     this.lastCamps = camps;
+    this.lastVillages = villages;
     this.updateUrban();
     this.dirty = true;
   }
@@ -390,9 +392,9 @@ export class GameRenderer {
   }
 
   /** Redraw everything that uses player colors (e.g. after a color scheme change). */
-  redrawColors(units: UnitView[], human: number, cities: CityView[], tileOwner: Int16Array, camps: readonly number[]): void {
+  redrawColors(units: UnitView[], human: number, cities: CityView[], tileOwner: Int16Array, camps: readonly number[], villages: readonly number[] = []): void {
     this.units.setUnits(units, human, [], performance.now());
-    this.cities.update(cities, tileOwner, camps);
+    this.cities.update(cities, tileOwner, camps, villages);
     this.dirty = true;
   }
 

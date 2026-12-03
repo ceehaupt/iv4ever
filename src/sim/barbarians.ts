@@ -31,8 +31,8 @@ function campLimit(state: GameState): number {
   return Math.max(2, Math.floor(land / 160));
 }
 
-/** Unit type depending on game progress. */
-function spawnType(state: GameState): number {
+/** Unit type depending on game progress (also used by tribal villages). */
+export function spawnType(state: GameState): number {
   const r = state.rng.next();
   if (state.turn < 50) return r < 0.75 ? UnitTypeId.Warrior : UnitTypeId.Archer;
   if (state.turn < 100) return r < 0.4 ? UnitTypeId.Spearman : r < 0.7 ? UnitTypeId.Archer : UnitTypeId.Horseman;
@@ -52,6 +52,7 @@ function trySpawnCamp(state: GameState): void {
     if (state.cities.some((c) => tileDistance(m, c.tile, t) < 5)) continue;
     if (state.units.some((u) => tileDistance(m, u.tile, t) < 4)) continue;
     if (state.camps.some((c) => tileDistance(m, c.tile, t) < 6)) continue;
+    if (state.villages.some((v) => tileDistance(m, v, t) < 2)) continue;
     state.camps.push({ tile: t, timer: SPAWN_EVERY - 2 });
     // Every camp has a guard.
     const guard = addUnit(state, state.barbarian, UnitTypeId.Warrior, t);

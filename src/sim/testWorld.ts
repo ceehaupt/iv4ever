@@ -34,6 +34,7 @@ export function islands(): GameState {
   }
   s.units = [];
   s.cities = [];
+  s.villages = []; // placed for the replaced map
   // The human has only a scout and a settler far away (without a city and settler they would be eliminated).
   addUnit(s, HUMAN, UnitTypeId.Scout, T(14, 9));
   addUnit(s, HUMAN, UnitTypeId.Settler, T(14, 9));

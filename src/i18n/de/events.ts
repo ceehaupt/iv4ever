@@ -45,6 +45,11 @@ export const events: Translation<typeof en> = {
   'event.combat': (p) => `${verb(p.att, 'greift', 'greifst', 'greifen', p.attPlural)} (${p.attUnit}) ${acc(p.def)} (${p.defUnit}) an: ${
     p.outcome === 'defeated' ? `${p.defUnit} besiegt` : p.outcome === 'fell' ? `${p.attUnit} gefallen` : `${p.defUnit} −${p.dmg} LP`}`,
   'event.campDestroyed': (p) => `Plündererlager ausgehoben: +${p.gold} Gold`,
+  'event.villageGold': (p) => `Stammesdorf: Die Ältesten teilen ihre Ersparnisse – +${p.gold} Gold`,
+  'event.villageMap': 'Stammesdorf: Die Jäger zeichnen dir eine Karte der Umgebung',
+  'event.villageUnit': (p) => `Stammesdorf: ${p.unit} schließt sich dir an`,
+  'event.villageTech': (p) => `Stammesdorf: Die Bewohner lehren dich ${p.tech}`,
+  'event.villageHostile': (p) => `Stammesdorf: Die Bewohner greifen zu den Waffen – ${p.count === 1 ? 'ein Plünderer greift' : `${p.count} Plünderer greifen`} an!`,
   'event.cityCaptured': (p) => `${verb(p.by, 'erobert', 'eroberst', 'erobern', p.plural)} ${p.city}`,
   'event.destroyed': (p) => `${p.p.name} wurde vernichtet`,
   'event.airShotDown': (p) => `${p.by} schießt ${p.unit} ab`,
