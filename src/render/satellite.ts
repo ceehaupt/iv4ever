@@ -11,7 +11,8 @@ import { CORNER_X, CORNER_Y, centerX, centerY, HEX, TILT } from './projection';
  * Detailed "satellite" view: the tile surfaces are drawn by a shader of our own.
  * One fan of 6 triangles per tile; the corners carry the average of the three adjacent tiles,
  * so colors and materials (forest, rock, water …) blend smoothly across tile borders.
- * From that the fragment shader uses noise to create irregular forest edges, coasts, rock relief with
+ * From that the fragment shader uses noise to create single upright trees (broadleaf below, conifers higher up, thinning
+ * out towards the tree line), coasts, rock relief with
  * shading, dunes and fields. Everything procedural – no texture files.
  * Noise runs in ground coordinates (tilt removed) so nothing looks squashed.
  */
@@ -201,6 +202,139 @@ mat2 rot(float a) {
   float c = cos(a);
   float s = sin(a);
   return mat2(c, -s, s, c);
+}
+
+// --- Forest ------------------------------------------------------------------
+// Single trees standing upright in the 2.5D view instead of a flat canopy pattern. Ground cells of TREE_CELL pixels,
+// at most one tree per cell. A tree rises from its base point upwards on screen (in ground coordinates by
+// height / TILT), so a pixel can belong to trees whose base lies up to three cells further down; the loop runs back
+// to front and the front tree wins. Lowland: broadleaf, higher up conifers, below the tree line the forest thins out
+// and the trees get smaller; on mountain flanks a sparse belt of conifers. Shadows on the ground only on high.
+
+const float TREE_CELL = 5.0;
+const float TILT = ${TILT.toFixed(4)};
+
+// Tree cover at a point: x probability of a tree, y conifer share, z tree size.
+// m = forest, jungle, rock (mountains), – ; e = cold, sand, height, steepness: the varyings, which are linear within a
+// triangle. main() takes their gradient along the ground so every tree is decided at its own base point from the
+// same plane – whole trees, no cut crowns and no flicker between neighboring pixels.
+// n = edge noise (edgeNoise): like the coast, the forest edge is a line through the blended forest weight (0.5 lies on
+// the tile border) shifted by noise – rounded and irregular instead of along the hexagon, with a narrow fringe where
+// the trees get sparse (about a quarter tile).
+vec3 treeField(vec4 m, vec4 e, float n) {
+  float cold = e.x;
+  float alt = e.z;
+  float treeLine = mix(30.0, 16.0, cold);
+  float cover = smoothstep(0.42, 0.58, max(m.x, m.y) + n);
+  float belt = smoothstep(0.25, 0.75, m.z * 0.8 * (1.0 - e.y) * (1.0 - smoothstep(0.6, 0.9, cold)));
+  float d = max(cover, belt);
+  d *= 1.0 - smoothstep(treeLine - 10.0, treeLine, alt);
+  d *= 1.0 - smoothstep(0.45, 0.7, e.w);
+  d *= smoothstep(0.4, 1.6, alt); // none at the waterline (follows the smooth coast, not the water tile's hexagon)
+  float conifer = max(smoothstep(7.0, 18.0, alt), smoothstep(0.25, 0.45, cold)) * (1.0 - m.y);
+  float size = 1.0 - 0.45 * smoothstep(treeLine - 14.0, treeLine, alt);
+  return vec3(d, conifer, size);
+}
+
+// Shift of the forest edge (typically ±0.15 of the forest weight ≈ ¼ tile, at most ±0.35), low frequency so the edge
+// stays rounded.
+float edgeNoise(vec2 q) {
+  return ((noise(q * 0.04) + 0.5 * noise(q * 0.1 + 3.0)) / 1.5 - 0.5) * 0.7;
+}
+
+vec4 gTreeM, gTreeMx, gTreeMy;  // forest, jungle, rock at this pixel and their change per ground pixel in x / y
+vec4 gTreeE, gTreeEx, gTreeEy;  // cold, sand, height, steepness – likewise
+float gPixel;  // size of one screen pixel in world pixels (edge softening)
+vec4 gToScreen;  // ground offset → upright world-screen offset (accounts for slopes: trees stand upright on screen)
+float gScreenY;  // world-screen pixels per ground pixel in y (TILT on flat ground, more on slopes facing the viewer)
+
+vec3 forestLayer(vec3 col, vec2 p, float cold) {
+  // Nothing within reach of a tree: skip the loop
+  float reach = 4.0 * TREE_CELL * 1.3;
+  float dMax = max(max(gTreeM.x, gTreeM.y), gTreeM.z * 0.8)
+    + (max(max(abs(gTreeMx.x), abs(gTreeMx.y)), abs(gTreeMx.z)) + max(max(abs(gTreeMy.x), abs(gTreeMy.y)), abs(gTreeMy.z))) * reach;
+  if (dMax < 0.07) return col;
+  vec3 here = treeField(gTreeM, gTreeE, edgeNoise(p));
+  float jungle = vMatA.y;
+  float S = TREE_CELL; // fixed grid: a per-pixel cell size would smear the trees
+  vec2 ci = floor(p / S);
+  bool high = uQuality > 1.5;
+  vec3 L = normalize(vec3(-0.55, -0.6, 0.6));
+  // Forest floor: dark under dense forest
+  col = mix(col, vec3(0.10, 0.13, 0.07), smoothstep(0.2, 0.9, here.x) * 0.75);
+  float shadow = 0.0;
+  vec3 treeC = vec3(0.0); // trees composited back to front, premultiplied
+  float treeA = 0.0;
+  // Trees are painted back to front, each with an edge softened over one screen pixel (gPixel): when zoomed out
+  // they merge into a canopy instead of flickering as sub-pixel stripes.
+  for (int dy = -1; dy <= 3; dy++) {
+    if (dy < 0 && !high) continue; // only shadows reach upwards from the row below
+    for (int dx = -1; dx <= 1; dx++) {
+      vec2 c = ci + vec2(float(dx), float(dy));
+      vec2 base = (c + 0.1 + 0.8 * hash2v(c)) * S;
+      vec2 off = base - p;
+      vec4 m = gTreeM + gTreeMx * off.x + gTreeMy * off.y;
+      // Edge noise only near the forest edge (it costs two noise lookups per tree)
+      float cov = max(m.x, m.y);
+      float n = abs(cov - 0.5) < 0.45 ? edgeNoise(base) : 0.0;
+      vec3 f = treeField(m, gTreeE + gTreeEx * off.x + gTreeEy * off.y, n);
+      float id = hash(c + 31.7);
+      float clump = 0.78 + 0.4 * hash(floor(c / 4.0) + 71.3);
+      if (id > f.x * clump) continue;
+      float size = clamp(f.z, 0.45, 1.0) * (0.8 + 0.35 * fract(id * 13.7));
+      bool con = fract(id * 7.31) < f.y;
+      // Height capped where the slope faces away (the search reaches only three cells upwards)
+      float H = min(S * size * (con ? 1.75 : 1.45 + 0.3 * jungle), 2.6 * S * gScreenY);
+      vec2 dp = p - base;
+      vec2 d = vec2(dot(gToScreen.xy, dp), dot(gToScreen.zw, dp)); // world-screen: y down, base at 0
+      float h = fract(id * 5.31);
+      if (high) {
+        vec2 sd = (-off - vec2(0.45, 0.32) * H) / (vec2(0.5, 0.36) * H);
+        shadow = max(shadow, 1.0 - smoothstep(0.7, 1.0, dot(sd, sd)));
+      }
+      if (con) {
+        float t = -d.y / H;
+        if (t < 0.0 || t > 1.0) continue;
+        float tier = fract((1.0 - t) * 3.0);
+        float w = 0.36 * H * (1.0 - t) * (0.68 + 0.32 * tier);
+        float a = clamp((w - abs(d.x)) / gPixel + 0.5, 0.0, 1.0) * smoothstep(0.0, 0.06, t);
+        if (a <= 0.0) continue;
+        vec3 tc = mix(vec3(0.07, 0.17, 0.11), vec3(0.13, 0.25, 0.15), h);
+        tc = mix(tc, tc * vec3(0.9, 1.0, 1.12), smoothstep(0.3, 0.7, cold));
+        float lam = 0.55 - 0.35 * clamp(d.x / max(w, 0.01), -1.0, 1.0) + 0.25 * t;
+        tc *= (0.55 + 0.7 * lam) * (1.0 - 0.22 * smoothstep(0.6, 1.0, tier));
+        treeC = mix(treeC, tc, a);
+        treeA = mix(treeA, 1.0, a);
+      } else {
+        // Trunk: covers at most its width of the pixel (no sub-pixel stripes)
+        float tw = 0.07 * H;
+        if (d.y < 0.0 && d.y > -0.4 * H) {
+          float ta = clamp(2.0 * tw / gPixel, 0.0, 1.0) * clamp((tw - abs(d.x)) / gPixel + 0.5, 0.0, 1.0);
+          treeC = mix(treeC, vec3(0.22, 0.16, 0.10), ta);
+          treeA = mix(treeA, 1.0, ta);
+        }
+        float R = 0.42 * H;
+        vec2 e = (d + vec2(0.0, 0.58 * H)) / R;
+        float r2 = dot(e, e);
+        if (r2 > 1.3) continue;
+        float rim = 0.95 + 0.09 * sin(atan(e.y, e.x) * 5.0 + id * 40.0);
+        float a = clamp((rim - sqrt(r2)) * R / gPixel + 0.5, 0.0, 1.0);
+        if (a <= 0.0) continue;
+        vec3 tc = jungle > 0.5
+          ? mix(vec3(0.09, 0.28, 0.09), vec3(0.19, 0.42, 0.12), h)
+          : mix(vec3(0.16, 0.29, 0.09), vec3(0.29, 0.38, 0.12), h);
+        if (fract(id * 3.17) > 0.88 && jungle < 0.5) tc = vec3(0.34, 0.37, 0.13); // a few lighter crowns
+        vec3 n = vec3(e, sqrt(max(0.0, 1.0 - r2)));
+        tc *= 0.45 + 0.85 * max(dot(n, L), 0.0);
+        if (uQuality > 0.5) tc *= 0.88 + 0.24 * hash(floor(p * 1.3) + id * 50.0); // leafy texture when zoomed in
+        treeC = mix(treeC, tc, a);
+        treeA = mix(treeA, 1.0, a);
+      }
+    }
+  }
+  // The shadows fall on the ground between the trees
+  col *= 1.0 - 0.45 * shadow * smoothstep(0.05, 0.3, here.x);
+  return col * (1.0 - treeA) + treeC;
 }
 
 // Fine relief for shading (pixel units); the large shape (mountains, hills) is in the geometry
@@ -443,29 +577,6 @@ vec3 surface(vec2 p) {
     col = mix(col, vec3(0.90, 0.93, 0.96) * (0.92 + 0.08 * fine), snow);
   }
 
-  float forest = vMatA.x;
-  float jungle = vMatA.y;
-  float trees = max(forest, jungle);
-  if (trees > 0.01) {
-    float edge = smoothstep(0.38, 0.62, trees + (fbm(p * 0.06) - 0.5) * 0.7);
-    vec3 cr = cells(p * (jungle > forest ? 0.42 : 0.5));
-    float crown = 1.0 - smoothstep(0.0, 0.65, cr.x);
-    vec3 dark = jungle > forest ? vec3(0.08, 0.20, 0.07) : vec3(0.09, 0.15, 0.07);
-    vec3 lite = jungle > forest ? vec3(0.20, 0.40, 0.13) : vec3(0.21, 0.32, 0.13);
-    if (cold > 0.3) { dark = vec3(0.08, 0.13, 0.10); lite = vec3(0.17, 0.25, 0.18); }
-    vec3 canopy = mix(dark, lite * (0.85 + 0.3 * cr.y), crown);
-    if (uQuality > 1.5) {
-      // High: each crown casts a small shadow away from the sun (bottom right) – the canopy gets depth.
-      vec3 cs = cells((p + vec2(1.6, 1.3)) * (jungle > forest ? 0.42 : 0.5));
-      float shade = (1.0 - smoothstep(0.0, 0.65, cs.x)) * (1.0 - crown);
-      canopy *= 1.0 - 0.35 * shade;
-      canopy += lite * 0.12 * smoothstep(0.55, 0.95, crown);
-    }
-    canopy *= 0.8 + 0.4 * fbm(p * 0.025 + 5.0);
-    float clearing = smoothstep(0.68, 0.74, fbm(p * 0.04 + 13.0));
-    col = mix(col, canopy, edge * (1.0 - clearing * 0.85));
-  }
-
   // Rock: in the mountains and on all steep slopes; snow above the snow line (lower in cold regions)
   float rock = vMatA.z;
   float slope = vShape.y;
@@ -480,6 +591,9 @@ vec3 surface(vec2 p) {
     float snow = smoothstep(snowLine, snowLine + 5.0, alt + (r - 0.5) * 8.0 + (mid - 0.5) * 6.0);
     col = mix(col, vec3(0.93, 0.95, 0.97) * (0.95 + 0.05 * fine), snow * (1.0 - smoothstep(0.75, 0.9, slope)));
   }
+
+  // Forest after rock and snow: trees stand on the ground (and thin out on steep slopes, see treeField)
+  col = forestLayer(col, p, cold);
 
   // Improvement and settlement lie on the terrain, before shading
   if (vInfo.x < 0.5) {
@@ -543,6 +657,32 @@ vec3 surface(vec2 p) {
 void main() {
   vec2 p = vGround;
   float fog = vInfo.y;
+
+  // Inputs of the tree field and their gradient along the ground (derivatives here, in uniform control flow)
+  gTreeM = vMatA;
+  gTreeE = vec4(vMatB.y, vMatB.z, vInfo.z, vShape.y);
+  vec2 gx = dFdx(vGround);
+  vec2 gy = dFdy(vGround);
+  float det = gx.x * gy.y - gx.y * gy.x;
+  gTreeMx = gTreeMy = gTreeEx = gTreeEy = vec4(0.0);
+  // World-screen x equals ground x, so gx.x = world pixels per screen pixel (1 / zoom)
+  float k = abs(gx.x);
+  gPixel = max(k, 0.05);
+  gToScreen = vec4(1.0, 0.0, 0.0, TILT);
+  gScreenY = TILT;
+  vec4 mx = dFdx(gTreeM);
+  vec4 my = dFdy(gTreeM);
+  vec4 ex = dFdx(gTreeE);
+  vec4 ey = dFdy(gTreeE);
+  if (abs(det) > 1e-9) {
+    // Inverse of the Jacobian [gx gy]; dFdy runs upwards on screen, hence the sign of the second row
+    gToScreen = vec4(gy.y, -gy.x, gx.y, -gx.x) * (k / det);
+    gScreenY = gToScreen.w;
+    gTreeMx = (mx * gy.y - my * gx.y) / det;
+    gTreeMy = (my * gx.x - mx * gy.x) / det;
+    gTreeEx = (ex * gy.y - ey * gx.y) / det;
+    gTreeEy = (ey * gx.x - ex * gy.x) / det;
+  }
 
   // Wrap: make patterns periodic – shortly before the seam cross-fade into the continuation from the map start
   vec3 col;
