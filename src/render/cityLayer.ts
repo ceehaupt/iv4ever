@@ -274,10 +274,17 @@ export class CityLayer {
       style: { fontFamily: 'Arial', fontSize: 11, fill: 0xffffff, fontWeight: 'bold' },
     });
     size.tint = inkColor(color);
-    const w = name.width + 26;
+    // Own city connected to the capital (trade network): chain link after the name.
+    const linked = !c.capital && !!c.own?.connected;
+    const w = name.width + 26 + (linked ? 13 : 0);
     const bg = new Graphics();
     bg.roundRect(-w / 2, -8, w, 16, 8).fill({ color: 0x10151f, alpha: 0.82 }).stroke({ width: 1.5, color });
     bg.circle(-w / 2 + 8, 0, 7).fill(color);
+    if (linked) {
+      const lx = -w / 2 + 18 + name.width + 9;
+      bg.roundRect(lx - 5.5, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: 0xf2c230 });
+      bg.roundRect(lx - 1, -2.5, 6.5, 5, 2.5).stroke({ width: 1.4, color: 0xf2c230 });
+    }
     size.anchor.set(0.5);
     size.position.set(-w / 2 + 8, 0);
     name.anchor.set(0, 0.5);

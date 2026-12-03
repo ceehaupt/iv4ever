@@ -4,7 +4,7 @@ import type { CityView, GameMode, GameView, MapLayers, NewGameOptions, PlayerVie
 import { type GameMap, MAP_FIELDS } from '../sim/map';
 import { MEMORY_FIELDS, type SeenCity, wallsOf } from '../sim/memory';
 import { Dir, neighborOf } from '../sim/hex';
-import { availableItems, lockedUnits, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
+import { availableItems, lockedUnits, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, knowsFn, tradeNetwork, type TurnEvent, workableTiles } from '../sim/city';
 import { currentResearch, economy, type GameState, type MoveEvent } from '../sim/game';
 import { eraOfTechs } from '../sim/rules/eras';
 import { xpForLevel } from '../sim/rules/veterancy';
@@ -54,9 +54,11 @@ function seenCityView(s: GameState, tile: number, c: SeenCity): CityView {
 function citiesFor(s: GameState, viewer: number, revealAll: boolean): CityView[] {
   const p = s.players[viewer];
   const mem = p.memory;
-  if (!mem || revealAll) return s.cities.map((c) => cityView(s, c, viewer)).filter((c): c is CityView => c !== null);
+  // Computed once for all own cities (path search over the map).
+  const net = tradeNetwork(s, viewer, knowsFn(s, viewer)).connected;
+  if (!mem || revealAll) return s.cities.map((c) => cityView(s, c, viewer, net)).filter((c): c is CityView => c !== null);
   const out: CityView[] = [];
-  for (const c of s.cities) if (c.owner === viewer || p.visible[c.tile]) out.push(cityView(s, c, viewer)!);
+  for (const c of s.cities) if (c.owner === viewer || p.visible[c.tile]) out.push(cityView(s, c, viewer, net)!);
   for (const key of Object.keys(mem.cities)) {
     const tile = Number(key);
     if (!p.visible[tile]) out.push(seenCityView(s, tile, mem.cities[tile]));
@@ -65,7 +67,7 @@ function citiesFor(s: GameState, viewer: number, revealAll: boolean): CityView[]
 }
 
 /** A city from `viewer`'s point of view with its current state: own ones with all details, foreign ones only on explored tiles. */
-export function cityView(s: GameState, c: City, viewer: number): CityView | null {
+export function cityView(s: GameState, c: City, viewer: number, net?: Set<number>): CityView | null {
   const explored = s.players[viewer].explored;
   if (c.owner !== viewer && !explored[c.tile]) return null;
   const base = {
@@ -83,6 +85,7 @@ export function cityView(s: GameState, c: City, viewer: number): CityView | null
     ...base,
     own: {
       foodStored: c.foodStored,
+      connected: (net ?? tradeNetwork(s, viewer, knowsFn(s, viewer)).connected).has(c.id),
       pollution: cityPollution(c),
       prodStored: c.prodStored,
       culture: c.culture,

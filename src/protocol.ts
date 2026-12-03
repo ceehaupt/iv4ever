@@ -151,6 +151,8 @@ export interface CityView {
   walls: number;
   own?: {
     foodStored: number;
+    /** Connected to the palace via the trade network (roads, rivers, coast) – +2 gold. */
+    connected: boolean;
       /** Pollution per turn (4% chance per point that a tile becomes polluted). */
       pollution: number;
     prodStored: number;
