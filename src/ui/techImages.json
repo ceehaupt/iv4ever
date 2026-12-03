@@ -1,0 +1,835 @@
+{
+  "agriculture": {
+    "article": "Agriculture",
+    "url": "https://en.wikipedia.org/wiki/Agriculture",
+    "text": "Agriculture is the practice of cultivating the soil, planting, raising, and harvesting both food and non-food crops, as well as livestock production. Broader definitions also include forestry and aquaculture.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/agriculture.jpg",
+      "title": "File:PivotWithDrops.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:PivotWithDrops.JPG",
+      "artist": "Laura Wilson farm , USDA Natural Resources Conservation Service",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "hunting": {
+    "article": "Hunting",
+    "url": "https://en.wikipedia.org/wiki/Hunting",
+    "text": "Hunting is the human practice of seeking, pursuing, capturing, and/or killing wildlife or feral animals.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/hunting.png",
+      "title": "File:Paul_Childerley_driven_hunt_Finland_04.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Paul_Childerley_driven_hunt_Finland_04.png",
+      "artist": "FieldsportsChannel.tv",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  "mysticism": {
+    "article": "Mysticism",
+    "url": "https://en.wikipedia.org/wiki/Mysticism",
+    "text": "Mysticism encompasses religious traditions of human transformation aided by various practices and religious experiences. Popularly, mysticism is used synonymously with mystical experience, a neologism which refers to an ecstatic unitive experience of becoming one with God, the Absolute, or all that exists.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/mysticism.jpg",
+      "title": "File:Hildegard_von_Bingen_Liber_Divinorum_Operum.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Hildegard_von_Bingen_Liber_Divinorum_Operum.jpg",
+      "artist": "Creator:Hildegard von Bingen",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "mining": {
+    "article": "Mining",
+    "url": "https://en.wikipedia.org/wiki/Mining",
+    "text": "Mining is the extraction of geological materials and minerals from Earth's surface. Mining is required to obtain most materials that cannot be grown through agricultural processes, or feasibly made artificially in a laboratory or factory.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/mining.jpg",
+      "title": "File:Sulphur_Mining_at_Kawah_Ijen_3.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Sulphur_Mining_at_Kawah_Ijen_3.jpg",
+      "artist": "Aditya Suseno",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "fishing": {
+    "article": "Fishing",
+    "url": "https://en.wikipedia.org/wiki/Fishing",
+    "text": "Fishing is the activity of trying to catch fish. Fish are often caught as wildlife from the natural environment, but may also be caught from stocked bodies of water such as ponds, canals, park wetlands and reservoirs.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/fishing.jpg",
+      "title": "File:Stilts_fishermen_Sri_Lanka_02.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Stilts_fishermen_Sri_Lanka_02.jpg",
+      "artist": "Bernard Gagnon",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  "husbandry": {
+    "article": "Animal husbandry",
+    "url": "https://en.wikipedia.org/wiki/Animal_husbandry",
+    "text": "Animal husbandry is the branch of agriculture concerned with the human practices of raising captive or domesticated animals for harvesting valuable animal products or to train animals to provide labour or services.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/husbandry.jpg",
+      "title": "File:Cattle_Feedlot_near_Rocky_Ford,_CO_IMG_5651-2.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Cattle_Feedlot_near_Rocky_Ford,_CO_IMG_5651-2.jpg",
+      "artist": "Cattle_Feedlot_near_Rocky_Ford,_CO_IMG_5651.JPG: Billy Hathorn derivative work: AlanAdler",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  "pottery": {
+    "article": "Pottery",
+    "url": "https://en.wikipedia.org/wiki/Pottery",
+    "text": "Pottery is the process and the products of forming vessels and other objects with clay and other raw materials, which are fired at high temperatures to give them a hard and durable form.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/pottery.jpg",
+      "title": "File:Traditional_pottery_in_Nigeria_(Ikpu_ite)_19.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Traditional_pottery_in_Nigeria_(Ikpu_ite)_19.jpg",
+      "artist": "Chukwukajustice",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "bronze": {
+    "article": "Bronze Age",
+    "url": "https://en.wikipedia.org/wiki/Bronze_Age",
+    "text": "The Bronze Age is an archaeological and anthropological term defining a phase in the development of material culture among ancient societies in Asia, the Near East and Europe.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/bronze.png",
+      "title": "File:Metallurgical_diffusion.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Metallurgical_diffusion.svg",
+      "artist": "User:Want",
+      "license": "CC BY-SA 3.0 cz",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/cz/deed.en"
+    }
+  },
+  "wheel": {
+    "article": "Wheel",
+    "url": "https://en.wikipedia.org/wiki/Wheel",
+    "text": "A wheel is a rotating component intended to turn on an axle bearing. The wheel is one of the key components of the wheel and axle, which is one of the six simple machines.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/wheel.jpg",
+      "title": "File:Landesmuseum_Württemberg_Kelten_011.4.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Landesmuseum_W%C3%BCrttemberg_Kelten_011.4.jpg",
+      "artist": "Bybbisch94, Christian Gebhardt",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "writing": {
+    "article": "History of writing",
+    "url": "https://en.wikipedia.org/wiki/History_of_writing",
+    "text": "The history of writing traces the development of writing systems and how their use transformed different societies. The use of writing – as well as the resulting phenomena of literacy and literary culture in some historical instances – has had myriad social and psychological consequences.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/writing.png",
+      "title": "File:Writing_system_survey.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Writing_system_survey.svg",
+      "artist": "Ian Remsen",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "sailing": {
+    "article": "Sailing",
+    "url": "https://en.wikipedia.org/wiki/Sailing",
+    "text": "Sailing employs the wind—acting on sails, wing sails or kites—to propel a craft on the surface of the water, on ice or on land over a chosen course, which is often part of a larger plan of navigation.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/sailing.jpg",
+      "title": "File:Regattafeld_vor_Laboe.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Regattafeld_vor_Laboe.jpg",
+      "artist": "RThiele",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  "irrigation": {
+    "article": "Irrigation",
+    "url": "https://en.wikipedia.org/wiki/Irrigation",
+    "text": "Irrigation in agriculture is the practice of applying controlled amounts of water to land to help grow crops, landscape plants, and lawns. Irrigation has been a key aspect of agriculture for over 5,000 years and has been developed by many cultures worldwide.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/irrigation.jpg",
+      "title": "File:Fields_SW_from_Sevilla.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fields_SW_from_Sevilla.jpg",
+      "artist": "kallerna",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "calendar": {
+    "article": "Calendar",
+    "url": "https://en.wikipedia.org/wiki/Calendar",
+    "text": "A calendar is a system of organizing days. This is done by giving names to periods of time, typically days, weeks, months and years.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/calendar.jpg",
+      "title": "File:Kalender_Indonesia.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Kalender_Indonesia.jpg",
+      "artist": "Rantemario",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "woodworking": {
+    "article": "Woodworking",
+    "url": "https://en.wikipedia.org/wiki/Woodworking",
+    "text": "Woodworking is the skill of making items from wood, and includes cabinetry, furniture making, wood carving, joinery, carpentry, and woodturning.",
+    "shortened": false,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/woodworking.jpg",
+      "title": "File:Ingå_hembygdsmuseum_Gammelgården_09.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ing%C3%A5_hembygdsmuseum_Gammelg%C3%A5rden_09.jpg",
+      "artist": "Sofia Ek",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "currency": {
+    "article": "Currency",
+    "url": "https://en.wikipedia.org/wiki/Currency",
+    "text": "A currency is a standardized form of money used as a medium of exchange. Under this definition, the US dollar, the euro, the yen, sterling, and the renminbi are examples of fiat currencies.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "imageSkipped": "no page image"
+  },
+  "masonry": {
+    "article": "Masonry",
+    "url": "https://en.wikipedia.org/wiki/Masonry",
+    "text": "Masonry is the craft of building a structure with stone, brick, concrete, or similar material, including mortar plastering, which are often laid in, bound, and pasted together by mortar.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/masonry.jpg",
+      "title": "File:Bricklayer_J4.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bricklayer_J4.jpg",
+      "artist": "Jamain",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  "seafaring": {
+    "article": "Maritime history",
+    "url": "https://en.wikipedia.org/wiki/Maritime_history",
+    "text": "Maritime history is the study of human interaction with and activity at sea. It covers a broad thematic element of history that often uses a global approach, although national and regional histories remain predominant.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "imageSkipped": "File:Magic_and_Gracie_off_Castle_Garden.jpg not on Commons (probably not free)"
+  },
+  "iron": {
+    "article": "Ferrous metallurgy",
+    "url": "https://en.wikipedia.org/wiki/Ferrous_metallurgy",
+    "text": "Ferrous metallurgy or siderurgy is the metallurgy of iron and its alloys. The earliest surviving prehistoric iron artifacts, from the 4th millennium BC in Egypt, were made from meteoritic iron-nickel.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/iron.png",
+      "title": "File:Bas_fourneau.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Bas_fourneau.png",
+      "artist": "unknown",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "mathematics": {
+    "article": "History of mathematics",
+    "url": "https://en.wikipedia.org/wiki/History_of_mathematics",
+    "text": "The history of mathematics deals with the origin of discoveries in mathematics and the mathematical methods and notation of the past. Before the modern age and worldwide spread of knowledge, written examples of new mathematical developments have come to light only in a few locales.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "imageSkipped": "File:Euclid-proof.jpg: license \"GPL\" not free enough"
+  },
+  "astronomy": {
+    "article": "History of astronomy",
+    "url": "https://en.wikipedia.org/wiki/History_of_astronomy",
+    "text": "The history of astronomy focuses on the efforts of civilizations to understand the universe beyond earth's atmosphere. Astronomy is one of the oldest natural sciences, achieving a high level of success in the second half of the first millennium.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/astronomy.jpg",
+      "title": "File:Ioannis_Bayeri_Rhainani_Vranometria_1661_(84132277)_(cropped).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ioannis_Bayeri_Rhainani_Vranometria_1661_(84132277)_(cropped).jpg",
+      "artist": "Johann Bayer",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "philosophy": {
+    "article": "Philosophy",
+    "url": "https://en.wikipedia.org/wiki/Philosophy",
+    "text": "Philosophy is a systematic study of general and fundamental questions concerning topics like existence, knowledge, mind, reason, language, and value. It is a rational and critical inquiry that reflects on its methods and assumptions.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/philosophy.jpg",
+      "title": "File:Le_Penseur_by_Rodin_(Kunsthalle_Bielefeld)_2014-04-10.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Le_Penseur_by_Rodin_(Kunsthalle_Bielefeld)_2014-04-10.JPG",
+      "artist": "Kaisching",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "drama": {
+    "article": "Drama",
+    "url": "https://en.wikipedia.org/wiki/Drama",
+    "text": "Drama is the specific mode of fiction represented in performance: a play, opera, mime, ballet, etc., performed in a theatre, or on radio or television. Considered as a genre of poetry in general, the dramatic mode has been contrasted with the epic and the lyrical modes ever since Aristotle's Poetics—the earliest work of dramatic theory.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/drama.jpg",
+      "title": "File:The_Battle_of_Bosworth_Field_-_A_Scene_from_the_Great_Drama_of_History.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Battle_of_Bosworth_Field_-_A_Scene_from_the_Great_Drama_of_History.jpg",
+      "artist": "John Leech",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "law": {
+    "article": "Law",
+    "url": "https://en.wikipedia.org/wiki/Law",
+    "text": "Law is a set of rules that are created and enforced by governmental or societal institutions to regulate behavior, with its precise definition a matter of longstanding debate.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/law.png",
+      "title": "File:Justice_scale_silhouette,_medium.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Justice_scale_silhouette,_medium.svg",
+      "artist": "HTGS",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "engineering": {
+    "article": "Engineering",
+    "url": "https://en.wikipedia.org/wiki/Engineering",
+    "text": "Engineering is the practice of systematically applying natural science and mathematics to design and improve systems, devices, or processes that solve problems under constraints.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/engineering.jpg",
+      "title": "File:Maquina_vapor_Watt_ETSIIM.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Maquina_vapor_Watt_ETSIIM.jpg",
+      "artist": "Nicolás Pérez",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "architecture": {
+    "article": "Architecture",
+    "url": "https://en.wikipedia.org/wiki/Architecture",
+    "text": "Architecture is the study and practice of designing structures, especially habitable ones. It utilizes civil engineering techniques, but is considered a visual art.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/architecture.jpg",
+      "title": "File:View_of_Santa_Maria_del_Fiore_in_Florence.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:View_of_Santa_Maria_del_Fiore_in_Florence.jpg",
+      "artist": "Bruce Stokes on Flickr",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  "scholarship": {
+    "article": "Scholarly method",
+    "url": "https://en.wikipedia.org/wiki/Scholarly_method",
+    "text": "The scholarly method or scholarship is the body of principles and practices used by scholars and academics to make their claims about their subjects of expertise.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/scholarship.jpg",
+      "title": "File:Gerbrand_van_den_Eeckhout_003.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Gerbrand_van_den_Eeckhout_003.jpg",
+      "artist": "Gerbrand van den Eeckhout",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "theology": {
+    "article": "Theology",
+    "url": "https://en.wikipedia.org/wiki/Theology",
+    "text": "Theology is the study of religious belief from a religious perspective, with a focus on the nature of divinity and the history behind religion. It is taught as an academic discipline, typically in universities and seminaries.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "imageSkipped": "no page image"
+  },
+  "fortification": {
+    "article": "Fortification",
+    "url": "https://en.wikipedia.org/wiki/Fortification",
+    "text": "A fortification is a military construction designed for the defense of territories in warfare, and is used to establish rule in a region during peacetime. The term is derived from Latin fortis and facere.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/fortification.jpg",
+      "title": "File:Castillo_San_Felipe_del_Morro_(10_of_1).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Castillo_San_Felipe_del_Morro_(10_of_1).jpg",
+      "artist": "John Scofield",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "feudalism": {
+    "article": "Feudalism",
+    "url": "https://en.wikipedia.org/wiki/Feudalism",
+    "text": "Feudalism, also known as the feudal system, was a combination of various customs and systems that flourished in medieval Europe from the 9th to 15th centuries. Broadly defined, it was a way of structuring society around relationships derived from the holding of land in exchange for service or labour.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/feudalism.jpg",
+      "title": "File:BNF_Fr_4274_8v_knight_detail.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:BNF_Fr_4274_8v_knight_detail.jpg",
+      "artist": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "banking": {
+    "article": "History of banking",
+    "url": "https://en.wikipedia.org/wiki/History_of_banking",
+    "text": "The history of banking began with the first prototype banks, that is, the merchants of the world, who gave grain loans to farmers and traders who carried goods between cities.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/banking.png",
+      "title": "File:Community_Noun_project_39956.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Community_Noun_project_39956.svg",
+      "artist": "Iain Hector",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+    }
+  },
+  "printing": {
+    "article": "Printing press",
+    "url": "https://en.wikipedia.org/wiki/Printing_press",
+    "text": "A printing press is a machine that applies pressure to transfer ink onto a surface made of paper, cloth, or a similar material. Its workers are known as printing press operators.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/printing.png",
+      "title": "File:Gutenberg_press.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Gutenberg_press.png",
+      "artist": "International Printing Museum",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  "gunpowder": {
+    "article": "Gunpowder",
+    "url": "https://en.wikipedia.org/wiki/Gunpowder",
+    "text": "Gunpowder, referred to as black powder to distinguish it from modern smokeless powder, is the earliest known chemical explosive. It consists of a mixture of sulfur, charcoal, and potassium nitrate.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/gunpowder.jpg",
+      "title": "File:Black_Powder-1.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Black_Powder-1.JPG",
+      "artist": "Lord Mountbatten",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  "navigation": {
+    "article": "Navigation",
+    "url": "https://en.wikipedia.org/wiki/Navigation",
+    "text": "Navigation is a field of study that focuses on the process of monitoring and controlling the movement of a craft or vehicle from one place to another. The field of navigation includes four general categories: land navigation, marine navigation, aeronautic navigation, and space navigation.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/navigation.jpg",
+      "title": "File:Kaart_Lezen.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Kaart_Lezen.jpg",
+      "artist": "Deerpeter",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "economics": {
+    "article": "Economics",
+    "url": "https://en.wikipedia.org/wiki/Economics",
+    "text": "Economics is a social science that studies the production, distribution, and consumption of goods and services. Economics focuses on the behaviour and interactions of economic agents and how economies work.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "imageSkipped": "no page image"
+  },
+  "constitution": {
+    "article": "Constitution",
+    "url": "https://en.wikipedia.org/wiki/Constitution",
+    "text": "A constitution, or supreme law, is the aggregate of fundamental principles or established precedents that constitute the legal basis of a polity, organization or other type of entity, and commonly determines how that entity is to be governed.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/constitution.jpg",
+      "title": "File:Constitution_de_l'an_XII._Page_1_-_Archives_Nationales_-_AE-II-1512.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Constitution_de_l%27an_XII._Page_1_-_Archives_Nationales_-_AE-II-1512.jpg",
+      "artist": "unknown",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "physics": {
+    "article": "Physics",
+    "url": "https://en.wikipedia.org/wiki/Physics",
+    "text": "Physics is the scientific study of matter, its fundamental constituents, its motion and behavior through space and time, and the related entities of energy and force.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "imageSkipped": "no page image"
+  },
+  "metallurgy": {
+    "article": "Metallurgy",
+    "url": "https://en.wikipedia.org/wiki/Metallurgy",
+    "text": "Metallurgy is a domain of materials science and engineering that studies the physical and chemical behavior of metallic elements, their inter-metallic compounds, and their mixtures, which are known as alloys.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/metallurgy.jpg",
+      "title": "File:Processing_gold.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Processing_gold.jpg",
+      "artist": "Allen Drebert",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "military_tradition": {
+    "article": "Military tradition",
+    "url": "https://en.wikipedia.org/wiki/Military_tradition",
+    "text": "Military traditions are customs, symbols, ceremonies and practices through which an armed force, service or unit preserves selected parts of its past. They include distinctive uniforms, insignia, drill, military music, commemorations and unit histories.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/military_tradition.jpg",
+      "title": "File:Pionnier-legion.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Pionnier-legion.JPG",
+      "artist": "davric",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "education": {
+    "article": "Education",
+    "url": "https://en.wikipedia.org/wiki/Education",
+    "text": "Education is the transmission of knowledge and skills and the development of character traits. Formal education happens in a complex institutional framework, like public schools.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/education.jpg",
+      "title": "File:Schoolgirls_in_Bamozai.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Schoolgirls_in_Bamozai.JPG",
+      "artist": "Capt. John Severns, U.S. Air Force",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "steam": {
+    "article": "Steam engine",
+    "url": "https://en.wikipedia.org/wiki/Steam_engine",
+    "text": "A steam engine is a heat engine that performs mechanical work using steam as its working fluid. The steam engine uses the force produced by steam pressure to push a piston back and forth inside a cylinder.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/steam.jpg",
+      "title": "File:Steam_locomotive_gear_(JŽ_06-018;_Slovenia).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Steam_locomotive_gear_(J%C5%BD_06-018;_Slovenia).jpg",
+      "artist": "Petar Milošević",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "chemistry": {
+    "article": "Chemistry",
+    "url": "https://en.wikipedia.org/wiki/Chemistry",
+    "text": "Chemistry is the scientific study of the properties and behavior of matter. It is a physical science within the natural sciences that studies matter: composition, structure, properties, behavior and the changes they undergo during reactions with other substances.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/chemistry.png",
+      "title": "File:Reaction_Coordinate_Diagram.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Reaction_Coordinate_Diagram.svg",
+      "artist": "Grasso Luigi",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "railroad": {
+    "article": "Rail transport",
+    "url": "https://en.wikipedia.org/wiki/Rail_transport",
+    "text": "Rail transport is a mode of transport using wheeled vehicles running on tracks, which usually consist of two parallel steel rails. Rail transport is one of the two primary means of land transport, next to road transport.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/railroad.jpg",
+      "title": "File:Alaska_Railroad_oil_train_at_Nenna.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Alaska_Railroad_oil_train_at_Nenna.jpg",
+      "artist": "Carl Chapman from Phoenix",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  "industrialization": {
+    "article": "Industrial Revolution",
+    "url": "https://en.wikipedia.org/wiki/Industrial_Revolution",
+    "text": "The Industrial Revolution, sometimes called the First Industrial Revolution in contrast to the subsequent Second Industrial Revolution, was a transitional period of the global economy toward more widespread, efficient and stable manufacturing processes, succeeding the Second Agricultural Revolution.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/industrialization.jpg",
+      "title": "File:Powerloom_weaving_in_1835.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Powerloom_weaving_in_1835.jpg",
+      "artist": "Illustrator T. Allom, Engraver J. Tingle",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "electricity": {
+    "article": "Electricity",
+    "url": "https://en.wikipedia.org/wiki/Electricity",
+    "text": "Electricity is the set of physical phenomena associated with the presence and motion of matter possessing an electric charge. Electricity is related to magnetism, both being part of the phenomenon of electromagnetism, as described by Maxwell's equations.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/electricity.jpg",
+      "title": "File:London_MMB_»1E6_Lightning.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:London_MMB_%C2%BB1E6_Lightning.jpg",
+      "artist": "mattbuck (category)",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  "rifling": {
+    "article": "Rifling",
+    "url": "https://en.wikipedia.org/wiki/Rifling",
+    "text": "Rifling is the term for helical grooves machined into the internal surface of a firearm's barrel for imparting a spin to the fired projectile to improve its aerodynamic stability and accuracy.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/rifling.jpg",
+      "title": "File:105mm_tank_gun_Rifling.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:105mm_tank_gun_Rifling.jpg",
+      "artist": "baku13",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "medicine": {
+    "article": "Medicine",
+    "url": "https://en.wikipedia.org/wiki/Medicine",
+    "text": "Medicine is the science and practice of caring for patients, managing the diagnosis, prognosis, prevention, treatment and palliation of their injury or disease, while promoting their health.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/medicine.jpg",
+      "title": "File:The_Doctor_Luke_Fildes_crop.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Doctor_Luke_Fildes_crop.jpg",
+      "artist": "Luke Fildes",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "combustion": {
+    "article": "Internal combustion engine",
+    "url": "https://en.wikipedia.org/wiki/Internal_combustion_engine",
+    "text": "An internal combustion engine is a heat engine in which the combustion of a fuel occurs with an oxidizer in a combustion chamber that is an integral part of the working fluid flow circuit.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/combustion.jpg",
+      "title": "File:Four_stroke_engine_diagram.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Four_stroke_engine_diagram.jpg",
+      "artist": "User:Wapcaplet",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  "ideologies": {
+    "article": "Ideology",
+    "url": "https://en.wikipedia.org/wiki/Ideology",
+    "text": "An ideology is a set of ideals, values, or beliefs that is attributed to a person or group of people, especially those held for reasons that are not purely about belief in certain knowledge, and in which \"practical elements are as prominent as theoretical ones\".",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "imageSkipped": "no page image"
+  },
+  "radio": {
+    "article": "Radio",
+    "url": "https://en.wikipedia.org/wiki/Radio",
+    "text": "Radio is the technology of communicating using radio waves. Radio waves are electromagnetic waves of frequency between 3 hertz and 300 gigahertz.",
+    "shortened": true,
+    "textLicense": {
+      "name": "CC BY-SA 4.0",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    "image": {
+      "file": "techs/radio.jpg",
+      "title": "File:Radio_towers_on_Sandia_Peak_-_closeup.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Radio_towers_on_Sandia_Peak_-_closeup.jpg",
+      "artist": "Maveric149 (Daniel Mayer)",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  }
+}
