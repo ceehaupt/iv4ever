@@ -13,3 +13,4 @@ dist-server/
 
 # Local configuration (login for the game server etc.)
 .env
+/.claude/launch.json
