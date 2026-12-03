@@ -1,12 +1,14 @@
+import { t } from '../i18n';
+import { techName } from '../i18n/rules';
+import { say } from '../i18n/say';
 import type { DiplomacyView, VictoryView } from '../protocol';
 import { toCss } from '../render/color';
 import { emblemUrl } from '../render/emblems';
 import { playerColor } from '../render/palette';
 import type { Proposal, TradeItem } from '../sim/diplomacy';
-import { TECHS } from '../sim/rules/techs';
-import { CULTURE_CITIES, CULTURE_PER_CITY, DOMINATION_LAND, DOMINATION_POP, VICTORY_NAMES } from '../sim/victory';
+import { CULTURE_CITIES, CULTURE_PER_CITY, DOMINATION_LAND, DOMINATION_POP } from '../sim/victory';
 import { confirmAction } from './actionModal';
-import { bindWindowFocus, gameHeader, gameIcon, replaceWindowContents } from './gameChrome';
+import { bindWindowFocus, escapeUi, gameHeader, gameIcon, replaceWindowContents, victoryName } from './gameChrome';
 
 export interface DiploHandlers {
   onDeclareWar(civ: number): void;
@@ -15,10 +17,11 @@ export interface DiploHandlers {
   onCancelAlliance(civ: number): void;
 }
 
-const pct = (v: number) => `${Math.round(v * 100)}%`;
+const pct = (v: number) => t('ui.percent', { n: Math.round(v * 100) });
 
 function powerLabel(r: number): string {
-  return r > 1.5 ? 'much stronger' : r > 1.1 ? 'stronger' : r > 0.9 ? 'equal' : r > 0.6 ? 'weaker' : 'much weaker';
+  return r > 1.5 ? t('diploPanel.powerMuchStronger') : r > 1.1 ? t('diploPanel.powerStronger') : r > 0.9 ? t('diploPanel.powerEqual')
+    : r > 0.6 ? t('diploPanel.powerWeaker') : t('diploPanel.powerMuchWeaker');
 }
 
 /** Diplomacy overview (K): relations, offers, trade, victory progress. */
@@ -33,6 +36,15 @@ export class DiploPanel {
 
   /** A player's leader portrait (URL and image credit) – undefined = none (raiders, no free image). */
   faceOf: (player: number) => { url: string; credit: string } | undefined = () => undefined;
+
+  /** A player's name in the reader's language (from the game view); undefined = the name the view sent. */
+  nameOf: (player: number) => string | undefined = () => undefined;
+
+  /** A leader's name in the reader's language; undefined = the name the view sent. */
+  leaderNameOf: (player: number) => string | undefined = () => undefined;
+
+  /** The reader's own player ID (ranking). */
+  me = -1;
 
   /** The player's emblem in their color, otherwise a color swatch (older save games, raiders). */
   private badge(player: number, cls: string): string {
@@ -50,17 +62,17 @@ export class DiploPanel {
   constructor(private readonly h: DiploHandlers) {
     bindWindowFocus(this.el);
     this.el.addEventListener('click', async (e) => {
-      const t = e.target as HTMLElement;
-      if (t === this.el || t.closest('[data-close]')) {
+      const target = e.target as HTMLElement;
+      if (target === this.el || target.closest('[data-close]')) {
         this.hide();
         return;
       }
-      const b = t.closest<HTMLElement>('[data-act]');
+      const b = target.closest<HTMLElement>('[data-act]');
       if (!b) return;
       const civ = Number(b.dataset.civ);
       switch (b.dataset.act) {
         case 'war':
-          if (await confirmAction({ title: 'Declare war?', message: 'Peace will end and your civilizations will become enemies.', confirmLabel: 'Declare war', cancelLabel: 'Stay at peace', danger: true })) h.onDeclareWar(civ);
+          if (await confirmAction({ title: t('diploPanel.confirmWar'), message: t('diploPanel.confirmWarText'), confirmLabel: t('diploPanel.declareWar'), cancelLabel: t('confirm.warCancel'), danger: true })) h.onDeclareWar(civ);
           break;
         case 'peace':
           h.onPropose(civ, { kind: 'peace' });
@@ -78,7 +90,7 @@ export class DiploPanel {
           h.onPropose(civ, { kind: 'alliance' });
           break;
         case 'cancel-alliance':
-          if (await confirmAction({ title: 'End this alliance?', message: 'Your partner will remember that you broke the alliance.', confirmLabel: 'End alliance', cancelLabel: 'Keep alliance', danger: true })) h.onCancelAlliance(civ);
+          if (await confirmAction({ title: t('diploPanel.confirmEndAlliance'), message: t('diploPanel.confirmEndAllianceText'), confirmLabel: t('diploPanel.endAlliance'), cancelLabel: t('diploPanel.keepAlliance'), danger: true })) h.onCancelAlliance(civ);
           break;
         case 'accept':
         case 'decline':
@@ -141,63 +153,67 @@ export class DiploPanel {
     const d = this.diplo;
     const v = this.victory;
     if (!d || !v) return;
+    const e = escapeUi;
+    const civName = (id: number, fallback: string) => this.nameOf(id) ?? fallback;
     const pending = d.pending
       .map((p) => {
         const civ = d.civs.find((c) => c.id === p.from);
-        return `<div class="pending">${civ ? this.badge(civ.id, 'small') : ''}<span>${civ?.name ?? 'Someone'} ${p.text}</span>
-          <button type="button" data-act="accept" data-id="${p.id}">Accept</button>
-          <button type="button" data-act="decline" data-id="${p.id}">Decline</button></div>`;
+        const name = civ ? civName(civ.id, civ.name) : t('diploPanel.someone');
+        return `<div class="pending">${civ ? this.badge(civ.id, 'small') : ''}<span>${e(t('diploPanel.pendingLine', { name, text: say(p.text) }))}</span>
+          <button type="button" data-act="accept" data-id="${p.id}">${e(t('diploPanel.accept'))}</button>
+          <button type="button" data-act="decline" data-id="${p.id}">${e(t('diploPanel.decline'))}</button></div>`;
       })
       .join('');
     const techOptions = (ids: number[]) =>
-      `<option value="">– none –</option>${ids.map((t) => `<option value="${t}">${TECHS[t].name}</option>`).join('')}`;
+      `<option value="">${e(t('diploPanel.none'))}</option>${ids.map((id) => `<option value="${id}">${e(techName(id))}</option>`).join('')}`;
     const civs = d.civs.length
       ? d.civs
           .map((c) => `
         <article class="civ">
           <header>
             ${this.badge(c.id, '')}${this.face(c.id)}
-            <strong>${c.name}</strong> <small>${c.leader}</small>
-            <span class="status ${c.war ? 'war' : 'peace'}">${c.war ? 'War' : c.alliance ? 'Alliance' : c.openBorders ? 'Peace · open borders' : 'Peace'}</span>
+            <strong>${e(civName(c.id, c.name))}</strong> <small>${e(this.leaderNameOf(c.id) ?? c.leader)}</small>
+            <span class="status ${c.war ? 'war' : 'peace'}">${e(c.war ? t('diploPanel.war') : c.alliance ? t('diploPanel.alliance') : c.openBorders ? t('diploPanel.peaceBorders') : t('diploPanel.peace'))}</span>
           </header>
-          <div class="facts">Attitude: <b>${c.attitudeLabel}</b> (${c.attitude >= 0 ? '+' : ''}${c.attitude}) · military: ${powerLabel(c.powerRatio)} · gold: ${c.gold}</div>
+          <div class="facts">${t('diploPanel.factsHtml', { attitude: e(say(c.attitudeLabel)), value: `${c.attitude >= 0 ? '+' : ''}${c.attitude}`, power: e(powerLabel(c.powerRatio)), gold: c.gold })}</div>
           <div class="actions">
             ${c.war
-              ? `<button type="button" data-act="peace" data-civ="${c.id}">Offer peace</button>`
+              ? `<button type="button" data-act="peace" data-civ="${c.id}">${e(t('diploPanel.offerPeace'))}</button>`
               : c.alliance
-                ? `<button type="button" data-act="cancel-alliance" data-civ="${c.id}" class="danger">Cancel alliance</button>`
-                : `<button type="button" data-act="war" data-civ="${c.id}" class="danger">Declare war</button>
+                ? `<button type="button" data-act="cancel-alliance" data-civ="${c.id}" class="danger">${e(t('diploPanel.cancelAlliance'))}</button>`
+                : `<button type="button" data-act="war" data-civ="${c.id}" class="danger">${e(t('diploPanel.declareWar'))}</button>
                  ${c.openBorders
-                    ? `<button type="button" data-act="alliance" data-civ="${c.id}">Offer alliance</button>`
-                    : `<button type="button" data-act="borders" data-civ="${c.id}">Offer open borders</button>`}`}
+                    ? `<button type="button" data-act="alliance" data-civ="${c.id}">${e(t('diploPanel.offerAlliance'))}</button>`
+                    : `<button type="button" data-act="borders" data-civ="${c.id}">${e(t('diploPanel.offerBorders'))}</button>`}`}
           </div>
           ${c.war ? '' : `<div class="trade" data-trade="${c.id}">
-            <label>I give <input class="give-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="give-tech">${techOptions(c.techsToGive)}</select></label>
-            <label>I get <input class="get-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="get-tech">${techOptions(c.techsToGet)}</select></label>
-            <button type="button" data-act="trade" data-civ="${c.id}">Propose trade</button>
-            <button type="button" data-act="demand" data-civ="${c.id}" title="Only &quot;I get&quot; counts – with nothing in return. Whoever refuses is angered; warlike leaders are then more likely to take up arms.">Demand</button>
+            <label>${e(t('diploPanel.give'))} <input class="give-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="give-tech">${techOptions(c.techsToGive)}</select></label>
+            <label>${e(t('diploPanel.get'))} <input class="get-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="get-tech">${techOptions(c.techsToGet)}</select></label>
+            <button type="button" data-act="trade" data-civ="${c.id}">${e(t('diploPanel.proposeTrade'))}</button>
+            <button type="button" data-act="demand" data-civ="${c.id}" title="${e(t('diploPanel.demandTitle'))}">${e(t('diploPanel.demand'))}</button>
           </div>`}
         </article>`)
           .join('')
-      : `<div class="diplomacy-empty">${gameIcon('compass')}<div><h3>A wider world awaits</h3><p>Explore the map to meet other civilizations. New encounters open the door to trade, alliances and diplomacy.</p></div></div>`;
+      : `<div class="diplomacy-empty">${gameIcon('compass')}<div><h3>${e(t('diploPanel.emptyTitle'))}</h3><p>${e(t('diploPanel.emptyText'))}</p></div></div>`;
     const pr = v.progress;
-    const ranking = v.ranking.map((r) => `<li${r.name === 'You' ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${r.name} – ${r.score}</li>`).join('');
+    const rankName = (r: { id: number; name: string }) => (r.id === this.me ? t('ui.you') : civName(r.id, r.name));
+    const ranking = v.ranking.map((r) => `<li${r.id === this.me ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${e(rankName(r))} – ${r.score}</li>`).join('');
     replaceWindowContents(this.el, `
       <div class="diplo-box panel ui-dialog">
-        ${gameHeader('Diplomacy', 'Build alliances. Shape the balance of power.', 'diplomacy')}
+        ${gameHeader(t('ui.diplomacy'), t('diploPanel.subtitle'), 'diplomacy')}
         <div class="window-content">
         ${pending ? `<section class="pendings">${pending}</section>` : ''}
         <section class="civs">${civs}</section>
         <section class="victory">
-          <h3>Victory conditions</h3>
+          <h3>${e(t('diploPanel.victoryConditions'))}</h3>
           <div class="victory-goals">
-            <article><span>${VICTORY_NAMES.domination}</span><strong>${pct(pr.landShare)} <small>of the world</small></strong><p>Control ${pct(DOMINATION_LAND)} of the land and ${pct(DOMINATION_POP)} of the population. Your population: ${pct(pr.popShare)}.</p><div class="goal-progress"><i style="width:${Math.min(100, 100 * Math.min(pr.landShare / DOMINATION_LAND, pr.popShare / DOMINATION_POP))}%"></i></div></article>
-            <article><span>${VICTORY_NAMES.culture}</span><strong>${pr.cultureCities} <small>/ ${CULTURE_CITIES} cities</small></strong><p>Bring ${CULTURE_CITIES} cities to ${CULTURE_PER_CITY} culture each.</p><div class="goal-progress"><i style="width:${Math.min(100, pr.cultureCities / CULTURE_CITIES * 100)}%"></i></div></article>
-            <article><span>${VICTORY_NAMES.score}</span><strong>${pr.score} <small>points</small></strong><p>Rank ${pr.rank}. ${pr.turnsLeft} turns remain until the final score at turn ${v.turnLimit}.</p></article>
-            <article><span>${VICTORY_NAMES.conquest}</span>${gameIcon('shield')}<p>Become the last civilization standing.</p></article>
+            <article><span>${e(victoryName('domination'))}</span><strong>${pct(pr.landShare)} <small>${e(t('diploPanel.ofWorld'))}</small></strong><p>${e(t('diploPanel.dominationText', { land: pct(DOMINATION_LAND), pop: pct(DOMINATION_POP), yours: pct(pr.popShare) }))}</p><div class="goal-progress"><i style="width:${Math.min(100, 100 * Math.min(pr.landShare / DOMINATION_LAND, pr.popShare / DOMINATION_POP))}%"></i></div></article>
+            <article><span>${e(victoryName('culture'))}</span><strong>${pr.cultureCities} <small>${e(t('diploPanel.ofCities', { n: CULTURE_CITIES }))}</small></strong><p>${e(t('diploPanel.cultureText', { n: CULTURE_CITIES, culture: CULTURE_PER_CITY }))}</p><div class="goal-progress"><i style="width:${Math.min(100, pr.cultureCities / CULTURE_CITIES * 100)}%"></i></div></article>
+            <article><span>${e(victoryName('score'))}</span><strong>${pr.score} <small>${e(t('victory.points', { n: pr.score }))}</small></strong><p>${e(t('diploPanel.scoreText', { rank: pr.rank, left: pr.turnsLeft, limit: v.turnLimit }))}</p></article>
+            <article><span>${e(victoryName('conquest'))}</span>${gameIcon('shield')}<p>${e(t('diploPanel.conquestText'))}</p></article>
           </div>
           <ol class="ranking">${ranking}</ol>
-        </section></div><footer class="ui-footer"><span>Agreements, trade and the race for victory.</span><button type="button" class="primary" data-close>Back to world</button></footer>
+        </section></div><footer class="ui-footer"><span>${e(t('diploPanel.footer'))}</span><button type="button" class="primary" data-close>${e(t('diploPanel.back'))}</button></footer>
       </div>`);
   }
 }

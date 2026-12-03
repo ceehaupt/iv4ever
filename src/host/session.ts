@@ -1,3 +1,4 @@
+import { isMsg } from '../i18n/msg';
 import type { TurnEvent } from '../sim/city';
 import { applyCommand, type Command, type CommandResult, endTurn, type GameState, handBackToHuman, handOverToAi } from '../sim/game';
 import type { GameMode } from '../protocol';
@@ -41,7 +42,8 @@ export class GameSession {
   constructor(public state: GameState, public mode: GameMode, meta?: SessionMeta) {
     if (meta) {
       for (const p of meta.ended) this.ended.add(p);
-      this.lastRoundEvents = meta.lastRoundEvents;
+      // Saved before messages were language-neutral (plain text): drop those.
+      this.lastRoundEvents = (meta.lastRoundEvents ?? []).filter((ev) => isMsg(ev.msg));
       this.turnSeconds = meta.turnSeconds;
       this.deadline = meta.deadline;
     }

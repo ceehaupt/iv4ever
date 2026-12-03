@@ -1,7 +1,10 @@
-import { CATEGORY_NAMES, DOCTRINES, type DoctrineCategory } from '../sim/rules/doctrines';
-import { TECHS } from '../sim/rules/techs';
+import { DOCTRINES, type DoctrineCategory } from '../sim/rules/doctrines';
 import type { ReligionView } from '../protocol';
 import { FAITH_TO_FOUND, TENETS, type TenetKey } from '../sim/religion';
+import { t } from '../i18n';
+import { msg } from '../i18n/msg';
+import * as N from '../i18n/rules';
+import { say } from '../i18n/say';
 import { confirmAction } from './actionModal';
 import { bindWindowFocus, escapeUi, gameHeader, replaceWindowContents } from './gameChrome';
 
@@ -17,20 +20,20 @@ export class DoctrinePanel {
   constructor(onChoose: (doctrine: number) => void, onFoundReligion: (tenet: TenetKey) => void) {
     bindWindowFocus(this.el);
     this.el.addEventListener('click', async (e) => {
-      const t = e.target as HTMLElement;
-      if (t === this.el || t.closest('[data-close]')) {
+      const target = e.target as HTMLElement;
+      if (target === this.el || target.closest('[data-close]')) {
         this.hide();
         return;
       }
-      if (t.closest('[data-act="found-religion"]')) {
+      if (target.closest('[data-act="found-religion"]')) {
         const tenet = (this.el.querySelector('#tenet') as HTMLSelectElement).value as TenetKey;
         onFoundReligion(tenet);
         return;
       }
-      const b = t.closest<HTMLElement>('[data-doctrine]');
+      const b = target.closest<HTMLElement>('[data-doctrine]');
       if (!b || b.hasAttribute('disabled')) return;
       const id = Number(b.dataset.doctrine);
-      if (await confirmAction({ title: `Adopt ${DOCTRINES[id].name}?`, message: 'Changing doctrine costs one turn of upheaval, with no research or gold income.', confirmLabel: 'Adopt doctrine', cancelLabel: 'Keep doctrine' })) onChoose(id);
+      if (await confirmAction({ title: t('doctrine.adopt', { name: N.doctrineName(id) }), message: t('doctrine.adoptText'), confirmLabel: t('doctrine.adoptOk'), cancelLabel: t('doctrine.adoptCancel') })) onChoose(id);
     });
   }
 
@@ -63,17 +66,20 @@ export class DoctrinePanel {
   private religionSection(): string {
     const r = this.religion;
     if (!r) return '';
+    // Founder: the reader ("you"), a met civilization (named as the view knows it) or an unknown one.
+    const founder = (x: ReligionView['religions'][number]) => x.own ? t('doctrine.founderYou')
+      : x.founder === null ? t('doctrine.founderUnknown') : say(msg('doctrine.founderName', { p: { player: x.founder } }));
     const list = r.religions.length
-      ? `<ul>${r.religions.map((x) => `<li><b>${x.name}</b> (founded by ${x.founder}) – ${x.tenet} · ${x.cities} ${x.cities === 1 ? 'city' : 'cities'}</li>`).join('')}</ul>`
-      : '<p class="hint">No religion founded yet.</p>';
+      ? `<ul>${r.religions.map((x) => `<li><b>${escapeUi(x.name)}</b> ${escapeUi(t('doctrine.foundedBy', { founder: founder(x) }))} – ${escapeUi(`${N.tenetName(x.tenet)}: ${N.tenetDescription(x.tenet)}`)} · ${t('doctrine.cities', { n: x.cities })}</li>`).join('')}</ul>`
+      : `<p class="hint">${t('doctrine.noReligion')}</p>`;
     const found = r.foundBlocker === null
-      ? `<div class="row"><label>Tenet <select id="tenet">${TENETS.map((t) => `<option value="${t.key}">${t.name} – ${t.description}</option>`).join('')}</select></label>
-         <button type="button" data-act="found-religion">Found religion</button></div>`
-      : `<p class="hint">Found a religion: ${r.foundBlocker}</p>`;
-    return `<section class="religion"><h3>Religion</h3>
-      <div class="religion-summary"><div><span>Faith</span><strong>${r.faith}</strong><small>+${r.faithPerTurn} per turn</small></div><div><span>State religion</span><strong>${escapeUi(r.state ?? 'None')}</strong><small>${FAITH_TO_FOUND} faith to found a religion</small></div></div>
+      ? `<div class="row"><label>${t('doctrine.tenet')} <select id="tenet">${TENETS.map((x) => `<option value="${x.key}">${escapeUi(`${N.tenetName(x.key)} – ${N.tenetDescription(x.key)}`)}</option>`).join('')}</select></label>
+         <button type="button" data-act="found-religion">${t('doctrine.foundReligion')}</button></div>`
+      : `<p class="hint">${escapeUi(t('doctrine.foundBlocked', { reason: say(r.foundBlocker) }))}</p>`;
+    return `<section class="religion"><h3>${t('doctrine.religion')}</h3>
+      <div class="religion-summary"><div><span>${t('doctrine.faith')}</span><strong>${r.faith}</strong><small>${t('doctrine.perTurn', { n: r.faithPerTurn })}</small></div><div><span>${t('doctrine.stateReligion')}</span><strong>${escapeUi(r.state ?? t('doctrine.none'))}</strong><small>${t('doctrine.faithToFound', { n: FAITH_TO_FOUND })}</small></div></div>
       ${found}${list}
-      <p class="hint">Cities spread their religion to their surroundings; missionaries (Theology) convert a city immediately.</p></section>`;
+      <p class="hint">${t('doctrine.spreadHint')}</p></section>`;
   }
 
   private render(): void {
@@ -87,17 +93,17 @@ export class DoctrinePanel {
             const isActive = this.active[slot] === id;
             return `<button type="button" aria-pressed="${isActive}" class="tech ${isActive ? 'current' : available ? 'available' : 'locked'}" data-doctrine="${id}"
               ${available && !isActive && !this.upheaval ? '' : 'disabled'}>
-              <strong>${d.name}</strong><small>${isActive ? 'In effect' : available ? 'Available' : `Requires ${TECHS[d.tech!].name}`}</small>
-              <span class="unlocks">${d.description}</span></button>`;
+              <strong>${escapeUi(N.doctrineName(id))}</strong><small>${isActive ? t('doctrine.inEffect') : available ? t('doctrine.available') : escapeUi(t('doctrine.requires', { tech: N.techName(d.tech!) }))}</small>
+              <span class="unlocks">${escapeUi(N.doctrineDescription(id))}</span></button>`;
           })
           .join('');
-        return `<div class="tier"><h3>${CATEGORY_NAMES[cat]}</h3>${opts}</div>`;
+        return `<div class="tier"><h3>${escapeUi(N.doctrineCategoryName(cat))}</h3>${opts}</div>`;
       })
       .join('');
     replaceWindowContents(this.el, `<div class="tech-box panel doctrine-box ui-dialog">
-      ${gameHeader('Doctrines and religion', 'The ideas and beliefs that shape your civilization.', 'doctrines')}
+      ${gameHeader(t('doctrine.title'), t('doctrine.subtitle'), 'doctrines')}
       <div class="window-content">
       <div class="tiers doctrines">${cols}</div>
-      ${this.religionSection()}</div><footer class="ui-footer"><span>${this.upheaval ? 'Upheaval in progress. Choose again next turn.' : 'Changing doctrine costs one turn of upheaval.'}</span><button type="button" class="primary" data-close>Back to world</button></footer></div>`);
+      ${this.religionSection()}</div><footer class="ui-footer"><span>${this.upheaval ? t('doctrine.upheaval') : t('doctrine.changeCost')}</span><button type="button" class="primary" data-close>${t('doctrine.back')}</button></footer></div>`);
   }
 }

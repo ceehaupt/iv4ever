@@ -37,7 +37,7 @@ describe('aviation', () => {
     expect(res.combats!.length).toBe(1);
     expect(target.hp).toBeLessThan(100);
     expect(b.hp).toBe(100); // no resistance from the ground
-    expect(() => applyCommand(s, HUMAN, { type: 'airStrike', unit: b.id, target: T(12, 6) })).toThrow('already flown a mission');
+    expect(() => applyCommand(s, HUMAN, { type: 'airStrike', unit: b.id, target: T(12, 6) })).toThrow('blocker.airFlown');
   });
 
   it('not possible out of range or against empty tiles', () => {
@@ -45,8 +45,8 @@ describe('aviation', () => {
     const f = addUnit(s, HUMAN, UnitTypeId.Fighter, T(10, 1));
     addUnit(s, 1, UnitTypeId.Infantry, T(2, 9));
     see(s);
-    expect(() => applyCommand(s, HUMAN, { type: 'airStrike', unit: f.id, target: T(2, 9) })).toThrow('Out of range');
-    expect(() => applyCommand(s, HUMAN, { type: 'airStrike', unit: f.id, target: T(11, 2) })).toThrow('No target');
+    expect(() => applyCommand(s, HUMAN, { type: 'airStrike', unit: f.id, target: T(2, 9) })).toThrow('blocker.airOutOfRange');
+    expect(() => applyCommand(s, HUMAN, { type: 'airStrike', unit: f.id, target: T(11, 2) })).toThrow('blocker.airNoTarget');
   });
 
   it('interceptors and anti-air damage the attacker; each fighter intercepts only once per turn', () => {
@@ -88,7 +88,7 @@ describe('aviation', () => {
       applyCommand(s, HUMAN, { type: 'rebase', unit: x.id, target: carrier.tile });
     }
     const extra = addUnit(s, HUMAN, UnitTypeId.Fighter, T(10, 1));
-    expect(() => applyCommand(s, HUMAN, { type: 'rebase', unit: extra.id, target: carrier.tile })).toThrow('free slot');
+    expect(() => applyCommand(s, HUMAN, { type: 'rebase', unit: extra.id, target: carrier.tile })).toThrow('blocker.airBase');
     // Sink the carrier (AI bomber).
     carrier.hp = 1;
     // The fighters aboard would intercept the attacker – for this part they have already flown.

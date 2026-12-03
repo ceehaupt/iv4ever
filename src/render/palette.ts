@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Feature, Relief, Terrain } from '../sim/rules/terrain';
 import { mix } from './color';
 
@@ -30,6 +31,14 @@ export const PLAYER_COLOR_NAMES: readonly string[] = [
   'Red', 'Blue', 'Yellow', 'Violet', 'Green', 'Orange', 'Turquoise', 'Pink', 'White', 'Brown', 'Light green', 'Navy blue',
   'Lavender', 'Gray', 'Dark red', 'Salmon', 'Dark green', 'Sky blue',
 ];
+const COLOR_KEYS = ['red', 'blue', 'yellow', 'violet', 'green', 'orange', 'turquoise', 'pink', 'white', 'brown', 'lightGreen', 'navy',
+  'lavender', 'gray', 'darkRed', 'salmon', 'darkGreen', 'skyBlue'] as const;
+
+/** Name of a player color (palette slot) in the current language; PLAYER_COLOR_NAMES stays English (stories). */
+export function playerColorName(slot: number): string {
+  const key = COLOR_KEYS[slot];
+  return key ? t(`color.${key}`) : PLAYER_COLOR_NAMES[slot] ?? '';
+}
 export const BARBARIAN_COLOR = 0x2a2a2e;
 
 let barbarianId = -1;

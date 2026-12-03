@@ -1,5 +1,8 @@
+import { fmtDate, t } from '../i18n';
+import { difficultyName, leaderName, peopleName } from '../i18n/rules';
 import { type ChatLine, type GameSummary, type LobbyView, type NewGameOptions, type SeatChoice, type SeatInfo, type SessionInfo, TURN_TIMES } from '../protocol';
-import { DIFFICULTY_NAMES, PERSONAS } from '../sim/rules/leaders';
+import { type Difficulty, DIFFICULTY_NAMES, PERSONAS } from '../sim/rules/leaders';
+import { mapSizeName, scriptName } from './hud';
 import { MAP_SIZES } from '../sim/mapSizes';
 import { slotColor } from '../render/palette';
 import { emblemUrl } from '../render/emblems';
@@ -27,18 +30,27 @@ export interface OnlineHandlers {
   onHandOver(seat: number): void;
 }
 
-const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const turnLabel = (s: number) => TURN_TIMES.find(([v]) => v === s)?.[1] ?? `${s} s`;
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** Turn time ("5 minutes", "24 hours") in the current language. */
+export function turnLabel(s: number): string {
+  if (s <= 0) return t('online.noTimeLimit');
+  if (s < 3600) return t('online.minutes', { n: Math.round(s / 60) });
+  if (s < 48 * 3600) return t('online.hours', { n: Math.round(s / 3600) });
+  return t('online.days', { n: Math.round(s / 86400) });
+}
+const TURN_OPTIONS = (): readonly (readonly [number, string])[] => TURN_TIMES.map(([s]) => [s, turnLabel(s)] as const);
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const select = (id: string, label: string, entries: readonly (readonly [string | number, string])[], value: string | number, disabled = false) =>
-  `<label for="${id}">${label}<select id="${id}"${disabled ? ' disabled' : ''}>${entries.map(([v, t]) => `<option value="${esc(String(v))}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  `<label for="${id}">${esc(label)}<select id="${id}"${disabled ? ' disabled' : ''}>${entries.map(([v, text]) => `<option value="${esc(String(v))}"${String(v) === String(value) ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+/** Civilization name of a seat choice (custom name, otherwise in the current language). */
+const civOf = (c: SeatChoice) => c.peopleName || (c.leader !== undefined && PERSONAS[c.leader] ? peopleName(c.leader) : t('newGame.randomCiv'));
 
 /** Remaining time, readable: "3:12", "5 h", "2 days". */
 export function formatLeft(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   if (s < 3600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  if (s < 48 * 3600) return `${Math.ceil(s / 3600)} h`;
-  return `${Math.round(s / 86400)} days`;
+  if (s < 48 * 3600) return t('online.leftHours', { n: Math.ceil(s / 3600) });
+  return t('online.leftDays', { n: Math.round(s / 86400) });
 }
 
 /** Online front door, pre-game meeting room, and running game's player overview. */
@@ -157,9 +169,9 @@ export class OnlinePanel {
     const advanced = this.el.querySelector<HTMLDetailsElement>('.world-advanced')?.open;
     const history = this.el.querySelector<HTMLDetailsElement>('.leader-history')?.open;
     this.el.innerHTML = `<div class="online-shell ui-dialog" role="dialog" aria-modal="true" aria-labelledby="online-title">
-      <header class="online-header ui-header"><div class="online-heading ui-heading"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><circle cx="12" cy="10" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M4 27v-3a8 8 0 0 1 16 0v3M21 6a4 4 0 0 1 0 8m2 4a7 7 0 0 1 5 7v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><div><h2 id="online-title">${this.choosingCivilization ? 'Choose your civilization' : this.lobby ? 'Game lobby' : this.session ? 'Players' : 'Online lobby'}</h2><p>${this.choosingCivilization ? 'Choose your people. Write their next chapter.' : this.lobby ? 'Meet your players. Make your plans.' : this.session ? 'Your fellow civilizations.' : 'Gather your players. Build a world together.'}</p></div></div>
-        <span class="connection ${this.connected ? 'is-connected' : ''}"><i aria-hidden="true"></i>${this.connected ? 'Connected to server' : 'Connecting to server…'}</span>
-        <button type="button" data-act="${this.choosingCivilization ? 'civilization-back' : this.session ? 'resume' : 'menu'}" class="ui-close" aria-label="${this.choosingCivilization ? 'Back to lobby' : this.session ? 'Back to game' : 'Back to main menu'}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
+      <header class="online-header ui-header"><div class="online-heading ui-heading"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><circle cx="12" cy="10" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M4 27v-3a8 8 0 0 1 16 0v3M21 6a4 4 0 0 1 0 8m2 4a7 7 0 0 1 5 7v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><div><h2 id="online-title">${esc(this.choosingCivilization ? t('online.chooseCiv') : this.lobby ? t('online.gameLobby') : this.session ? t('ui.players') : t('title.online'))}</h2><p>${esc(this.choosingCivilization ? t('online.chooseCivSub') : this.lobby ? t('online.lobbySub') : this.session ? t('online.sessionSub') : t('title.onlineDetail'))}</p></div></div>
+        <span class="connection ${this.connected ? 'is-connected' : ''}"><i aria-hidden="true"></i>${esc(this.connected ? t('online.connected') : t('online.connecting'))}</span>
+        <button type="button" data-act="${this.choosingCivilization ? 'civilization-back' : this.session ? 'resume' : 'menu'}" class="ui-close" aria-label="${esc(this.choosingCivilization ? t('online.backToLobby') : this.session ? t('online.backToGame') : t('online.backToMenu'))}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></header>
       <p class="online-status" role="status" aria-live="polite"${this.status ? '' : ' hidden'}>${esc(this.status)}</p>
       <div class="online-content ${this.choosingCivilization ? 'has-civilization' : this.lobby ? 'has-lobby' : this.session ? 'has-session' : 'has-home'}">${this.lobby ? this.choosingCivilization ? this.renderCivilization(this.lobby) : this.renderLobby(this.lobby) : this.session ? this.renderSession(this.session) : this.renderHome()}</div>
       ${this.renderFooter()}
@@ -182,35 +194,36 @@ export class OnlinePanel {
   }
 
   private renderHome(): string {
-    return `<div class="online-intro"><label class="online-identity" for="onlinename">Your player name<input id="onlinename" value="${esc(this.name)}" maxlength="24" autocomplete="nickname" placeholder="What should we call you?" /></label><p>No account needed.<br />Your seats stay in this browser.</p></div>
-      <div class="online-home-grid"><section class="online-host"><div class="online-host-settings"><div class="section-heading"><h2>Host a new world</h2><span>You set the stage</span></div>
+    return `<div class="online-intro"><label class="online-identity" for="onlinename">${esc(t('online.playerName'))}<input id="onlinename" value="${esc(this.name)}" maxlength="24" autocomplete="nickname" placeholder="${esc(t('online.namePlaceholder'))}" /></label><p>${t('online.noAccountHtml')}</p></div>
+      <div class="online-home-grid"><section class="online-host"><div class="online-host-settings"><div class="section-heading"><h2>${esc(t('online.hostTitle'))}</h2><span>${esc(t('online.hostSub'))}</span></div>
         ${this.worldSettings(this.options, false)}</div>
-        <div class="host-launch"><button type="button" data-act="create" class="primary"${this.connected ? '' : ' disabled'}>Create lobby</button><p>Invite friends before starting.<br />Unclaimed civilizations are played by the AI.</p></div></section>
-      <div class="online-home-side"><section class="online-join${this.code ? ' invited' : ''}"><h2>${this.code ? 'You’re invited' : 'Join your friends'}</h2><p>Have an invite? Enter the 8-character lobby code.</p>
-        <form id="onlinejoin"><label class="visually-hidden" for="onlinecode">Game code</label><input id="onlinecode" placeholder="ABCD2345" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(this.code)}" /><button type="submit" class="primary"${this.connected ? '' : ' disabled'}>Join lobby</button></form></section>
-      <section class="online-games"><div class="section-heading"><h2>My games</h2><button type="button" data-act="refresh" class="quiet">Refresh</button></div>
+        <div class="host-launch"><button type="button" data-act="create" class="primary"${this.connected ? '' : ' disabled'}>${esc(t('online.createLobby'))}</button><p>${t('online.createHintHtml')}</p></div></section>
+      <div class="online-home-side"><section class="online-join${this.code ? ' invited' : ''}"><h2>${esc(this.code ? t('online.invited') : t('online.joinFriends'))}</h2><p>${esc(t('online.joinHint'))}</p>
+        <form id="onlinejoin"><label class="visually-hidden" for="onlinecode">${esc(t('online.gameCode'))}</label><input id="onlinecode" placeholder="ABCD2345" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(this.code)}" /><button type="submit" class="primary"${this.connected ? '' : ' disabled'}>${esc(t('online.joinLobby'))}</button></form></section>
+      <section class="online-games"><div class="section-heading"><h2>${esc(t('online.myGames'))}</h2><button type="button" data-act="refresh" class="quiet">${esc(t('online.refresh'))}</button></div>
         ${this.games.length ? `<ul class="games">${this.games.map((g) => this.gameEntry(g)).join('')}</ul>`
-          : '<div class="games-empty"><span aria-hidden="true">⚑</span><h3>Your next chapter awaits</h3><p>Create a lobby or join a friend. Your games will be waiting here when you return.</p></div>'}
+          : `<div class="games-empty"><span aria-hidden="true">⚑</span><h3>${esc(t('online.noGamesTitle'))}</h3><p>${esc(t('online.noGamesText'))}</p></div>`}
       </section></div></div>`;
   }
 
   private renderFooter(): string {
     const lobby = this.lobby;
-    if (lobby && this.choosingCivilization) return `<footer class="online-footer civilization-footer ui-footer"><span>Your choices apply immediately to your seat.</span><div class="ui-footer-actions"><button type="button" data-act="civilization-back" class="primary">Back to lobby</button></div></footer>`;
+    if (lobby && this.choosingCivilization) return `<footer class="online-footer civilization-footer ui-footer"><span>${esc(t('online.choicesApply'))}</span><div class="ui-footer-actions"><button type="button" data-act="civilization-back" class="primary">${esc(t('online.backToLobby'))}</button></div></footer>`;
     if (lobby) {
       const ai = Math.max(0, lobby.options.players - lobby.seats.length);
-      return `<footer class="online-footer ui-footer"><span>${lobby.seats.length} human ${lobby.seats.length === 1 ? 'player' : 'players'}${ai ? ` + ${ai} AI civilizations` : ''}. Everyone enters the world together.</span><div class="ui-footer-actions"><button type="button" data-act="leave">Leave lobby</button>${lobby.creator ? `<button type="button" data-act="start" class="primary"${this.connected ? '' : ' disabled'}>Start game</button>` : '<span class="waiting-host">Waiting for the host to start</span>'}</div></footer>`;
+      return `<footer class="online-footer ui-footer"><span>${esc(t('online.tableSummary', { humans: lobby.seats.length, ai }))}</span><div class="ui-footer-actions"><button type="button" data-act="leave">${esc(t('online.leaveLobby'))}</button>${lobby.creator ? `<button type="button" data-act="start" class="primary"${this.connected ? '' : ' disabled'}>${esc(t('newGame.start'))}</button>` : `<span class="waiting-host">${esc(t('online.waitingHost'))}</span>`}</div></footer>`;
     }
-    return `<footer class="online-footer ui-footer"><a class="online-brand game-wordmark" href="#" data-act="menu" aria-label="IV4ever main menu"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</a><span>Games save automatically on the server.</span><div class="ui-footer-actions"><button type="button" data-act="${this.session ? 'resume' : 'menu'}"${this.session ? ' class="primary"' : ''}>${this.session ? 'Back to game' : 'Main menu'}</button></div></footer>`;
+    return `<footer class="online-footer ui-footer"><a class="online-brand game-wordmark" href="#" data-act="menu" aria-label="${esc(t('online.brandAria'))}"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</a><span>${esc(t('online.autoSave'))}</span><div class="ui-footer-actions"><button type="button" data-act="${this.session ? 'resume' : 'menu'}"${this.session ? ' class="primary"' : ''}>${esc(this.session ? t('online.backToGame') : t('ui.mainMenuShort'))}</button></div></footer>`;
   }
 
   private gameEntry(g: GameSummary): string {
-    const state = g.status === 'lobby' ? 'In the lobby' : g.status === 'finished' ? 'Finished' : `Turn ${g.turn}`;
-    return `<li><div class="game-entry-heading"><b>${esc(g.gameId)}</b><span class="game-state${g.yourTurn ? ' your-turn' : ''}">${g.yourTurn ? 'Your turn' : state}</span></div>
-      <p>${esc(g.players.join(', '))}</p><small>${g.status === 'running' ? `${state} · ${g.yourTurn ? 'Ready for your orders' : `Waiting for ${esc(g.waitingFor.join(', ') || 'other players')}`}${g.deadline ? ` · ${formatLeft(g.deadline - Date.now())} left` : ''}` : g.status === 'lobby' ? 'Choose a civilization and meet your players' : 'This world’s history is complete'}</small>
-      <div class="game-entry-actions"><button type="button" data-act="open" data-game="${esc(g.gameId)}">${g.status === 'lobby' ? 'Enter lobby' : 'Open game'}</button>
-        <button type="button" data-act="seatlink" data-game="${esc(g.gameId)}" class="quiet" title="Private link to your seat on another device">Seat link</button>
-        <button type="button" data-act="forget" data-game="${esc(g.gameId)}" class="quiet" aria-label="Remove game ${esc(g.gameId)}">Remove</button></div></li>`;
+    const state = g.status === 'lobby' ? t('online.inLobby') : g.status === 'finished' ? t('online.finished') : t('hud.turn', { turn: g.turn });
+    const running = `${state} · ${g.yourTurn ? t('online.readyForOrders') : g.waitingFor.length ? t('online.waitingForNames', { names: g.waitingFor.join(', ') }) : t('online.waitingForOthers')}${g.deadline ? ` · ${t('online.timeLeft', { left: formatLeft(g.deadline - Date.now()) })}` : ''}`;
+    return `<li><div class="game-entry-heading"><b>${esc(g.gameId)}</b><span class="game-state${g.yourTurn ? ' your-turn' : ''}">${esc(g.yourTurn ? t('online.yourTurn') : state)}</span></div>
+      <p>${esc(g.players.join(', '))}</p><small>${esc(g.status === 'running' ? running : g.status === 'lobby' ? t('online.lobbyEntryHint') : t('online.finishedHint'))}</small>
+      <div class="game-entry-actions"><button type="button" data-act="open" data-game="${esc(g.gameId)}">${esc(g.status === 'lobby' ? t('online.enterLobby') : t('online.openGame'))}</button>
+        <button type="button" data-act="seatlink" data-game="${esc(g.gameId)}" class="quiet" title="${esc(t('online.seatLinkTitle'))}">${esc(t('online.seatLink'))}</button>
+        <button type="button" data-act="forget" data-game="${esc(g.gameId)}" class="quiet" aria-label="${esc(t('online.removeGameAria', { code: g.gameId }))}">${esc(t('online.remove'))}</button></div></li>`;
   }
 
   private worldSettings(o: NewGameOptions, inLobby: boolean): string {
@@ -218,18 +231,19 @@ export class OnlinePanel {
     const readonly = inLobby && !this.lobby?.creator;
     const disabled = readonly || (inLobby && !this.connected);
     const seats = inLobby ? this.lobby?.seats.length ?? 1 : 1;
-    return `<div class="world-preview" aria-hidden="true"><div class="world-topography"></div><span>${esc(size.name)} world</span><small>${o.width} × ${o.height} hexes</small></div>
+    const levels: [string, string][] = [['low', t('online.low')], ['normal', t('online.normal')], ['high', t('online.high')]];
+    return `<div class="world-preview" aria-hidden="true"><div class="world-topography"></div><span>${esc(t('online.worldOfSize', { size: mapSizeName(size.key) }))}</span><small>${esc(t('online.hexes', { w: o.width, h: o.height }))}</small></div>
       <div class="world-fields">
-      ${select('onlinesize', 'World size', MAP_SIZES.filter((s) => s.players >= seats).map((s) => [s.key, `${s.name} · ${s.players} civilizations`]), size.key, disabled)}
-      ${select('onlinescript', 'Land & sea', [['continents', 'Continents'], ['pangaea', 'Pangaea'], ['archipelago', 'Archipelago']], o.script, disabled)}
-      ${select('onlineturn', 'Time per turn', TURN_TIMES, inLobby ? this.lobby!.turnSeconds : this.turnSeconds, disabled)}
-      </div><details class="world-advanced"><summary>World & game rules</summary><div class="world-fields">
-      ${select('onlinesea', 'Sea level', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], o.seaLevel, disabled)}
-      ${select('onlineclimate', 'Climate', [['cool', 'Cool'], ['temperate', 'Temperate'], ['warm', 'Warm']], o.climate, disabled)}
-      ${select('onlineresources', 'Resources', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], o.resources ?? 'normal', disabled)}
-      ${select('onlinedifficulty', 'AI difficulty', Object.entries(DIFFICULTY_NAMES), o.difficulty, disabled)}
-      ${select('onlineelimination', 'Eliminated when', [['cities', 'No cities remain'], ['units', 'No cities or units remain']], o.elimination ?? 'cities', disabled)}
-      </div></details>${readonly ? '<p class="hint">The host chooses the world and turn time.</p>' : ''}`;
+      ${select('onlinesize', t('newGame.size'), MAP_SIZES.filter((s) => s.players >= seats).map((s) => [s.key, t('newGame.sizeOption', { name: mapSizeName(s.key), n: s.players })]), size.key, disabled)}
+      ${select('onlinescript', t('newGame.script'), (['continents', 'pangaea', 'archipelago'] as const).map((s) => [s, scriptName(s)]), o.script, disabled)}
+      ${select('onlineturn', t('online.turnTime'), TURN_OPTIONS(), inLobby ? this.lobby!.turnSeconds : this.turnSeconds, disabled)}
+      </div><details class="world-advanced"><summary>${esc(t('online.rules'))}</summary><div class="world-fields">
+      ${select('onlinesea', t('newGame.sea'), levels, o.seaLevel, disabled)}
+      ${select('onlineclimate', t('newGame.climate'), [['cool', t('online.cool')], ['temperate', t('online.temperate')], ['warm', t('online.warm')]], o.climate, disabled)}
+      ${select('onlineresources', t('newGame.resources'), levels, o.resources ?? 'normal', disabled)}
+      ${select('onlinedifficulty', t('newGame.difficulty'), (Object.keys(DIFFICULTY_NAMES) as Difficulty[]).map((d) => [d, difficultyName(d)]), o.difficulty, disabled)}
+      ${select('onlineelimination', t('online.eliminatedWhen'), [['cities', t('online.elimCities')], ['units', t('online.elimUnits')]], o.elimination ?? 'cities', disabled)}
+      </div></details>${readonly ? `<p class="hint">${esc(t('online.hostChooses'))}</p>` : ''}`;
   }
 
   private seatRow(x: SeatInfo, seat: number, running = false, creator = false): string {
@@ -237,36 +251,36 @@ export class OnlinePanel {
     const color = x.choice.color ?? x.choice.leader;
     const badge = p ? `<img src="${emblemUrl(x.choice.leader!, slotColor(color!))}" alt="" />` : '<span aria-hidden="true">?</span>';
     return `<li class="${x.seat === seat ? 'own-seat' : ''}"><div class="seat-emblem"${color !== undefined ? ` style="--seat-color:${hex(slotColor(color))}"` : ''}>${badge}</div>
-      <div class="seat-name"><strong>${esc(x.name)}${x.seat === seat ? ' <small>You</small>' : ''}${x.seat === 0 ? ' <small>Host</small>' : ''}</strong><span>${esc(x.choice.peopleName || p?.people || 'Random civilization')}${p && x.choice.ruler !== undefined ? ` · ${esc(p.leaders[x.choice.ruler]?.name ?? '')}` : ''}</span></div>
-      <span class="seat-presence ${x.connected ? 'present' : ''}"><i aria-hidden="true"></i>${running ? x.ai ? 'AI control' : x.ended ? 'Turn ended' : x.connected ? 'Playing' : 'Away' : x.connected ? 'In lobby' : 'Away'}</span>
-      ${running && creator && !x.connected && !x.ai && x.seat !== seat ? `<button type="button" data-act="handover" data-seat="${x.seat}" class="quiet">Let AI play</button>` : ''}</li>`;
+      <div class="seat-name"><strong>${esc(x.name)}${x.seat === seat ? ` <small>${esc(t('ui.you'))}</small>` : ''}${x.seat === 0 ? ` <small>${esc(t('online.host'))}</small>` : ''}</strong><span>${esc(civOf(x.choice))}${p && x.choice.ruler !== undefined && p.leaders[x.choice.ruler] ? ` · ${esc(leaderName(x.choice.leader!, x.choice.ruler))}` : ''}</span></div>
+      <span class="seat-presence ${x.connected ? 'present' : ''}"><i aria-hidden="true"></i>${esc(running ? x.ai ? t('online.aiControl') : x.ended ? t('online.turnEnded') : x.connected ? t('online.playing') : t('online.away') : x.connected ? t('online.inLobbyPresence') : t('online.away'))}</span>
+      ${running && creator && !x.connected && !x.ai && x.seat !== seat ? `<button type="button" data-act="handover" data-seat="${x.seat}" class="quiet">${esc(t('online.letAiPlay'))}</button>` : ''}</li>`;
   }
 
   private renderLobby(l: LobbyView): string {
     const choice = l.seats.find((x) => x.seat === l.seat)?.choice ?? {};
     const persona = choice.leader === undefined ? undefined : PERSONAS[choice.leader];
-    const ruler = choice.ruler === undefined ? undefined : persona?.leaders[choice.ruler];
+    const ruler = choice.ruler === undefined || !persona?.leaders[choice.ruler] ? undefined : leaderName(choice.leader!, choice.ruler);
     const ai = Math.max(0, l.options.players - l.seats.length);
-    return `<div class="room-heading"><div><h3>Invite your players</h3><p>Share the lobby code or send an invite link.</p></div><div class="room-invite"><span>Lobby code</span><h2>Lobby · <b>${esc(l.gameId)}</b></h2><button type="button" data-act="invite" data-game="${esc(l.gameId)}">Copy invite link</button></div></div>
-      <div class="lobby-grid"><section class="lobby-world"><div class="section-heading"><h2>Your world</h2><span>${l.creator ? 'Host controls' : 'Game setup'}</span></div>${this.worldSettings(l.options, true)}</section>
-      <section class="lobby-players"><div class="section-heading"><h2>At the table</h2><span>${l.seats.length} / ${l.options.players} players</span></div>
+    return `<div class="room-heading"><div><h3>${esc(t('online.inviteTitle'))}</h3><p>${esc(t('online.inviteSub'))}</p></div><div class="room-invite"><span>${esc(t('online.lobbyCode'))}</span><h2>${esc(t('online.lobbyLabel'))} · <b>${esc(l.gameId)}</b></h2><button type="button" data-act="invite" data-game="${esc(l.gameId)}">${esc(t('online.copyInvite'))}</button></div></div>
+      <div class="lobby-grid"><section class="lobby-world"><div class="section-heading"><h2>${esc(t('newGame.world'))}</h2><span>${esc(l.creator ? t('online.hostControls') : t('online.gameSetup'))}</span></div>${this.worldSettings(l.options, true)}</section>
+      <section class="lobby-players"><div class="section-heading"><h2>${esc(t('online.atTable'))}</h2><span>${esc(t('online.playersOf', { n: l.seats.length, max: l.options.players }))}</span></div>
         <ol class="seats">${l.seats.map((x) => this.seatRow(x, l.seat)).join('')}</ol>
-        ${ai ? `<div class="open-seats"><span aria-hidden="true">＋</span><p><strong>${ai} open ${ai === 1 ? 'seat' : 'seats'}</strong><br />Invite friends, or let the AI fill the table at launch.</p></div>` : '<p class="table-full">Everyone is here. Your world is ready.</p>'}
-        <div class="your-civilization"><h3>Your civilization</h3><div class="civilization-summary">
+        ${ai ? `<div class="open-seats"><span aria-hidden="true">＋</span><p><strong>${esc(t('online.openSeats', { n: ai }))}</strong><br />${esc(t('online.openSeatsHint'))}</p></div>` : `<p class="table-full">${esc(t('online.tableFull'))}</p>`}
+        <div class="your-civilization"><h3>${esc(t('newGame.civsTitle'))}</h3><div class="civilization-summary">
           ${persona ? `<img class="emblem" alt="" src="${emblemUrl(choice.leader!, slotColor(choice.color ?? choice.leader!))}">` : '<span class="random-crest" aria-hidden="true">?</span>'}
-          <div><strong>${esc(choice.peopleName || persona?.people || 'Random civilization')}</strong><span>${esc(choice.leaderName || ruler?.name || (persona ? 'Random leader' : 'A new beginning awaits'))}</span></div></div>
-          <p class="hint">${persona ? 'Discover your leaders, traits and unique unit.' : 'Explore the civilizations and find your place in history.'}</p>
-          <button type="button" data-act="civilization"${this.connected ? '' : ' disabled'}>${persona ? 'Change civilization' : 'Choose civilization'} <span aria-hidden="true">→</span></button></div>
-        ${l.creator ? '' : '<p class="hint">You’ll enter the world together when the host starts.</p>'}</section>
-      <section class="lobby-chat"><div class="section-heading"><h2>Lobby chat</h2><span>${l.seats.filter((x) => x.connected).length} here</span></div><p class="hint">A little diplomacy before the first turn.</p>
-        <ol id="lobbychatlog" aria-live="polite" aria-label="Lobby messages">${this.chatLines()}</ol>
-        <form id="lobbychatform"><label class="visually-hidden" for="lobbychatinput">Lobby message</label><input id="lobbychatinput" maxlength="300" autocomplete="off" placeholder="Say hello…" value="${esc(this.chatDraft)}" /><button type="submit"${this.connected ? '' : ' disabled'}>Send</button></form>
+          <div><strong>${esc(civOf(choice))}</strong><span>${esc(choice.leaderName || ruler || (persona ? t('online.randomLeader') : t('online.newBeginning')))}</span></div></div>
+          <p class="hint">${esc(persona ? t('online.discoverHint') : t('online.exploreHint'))}</p>
+          <button type="button" data-act="civilization"${this.connected ? '' : ' disabled'}>${esc(persona ? t('online.changeCiv') : t('online.chooseCivButton'))} <span aria-hidden="true">→</span></button></div>
+        ${l.creator ? '' : `<p class="hint">${esc(t('online.enterTogether'))}</p>`}</section>
+      <section class="lobby-chat"><div class="section-heading"><h2>${esc(t('online.lobbyChat'))}</h2><span>${esc(t('online.here', { n: l.seats.filter((x) => x.connected).length }))}</span></div><p class="hint">${esc(t('online.chatHint'))}</p>
+        <ol id="lobbychatlog" aria-live="polite" aria-label="${esc(t('online.lobbyMessages'))}">${this.chatLines()}</ol>
+        <form id="lobbychatform"><label class="visually-hidden" for="lobbychatinput">${esc(t('online.lobbyMessage'))}</label><input id="lobbychatinput" maxlength="300" autocomplete="off" placeholder="${esc(t('online.sayHello'))}" value="${esc(this.chatDraft)}" /><button type="submit"${this.connected ? '' : ' disabled'}>${esc(t('ui.send'))}</button></form>
       </section></div>`;
   }
 
   private chatLines(): string {
-    return this.chat.length ? this.chat.map((l) => `<li><div><b>${esc(l.name)}</b><time>${new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div><p>${esc(l.text)}</p></li>`).join('')
-      : '<li class="chat-empty"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M6 5h20a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14l-8 5v-5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 12h12m-12 5h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><p>Pull up a seat.<br />Say hello to your fellow players.</p></li>';
+    return this.chat.length ? this.chat.map((l) => `<li><div><b>${esc(l.name)}</b><time>${esc(fmtDate(l.at, { hour: '2-digit', minute: '2-digit' }))}</time></div><p>${esc(l.text)}</p></li>`).join('')
+      : '<li class="chat-empty"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M6 5h20a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H14l-8 5v-5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 12h12m-12 5h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><p>' + t('online.chatEmptyHtml') + '</p></li>';
   }
 
   private renderCivilization(l: LobbyView): string {
@@ -274,10 +288,10 @@ export class OnlinePanel {
     const others = l.seats.filter((x) => x.seat !== l.seat);
     const view = civilizationPicker(choice.leader ?? -1, choice.ruler ?? -1, choice.color ?? -1, !this.connected,
       new Set(others.map((x) => x.choice.leader)), new Set(others.map((x) => x.choice.color)));
-    return `<div class="online-civ-picker civ-picker"><aside class="online-civ-sidebar"><div class="section-heading"><h2>Civilizations</h2><span>${PERSONAS.length} beginnings</span></div><div class="people-list online-civ-list" role="radiogroup" aria-label="Civilization">${view.list}</div></aside>
-      <section class="online-civ-profile" aria-label="Civilization and leader"><div class="people-detail" aria-live="polite"><div class="people-head">${view.head}</div><p class="people-info">${view.info}</p>
-        <div class="leader-pick" role="radiogroup" aria-label="Leader"${choice.leader === undefined ? ' hidden' : ''}>${view.leaders}</div><div class="leader-bio"${view.bio ? '' : ' hidden'}>${view.bio}</div></div>
-        <div class="online-civ-banner"><h3>Make it your own</h3><p class="hint">Choose the banner your civilization will carry.</p><div class="color-pick" role="radiogroup" aria-label="Banner color">${view.colors}</div><p class="hint">Slashed colors are already claimed by another player.</p></div></section></div>`;
+    return `<div class="online-civ-picker civ-picker"><aside class="online-civ-sidebar"><div class="section-heading"><h2>${esc(t('online.civilizations'))}</h2><span>${esc(t('online.beginnings', { n: PERSONAS.length }))}</span></div><div class="people-list online-civ-list" role="radiogroup" aria-label="${esc(t('newGame.civilization'))}">${view.list}</div></aside>
+      <section class="online-civ-profile" aria-label="${esc(t('newGame.profileAria'))}"><div class="people-detail" aria-live="polite"><div class="people-head">${view.head}</div><p class="people-info">${view.info}</p>
+        <div class="leader-pick" role="radiogroup" aria-label="${esc(t('newGame.leader'))}"${choice.leader === undefined ? ' hidden' : ''}>${view.leaders}</div><div class="leader-bio"${view.bio ? '' : ' hidden'}>${view.bio}</div></div>
+        <div class="online-civ-banner"><h3>${esc(t('newGame.personalize'))}</h3><p class="hint">${esc(t('online.bannerHint'))}</p><div class="color-pick" role="radiogroup" aria-label="${esc(t('newGame.color'))}">${view.colors}</div><p class="hint">${esc(t('online.claimedHint'))}</p></div></section></div>`;
   }
 
   private closeCivilization(): void {
@@ -307,10 +321,10 @@ export class OnlinePanel {
   }
 
   private renderSession(s: SessionInfo): string {
-    return `<div class="room-heading"><div><h3>Game ${esc(s.gameId)}</h3><p>${esc(turnLabel(s.turnSeconds))} per turn${s.deadline ? ` · ${formatLeft(s.deadline - Date.now())} left` : ''}</p></div></div>
-      <section class="session-players"><div class="section-heading"><h2>Players</h2><span>${s.seats.filter((x) => x.connected).length} connected</span></div><ol class="seats">${s.seats.map((x) => this.seatRow(x, s.seat, true, s.creator)).join('')}</ol>
-        <div class="session-actions"><div><button type="button" data-act="seatlink" data-game="${esc(s.gameId)}">Copy my private seat link</button><p class="hint">Continue on another device. This link gives access to your seat; keep it to yourself.</p></div><button type="button" data-act="leave">Return to lobby home</button><button type="button" data-act="resign" class="danger">Resign</button></div>
-        <p class="hint">You can leave and return later. Resigning permanently hands your civilization to the AI.</p></section>`;
+    return `<div class="room-heading"><div><h3>${esc(t('title.gameCode', { code: s.gameId }))}</h3><p>${esc(t('online.perTurn', { time: turnLabel(s.turnSeconds) }))}${s.deadline ? ` · ${esc(t('online.timeLeft', { left: formatLeft(s.deadline - Date.now()) }))}` : ''}</p></div></div>
+      <section class="session-players"><div class="section-heading"><h2>${esc(t('ui.players'))}</h2><span>${esc(t('online.connectedCount', { n: s.seats.filter((x) => x.connected).length }))}</span></div><ol class="seats">${s.seats.map((x) => this.seatRow(x, s.seat, true, s.creator)).join('')}</ol>
+        <div class="session-actions"><div><button type="button" data-act="seatlink" data-game="${esc(s.gameId)}">${esc(t('online.copySeatLink'))}</button><p class="hint">${esc(t('online.seatLinkHint'))}</p></div><button type="button" data-act="leave">${esc(t('online.returnHome'))}</button><button type="button" data-act="resign" class="danger">${esc(t('confirm.resignOk'))}</button></div>
+        <p class="hint">${esc(t('online.resignHint'))}</p></section>`;
   }
 
   private onClick(e: Event): void {

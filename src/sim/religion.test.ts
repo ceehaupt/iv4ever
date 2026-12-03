@@ -27,7 +27,7 @@ describe('Religion', () => {
     const s = world();
     const [a] = s.cities;
     a.buildings.push(BuildingId.Shrine);
-    expect(foundBlocker(s, HUMAN)).toMatch(/faith/);
+    expect(foundBlocker(s, HUMAN)?.key).toBe('blocker.religionFaith');
     for (let t = 0; t < FAITH_TO_FOUND; t++) religionTurn(s, []);
     expect(foundBlocker(s, HUMAN)).toBeNull();
     const before = cityReport(s, a).moodLimit;

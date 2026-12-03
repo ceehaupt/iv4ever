@@ -13,6 +13,7 @@ interface Args {
   onNew: () => void;
   onOnline: () => void;
   onLoad: (slot: string) => void;
+  onDelete: (slot: string, label: string) => void;
   onImport: (text: string) => void;
   onHandbook: () => void;
   onSettings: () => void;
@@ -32,6 +33,7 @@ const meta: Meta<Args> = {
     onNew: fn(),
     onOnline: fn(),
     onLoad: fn(),
+    onDelete: fn(),
     onImport: fn(),
     onHandbook: fn(),
     onSettings: fn(),
@@ -46,7 +48,7 @@ const meta: Meta<Args> = {
     const gen = ++generation;
     const root = stage(ctx, fromIndex('title'));
     const title = new TitleScreen({
-      onNew: a.onNew, onOnline: a.onOnline, onLoad: a.onLoad, onImport: a.onImport, onHandbook: a.onHandbook, onSettings: a.onSettings,
+      onNew: a.onNew, onOnline: a.onOnline, onLoad: a.onLoad, onDelete: a.onDelete, onImport: a.onImport, onHandbook: a.onHandbook, onSettings: a.onSettings,
     });
     title.setSaves(saveList(a.saves));
     title.show();

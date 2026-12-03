@@ -1,3 +1,5 @@
+import { msg } from '../i18n/msg';
+import { SaveError } from './save';
 // Save game ⇄ text (JSON with Base64 for typed arrays): save files of the server, export/import as a file,
 // crash reports. Runs in the browser, in the worker and in Node.
 import type { SaveData } from './save';
@@ -51,6 +53,6 @@ export function encodeSave(data: SaveData): string {
 
 export function decodeSave(text: string): SaveData {
   const parsed = JSON.parse(text, typedReviver) as { kind?: string; data?: SaveData };
-  if (parsed?.kind !== SAVE_FILE_KIND || !parsed.data) throw new Error('Not an iv4ever save file');
+  if (parsed?.kind !== SAVE_FILE_KIND || !parsed.data) throw new SaveError(msg('save.notSaveFile'));
   return parsed.data;
 }

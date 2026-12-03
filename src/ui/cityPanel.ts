@@ -1,5 +1,8 @@
+import { t } from '../i18n';
+import { buildingName, buildItemName, unitName } from '../i18n/rules';
+import { say } from '../i18n/say';
 import type { CityView, UnitView } from '../protocol';
-import { type BuildItem, buildCost as baseCost, buildName as baseName } from '../sim/city';
+import { type BuildItem, buildCost as baseCost } from '../sim/city';
 import { leaderOf, type People, PERSONAS, unitForPeople } from '../sim/rules/leaders';
 import { NO_TRAITS, type TraitFx, traitFx } from '../sim/rules/traits';
 import { BUILDINGS } from '../sim/rules/buildings';
@@ -26,7 +29,7 @@ export function setCityPanelPeople(slot: number | undefined, ruler?: number): vo
 /** The unit actually built (the civilization's unique unit) or the building. */
 const shown = (item: BuildItem): BuildItem => (item.kind === 'unit' ? { kind: 'unit', id: unitForPeople(people, item.id) } : item);
 const buildCost = (item: BuildItem) => baseCost(item, fx);
-const buildName = (item: BuildItem) => baseName(shown(item));
+const buildName = (item: BuildItem) => buildItemName(shown(item));
 
 function itemIcon(item: BuildItem): string {
   return item.kind === 'unit' ? UNIT_TYPES[shown(item).id].icon : BUILDINGS[item.id].icon;
@@ -38,14 +41,14 @@ function tipId(item: BuildItem): string {
 }
 
 /** Name with a nested tooltip; not focusable inside buttons (the button is). */
-const named = (item: BuildItem, focusable = false) => tipTerm(tipId(item), buildName(item), focusable);
+const named = (item: BuildItem, focusable = false) => tipTerm(tipId(item), escapeUi(buildName(item)), focusable);
 
 function bar(value: number, max: number, cls: string): string {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return `<div class="bar ${cls}"><span style="width:${pct}%"></span></div>`;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 
 /** City view as a side panel; the tiles are shown on the map at the same time. */
 export class CityPanel {
@@ -98,76 +101,79 @@ export class CityPanel {
     const queue = o.queue
       .map(
         (q, k) => `<li>${itemIcon(q)} ${named(q, true)} <small>${k === 0 ? `${o.prodStored}/${buildCost(q)}` : buildCost(q)}</small>
-          <button type="button" class="ui-close" data-unqueue="${k}" title="Remove from queue" aria-label="Remove ${escapeUi(buildName(q))} from queue">${gameIcon('close')}</button></li>`,
+          <button type="button" class="ui-close" data-unqueue="${k}" title="${escapeUi(t('city.removeQueue'))}" aria-label="${escapeUi(t('city.removeQueueNamed', { item: buildName(q) }))}">${gameIcon('close')}</button></li>`,
       )
       .join('');
     const options = o.available
       .map((item) => {
-        const t = turnsFor(item);
+        const turns = turnsFor(item);
         return `<button type="button" class="build" data-build="${item.kind}:${item.id}">
-          <span>${itemIcon(item)} ${named(item)}</span><small>${buildCost(item)} ⚒ · ${t ? plural(t, 'turn', 'turns') : '–'}</small></button>`;
+          <span>${itemIcon(item)} ${named(item)}</span><small>${buildCost(item)} ⚒ · ${turns ? escapeUi(t('city.turns', { n: turns })) : '–'}</small></button>`;
       })
       .join('') + o.lockedUnits
       .map((l) => {
         const item: BuildItem = { kind: 'unit', id: l.id };
-        return `<button type="button" class="build locked" disabled title="${l.reason}">
-          <span>${itemIcon(item)} ${buildName(item)}</span><small class="lock-reason">${l.reason}</small></button>`;
+        const reason = escapeUi(say(l.reason));
+        return `<button type="button" class="build locked" disabled title="${reason}">
+          <span>${itemIcon(item)} ${escapeUi(buildName(item))}</span><small class="lock-reason">${reason}</small></button>`;
       })
       .join('');
     const buildings = o.buildings.length
-      ? o.buildings.map((b) => `<span class="tag">${BUILDINGS[b].icon} ${tipTerm(`building:${BUILDINGS[b].key}`, BUILDINGS[b].name)}</span>`).join('')
-      : '<small>none yet</small>';
+      ? o.buildings.map((b) => `<span class="tag">${BUILDINGS[b].icon} ${tipTerm(`building:${BUILDINGS[b].key}`, escapeUi(buildingName(b)))}</span>`).join('')
+      : `<small>${escapeUi(t('city.noneYet'))}</small>`;
     const units = unitsHere
-      .map((u) => `<button type="button" class="chip" data-unit="${u.id}" aria-label="${UNIT_TYPES[u.type].name}">${UNIT_TYPES[u.type].icon} ${tipTerm(`unit:${u.type}`, UNIT_TYPES[u.type].name, false)}</button>`)
+      .map((u) => `<button type="button" class="chip" data-unit="${u.id}" aria-label="${escapeUi(unitName(u.type))}">${UNIT_TYPES[u.type].icon} ${tipTerm(`unit:${u.type}`, escapeUi(unitName(u.type)), false)}</button>`)
       .join('');
+    const e = escapeUi;
+    const warn = (text: string) => `<span class="warn">${e(text)}</span>`;
 
     const growth =
       r.surplus > 0
-        ? `grows in ${plural(o.turnsToGrow ?? 0, 'turn', 'turns')}`
+        ? e(t('city.growsIn', { n: o.turnsToGrow ?? 0 }))
         : r.surplus < 0
-          ? '<span class="warn">Starving!</span>'
-          : 'stagnant';
+          ? warn(t('city.starving'))
+          : e(t('city.stagnant'));
     const moodLine = r.unrest
-      ? `<span class="warn">Unrest – no production and no trade</span>`
+      ? warn(t('city.unrest'))
       : r.unhappy > 0
-        ? `<span class="warn">${plural(r.unhappy, 'citizen unhappy', 'citizens unhappy')} (−${Math.round((1 - r.efficiency) * 100)}% ⚒/💰)</span>`
-        : 'all content';
+        ? warn(t('city.unhappy', { n: r.unhappy, pct: Math.round((1 - r.efficiency) * 100) }))
+        : e(t('city.content'));
 
     this.el.hidden = false;
     replaceWindowContents(this.el, `
       <header class="city-header">
-        <div><h2>${escapeUi(c.name)}</h2><p>${c.capital ? 'Capital city' : 'Your city'} · Population ${c.size}</p></div>
-        ${gameClose('Close city')}
+        <div><h2>${escapeUi(c.name)}</h2><p>${e(t('city.subtitle', { capital: c.capital, size: c.size }))}</p></div>
+        ${gameClose(t('city.close'))}
       </header><div class="city-content">
       <section>
-        <div class="row"><span>🌾 Food ${y.food} − ${r.foodUpkeep} = <b>${r.surplus >= 0 ? '+' : ''}${r.surplus}</b></span><small>${growth}</small></div>
+        <div class="row"><span>🌾 ${e(t('city.food'))} ${y.food} − ${r.foodUpkeep} = <b>${r.surplus >= 0 ? '+' : ''}${r.surplus}</b></span><small>${growth}</small></div>
         ${bar(o.foodStored, r.foodToGrow, 'food')}
-        <small>${o.foodStored}/${r.foodToGrow} stored</small>
+        <small>${e(t('city.stored', { have: o.foodStored, need: r.foodToGrow }))}</small>
       </section>
       <section>
-        <div class="row"><span>⚒️ Production <b>${prod}</b></span>
-          <small>${current ? (o.turnsToBuild ? `done in ${plural(o.turnsToBuild, 'turn', 'turns')}` : 'no production') : '<span class="warn">nothing to build</span>'}</small></div>
+        <div class="row"><span>⚒️ ${e(t('city.production'))} <b>${prod}</b></span>
+          <small>${current ? e(o.turnsToBuild ? t('city.doneIn', { n: o.turnsToBuild }) : t('city.noProduction')) : warn(t('city.nothingToBuild'))}</small></div>
         ${current ? bar(o.prodStored, buildCost(current), 'prod') : ''}
         ${queue ? `<ol class="queue">${queue}</ol>` : ''}
       </section>
       <section>
-        <h3>Build <small>click = replace · Shift+click = append</small></h3>
+        <h3>${e(t('city.build'))} <small>${e(t('city.buildHint'))}</small></h3>
         <div class="options">${options}</div>
       </section>
       <section class="grid2">
-        <span>💰 Trade</span><b>${y.trade} <small>→ 🔬 ${r.research} · 💰 ${r.gold}</small></b>
-        <span>🛤️ Trade network</span><span>${c.capital ? 'capital' : r.connected ? 'connected (+2 💰)' : '<span class="warn">not connected</span> – road or river to the capital'}</span>
-        <span>👥 Specialists</span><b>${r.specialists} <small>(+${r.specialists * 2} 💰)</small></b>
-        <span>🙂 Mood</span><span>limit ${r.moodLimit} · ${moodLine}</span>
-        <span>💧 Supply</span><span>limit ${r.supplyLimit}${r.supplyDeficit ? ` · <span class="warn">−${r.supplyDeficit} 🌾</span>` : ' · sufficient'}</span>
-        ${o.pollution ? `<span>🏭 Pollution</span><span class="warn">${o.pollution}/turn · ${Math.min(100, o.pollution * 4)}% chance per turn that a tile becomes polluted</span>` : ''}
-        <span>🕊️ Religion</span><span>${c.religion ? `${c.religion}${c.holy ? ' (holy city)' : ''}` : 'none'}</span>
-        <span>🎭 Culture</span><span>${o.culture} (+${r.culture}/turn) · radius ${r.radius}${o.cultureToNext !== null ? ` · next ring in ${o.cultureToNext}` : ''}</span>
+        <span>💰 ${e(t('city.trade'))}</span><b>${y.trade} <small>→ 🔬 ${r.research} · 💰 ${r.gold}</small></b>
+        <span>🛤️ ${e(t('city.network'))}</span><span>${c.capital ? e(t('city.networkCapital')) : r.connected ? e(t('city.connected')) : `${warn(t('city.notConnected'))} ${e(t('city.notConnectedHint'))}`}</span>
+        <span>👥 ${e(t('city.specialists'))}</span><b>${r.specialists} <small>(+${r.specialists * 2} 💰)</small></b>
+        <span>🙂 ${e(t('city.mood'))}</span><span>${e(t('city.limit', { n: r.moodLimit }))} · ${moodLine}</span>
+        <span>💧 ${e(t('city.supply'))}</span><span>${e(t('city.limit', { n: r.supplyLimit }))}${r.supplyDeficit ? ` · <span class="warn">−${r.supplyDeficit} 🌾</span>` : ` · ${e(t('city.sufficient'))}`}</span>
+        ${o.pollution ? `<span>🏭 ${e(t('city.pollution'))}</span>${warn(t('city.pollutionText', { n: o.pollution, pct: Math.min(100, o.pollution * 4) }))}` : ''}
+        <span>🕊️ ${e(t('city.religion'))}</span><span>${c.religion ? e(c.holy ? t('city.holy', { religion: c.religion }) : c.religion) : e(t('city.noReligion'))}</span>
+        <span>🎭 ${e(t('city.culture'))}</span><span>${e(t('city.cultureText', { culture: o.culture, perTurn: r.culture, radius: r.radius }))}${o.cultureToNext !== null ? e(t('city.nextRing', { n: o.cultureToNext })) : ''}</span>
       </section>
-      <section><h3>Buildings</h3><div class="tags">${buildings}</div></section>
-      ${o.routes.length ? `<section><h3>Trade routes</h3><div class="tags">${o.routes.map((r) => `<span class="tag">${r}</span>`).join('')}</div></section>` : ''}
-      ${units ? `<section><h3>Units in the city</h3>${units}</section>` : ''}
-      <p class="hint">Click tiles on the map to assign citizens or release them. Shift+click a build order to add it to the queue.${units ? ' Click the city again to select its units.' : ''}</p></div>`);
+      <section><h3>${e(t('city.buildings'))}</h3><div class="tags">${buildings}</div></section>
+      ${o.routes.length ? `<section><h3>${e(t('city.routes'))}</h3><div class="tags">${o.routes.map((r) => `<span class="tag">${e(r)}</span>`).join('')}</div></section>` : ''}
+      ${units ? `<section><h3>${e(t('city.units'))}</h3>${units}</section>` : ''}
+      <p class="hint">${e(t('city.hint'))}${units ? e(t('city.hintUnits')) : ''}</p></div>`);
     if (opening) this.el.querySelector<HTMLElement>('.city-header .ui-close')?.focus();
   }
 }

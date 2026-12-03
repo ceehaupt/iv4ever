@@ -1,9 +1,10 @@
-import { leaderOf, peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
+import { type Msg, msg } from '../i18n/msg';
+import { peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
 import type { CityView, GameMode, GameView, MapLayers, NewGameOptions, PlayerView } from '../protocol';
 import { type GameMap, MAP_FIELDS } from '../sim/map';
 import { MEMORY_FIELDS, type SeenCity, wallsOf } from '../sim/memory';
 import { Dir, neighborOf } from '../sim/hex';
-import { availableItems, lockedUnits, buildCost, buildName, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
+import { availableItems, lockedUnits, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, type TurnEvent, workableTiles } from '../sim/city';
 import { currentResearch, economy, type GameState, type MoveEvent } from '../sim/game';
 import { eraOfTechs } from '../sim/rules/eras';
 import { xpForLevel } from '../sim/rules/veterancy';
@@ -16,7 +17,7 @@ import { jobTurns } from '../sim/work';
 import { BuildingId } from '../sim/rules/buildings';
 import { maxMoves } from '../sim/rules/units';
 import { cityPollution } from '../sim/environment';
-import { faithPerTurn, foundBlocker, religionById, stateReligion, tenetOf } from '../sim/religion';
+import { faithPerTurn, foundBlocker, religionById, stateReligion } from '../sim/religion';
 
 /**
  * A player's view of the game state – shared by the worker (single player, hotseat) and the server.
@@ -100,7 +101,7 @@ export function cityView(s: GameState, c: City, viewer: number): CityView | null
         item && report.yields.prod > 0 ? Math.max(1, Math.ceil((buildCost(item, playerTraits(s.players[c.owner])) - c.prodStored) / report.yields.prod)) : null,
       producing: item
         ? {
-          name: buildName(item.kind === 'unit' ? { kind: 'unit', id: unitForPeople(peopleOf(s.players[c.owner]), item.id) } : item),
+          item: item.kind === 'unit' ? { kind: 'unit', id: unitForPeople(peopleOf(s.players[c.owner]), item.id) } : item,
           cost: buildCost(item, playerTraits(s.players[c.owner])),
         }
         : null,
@@ -168,11 +169,15 @@ export function publicOptions(options: GameState['options'], hideSeed: boolean):
 function playerView(s: GameState, viewer: number, pl: GameState['players'][number]): PlayerView {
   const known = pl.id === viewer || !!pl.barbarian || relation(s, viewer, pl.id).met;
   const color = pl.color ?? pl.slot;
-  if (!known) return { id: pl.id, name: 'Unknown civilization', human: false, barbarian: false, alive: pl.alive, color };
+  // The lobby name of a human is public (lobby, chat) – only the civilization stays hidden.
+  if (!known) return { id: pl.id, name: 'Unknown civilization', human: false, barbarian: false, alive: pl.alive, color, unknown: true, ...(pl.user ? { user: pl.user } : {}) };
   return {
     id: pl.id, name: pl.name, human: pl.human, barbarian: !!pl.barbarian, alive: pl.alive,
-    leader: pl.leaderName ?? pl.persona?.leader ?? (pl.human ? leaderOf(pl)?.name : undefined),
+    // Humans: only a custom name (the browser names the civilization's leader in its language from slot/ruler).
+    leader: pl.leaderName ?? pl.persona?.leader,
     slot: pl.slot, ruler: pl.ruler, color,
+    ...(pl.user ? { user: pl.user } : {}), ...(pl.peopleName ? { peopleName: pl.peopleName } : {}),
+    ...(pl.numbered ? { numbered: true } : {}), ...(pl.aiTakeover ? { aiTakeover: true } : {}),
   };
 }
 
@@ -244,7 +249,7 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
       foundBlocker: foundBlocker(s, viewer),
       state: religionById(s, stateReligion(s, viewer))?.name ?? null,
       religions: s.religions.map((r) => ({
-        id: r.id, name: r.name, founder: r.founder === viewer ? 'you' : relation(s, viewer, r.founder).met ? s.players[r.founder].name : 'an unknown civilization', tenet: `${tenetOf(r).name}: ${tenetOf(r).description}`,
+        id: r.id, name: r.name, founder: r.founder === viewer || relation(s, viewer, r.founder).met ? r.founder : null, tenet: r.tenet,
         cities: s.cities.filter((c) => c.religion === r.id).length, own: r.founder === viewer,
       })),
     },
@@ -298,20 +303,26 @@ export function filterOutcome(s: GameState, viewer: number, o: Partial<Outcome>)
   };
 }
 
-export const itemText = (i: TradeItem) => (i.kind === 'gold' ? `${i.amount} gold` : TECHS[i.tech].name);
+export const itemText = (i: TradeItem): Msg => (i.kind === 'gold' ? msg('diplo.gold', { amount: i.amount }) : msg('diplo.tech', { tech: { tech: i.tech } }));
+
+/** Items joined with "and" (nested messages); empty = "nothing". */
+function itemsText(items: TradeItem[]): Msg {
+  if (!items.length) return msg('diplo.nothing');
+  return items.map(itemText).reduce((a, b) => msg('diplo.and', { a: { msg: a }, b: { msg: b } }));
+}
 
 /** Readable content of an offer (from the recipient's point of view). */
-export function proposalText(p: Proposal): string {
+export function proposalText(p: Proposal): Msg {
   switch (p.kind) {
     case 'peace':
-      return 'offers peace.';
+      return msg('diplo.offersPeace');
     case 'openBorders':
-      return 'offers open borders.';
+      return msg('diplo.offersBorders');
     case 'alliance':
-      return 'offers a defensive alliance (shared vision, assistance against attacks).';
+      return msg('diplo.offersAlliance');
     case 'demand':
-      return `demands ${p.get.map(itemText).join(' and ')} – with nothing in return.`;
+      return msg('diplo.demands', { get: { msg: itemsText(p.get) } });
     case 'trade':
-      return `offers ${p.give.map(itemText).join(' and ') || 'nothing'} for ${p.get.map(itemText).join(' and ') || 'nothing'}.`;
+      return msg('diplo.offersTrade', { give: { msg: itemsText(p.give) }, get: { msg: itemsText(p.get) } });
   }
 }

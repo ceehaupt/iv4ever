@@ -1,4 +1,6 @@
+import { msg } from '../i18n/msg';
 import type { CityView, ResearchView, UnitView } from '../protocol';
+import { RESOURCES } from '../sim/rules/resources';
 import type { BuildItem, CityReport } from '../sim/city';
 import { tilesAround } from '../sim/hex';
 import type { GameMap } from '../sim/map';
@@ -68,11 +70,14 @@ export function ownCity(over: Partial<Omit<CityView, 'own'>> = {}, own: Partial<
         unit(UnitTypeId.Settler), unit(UnitTypeId.Worker), unit(UnitTypeId.Warrior), unit(UnitTypeId.Archer),
         building(BuildingId.Monument), building(BuildingId.Granary), building(BuildingId.Palisade),
       ],
-      lockedUnits: [{ id: UnitTypeId.Horseman, reason: 'needs Horses' }],
+      lockedUnits: [{
+        id: UnitTypeId.Horseman,
+        reason: msg('blocker.resourceMissing', { icon: '🐎', resource: { resource: RESOURCES.findIndex((r) => r?.key === 'horses') }, fix: { msg: msg('blocker.resourceNoDeposit') } }),
+      }],
       report: cityReport(),
       turnsToGrow: 8,
       turnsToBuild: 5,
-      producing: { name: 'Settler', cost: 35 },
+      producing: { item: { kind: 'unit', id: UnitTypeId.Settler }, cost: 35 },
       routes: [],
       ...own,
     },

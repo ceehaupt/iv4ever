@@ -10,10 +10,14 @@ The same server also serves the browser part (`dist/`) – one port for page and
 ## Starting
 
 ```bash
-npm run build && npm run server       # http://localhost:8787 (page + /ws), games in ./data
+npm run server                        # builds page + server, watches: http://localhost:8787 (page + /ws), games in ./data
 npm run dev                           # development: Vite forwards /ws to the game server (run npm run server alongside)
 docker compose up -d --build          # operation: port 8080, games in the volume iv4ever-data
 ```
+
+`npm run server` (`scripts/server-watch.mjs`) keeps watching: a change rebuilds the page and/or the server; after a server
+rebuild or a change to `.env` the server restarts (it saves its games first). After a page rebuild, reload the browser.
+Operation without watching: `node dist-server/server.mjs` after `npm run build` (that is what Docker does).
 
 | Variable | Default | Meaning |
 |---|---|---|

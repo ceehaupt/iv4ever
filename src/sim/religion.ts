@@ -1,3 +1,4 @@
+import { type Msg, msg } from '../i18n/msg';
 import { playerTraits } from './rules/leaders';
 // Religion (our own design, see docs/RULES.md):
 // - Faith points from Shrine, Cathedral and Eternal Flame. With 40 points (and Mysticism) a civilization founds a religion
@@ -80,13 +81,13 @@ export function faithPerTurn(state: GameState, pid: number): number {
 }
 
 /** Why no religion can be founded (yet) – or null. */
-export function foundBlocker(state: GameState, pid: number): string | null {
+export function foundBlocker(state: GameState, pid: number): Msg | null {
   const p = state.players[pid];
-  if (state.religions.some((r) => r.founder === pid)) return 'You have already founded a religion';
-  if (!p.techs[TechId.Mysticism]) return 'Requires Mysticism';
-  if (state.religions.length >= maxReligions(state)) return 'All religions have already been founded';
-  if ((p.faith ?? 0) < FAITH_TO_FOUND) return `Requires ${FAITH_TO_FOUND} faith (${p.faith ?? 0} available)`;
-  if (!state.cities.some((c) => c.owner === pid)) return 'No city';
+  if (state.religions.some((r) => r.founder === pid)) return msg('blocker.religionFounded');
+  if (!p.techs[TechId.Mysticism]) return msg('blocker.requiresTech', { tech: { tech: TechId.Mysticism } });
+  if (state.religions.length >= maxReligions(state)) return msg('blocker.religionAllFounded');
+  if ((p.faith ?? 0) < FAITH_TO_FOUND) return msg('blocker.religionFaith', { need: FAITH_TO_FOUND, have: p.faith ?? 0 });
+  if (!state.cities.some((c) => c.owner === pid)) return msg('blocker.noCity');
   return null;
 }
 
@@ -99,11 +100,12 @@ export function foundReligion(state: GameState, pid: number, tenet: TenetKey, ev
   state.religions.push(r);
   state.players[pid].faith = (state.players[pid].faith ?? 0) - FAITH_TO_FOUND;
   convert(holy, r.id, 3 * CONVERT_PRESSURE);
-  const who = state.players[pid];
   for (const p of state.players) {
     if (p.barbarian) continue;
-    const t = p.id === pid ? `You found "${r.name}" (${tenetOf(r).name}) – holy city ${holy.name}` : `${who.name} founds the religion "${r.name}"`;
-    events.push({ player: p.id, text: t, tile: p.id === pid ? holy.tile : -1 });
+    const m = p.id === pid
+      ? msg('event.religionFoundedYou', { religion: r.name, tenet: { tenet: r.tenet }, city: holy.name })
+      : msg('event.religionFounded', { who: { player: pid }, religion: r.name });
+    events.push({ player: p.id, msg: m, tile: p.id === pid ? holy.tile : -1 });
   }
   return r;
 }
@@ -117,7 +119,7 @@ function convert(c: City, religion: number, pressure: number): void {
 export function missionize(state: GameState, c: City, religion: number, events: TurnEvent[]): void {
   convert(c, religion, 2 * CONVERT_PRESSURE);
   const r = religionById(state, religion)!;
-  events.push({ player: c.owner, text: `${c.name} now follows "${r.name}"`, tile: c.tile });
+  events.push({ player: c.owner, msg: msg('event.missionized', { city: c.name, religion: r.name }), tile: c.tile });
 }
 
 /** Effect of a city's religion (tenet). */
@@ -175,7 +177,7 @@ export function religionTurn(state: GameState, events: TurnEvent[]): void {
     if (best >= 0 && best !== c.religion && !holy && bestV >= CONVERT_PRESSURE && bestV > current * 1.2) {
       c.religion = best;
       const r = religionById(state, best)!;
-      events.push({ player: c.owner, text: `${c.name} turns to "${r.name}"`, tile: c.tile });
+      events.push({ player: c.owner, msg: msg('event.religionSpreads', { city: c.name, religion: r.name }), tile: c.tile });
     }
   }
 }

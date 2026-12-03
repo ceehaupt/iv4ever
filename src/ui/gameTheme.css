@@ -8,6 +8,8 @@
   --ui-text: #eef0ec;
   --ui-muted: #a7b7c5;
   --ui-gold: #e8c67b;
+  --ui-danger: #e8b2a1;
+  --ui-danger-edge: #b8705f;
   --ui-heading: #f2e8d0;
   --ui-radius-control: 6px;
   --ui-radius-panel: 10px;
@@ -30,6 +32,38 @@
   --ui-shadow-button: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 -1px 0 rgb(0 0 0 / .22), 0 2px 3px rgb(0 0 0 / .18);
   --ui-shadow-field: inset 0 2px 4px rgb(0 0 0 / .25), 0 1px 0 rgb(255 255 255 / .035);
 }
+
+/* Explicit button skin for shared controls outside a screen's custom layout. */
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid var(--ui-edge);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-button-material);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow-button);
+  font: 400 12px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .12s ease, border-color .12s ease;
+}
+.ui-button:hover:not(:disabled) { background: var(--ui-button-hover); border-color: #93a6b6; }
+.ui-button:focus-visible { outline: 2px solid var(--ui-gold); outline-offset: 3px; }
+.ui-button:active:not(:disabled) { box-shadow: inset 0 2px 5px rgb(0 0 0 / .25), 0 1px 0 rgb(255 255 255 / .04); }
+.ui-button > svg { display: block; width: 18px; height: 18px; flex-shrink: 0; pointer-events: none; }
+.ui-button.ui-button-icon { width: var(--ui-button-size, 40px); height: var(--ui-button-size, 40px); min-height: var(--ui-button-size, 40px); padding: 0; flex-shrink: 0; }
+.ui-button.primary { background: var(--ui-primary-material); color: #172332; border-color: var(--ui-gold); border-top-color: #ffedbe; border-bottom-color: #ae8847; font-weight: 600; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 3px 7px rgb(0 0 0 / .25); }
+.ui-button.primary:hover:not(:disabled) { background: var(--ui-primary-hover); }
+.ui-button.quiet { background: transparent; border-color: transparent; color: var(--ui-muted); box-shadow: none; }
+.ui-button.quiet:hover:not(:disabled) { background: rgb(131 169 195 / .08); border-color: var(--ui-edge); color: var(--ui-text); }
+.ui-button.danger { color: var(--ui-danger); border-color: var(--ui-edge); }
+.ui-button.danger:hover:not(:disabled) { border-color: var(--ui-danger-edge); }
+.ui-button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+body.high-contrast .ui-button:not(.primary) { background: #000; }
 
 /* Small capitals keep IV at the old lowercase x-height; the wordmark's line box stays unchanged. */
 .game-wordmark { font-family: var(--ui-font-display); font-weight: 400; white-space: nowrap; }
@@ -150,7 +184,7 @@ body.high-contrast .ui-screen { --ui-dialog-material: #000; --ui-panel-material:
   :is(#onlinepanel, #newgame, #settingspanel, #handbook, #actionmodal, #techpanel, #diplopanel, #doctrinepanel, #victory, #handoff, #farewell).ui-screen .ui-footer { padding: 14px 18px; }
   .ui-key-hint { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .ui-screen button, .ui-screen a.btn { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ui-screen button, .ui-screen a.btn, .ui-button { transition: none !important; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .ui-screen { --ui-dialog-material: #142638; --ui-panel-material: #142638; }
 }

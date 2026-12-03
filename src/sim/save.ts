@@ -1,3 +1,4 @@
+import { type Msg, msg } from '../i18n/msg';
 import type { Religion } from './religion';
 import { MEMORY_FIELDS, type PlayerMemory } from './memory';
 import { assignTiles, type City, recomputeOwnership } from './city';
@@ -29,8 +30,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 9 – Ranks and awards instead of promotions (level, open picks, awards, deeds per unit)
  * 10 – Leader choice per civilization
  * 11 – Humans' memory of tiles in the fog (if missing, it is created on loading from the explored tiles)
+ * 12 – Name parts per player (user, custom civilization name, numbering, AI takeover) for names in the reader's language
  */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 interface SavedPlayer {
   id: number;
@@ -53,6 +55,10 @@ interface SavedPlayer {
   ruler?: number;
   color?: number;
   leaderName?: string;
+  user?: string;
+  peopleName?: string;
+  numbered?: boolean;
+  aiTakeover?: boolean;
   memory?: PlayerMemory;
 }
 
@@ -132,6 +138,10 @@ export function toSaveData(s: GameState): SaveData {
       ...(p.ruler !== undefined ? { ruler: p.ruler } : {}),
       ...(p.color !== undefined ? { color: p.color } : {}),
       ...(p.leaderName ? { leaderName: p.leaderName } : {}),
+      ...(p.user ? { user: p.user } : {}),
+      ...(p.peopleName ? { peopleName: p.peopleName } : {}),
+      ...(p.numbered ? { numbered: true } : {}),
+      ...(p.aiTakeover ? { aiTakeover: true } : {}),
       ...(p.memory ? { memory: cloneMemory(p.memory) } : {}),
     })),
     units: s.units.map((u) => ({ ...u, path: u.path ? u.path.slice() : null, awards: u.awards.slice(), deeds: u.deeds.slice(), exploreSeen: u.exploreSeen?.slice() })),
@@ -149,7 +159,12 @@ export function toSaveData(s: GameState): SaveData {
   };
 }
 
-export class SaveError extends Error {}
+/** Save game cannot be loaded; `msg` is shown to the player in their language. */
+export class SaveError extends Error {
+  constructor(readonly msg: Msg) {
+    super(msg.key);
+  }
+}
 
 /** Bring older save games up to the current format. */
 function migrate(d: SaveData): SaveData {
@@ -217,7 +232,34 @@ function migrate(d: SaveData): SaveData {
   }
   // 10 → 11: the memory is optional and is created on loading (refreshVision) from the explored tiles.
   if (d.version === 10) d = { ...d, version: 11 };
+  if (d.version === 11) d = { ...d, version: 12, players: d.players.map(nameParts) };
   return d;
+}
+
+/** 11 → 12: recover the name parts from the composed English name (humans, and humans the AI took over). */
+function nameParts(p: SavedPlayer): SavedPlayer {
+  if (p.barbarian) return p;
+  let name = p.name;
+  const aiTakeover = !p.human && / \(AI\)$/.test(name);
+  if (aiTakeover) name = name.replace(/ \(AI\)$/, '');
+  if (!p.human && !aiTakeover) return p;
+  let people = name;
+  let user: string | undefined;
+  let numbered = false;
+  const m = /^(.+) \(([^()]+)\)$/.exec(name);
+  if (m) {
+    people = m[2];
+    if (/^Player \d+$/.test(m[1])) numbered = true;
+    else user = m[1];
+  }
+  const standard = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0).people : undefined;
+  return {
+    ...p,
+    ...(user ? { user } : {}),
+    ...(people !== standard ? { peopleName: people } : {}),
+    ...(numbered ? { numbered: true } : {}),
+    ...(aiTakeover ? { aiTakeover: true } : {}),
+  };
 }
 
 function cloneMemory(m: PlayerMemory): PlayerMemory {
@@ -240,18 +282,18 @@ function padTechs(t: Uint8Array): Uint8Array {
 }
 
 export function fromSaveData(raw: SaveData): GameState {
-  if (!raw || typeof raw !== 'object') throw new SaveError('Save game is corrupted');
+  if (!raw || typeof raw !== 'object') throw new SaveError(msg('save.corrupted'));
   if (typeof raw.version !== 'number' || raw.version < 1 || raw.version > SAVE_VERSION) {
     throw new SaveError(
       typeof raw.version === 'number' && raw.version > SAVE_VERSION
-        ? `This save game comes from a newer game version (format ${raw.version}, this game supports up to ${SAVE_VERSION}). Please update the game.`
-        : `Save game version ${raw.version} is not supported (expected ≤ ${SAVE_VERSION})`,
+        ? msg('save.newer', { version: raw.version, max: SAVE_VERSION })
+        : msg('save.unsupported', { version: String(raw.version), max: SAVE_VERSION }),
     );
   }
   const d = migrate(raw);
   const n = d.map.width * d.map.height;
   for (const key of ['terrain', 'relief', 'feature', 'resource', 'river', 'improvement', 'road', 'pollution'] as const) {
-    if (!(d.map[key] instanceof Uint8Array) || d.map[key].length !== n) throw new SaveError('Map data is corrupted');
+    if (!(d.map[key] instanceof Uint8Array) || d.map[key].length !== n) throw new SaveError(msg('save.mapCorrupted'));
   }
   const state: GameState = {
     turn: d.turn,

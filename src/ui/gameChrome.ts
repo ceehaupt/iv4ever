@@ -1,3 +1,6 @@
+import { t } from '../i18n';
+import type { VictoryType } from '../sim/victory';
+
 export const escapeUi = (text: string): string => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const paths = {
@@ -19,14 +22,18 @@ const paths = {
   trophy: '<path d="M7 3h10v7a5 5 0 0 1-10 0V3Zm0 2H3v3a5 5 0 0 0 5 5m9-8h4v3a5 5 0 0 1-5 5m-4 2v6m-5 0h10"/>',
   arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  trash: '<path d="M4 7h16M10 3h4l1 4H9l1-4ZM6 7l1 14h10l1-14M10 11v6m4-6v6"/>',
 } as const;
 
 export type GameIcon = keyof typeof paths;
 export const gameIcon = (name: GameIcon): string => `<svg class="game-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
-export const gameClose = (label = 'Close window'): string => `<button type="button" class="ui-close" data-close aria-label="${escapeUi(label)}" title="Close (Esc)">${gameIcon('close')}</button>`;
+export const gameClose = (label = t('ui.closeWindow')): string => `<button type="button" class="ui-close" data-close aria-label="${escapeUi(label)}" title="${escapeUi(t('ui.closeEsc'))}">${gameIcon('close')}</button>`;
+
+/** Name of a victory type in the current language. */
+export const victoryName = (type: VictoryType): string => t(`victory.name.${type}`);
 
 export function gameHeader(title: string, subtitle: string, icon: GameIcon, closable = true): string {
-  return `<header class="ui-header"><div class="ui-heading">${gameIcon(icon)}<div><h2>${escapeUi(title)}</h2><p>${escapeUi(subtitle)}</p></div></div>${closable ? gameClose(`Close ${title.toLowerCase()}`) : ''}</header>`;
+  return `<header class="ui-header"><div class="ui-heading">${gameIcon(icon)}<div><h2>${escapeUi(title)}</h2><p>${escapeUi(subtitle)}</p></div></div>${closable ? gameClose(t('ui.closeNamed', { name: title })) : ''}</header>`;
 }
 
 /** Contain Tab navigation in a game window without changing the configured game shortcuts. */

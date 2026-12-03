@@ -4,6 +4,7 @@ import { TECHS } from '../sim/rules/techs';
 import { TRAITS } from '../sim/rules/traits';
 import { UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS, RANKS } from '../sim/rules/veterancy';
+import { withLang } from '../i18n';
 import { linkify, tipEntry, tipHtml } from './glossary';
 
 describe('glossary for nested tooltips', () => {
@@ -35,5 +36,18 @@ describe('glossary for nested tooltips', () => {
 
   it('escapes HTML in the text', () => {
     expect(linkify('<b>')).toBe('&#60;b&#62;');
+  });
+
+  it('links German terms and shows German entries', () => {
+    withLang('de', () => {
+      const html = linkify('Neue Landeinheiten sind kampferfahren, Handelsrouten +50 %, Palisaden kosten die Hälfte.');
+      expect(html).toContain('data-tip="concept:experienced"');
+      expect(html).toContain('>Handelsrouten</span>');
+      expect(html).toContain('data-tip="building:palisade"');
+      expect(tipEntry('unit:0')?.title).toBe('Siedler');
+      expect(tipEntry('rank:1')?.kind).toBe('Rang');
+    });
+    // The English aliases are not mixed up with the German ones.
+    expect(linkify('Handelsrouten')).toBe('Handelsrouten');
   });
 });

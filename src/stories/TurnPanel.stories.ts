@@ -49,6 +49,7 @@ const meta: Meta<Args> = {
       onSave: fn(),
       onOpenLoad: fn(),
       onLoad: fn(),
+      onDelete: fn(),
       onExport: fn(),
       onImport: fn(),
       onEventClick: fn(),

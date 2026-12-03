@@ -22,6 +22,6 @@ describe('save game as text', () => {
   });
 
   it('rejects foreign files', () => {
-    expect(() => decodeSave('{"foo":1}')).toThrow('Not an iv4ever save file');
+    expect(() => decodeSave('{"foo":1}')).toThrow('save.notSaveFile');
   });
 });

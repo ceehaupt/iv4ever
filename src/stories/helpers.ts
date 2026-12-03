@@ -1,4 +1,5 @@
 import indexHtml from 'virtual:index-html';
+import { translateDom } from '../i18n/dom';
 import { GameRenderer } from '../render/renderer';
 import type { GameMap } from '../sim/map';
 
@@ -22,6 +23,7 @@ export function fromIndex(...ids: string[]): string {
 export function stage(ctx: { canvasElement: HTMLElement }, html: string): HTMLElement {
   const wrap = document.createElement('div');
   wrap.innerHTML = html;
+  translateDom(wrap);
   ctx.canvasElement.replaceChildren(wrap);
   return wrap;
 }

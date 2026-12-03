@@ -12,20 +12,20 @@
     <div id="game"></div>
 
     <header id="topbar" class="panel">
-      <strong class="brand"><span class="game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</span> · Editor</strong>
-      <label>Size <select id="ed-size"></select></label>
-      <label>Type <select id="ed-script"></select></label>
-      <button id="ed-random" type="button" title="Random map as a starting point (replaces the current map)">Random map</button>
-      <button id="ed-blank" type="button" title="Empty map of ocean (replaces the current map)">Empty map</button>
+      <strong class="brand"><span class="game-wordmark"><span class="brand-initials">IV</span><span class="brand-number">4</span>ever</span> · <span data-i18n="editor.brand">Editor</span></strong>
+      <label><span data-i18n="editor.size">Size</span> <select id="ed-size"></select></label>
+      <label><span data-i18n="editor.type">Type</span> <select id="ed-script"></select></label>
+      <button id="ed-random" type="button" title="Random map as a starting point (replaces the current map)" data-i18n-title="editor.randomTitle" data-i18n="editor.random">Random map</button>
+      <button id="ed-blank" type="button" title="Empty map of ocean (replaces the current map)" data-i18n-title="editor.blankTitle" data-i18n="editor.blank">Empty map</button>
       <span class="sep"></span>
-      <label class="filebtn">📂 Open <input id="ed-open" type="file" accept=".json,application/json" /></label>
-      <button id="ed-save" type="button">💾 Save as file</button>
-      <button id="ed-play" type="button" class="primary">▶ Play</button>
-      <a class="btn" href="./">← To the game</a>
+      <label class="filebtn"><span data-i18n="editor.open">📂 Open</span> <input id="ed-open" type="file" accept=".json,application/json" /></label>
+      <button id="ed-save" type="button" data-i18n="editor.save">💾 Save as file</button>
+      <button id="ed-play" type="button" class="primary" data-i18n="editor.play">▶ Play</button>
+      <a class="btn" href="./" data-i18n="editor.toGame">← To the game</a>
       <span id="stats"></span>
     </header>
 
-    <aside id="ed-tools" class="panel" aria-label="Tools"></aside>
+    <aside id="ed-tools" class="panel" aria-label="Tools" data-i18n-aria-label="editor.tools"></aside>
 
     <aside id="ed-status" class="panel" aria-live="polite"></aside>
 

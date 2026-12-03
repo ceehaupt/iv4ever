@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import type { CityView } from '../protocol';
+import { UNIT_TYPES } from '../sim/rules/units';
 import { ownCity, ownership, world } from './fixtures';
 import { pixiStage } from './helpers';
 
@@ -42,7 +43,7 @@ const meta: Meta<Args> = {
       { tile: starts[0], size: a.size },
       a.noQueue
         ? { queue: [], producing: null, turnsToBuild: null }
-        : { prodStored: a.prodStored, producing: { name: a.item, cost: a.cost }, turnsToBuild: a.turnsToBuild },
+        : { prodStored: a.prodStored, producing: { item: { kind: 'unit', id: Math.max(0, UNIT_TYPES.findIndex((u) => u.name === a.item)) }, cost: a.cost }, turnsToBuild: a.turnsToBuild },
     );
     const cities: CityView[] = [mine];
     // Foreign city: without own – the fog doesn't reveal what it builds.

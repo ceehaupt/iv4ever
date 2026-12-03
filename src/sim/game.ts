@@ -1,3 +1,4 @@
+import { type Msg, msg } from '../i18n/msg';
 import { foundBlocker, foundReligion, missionize, type Religion, religionTurn, stateReligion, TENETS, type TenetKey } from './religion';
 import { createMemory, type PlayerMemory, rememberTiles } from './memory';
 import { environmentTurn } from './environment';
@@ -13,7 +14,7 @@ import type { GeneratedWorld, MapGenOptions } from './mapgen';
 import { findPath, roadStepCost, stepCost } from './path';
 import { Rng } from './rng';
 import { BUILDINGS, BuildingId } from './rules/buildings';
-import { type JobKind, JOB_NAMES } from './rules/improvements';
+import type { JobKind } from './rules/improvements';
 import { canResearch, nextStepTowards, TECHS, TechId, techCost } from './rules/techs';
 import { isWater, tileMoveCost } from './rules/terrain';
 import { MOVE_SCALE, START_UNITS, UNIT_TYPES, unitMaxMoves } from './rules/units';
@@ -128,6 +129,14 @@ export interface Player {
   color?: number;
   /** Custom leader name (humans only). */
   leaderName?: string;
+  /** Name of the human playing (online / named hotseat seats) – the browser composes the display name from these parts. */
+  user?: string;
+  /** Custom name of the civilization (humans only). */
+  peopleName?: string;
+  /** Hotseat seat without a name: shown as "Player N (civilization)". */
+  numbered?: boolean;
+  /** The AI plays this human's civilization (handOverToAi). */
+  aiTakeover?: boolean;
   /** Has had a city before (after that the civilization is eliminated without cities, see checkEliminations). */
   foundedCity?: boolean;
   /** Last seen state in the fog (humans only, only for the view – see memory.ts). */
@@ -219,7 +228,12 @@ export interface MoveEvent {
   steps: number[];
 }
 
-export class CommandError extends Error {}
+/** A command that is not allowed; `msg` is shown to the player in their language. */
+export class CommandError extends Error {
+  constructor(readonly msg: Msg) {
+    super(msg.key);
+  }
+}
 
 export const HUMAN = 0;
 /** Radius around the start tile that is known at the start of the game. */
@@ -271,11 +285,17 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
     if (id < humans) {
       // Custom names apply to the seat that chose them (like the civilization choice).
       const seat = seats[id];
-      const people = cleanName(seat?.peopleName) ?? persona.people;
+      const peopleName = cleanName(seat?.peopleName);
+      const people = peopleName ?? persona.people;
       const leaderName = cleanName(seat?.leaderName);
       const user = cleanName(seat?.user);
-      const name = user ? `${user} (${people})` : humans > 1 ? `Player ${id + 1} (${people})` : people;
-      return { ...newPlayer(id, n, name, true), slot: slots[id], ruler: rulers[id], color: colors[id], ...(leaderName ? { leaderName } : {}) };
+      const numbered = !user && humans > 1;
+      // English composition (logs, tools); the browser composes the name in its language from the parts.
+      const name = user ? `${user} (${people})` : numbered ? `Player ${id + 1} (${people})` : people;
+      return {
+        ...newPlayer(id, n, name, true), slot: slots[id], ruler: rulers[id], color: colors[id],
+        ...(leaderName ? { leaderName } : {}), ...(user ? { user } : {}), ...(peopleName ? { peopleName } : {}), ...(numbered ? { numbered } : {}),
+      };
     }
     return { ...newPlayer(id, n, persona.people, false), persona, slot: slots[id], ruler: rulers[id], color: colors[id] };
   });
@@ -324,6 +344,7 @@ export function handOverToAi(state: GameState, id: number): void {
   // The AI continues the civilization with its own personality (older saves without a slot: by seed).
   p.persona = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0) : personaFor(state.options.seed, id - 1 + state.players.length);
   p.name = `${p.name} (AI)`;
+  p.aiTakeover = true;
 }
 
 /** A human returns to the online game and takes over their civilization from the AI again. */
@@ -332,6 +353,7 @@ export function handBackToHuman(state: GameState, id: number): void {
   if (!p || p.human || p.barbarian) return;
   p.human = true;
   p.name = p.name.replace(/ \(AI\)$/, '');
+  delete p.aiTakeover;
 }
 
 export function addUnit(state: GameState, owner: number, type: number, tile: number, xp = 0): Unit {
@@ -603,8 +625,7 @@ function checkSentries(state: GameState, events: TurnEvent[]): void {
     if (!fresh) continue;
     u.orders = Orders.None;
     u.exploreSeen = undefined;
-    const who = state.players[fresh.owner].barbarian ? 'Raiders' : state.players[fresh.owner].name;
-    events.push({ player: u.owner, text: `${UNIT_TYPES[u.type].name} on sentry: ${UNIT_TYPES[fresh.type].name} (${who}) in sight`, tile: u.tile });
+    events.push({ player: u.owner, msg: msg('event.sentry', { unit: { unit: u.type }, enemy: { unit: fresh.type }, owner: { player: fresh.owner } }), tile: u.tile });
   }
 }
 
@@ -619,18 +640,17 @@ function foreignInSight(state: GameState, u: Unit): Unit[] {
  * and – with sightAndDanger – also when an enemy (war or raiders) is at most EXPLORE_DANGER_RADIUS away.
  * Remembers the units seen (record = only remember, never stop).
  */
-function exploreAlert(state: GameState, u: Unit, mode: 'record' | 'sight' | 'sightAndDanger'): string | null {
+function exploreAlert(state: GameState, u: Unit, mode: 'record' | 'sight' | 'sightAndDanger'): Msg | null {
   const inSight = foreignInSight(state, u);
   const known = new Set(u.exploreSeen ?? []);
   u.exploreSeen = inSight.map((o) => o.id);
   if (mode === 'record') return null;
-  const civ = (o: Unit) => state.players[o.owner].name;
   const fresh = inSight.find((o) => !known.has(o.id));
-  if (fresh) return `Exploration interrupted – ${UNIT_TYPES[fresh.type].name} (${civ(fresh)}) in sight`;
+  if (fresh) return msg('blocker.exploreUnitInSight', { unit: { unit: fresh.type }, owner: { player: fresh.owner } });
   if (mode === 'sight') return null;
   const danger = inSight.find((o) => tileDistance(state.map, u.tile, o.tile) <= EXPLORE_DANGER_RADIUS &&
     (state.players[o.owner].barbarian || relation(state, u.owner, o.owner).war));
-  return danger ? `Exploration interrupted – enemy nearby (${civ(danger)})` : null;
+  return danger ? msg('blocker.exploreEnemyNear', { owner: { player: danger.owner } }) : null;
 }
 
 /**
@@ -642,20 +662,19 @@ function exploreAlert(state: GameState, u: Unit, mode: 'record' | 'sight' | 'sig
  */
 function continueExplore(state: GameState, u: Unit, events: TurnEvent[], initial: boolean): MoveEvent | null {
   const steps = [u.tile];
-  const name = UNIT_TYPES[u.type].name;
   const mode = initial ? 'sight' : 'sightAndDanger';
   let alert = exploreAlert(state, u, initial ? 'record' : mode);
-  let done: string | null = null;
+  let done: Msg | null = null;
   // Several legs per turn: after every revealed target, replan.
   for (let leg = 0; leg < 12 && !alert && u.moves > 0 && u.orders === Orders.Explore; leg++) {
     if (u.carriedBy) {
-      done = 'Exploration ended – went aboard';
+      done = msg('blocker.exploreAboard');
       break;
     }
     if (!u.path?.length) {
       u.path = exploreTargetPath(state, u, occupancy(state));
       if (!u.path) {
-        done = 'nothing left to explore';
+        done = msg('blocker.exploreDone');
         break;
       }
     }
@@ -677,7 +696,7 @@ function continueExplore(state: GameState, u: Unit, events: TurnEvent[], initial
     u.orders = Orders.None;
     u.path = null;
     u.exploreSeen = undefined;
-    events.push({ player: u.owner, text: `${name}: ${reason}`, tile: u.tile });
+    events.push({ player: u.owner, msg: msg('event.unitStopped', { unit: { unit: u.type }, reason: { msg: reason } }), tile: u.tile });
   }
   return steps.length > 1 ? { unit: u.id, owner: u.owner, steps } : null;
 }
@@ -688,13 +707,12 @@ function continueExplore(state: GameState, u: Unit, events: TurnEvent[], initial
  * it waits this turn (stays automated and needs no order).
  */
 function continueAutoWork(state: GameState, u: Unit, events: TurnEvent[]): MoveEvent | null {
-  const name = UNIT_TYPES[u.type].name;
-  const stop = (text: string) => {
+  const stop = (reason: Msg) => {
     u.auto = false;
     u.aiTarget = undefined;
     u.orders = Orders.None;
     u.path = null;
-    events.push({ player: u.owner, text: `${name}: ${text}`, tile: u.tile });
+    events.push({ player: u.owner, msg: msg('event.unitStopped', { unit: { unit: u.type }, reason: { msg: reason } }), tile: u.tile });
   };
   // Vision of the whole civilization (workers themselves only see 1 tile).
   const visible = state.players[u.owner].visible;
@@ -702,7 +720,7 @@ function continueAutoWork(state: GameState, u: Unit, events: TurnEvent[]): MoveE
     tileDistance(state.map, u.tile, o.tile) <= EXPLORE_DANGER_RADIUS &&
     (state.players[o.owner].barbarian || relation(state, u.owner, o.owner).war));
   if (danger) {
-    stop(`Automation interrupted – enemy nearby (${state.players[danger.owner].name})`);
+    stop(msg('blocker.autoWorkEnemyNear', { owner: { player: danger.owner } }));
     return null;
   }
   const roads = desiredRoads(state, u.owner);
@@ -749,12 +767,12 @@ export interface CommandResult {
   combats?: CombatEvent[];
   events?: TurnEvent[];
   /** Response to an offer. */
-  reply?: { accepted: boolean; text: string };
+  reply?: { accepted: boolean; reason: Msg };
 }
 
 function ownCity(state: GameState, player: number, id: number): City {
   const c = state.cities.find((x) => x.id === id);
-  if (!c || c.owner !== player) throw new CommandError('City not found');
+  if (!c || c.owner !== player) throw new CommandError(msg('error.cityNotFound'));
   return c;
 }
 
@@ -763,7 +781,7 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     case 'build': {
       const c = ownCity(state, player, cmd.city);
       if (!availableItems(state, c).some((i) => sameItem(i, cmd.item))) {
-        throw new CommandError('Cannot be built here');
+        throw new CommandError(msg('error.cannotBuildHere'));
       }
       if (cmd.append) c.queue.push(cmd.item);
       else if (c.queue.length) c.queue[0] = cmd.item;
@@ -777,7 +795,7 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     }
     case 'toggleTile': {
       const c = ownCity(state, player, cmd.city);
-      if (!workableTiles(state, c).includes(cmd.tile)) throw new CommandError('Tile does not belong to this city');
+      if (!workableTiles(state, c).includes(cmd.tile)) throw new CommandError(msg('error.tileNotCity'));
       if (c.locked.includes(cmd.tile)) {
         // Unlocking a locked tile → the citizen becomes free (specialist), the automation doesn't reassign them there.
         c.locked = c.locked.filter((t) => t !== cmd.tile);
@@ -791,43 +809,43 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     }
     case 'declareWar': {
       const r = relation(state, player, cmd.target);
-      if (!r.met) throw new CommandError('You have not met yet');
-      if (r.war) throw new CommandError('You are already at war');
-      if (r.alliance) throw new CommandError('You are allies – cancel the alliance first');
+      if (!r.met) throw new CommandError(msg('error.notMet'));
+      if (r.war) throw new CommandError(msg('error.alreadyAtWar'));
+      if (r.alliance) throw new CommandError(msg('error.cancelAllianceFirst'));
       const events: TurnEvent[] = [];
       declareWar(state, player, cmd.target, events);
       return { moves: [], events };
     }
     case 'propose': {
       const target = state.players[cmd.target];
-      if (!target || target.barbarian || !relation(state, player, cmd.target).met) throw new CommandError('Unknown counterpart');
+      if (!target || target.barbarian || !relation(state, player, cmd.target).met) throw new CommandError(msg('error.unknownCounterpart'));
       if (target.human) {
         // Human to human: the offer waits for an answer (recipient's diplomacy overview).
         state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: player, to: cmd.target, proposal: cmd.proposal, turn: state.turn });
         return {
           moves: [],
           events: [
-            { player, text: `Offer sent to ${target.name}`, tile: -1 },
-            { player: cmd.target, text: `${state.players[player].name} makes you an offer (🤝 Diplomacy)`, tile: -1 },
+            { player, msg: msg('event.offerSent', { to: { player: cmd.target } }), tile: -1 },
+            { player: cmd.target, msg: msg('event.offerReceived', { from: { player } }), tile: -1 },
           ],
         };
       }
       const verdict = evaluate(state, cmd.target, player, cmd.proposal);
       const events: TurnEvent[] = [];
       if (verdict.accept) execute(state, player, cmd.target, cmd.proposal, events);
-      events.push({ player, text: `${target.name}: "${verdict.reason}" – ${verdict.accept ? 'accepted' : 'rejected'}`, tile: -1 });
-      return { moves: [], events, reply: { accepted: verdict.accept, text: verdict.reason } };
+      events.push({ player, msg: msg('event.aiReply', { ai: { player: cmd.target }, reason: { msg: verdict.reason }, accepted: verdict.accept }), tile: -1 });
+      return { moves: [], events, reply: { accepted: verdict.accept, reason: verdict.reason } };
     }
     case 'foundReligion': {
       const blocker = foundBlocker(state, player);
       if (blocker) throw new CommandError(blocker);
-      if (!TENETS.some((t) => t.key === cmd.tenet)) throw new CommandError('Unknown tenet');
+      if (!TENETS.some((t) => t.key === cmd.tenet)) throw new CommandError(msg('error.unknownTenet'));
       const events: TurnEvent[] = [];
       foundReligion(state, player, cmd.tenet, events);
       return { moves: [], events };
     }
     case 'cancelAlliance': {
-      if (!relation(state, player, cmd.target).alliance) throw new CommandError('No alliance');
+      if (!relation(state, player, cmd.target).alliance) throw new CommandError(msg('error.noAlliance'));
       const events: TurnEvent[] = [];
       cancelAlliance(state, player, cmd.target, events);
       refreshVision(state, player);
@@ -835,19 +853,19 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     }
     case 'respond': {
       const idx = state.diplomacy.pending.findIndex((p) => p.id === cmd.proposal && p.to === player);
-      if (idx < 0) throw new CommandError('Offer no longer valid');
+      if (idx < 0) throw new CommandError(msg('error.offerInvalid'));
       const [prop] = state.diplomacy.pending.splice(idx, 1);
       const events: TurnEvent[] = [];
       if (cmd.accept && (prop.proposal.kind === 'trade' || prop.proposal.kind === 'demand')) {
         // Conditions may have changed since the offer.
         const give = prop.proposal.kind === 'trade' ? prop.proposal.give : [];
         const ok = give.every((i) => canGive(state, prop.from, prop.to, i)) && prop.proposal.get.every((i) => canGive(state, prop.to, prop.from, i));
-        if (!ok) throw new CommandError('The offer can no longer be fulfilled');
+        if (!ok) throw new CommandError(msg('error.offerUnfulfillable'));
       }
-      if (cmd.accept && prop.proposal.kind === 'alliance' && relation(state, prop.from, prop.to).war) throw new CommandError('You are at war');
+      if (cmd.accept && prop.proposal.kind === 'alliance' && relation(state, prop.from, prop.to).war) throw new CommandError(msg('error.atWar'));
       if (cmd.accept) execute(state, prop.from, prop.to, prop.proposal, events);
       else {
-        events.push({ player: prop.from, text: `${state.players[player].name} rejects your offer`, tile: -1 });
+        events.push({ player: prop.from, msg: msg('event.offerRejected', { by: { player } }), tile: -1 });
         if (prop.proposal.kind === 'demand') refusedDemand(state, prop.from, player, events);
       }
       if (prop.proposal.kind === 'alliance') for (const x of [prop.from, prop.to]) refreshVision(state, x);
@@ -856,15 +874,15 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     case 'setDoctrine': {
       const d = DOCTRINES[cmd.doctrine];
       const p = state.players[player];
-      if (!d) throw new CommandError('Unknown doctrine');
-      if (d.tech !== null && !p.techs[d.tech]) throw new CommandError(`Requires ${TECHS[d.tech].name}`);
+      if (!d) throw new CommandError(msg('error.unknownDoctrine'));
+      if (d.tech !== null && !p.techs[d.tech]) throw new CommandError(msg('blocker.requiresTech', { tech: { tech: d.tech } }));
       const slot = (['gov', 'econ', 'society'] as const).indexOf(d.category);
       if (p.doctrines[slot] === cmd.doctrine) return { moves: [] };
       p.doctrines[slot] = cmd.doctrine;
       // Devout civilizations change without upheaval.
       const calm = playerTraits(p).noUpheaval;
       p.upheaval = calm ? 0 : 1;
-      return { moves: [], events: [{ player, text: `New doctrine: ${d.name}${calm ? '' : ' – one turn of upheaval'}`, tile: -1 }] };
+      return { moves: [], events: [{ player, msg: msg('event.doctrine', { doctrine: { doctrine: cmd.doctrine }, upheaval: !calm }), tile: -1 }] };
     }
     case 'setRate': {
       state.players[player].rate = Math.max(0, Math.min(100, Math.round(cmd.rate / 10) * 10));
@@ -872,8 +890,8 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     }
     case 'research': {
       const p = state.players[player];
-      if (!TECHS[cmd.tech]) throw new CommandError('Unknown technology');
-      if (p.techs[cmd.tech]) throw new CommandError('Already researched');
+      if (!TECHS[cmd.tech]) throw new CommandError(msg('error.unknownTech'));
+      if (p.techs[cmd.tech]) throw new CommandError(msg('error.alreadyResearched'));
       p.goal = cmd.tech;
       return { moves: [] };
     }
@@ -884,7 +902,7 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
 
 function unitCommand(state: GameState, player: number, cmd: Extract<Command, { unit: number }>): CommandResult {
   const u = findUnit(state, cmd.unit);
-  if (!u || u.owner !== player) throw new CommandError('Unit not found');
+  if (!u || u.owner !== player) throw new CommandError(msg('error.unitNotFound'));
   // Any other order to the unit ends automation mode.
   if (cmd.type !== 'automate' && u.auto) {
     u.auto = false;
@@ -892,7 +910,7 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
   }
   switch (cmd.type) {
     case 'found': {
-      if (!UNIT_TYPES[u.type].canFound) throw new CommandError('This unit cannot found a city');
+      if (!UNIT_TYPES[u.type].canFound) throw new CommandError(msg('error.cannotFound'));
       const blocker = foundingBlocker(state, player, u.tile);
       if (blocker) throw new CommandError(blocker);
       state.units = state.units.filter((o) => o !== u);
@@ -917,15 +935,15 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       return { moves: [{ unit: u.id, owner: u.owner, steps: [from, cmd.target] }] };
     }
     case 'award': {
-      if (u.picks <= 0) throw new CommandError('No award available yet – reach the next level first');
-      if (!awardChoices(u).includes(cmd.award)) throw new CommandError('This award has not been earned (yet)');
+      if (u.picks <= 0) throw new CommandError(msg('error.noAwardYet'));
+      if (!awardChoices(u).includes(cmd.award)) throw new CommandError(msg('error.awardNotEarned'));
       u.awards.push(cmd.award);
       u.picks--;
       u.moves += (AWARDS[cmd.award].moves ?? 0) * MOVE_SCALE;
       return { moves: [] };
     }
     case 'work': {
-      if (!UNIT_TYPES[u.type].canWork) throw new CommandError('Only workers can do that');
+      if (!UNIT_TYPES[u.type].canWork) throw new CommandError(msg('error.workersOnly'));
       const blocker = jobBlocker(state.map, state.tileOwner, player, u.tile, cmd.job, knowsFn(state, player));
       if (blocker) throw new CommandError(blocker);
       u.orders = Orders.Work;
@@ -936,11 +954,11 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
     }
     case 'move': {
       if (cmd.target === u.tile) return { moves: [] };
-      if (UNIT_TYPES[u.type].air) throw new CommandError('Aircraft rebase (own city or carrier) or fly air strikes');
+      if (UNIT_TYPES[u.type].air) throw new CommandError(msg('error.aircraftMove'));
       u.job = null;
-      if (u.moves <= 0) throw new CommandError('No movement left');
+      if (u.moves <= 0) throw new CommandError(msg('blocker.noMoves'));
       const path = planPath(state, u, cmd.target, occupancy(state));
-      if (!path) throw new CommandError('Target is not reachable');
+      if (!path) throw new CommandError(msg('error.unreachable'));
       u.path = path;
       u.orders = Orders.Goto;
       const events: TurnEvent[] = [];
@@ -956,7 +974,7 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       u.orders = Orders.Skip;
       return { moves: [] };
     case 'sentry':
-      if (UNIT_TYPES[u.type].air) throw new CommandError('Aircraft cannot stand sentry');
+      if (UNIT_TYPES[u.type].air) throw new CommandError(msg('error.aircraftSentry'));
       u.orders = Orders.Sentry;
       u.path = null;
       u.job = null;
@@ -965,9 +983,9 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       u.exploreSeen = hostileInSight(state, u).map((o) => o.id);
       return { moves: [] };
     case 'explore': {
-      if (UNIT_TYPES[u.type].air) throw new CommandError('Aircraft cannot explore');
-      if (u.carriedBy) throw new CommandError('Go ashore first');
-      if (!exploreTargetPath(state, u, occupancy(state))) throw new CommandError('There is nothing left to explore from here');
+      if (UNIT_TYPES[u.type].air) throw new CommandError(msg('error.aircraftExplore'));
+      if (u.carriedBy) throw new CommandError(msg('error.goAshore'));
+      if (!exploreTargetPath(state, u, occupancy(state))) throw new CommandError(msg('error.nothingToExplore'));
       u.orders = Orders.Explore;
       u.path = null;
       u.job = null;
@@ -976,8 +994,8 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       return { moves: ev ? [ev] : [], events };
     }
     case 'automate': {
-      if (!UNIT_TYPES[u.type].canWork) throw new CommandError('Only workers can work automatically');
-      if (u.carriedBy) throw new CommandError('Go ashore first');
+      if (!UNIT_TYPES[u.type].canWork) throw new CommandError(msg('error.workersOnlyAuto'));
+      if (u.carriedBy) throw new CommandError(msg('error.goAshore'));
       u.auto = true;
       u.aiTarget = undefined;
       u.path = null;
@@ -1002,47 +1020,47 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       return { moves: [] };
     }
     case 'spreadReligion': {
-      if (!UNIT_TYPES[u.type].missionary) throw new CommandError('Only missionaries spread a religion');
+      if (!UNIT_TYPES[u.type].missionary) throw new CommandError(msg('error.missionariesOnly'));
       const religion = stateReligion(state, player);
-      if (religion === undefined) throw new CommandError('Your civilization has no state religion');
+      if (religion === undefined) throw new CommandError(msg('error.noStateReligion'));
       // In an own city or next to a foreign one (foreign cities may not be entered).
       const target = cityAt(state, u.tile) ??
         state.cities.filter((c) => tileDistance(state.map, c.tile, u.tile) === 1 && c.owner !== player && !relation(state, player, c.owner).war)[0];
-      if (!target) throw new CommandError('The missionary must stand in an own city or next to a foreign one');
-      if (target.religion === religion) throw new CommandError(`${target.name} already follows this religion`);
-      if (state.religions.some((r) => r.holyCity === target.id)) throw new CommandError('Holy cities cannot be converted');
+      if (!target) throw new CommandError(msg('error.missionaryPlace'));
+      if (target.religion === religion) throw new CommandError(msg('error.alreadyFollows', { city: target.name }));
+      if (state.religions.some((r) => r.holyCity === target.id)) throw new CommandError(msg('error.holyCity'));
       const events: TurnEvent[] = [];
       missionize(state, target, religion, events);
-      if (target.owner !== player) events.push({ player, text: `${target.name} now follows your religion`, tile: target.tile });
+      if (target.owner !== player) events.push({ player, msg: msg('event.convertedByMissionary', { city: target.name }), tile: target.tile });
       state.units = state.units.filter((o) => o !== u);
       return { moves: [], events };
     }
     case 'establishRoute': {
-      if (!UNIT_TYPES[u.type].trade) throw new CommandError('Only merchants establish trade routes');
+      if (!UNIT_TYPES[u.type].trade) throw new CommandError(msg('error.merchantsOnly'));
       // Target city: the city the merchant stands in, otherwise an adjacent one (it may not enter foreign cities).
       const target = cityAt(state, u.tile) ??
         state.cities.filter((c) => tileDistance(state.map, c.tile, u.tile) === 1 && (c.owner === player || !relation(state, player, c.owner).war))
           .sort((a, b) => Number(b.owner !== player) - Number(a.owner !== player))[0];
-      if (!target) throw new CommandError('The merchant must stand in or next to a city');
+      if (!target) throw new CommandError(msg('error.merchantPlace'));
       const home = state.cities
         .filter((c) => c.owner === player && c.id !== target.id)
         .sort((a, b) => tileDistance(state.map, a.tile, target.tile) - tileDistance(state.map, b.tile, target.tile))[0];
-      if (!home) throw new CommandError('No home city for the route');
+      if (!home) throw new CommandError(msg('error.noHomeCity'));
       if (tileDistance(state.map, home.tile, target.tile) < ROUTE_MIN_DISTANCE) {
-        throw new CommandError(`Too close to ${home.name} (at least ${ROUTE_MIN_DISTANCE} tiles)`);
+        throw new CommandError(msg('error.routeTooClose', { city: home.name, min: ROUTE_MIN_DISTANCE }));
       }
-      if (state.routes.filter((r) => r.from === home.id).length >= ROUTES_PER_CITY) throw new CommandError(`${home.name} already has ${ROUTES_PER_CITY} routes`);
-      if (state.routes.some((r) => r.from === home.id && r.to === target.id)) throw new CommandError('This route already exists');
+      if (state.routes.filter((r) => r.from === home.id).length >= ROUTES_PER_CITY) throw new CommandError(msg('error.routesFull', { city: home.name, max: ROUTES_PER_CITY }));
+      if (state.routes.some((r) => r.from === home.id && r.to === target.id)) throw new CommandError(msg('error.routeExists'));
       state.routes.push({ from: home.id, to: target.id });
       state.units = state.units.filter((o) => o !== u);
-      return { moves: [], events: [{ player, text: `Trade route ${home.name} → ${target.name} established`, tile: target.tile }] };
+      return { moves: [], events: [{ player, msg: msg('event.routeEstablished', { from: home.name, to: target.name }), tile: target.tile }] };
     }
     case 'load': {
       const cap = UNIT_TYPES[u.type].cargo ?? 0;
-      if (!cap) throw new CommandError('This ship cannot carry anything');
+      if (!cap) throw new CommandError(msg('error.cannotCarry'));
       const free = cap - cargoOf(state, u).length;
       const waiting = state.units.filter((x) => x.owner === player && x.tile === u.tile && !UNIT_TYPES[x.type].naval && !UNIT_TYPES[x.type].air && !x.carriedBy);
-      if (!waiting.length) throw new CommandError('No land units to load here');
+      if (!waiting.length) throw new CommandError(msg('error.nothingToLoad'));
       for (const x of waiting.slice(0, free)) {
         x.carriedBy = u.id;
         x.orders = Orders.Fortify; // sleeps aboard until moved
@@ -1105,7 +1123,7 @@ export function endTurn(state: GameState): { moves: MoveEvent[]; events: TurnEve
   const won = checkVictory(state);
   if (won) {
     const w = state.players[won.player];
-    for (const p of state.players) turnEvents.push({ player: p.id, text: `${w.human && w.id === p.id ? 'You have' : `${w.name} has`} won!`, tile: -1 });
+    for (const p of state.players) turnEvents.push({ player: p.id, msg: msg('event.won', { winner: { player: w.id } }), tile: -1 });
   }
   return { moves: events, events: turnEvents, combats };
 }
@@ -1128,7 +1146,7 @@ function processJobs(state: GameState, events: TurnEvent[]): void {
     if (state.jobs[key] >= jobTurns(u.job) && !done.has(key)) {
       done.add(key);
       applyJob(state.map, u.tile, u.job);
-      events.push({ player: u.owner, text: `${JOB_NAMES[u.job]} completed`, tile: u.tile });
+      events.push({ player: u.owner, msg: msg('event.jobDone', { job: { job: u.job } }), tile: u.tile });
     }
   }
   if (!done.size) return;
@@ -1210,7 +1228,7 @@ function processEconomy(state: GameState, events: TurnEvent[]): void {
         const before = other.queue.length;
         other.queue = other.queue.filter((q) => !(q.kind === 'building' && q.id === res.wonder));
         if (other.queue.length !== before) {
-          events.push({ player: other.owner, text: `${other.name}: ${BUILDINGS[res.wonder].name} was completed elsewhere`, tile: other.tile, city: other.id });
+          events.push({ player: other.owner, msg: msg('event.wonderElsewhere', { city: other.name, building: { building: res.wonder } }), tile: other.tile, city: other.id });
         }
       }
     }
@@ -1230,7 +1248,7 @@ function processEconomy(state: GameState, events: TurnEvent[]): void {
       p.gold += cover;
       if (p.gold < 0) {
         p.gold = 0;
-        events.push({ player: p.id, text: 'The treasury is empty – upkeep cannot be paid', tile: -1 });
+        events.push({ player: p.id, msg: msg('event.treasuryEmpty'), tile: -1 });
       }
     }
     p.research += research;
@@ -1246,15 +1264,15 @@ function advanceResearch(state: GameState, player: number, events: TurnEvent[]):
     if (tech < 0 || !canResearch(p.techs, tech) || p.research < techCost(tech)) break;
     p.research -= techCost(tech);
     p.techs[tech] = 1;
-    events.push({ player, text: `Researched: ${TECHS[tech].name}`, tile: -1 });
+    events.push({ player, msg: msg('event.researched', { tech: { tech } }), tile: -1 });
     if (p.goal === tech) {
       p.goal = -1;
-      events.push({ player, text: 'Research goal reached – choose a new one (T)', tile: -1 });
+      events.push({ player, msg: msg('event.goalReached'), tile: -1 });
     }
   }
   if (p.goal < 0 && state.cities.some((c) => c.owner === player) && TECHS.some((_, id) => canResearch(p.techs, id))) {
-    if (!events.some((e) => e.player === player && e.text.startsWith('Research goal'))) {
-      events.push({ player, text: 'No research chosen – progress is being saved up (T)', tile: -1 });
+    if (!events.some((e) => e.player === player && e.msg.key === 'event.goalReached')) {
+      events.push({ player, msg: msg('event.noResearch'), tile: -1 });
     }
   }
 }

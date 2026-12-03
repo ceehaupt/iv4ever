@@ -60,7 +60,9 @@ Labels: **[Done]** = implemented · **[Bug]** = behavior is wrong or blocks the 
   render resolution, "high" adds warm/cool light, soft sun glint on water and shadows in forest canopies. Auto steps down while
   scrolling renders below ≈ 30 fps and remembers the level per device. Not yet measured on a really old laptop.
 - **[Done]** Key bindings freely changeable (⚙ → Key bindings), including the camera; the D conflict (diplomacy/camera) is resolved: diplomacy is now `K`.
-- **[Done 2026-12-02]** Language: the whole project is English now (UI, game data, comments, docs). No i18n layer; see `docs/I18N.md`.
+- **[Done 2026-12-02]** Language: the whole project is English now (UI, game data, comments, docs).
+- **[Done 2026-12-03]** The game is bilingual (English + German) via `src/i18n` (see `docs/I18N.md`). [Limit] Leader
+  biographies stay English (English Wikipedia); city and religion names are proper nouns and not translated.
 - **[Done]** Setting "End turn automatically"; automatic moves are shown one after another.
 - **[Done]** Touch: a long press acts like a right-click; plus the move button in the unit panel.
 - **[Done]** Map cursor (`C`): arrow keys move across the map, screen readers announce every tile (terrain, city, owner, resource, units, yields); Enter selects or sends units.

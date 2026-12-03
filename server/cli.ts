@@ -38,10 +38,13 @@ const server = await startServer({
 
 // Shutdown (docker stop): save everything, close connections with "restart".
 let stopping = false;
-for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-  process.on(sig, () => {
-    if (stopping) return;
-    stopping = true;
-    void server.close().then(() => process.exit(0), () => process.exit(1));
-  });
+function shutdown(): void {
+  if (stopping) return;
+  stopping = true;
+  void server.close().then(() => process.exit(0), () => process.exit(1));
 }
+for (const sig of ['SIGTERM', 'SIGINT'] as const) process.on(sig, shutdown);
+// Watch mode (scripts/server-watch.mjs) asks for a restart via IPC – on Windows signals end a process without cleanup.
+process.on('message', (m) => {
+  if (m === 'shutdown') shutdown();
+});

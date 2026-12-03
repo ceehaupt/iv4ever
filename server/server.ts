@@ -1,3 +1,4 @@
+import { type Msg, msg as message } from '../src/i18n/msg';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -127,19 +128,19 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     ws.on('message', (data, isBinary) => {
       if (isBinary) return ws.close(1003, 'binary');
       if (!bucket.take()) {
-        conn.send({ t: 'error', code: 'rate', text: 'Too many messages' });
+        conn.send({ t: 'error', code: 'rate', msg: message('server.rate') });
         return;
       }
       let msg: ClientMsg;
       try {
         msg = decodeWire<ClientMsg>(String(data));
       } catch {
-        conn.send({ t: 'error', code: 'invalid', text: 'Unreadable message' });
+        conn.send({ t: 'error', code: 'invalid', msg: message('server.unreadable') });
         return;
       }
       if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
       if (msg.t === 'chat' && !chatBucket.take()) {
-        conn.send({ t: 'error', code: 'rate', text: 'Please write more slowly' });
+        conn.send({ t: 'error', code: 'rate', msg: message('server.writeSlower') });
         return;
       }
       chain = chain.then(() => handle(msg)).catch((e: unknown) => log(`Error in ${msg.t}: ${e instanceof Error ? e.stack : String(e)}`));
@@ -149,11 +150,11 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     });
 
     async function handle(msg: ClientMsg): Promise<void> {
-      const error = (code: Extract<ServerMsg, { t: 'error' }>['code'], text: string) => conn.send({ t: 'error', code, text });
+      const error = (code: Extract<ServerMsg, { t: 'error' }>['code'], m: Msg) => conn.send({ t: 'error', code, msg: m });
       if (!hello) {
-        if (msg.t !== 'hello') return error('state', 'Log in first (hello)');
+        if (msg.t !== 'hello') return error('state', message('server.helloFirst'));
         if (msg.protocol !== PROTOCOL_VERSION || !compatibleVersion(msg.version, version)) {
-          error('version', 'New game version on the server – please reload the page');
+          error('version', message('server.version'));
           ws.close(4000, 'version');
           return;
         }
@@ -174,7 +175,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           const options = validOptions(msg.options);
           const turnSeconds = validTurnSeconds(msg.turnSeconds);
           const choice = validSeatChoice(msg.choice ?? {});
-          if (!name || !options || turnSeconds === null || !choice) return error('invalid', 'Invalid settings');
+          if (!name || !options || turnSeconds === null || !choice) return error('invalid', message('server.invalidSettings'));
           const res = registry.create(ip, name, options, turnSeconds, choice);
           if ('error' in res) return error('limit', res.error);
           conn.room?.detach(conn);
@@ -185,9 +186,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         case 'join': {
           const gameId = validGameId(typeof msg.gameId === 'string' ? msg.gameId.toUpperCase() : null);
           const name = validName(msg.name);
-          if (!gameId || !name) return error('invalid', 'Invalid code or name');
+          if (!gameId || !name) return error('invalid', message('server.invalidCode'));
           const room = await registry.getRoom(gameId);
-          if (!room) return error('notFound', 'No game with this code');
+          if (!room) return error('notFound', message('server.noGameWithCode'));
           const key = registry.join(room, name);
           if ('error' in key) return error('full', key.error);
           conn.room?.detach(conn);
@@ -196,9 +197,9 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           return;
         }
         case 'open': {
-          if (!validKey(msg) || !registry.checkSeat(msg)) return error('auth', 'No access to this seat');
+          if (!validKey(msg) || !registry.checkSeat(msg)) return error('auth', message('server.noSeatAccess'));
           const room = await registry.getRoom(msg.gameId);
-          if (!room) return error('notFound', 'Game not found');
+          if (!room) return error('notFound', message('server.gameNotFound'));
           conn.room?.detach(conn);
           room.attach(conn, msg.seat);
           return;
@@ -207,7 +208,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           conn.room?.detach(conn);
           return;
         default:
-          if (!conn.room) return error('state', 'No game open');
+          if (!conn.room) return error('state', message('server.noGameOpen'));
           conn.room.handle(conn, msg);
       }
     }

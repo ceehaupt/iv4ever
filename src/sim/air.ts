@@ -1,3 +1,4 @@
+import { type Msg, msg } from '../i18n/msg';
 // Aviation (our own design, see docs/RULES.md):
 // - Aircraft are based in an own city or on an own carrier; they do not move across the map.
 // - One mission per turn: air strike on a target within the operational radius, or rebase (up to double the radius).
@@ -28,17 +29,17 @@ export function airSlots(state: GameState, carrier: Unit): number {
 }
 
 /** Reason why this air strike is not possible – or null. */
-export function airStrikeBlocker(state: GameState, u: Unit, target: number): string | null {
+export function airStrikeBlocker(state: GameState, u: Unit, target: number): Msg | null {
   const t = UNIT_TYPES[u.type];
-  if (!t.air) return 'Only aircraft fly air strikes';
-  if (u.moves <= 0) return 'This aircraft has already flown a mission this turn';
-  if (!state.players[u.owner].visible[target]) return 'Target is not visible';
-  if (tileDistance(state.map, u.tile, target) > t.range) return `Out of range (operational radius ${t.range} tiles)`;
+  if (!t.air) return msg('blocker.airOnlyStrike');
+  if (u.moves <= 0) return msg('blocker.airFlown');
+  if (!state.players[u.owner].visible[target]) return msg('blocker.notVisible');
+  if (tileDistance(state.map, u.tile, target) > t.range) return msg('blocker.airOutOfRange', { range: t.range });
   const enemies = airTargets(state, u, target);
-  if (!enemies.length) return 'No target – air strikes hit units (including in cities and at sea)';
+  if (!enemies.length) return msg('blocker.airNoTarget');
   for (const o of new Set(enemies.map((e) => e.owner))) {
     if (!isHostile(state, u.owner, o)) {
-      return relation(state, u.owner, o).met ? `Not at war with ${state.players[o].name} – declare war first` : 'Unknown civilization';
+      return relation(state, u.owner, o).met ? msg('blocker.notAtWar', { other: { player: o } }) : msg('blocker.unknownCiv');
     }
   }
   return null;
@@ -61,7 +62,6 @@ function intercept(state: GameState, u: Unit, target: number, events: TurnEvent[
     const o = resolveAirDuel(fighterOf(d), fighterOf(u), !jet, state.rng);
     d.hp -= o.dmgAtt;
     u.hp -= o.dmgDef;
-    const name = UNIT_TYPES[d.type].name;
     combats.push({
       attacker: d.id, attackerOwner: d.owner, attackerType: d.type, defender: u.id, defenderOwner: u.owner, defenderType: u.type,
       from: d.tile, tile: u.tile, ranged: !jet, dmgAtt: o.dmgAtt, dmgDef: o.dmgDef, attackerDied: o.attackerDies, defenderDied: o.defenderDies,
@@ -69,10 +69,10 @@ function intercept(state: GameState, u: Unit, target: number, events: TurnEvent[
     if (o.attackerDies) state.units = state.units.filter((x) => x !== d);
     if (o.defenderDies) {
       state.units = state.units.filter((x) => x !== u);
-      for (const p of [u.owner, d.owner]) events.push({ player: p, text: `${name} shoots down ${UNIT_TYPES[u.type].name}`, tile: target });
+      for (const p of [u.owner, d.owner]) events.push({ player: p, msg: msg('event.airShotDown', { by: { unit: d.type }, unit: { unit: u.type } }), tile: target });
       return false;
     }
-    for (const p of [u.owner, d.owner]) events.push({ player: p, text: `${name} intercepts ${UNIT_TYPES[u.type].name} (−${o.dmgDef} HP)`, tile: target });
+    for (const p of [u.owner, d.owner]) events.push({ player: p, msg: msg('event.airIntercepted', { by: { unit: d.type }, unit: { unit: u.type }, dmg: o.dmgDef }), tile: target });
   }
   return true;
 }
@@ -102,31 +102,29 @@ export function airStrike(state: GameState, u: Unit, target: number, events: Tur
     attacker: u.id, attackerOwner: u.owner, attackerType: u.type, defender: d.id, defenderOwner: d.owner, defenderType: d.type,
     from: u.tile, tile: target, ranged: true, dmgAtt: 0, dmgDef: o.dmgDef, attackerDied: false, defenderDied: o.defenderDies,
   });
-  const an = UNIT_TYPES[u.type].name;
-  const dn = UNIT_TYPES[d.type].name;
   if (o.defenderDies) {
     // Sunk ships take their cargo (including aircraft) down with them.
     state.units = state.units.filter((x) => x !== d && x.carriedBy !== d.id);
     gainXp(u, XP_RANGED, events);
-    for (const p of [u.owner, d.owner]) events.push({ player: p, text: `${an} destroys ${dn}`, tile: target });
+    for (const p of [u.owner, d.owner]) events.push({ player: p, msg: msg('event.airDestroys', { att: { unit: u.type }, def: { unit: d.type } }), tile: target });
   } else {
-    for (const p of [u.owner, d.owner]) events.push({ player: p, text: `${an} hits ${dn} (−${o.dmgDef} HP)`, tile: target });
+    for (const p of [u.owner, d.owner]) events.push({ player: p, msg: msg('event.airHits', { att: { unit: u.type }, def: { unit: d.type }, dmg: o.dmgDef }), tile: target });
   }
   refreshVision(state, u.owner);
   return combats;
 }
 
 /** Reason why the aircraft cannot rebase there – or null. */
-export function rebaseBlocker(state: GameState, u: Unit, target: number): string | null {
+export function rebaseBlocker(state: GameState, u: Unit, target: number): Msg | null {
   const t = UNIT_TYPES[u.type];
-  if (!t.air) return 'Only aircraft can rebase';
-  if (u.moves <= 0) return 'This aircraft has already flown a mission this turn';
-  if (target === u.tile) return 'The aircraft is already there';
-  if (tileDistance(state.map, u.tile, target) > t.range * 2) return `Too far (rebase up to ${t.range * 2} tiles)`;
+  if (!t.air) return msg('blocker.airOnlyRebase');
+  if (u.moves <= 0) return msg('blocker.airFlown');
+  if (target === u.tile) return msg('blocker.airAlreadyThere');
+  if (tileDistance(state.map, u.tile, target) > t.range * 2) return msg('blocker.airTooFar', { range: t.range * 2 });
   const city = cityAt(state, target);
   if (city?.owner === u.owner) return null;
   const carrier = state.units.find((o) => o.tile === target && o.owner === u.owner && (UNIT_TYPES[o.type].airCargo ?? 0) > 0 && airSlots(state, o) > 0);
-  return carrier ? null : 'Target must be an own city or an own carrier with a free slot';
+  return carrier ? null : msg('blocker.airBase');
 }
 
 export function rebase(state: GameState, u: Unit, target: number): void {

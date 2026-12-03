@@ -1,50 +1,23 @@
 import type { GameView } from '../protocol';
+import { t } from '../i18n';
 
 /**
  * Getting-started help: steps appear in order and count as done as soon as the game view shows
- * that the player has carried out the step.
+ * that the player has carried out the step. Texts: language files tutorial.<step> (title) and tutorial.<step>Html.
  */
 interface Step {
-  title: string;
-  text: string;
+  key: 'welcome' | 'found' | 'build' | 'research' | 'explore' | 'endTurn' | 'done';
   done?: (v: GameView, start: { explored: number }) => boolean;
 }
 
 const STEPS: Step[] = [
-  {
-    title: 'Welcome to IV4ever',
-    text: 'Drag the map with the mouse or WASD, zoom with the mouse wheel. A left click selects units, cities and tiles; a right click moves the selected unit there (or attacks). On touch screens: long press.',
-
-  },
-  {
-    title: 'Found your capital',
-    text: 'Select the settler (⛺) and press <kbd>B</kbd> – the start tile is a good spot.',
-    done: (v) => v.cities.some((c) => c.owner === v.human),
-  },
-  {
-    title: 'What should be built?',
-    text: 'In the city view you choose what to build, e.g. a warrior for defense or a worker.',
-    done: (v) => v.cities.some((c) => c.owner === v.human && !!c.own && c.own.queue.length > 0),
-  },
-  {
-    title: 'Choose a research goal',
-    text: 'Open the technology tree with <kbd>T</kbd> and click a goal. Prerequisites are researched automatically.',
-    done: (v) => v.research.current >= 0 || v.research.known.length > 0,
-  },
-  {
-    title: 'Explore the world',
-    text: 'Select the scout (Tab) and right-click a distant target. The preview shows the turns.',
-    done: (v, s) => countExplored(v) > s.explored + 25,
-  },
-  {
-    title: 'End the turn',
-    text: 'Once all units have orders, end the turn with <kbd>Enter</kbd>.',
-    done: (v) => v.turn >= 3,
-  },
-  {
-    title: 'Keep it up!',
-    text: 'Diplomacy <kbd>K</kbd>, doctrines <kbd>P</kbd>, handbook <kbd>F1</kbd>, settings ⚙. Good luck!',
-  },
+  { key: 'welcome' },
+  { key: 'found', done: (v) => v.cities.some((c) => c.owner === v.human) },
+  { key: 'build', done: (v) => v.cities.some((c) => c.owner === v.human && !!c.own && c.own.queue.length > 0) },
+  { key: 'research', done: (v) => v.research.current >= 0 || v.research.known.length > 0 },
+  { key: 'explore', done: (v, s) => countExplored(v) > s.explored + 25 },
+  { key: 'endTurn', done: (v) => v.turn >= 3 },
+  { key: 'done' },
 ];
 
 function countExplored(v: GameView): number {
@@ -100,8 +73,8 @@ export class Tutorial {
 
   private render(): void {
     const s = STEPS[this.step];
-    this.el.innerHTML = `<strong>${s.title}</strong> <small>${this.step + 1}/${STEPS.length}</small><p>${s.text}</p>
-      <div>${s.done ? '' : '<button type="button" data-act="next">Next</button>'} <button type="button" data-act="skip">End tutorial</button></div>`;
+    this.el.innerHTML = `<strong>${t(`tutorial.${s.key}`)}</strong> <small>${this.step + 1}/${STEPS.length}</small><p>${t(`tutorial.${s.key}Html`)}</p>
+      <div>${s.done ? '' : `<button type="button" data-act="next">${t('tutorial.next')}</button>`} <button type="button" data-act="skip">${t('tutorial.skip')}</button></div>`;
     this.el.hidden = false;
   }
 }
