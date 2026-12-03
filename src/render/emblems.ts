@@ -19,7 +19,7 @@ export const EMBLEM_MOTIFS = [
   'pagoda', // Chinese
   'ship', // Norsemen
   'fleur', // French
-  'boar', // Germans
+  'quartered', // Germans
   'rose', // English
   'castle', // Spanish
   'armillary', // Portuguese
@@ -241,17 +241,8 @@ const MOTIFS: Record<EmblemMotif, () => string> = {
     P('M-17 3 L17 3 Q19 7.5 17 12 L-17 12 Q-19 7.5 -17 3 Z') +
     L('M-11 7.5 L11 7.5', 1.6),
 
-  // Boar in profile with bristle crest and tusk
-  boar: () =>
-    L('M-40 2 C-46 -2 -46 -10 -42 -10', 2.6) +
-    [-30, -22, 14, 22].map((x) => P(`M${x - 4} 10 L${x + 4} 10 L${x + 4} 34 Q${x} 36 ${x - 4} 34 Z`)).join('') +
-    P('M-26 -15 L-22 -24 L-18 -18 L-12 -27 L-8 -20 L-2 -29 L2 -22 L8 -28 L10 -19 Z') +
-    P('M-40 6 C-40 -10 -26 -20 -8 -20 C2 -26 12 -24 20 -16 C28 -12 36 -8 42 -2 L44 6 C40 10 32 10 26 8 C20 14 14 16 8 16 C-10 18 -30 18 -40 6 Z') +
-    S('M-40 6 C-30 16 -10 16 8 14 C14 14 20 12 26 8 C20 16 0 20 -14 19 C-28 18 -38 12 -40 6 Z', 0.25) +
-    P('M14 -18 L10 -30 L21 -20 Z') +
-    `<path d="M33 6 C37 2 39 -4 37 -9 C35 -4 33 0 29 4 Z" fill="var(--snow)" stroke="var(--l)" stroke-width="2" stroke-linejoin="round"/>` +
-    E(43, 2, 2.4, 4.2) +
-    D(25, -8, 2.2),
+  // Quartered field (Zollern quartering) – drawn as a division of the whole shield, see FIELDS.
+  quartered: () => '',
 
   // Rose: two rings of petals, sepals between, seeded center
   rose: () =>
@@ -312,6 +303,16 @@ const MOTIFS: Record<EmblemMotif, () => string> = {
 
 // ---------------------------------------------------------------- Shield
 
+/**
+ * Heraldic divisions of the whole field instead of a central symbol, drawn inside the shield clip below the gloss.
+ * Quartered (Zollern quartering): 1st and 4th quarter keep the player color (the "silver"), 2nd and 3rd are black.
+ */
+const FIELDS: Partial<Record<EmblemMotif, () => string>> = {
+  quartered: () =>
+    `<linearGradient id="sable" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#2a3242"/><stop offset="1" stop-color="#11151d"/></linearGradient>` +
+    `<path d="M0 -64 L60 -64 L60 -2 L0 -2 Z M-60 -2 L0 -2 L0 64 L-60 64 Z" fill="url(#sable)"/>`,
+};
+
 /** Light background? Then the motif is drawn dark. */
 function isLight(color: number): boolean {
   const r = (color >> 16) & 255;
@@ -352,10 +353,11 @@ export function emblemSvg(motif: EmblemMotif, color: number): string {
   <path d="${SHIELD}" fill="none" stroke="${OUTLINE}" stroke-width="10" stroke-linejoin="round"/>
   <path d="${SHIELD}" fill="url(#bg)"/>
   <g clip-path="url(#clip)">
+    ${FIELDS[motif]?.() ?? ''}
     <path d="${SHIELD}" fill="url(#gloss)"/>
     <path d="${SHIELD}" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="5" transform="scale(0.9) translate(0 -2)"/>
   </g>
-  <g transform="translate(0 -3) scale(0.8)" filter="url(#ds)">${MOTIFS[motif]().replaceAll('var(--l)', line).replaceAll('var(--snow)', snow)}</g>
+  ${FIELDS[motif] ? '' : `<g transform="translate(0 -3) scale(0.8)" filter="url(#ds)">${MOTIFS[motif]().replaceAll('var(--l)', line).replaceAll('var(--snow)', snow)}</g>`}
   <path d="${SHIELD}" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round"/>
 </g>
 </svg>`;
