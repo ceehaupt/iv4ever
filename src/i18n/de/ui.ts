@@ -607,7 +607,7 @@ export const ui: Translation<typeof en> = {
   'settingsUi.simple': 'Einfach · schneller',
   'settingsUi.detailed': 'Detailliert · Satellit',
   'settingsUi.quality': 'Qualität der detaillierten Karte',
-  'settingsUi.qualityText': 'Automatische Qualität passt sich deinem Computer an. Höhere Qualität bringt Licht, Glanz auf dem Wasser und Waldschatten.',
+  'settingsUi.qualityText': 'Automatische Qualität passt sich deinem Computer an. Hoch bringt Licht, Glanz auf dem Wasser und Wälder aus einzelnen Bäumen.',
   'settingsUi.auto': 'Automatisch',
   'settingsUi.medium': 'Mittel',
   'settingsUi.unitStyle': 'Aussehen der Einheiten',

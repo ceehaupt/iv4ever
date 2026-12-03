@@ -32,6 +32,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Balancing Auszeichnungen: Gewaltmarsch zu häufig, Bollwerk nie (siehe `BALANCING.md` Runde 6) – Schwellen anpassen und mit `npm run autoplay` prüfen
 - [x] Detailansicht „Satellit“ als Prototyp: umschaltbar unter ⚙ → Darstellung → Karte (Shader in `src/render/satellite.ts`) ✅ 2026-11-30
 - [ ] Detailansicht im Spiel prüfen: Lesbarkeit von Gelände, Ressourcen und Einheiten, Bildrate auf einem langsamen Laptop
+- [ ] Wälder als Einzelbäume (Branch `forest-look`) im Spiel ansehen: Laub-/Nadelwald, Baumgrenze, Bildrate – entscheiden, ob mergen
 - [x] Detailansicht ausbauen: Hügel plastischer, Städte und Verbesserungen (Minen, Weiden) im Luftbild-Stil, Naht beim Umrunden der Welt im Rauschen beheben ✅ 2026-11-30
 - [x] Bauliste: Einheiten mit fehlender Ressource ausgegraut anzeigen, mit Hinweis (Vorkommen, Verbesserung, Anbindung) ✅ 2026-11-30
 - [x] Detailansicht: Häuser-Symbole der Städte über der Siedlungsfläche behalten oder durch ein dezenteres Stadtzeichen ersetzen? ✅ 2026-11-30

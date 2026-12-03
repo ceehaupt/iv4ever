@@ -630,7 +630,7 @@ export const ui = {
   'settingsUi.simple': 'Simple · faster',
   'settingsUi.detailed': 'Detailed · satellite',
   'settingsUi.quality': 'Detailed map quality',
-  'settingsUi.qualityText': 'Automatic quality adapts to your computer. Higher quality adds light, water glint and forest shadows.',
+  'settingsUi.qualityText': 'Automatic quality adapts to your computer. High adds light, water glint and forests of single trees.',
   'settingsUi.auto': 'Automatic',
   'settingsUi.medium': 'Medium',
   'settingsUi.unitStyle': 'Unit appearance',
