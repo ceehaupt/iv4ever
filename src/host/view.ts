@@ -14,7 +14,7 @@ import { eraOfTechs } from '../sim/rules/eras';
 import { xpForLevel } from '../sim/rules/veterancy';
 import { awardChoices, awardProgress, rankOf } from '../sim/veterancy';
 import { type CombatEvent, cityDefenseAt } from '../sim/war';
-import { attitude, attitudeLabel, canGive, militaryPower, type Proposal, relation, type TradeItem } from '../sim/diplomacy';
+import { asDeal, attitude, attitudeLabel, canGive, isDemand, militaryPower, type Proposal, relation, type TradeItem } from '../sim/diplomacy';
 import { DEFAULT_TURN_LIMIT, progress, score } from '../sim/victory';
 import { TECHS } from '../sim/rules/techs';
 import { jobTurns } from '../sim/work';
@@ -272,6 +272,10 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
         .map((o) => {
           const r = relation(s, viewer, o.id);
           const att = attitude(s, o.id, viewer);
+          // Cities one can ask for: only those the viewer has seen.
+          const tradableCities = (giver: number, receiver: number) => s.cities
+            .filter((c) => (giver === viewer || p.explored[c.tile]) && canGive(s, giver, receiver, { kind: 'city', city: c.id }))
+            .map((c) => ({ id: c.id, name: c.name, size: c.size }));
           const techs = (giver: number, receiver: number) =>
             TECHS.map((_, id) => id).filter((id) => canGive(s, giver, receiver, { kind: 'tech', tech: id }));
           return {
@@ -279,6 +283,9 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
             attitude: att, attitudeLabel: attitudeLabel(att),
             powerRatio: militaryPower(s, o.id) / Math.max(1, militaryPower(s, viewer)), gold: o.gold,
             techsToGet: techs(o.id, viewer), techsToGive: techs(viewer, o.id),
+            citiesToGet: tradableCities(o.id, viewer), citiesToGive: tradableCities(viewer, o.id),
+            treaties: s.diplomacy.treaties.filter((t) => (t.from === viewer && t.to === o.id) || (t.from === o.id && t.to === viewer))
+              .map((t) => ({ youPay: t.from === viewer, amount: t.amount, turnsLeft: t.turnsLeft })),
           };
         }),
       cityStates: s.players
@@ -294,7 +301,13 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
           };
         }),
       gold: p.gold,
-      pending: s.diplomacy.pending.filter((x) => x.to === viewer).map((x) => ({ id: x.id, from: x.from, kind: x.proposal.kind, text: proposalText(x.proposal) })),
+      pending: s.diplomacy.pending.filter((x) => x.to === viewer).map((x) => {
+        const text = proposalText(s, x.proposal);
+        return {
+          id: x.id, from: x.from, kind: x.proposal.kind, deal: asDeal(x.proposal), ultimatum: !!asDeal(x.proposal).ultimatum,
+          text: x.counter ? msg('diplo.counter', { text: { msg: text } }) : text,
+        };
+      }),
     },
     victory: {
       progress: progress(s, viewer),
@@ -329,26 +342,32 @@ export function filterOutcome(s: GameState, viewer: number, o: Partial<Outcome>)
   };
 }
 
-export const itemText = (i: TradeItem): Msg => (i.kind === 'gold' ? msg('diplo.gold', { amount: i.amount }) : msg('diplo.tech', { tech: { tech: i.tech } }));
+export function itemText(s: GameState, i: TradeItem): Msg {
+  switch (i.kind) {
+    case 'gold':
+      return msg('diplo.gold', { amount: i.amount });
+    case 'goldPerTurn':
+      return msg('diplo.goldPerTurn', { amount: i.amount, turns: i.turns });
+    case 'tech':
+      return msg('diplo.tech', { tech: { tech: i.tech } });
+    case 'city':
+      return msg('diplo.city', { city: s.cities.find((c) => c.id === i.city)?.name ?? '?' });
+  }
+}
 
 /** Items joined with "and" (nested messages); empty = "nothing". */
-function itemsText(items: TradeItem[]): Msg {
+function itemsText(s: GameState, items: TradeItem[]): Msg {
   if (!items.length) return msg('diplo.nothing');
-  return items.map(itemText).reduce((a, b) => msg('diplo.and', { a: { msg: a }, b: { msg: b } }));
+  return items.map((i) => itemText(s, i)).reduce((a, b) => msg('diplo.and', { a: { msg: a }, b: { msg: b } }));
 }
 
 /** Readable content of an offer (from the recipient's point of view). */
-export function proposalText(p: Proposal): Msg {
-  switch (p.kind) {
-    case 'peace':
-      return msg('diplo.offersPeace');
-    case 'openBorders':
-      return msg('diplo.offersBorders');
-    case 'alliance':
-      return msg('diplo.offersAlliance');
-    case 'demand':
-      return msg('diplo.demands', { get: { msg: itemsText(p.get) } });
-    case 'trade':
-      return msg('diplo.offersTrade', { give: { msg: itemsText(p.give) }, get: { msg: itemsText(p.get) } });
-  }
+export function proposalText(s: GameState, p: Proposal): Msg {
+  const d = asDeal(p);
+  const items = d.give.length > 0 || d.get.length > 0;
+  if (isDemand(d)) return msg(d.ultimatum ? 'diplo.ultimatum' : 'diplo.demands', { get: { msg: itemsText(s, d.get) } });
+  if (d.peace) return items ? msg('diplo.offersPeaceTerms', { give: { msg: itemsText(s, d.give) }, get: { msg: itemsText(s, d.get) } }) : msg('diplo.offersPeace');
+  if (!items && d.alliance) return msg('diplo.offersAlliance');
+  if (!items && d.openBorders) return msg('diplo.offersBorders');
+  return msg('diplo.offersTrade', { give: { msg: itemsText(s, d.give) }, get: { msg: itemsText(s, d.get) } });
 }

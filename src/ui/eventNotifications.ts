@@ -22,6 +22,8 @@ interface Handlers {
   canShow(): boolean;
   canRespond(): boolean;
   onRespond(id: number, accept: boolean): void;
+  /** Open the offer in the diplomacy window's negotiation table (counter-proposal). */
+  onNegotiate(id: number): void;
   onLocate(tile: number): void;
   faceOf(player: number): { url: string; credit: string } | undefined;
   /** Research complete: open the whole tree, or the compact choice of the next technology. */
@@ -75,8 +77,10 @@ export class EventNotifications {
       const notice = this.state.major[0];
       if (button.hasAttribute('data-respond') && notice?.proposal !== undefined) {
         if (!this.h.canRespond() || !this.view?.diplomacy.pending.some((p) => p.id === notice.proposal)) return;
-        this.h.onRespond(notice.proposal, button.dataset.respond === 'accept');
+        const id = notice.proposal;
         this.dismissMajor();
+        if (button.dataset.respond === 'negotiate') this.h.onNegotiate(id);
+        else this.h.onRespond(id, button.dataset.respond === 'accept');
       } else if (button.hasAttribute('data-close')) this.dismissMajor();
       else if (button.hasAttribute('data-tech-tree')) { this.dismissMajor(); this.h.onTechTree(); }
       else if (button.hasAttribute('data-tech-choice')) { this.dismissMajor(); this.h.onTechChoice(); }
@@ -266,7 +270,18 @@ export class EventNotifications {
       </figure><div class="event-message"><p id="eventmodal-message">${escapeUi(this.messageText(n, player))}</p>
       ${n.proposal !== undefined ? `<p class="event-offer-hint">${escapeUi(t('notice.offerHint'))}</p>` : ''}</div></div>
       <footer class="ui-footer">${n.proposal !== undefined ? `<button type="button" class="ui-button quiet" data-close>${escapeUi(t('notice.later'))}</button>` : ''}
-      ${n.proposal !== undefined ? `<div class="ui-footer-actions"><button type="button" class="ui-button" data-respond="decline">${escapeUi(t('diploPanel.decline'))}</button><button type="button" class="ui-button primary" data-respond="accept">${escapeUi(t('diploPanel.accept'))}</button></div>` : `<button type="button" class="ui-button primary" data-close>${escapeUi(t('notice.continue'))}</button>`}</footer></div>`;
+      ${n.proposal !== undefined ? `<div class="ui-footer-actions">${this.offerButtons(n.proposal)}</div>` : `<button type="button" class="ui-button primary" data-close>${escapeUi(t('notice.continue'))}</button>`}</footer></div>`;
+  }
+
+  /** Decline (an ultimatum: refuse = war), negotiate (counter-proposal, civilizations only), accept. */
+  private offerButtons(id: number): string {
+    const offer = this.view!.diplomacy.pending.find((p) => p.id === id);
+    const civ = offer && this.view!.diplomacy.civs.some((c) => c.id === offer.from);
+    const decline = offer?.ultimatum
+      ? `<button type="button" class="ui-button danger" data-respond="decline">${escapeUi(t('diploPanel.declineUltimatum'))}</button>`
+      : `<button type="button" class="ui-button" data-respond="decline">${escapeUi(t('diploPanel.decline'))}</button>`;
+    const negotiate = civ ? `<button type="button" class="ui-button" data-respond="negotiate" title="${escapeUi(t('diploPanel.negotiateTitle'))}">${escapeUi(t('diploPanel.negotiate'))}</button>` : '';
+    return `${decline}${negotiate}<button type="button" class="ui-button primary" data-respond="accept">${escapeUi(t('diploPanel.accept'))}</button>`;
   }
 
   /** Offers arrive as the diplomacy window's fragments ("offers peace.") – put the leader in front, as it does. */

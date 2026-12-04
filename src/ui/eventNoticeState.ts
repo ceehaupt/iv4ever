@@ -66,7 +66,7 @@ export class EventNoticeState {
     for (const p of view.diplomacy.pending) {
       if (this.offers.has(p.id)) continue;
       this.offers.add(p.id);
-      this.major.push({ id: this.nextId++, kind: p.kind === 'peace' ? 'peace' : p.kind === 'trade' || p.kind === 'demand' ? 'trade' : 'diplomacy', message: p.text, player: p.from, proposal: p.id });
+      this.major.push({ id: this.nextId++, kind: p.deal.peace ? 'peace' : p.deal.give.length || p.deal.get.length ? 'trade' : 'diplomacy', message: p.text, player: p.from, proposal: p.id });
     }
     for (const c of combats) {
       const defending = c.defenderOwner === view.human && c.defender !== null && c.defenderType !== null;

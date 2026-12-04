@@ -43,7 +43,13 @@ export const events: Translation<typeof en> = {
   'event.allianceCancelled': (p) => `${verb(p.a, 'kündigt', 'kündigst')} das Bündnis mit ${dat(p.b)}`,
   'event.peace': (p) => `Frieden zwischen ${werDat(p.a)} und ${werDat(p.b)}`,
   'event.aiOffer': (p) =>
-    `${wer(p.from)} ${p.kind === 'alliance' ? 'bietet dir ein Bündnis an' : p.kind === 'demand' ? 'stellt eine Forderung' : 'macht dir ein Angebot'} (🤝 Diplomatie)`,
+    `${wer(p.from)} ${p.kind === 'alliance' ? 'bietet dir ein Bündnis an' : p.kind === 'demand' ? 'stellt eine Forderung' : p.kind === 'ultimatum' ? 'stellt dir ein Ultimatum'
+      : p.kind === 'peace' ? 'bietet Frieden an' : 'macht dir ein Angebot'} (🤝 Diplomatie)`,
+  'event.counterOffer': (p) => `${wer(p.from)} macht einen Gegenvorschlag (🤝 Diplomatie)`,
+  'event.cityCeded': (p) => `${verb(p.from, 'tritt', 'trittst')} ${p.city} an ${p.to.you ? 'dich' : p.to.name} ab`,
+  'event.treatyBroken': (p) =>
+    `${verb(p.breaker, 'bricht', 'brichst')} den Vertrag mit ${dat(p.victim)} – der Tribut endet, alle trauen ${p.breaker.you ? 'dir' : wer(p.breaker)} weniger`,
+  'event.tributeDone': (p) => `Tribut von ${werDat(p.from)} an ${werDat(p.to)} vollständig bezahlt`,
   'event.aiOffersPeace': (p) => `${wer(p.from)} bietet Frieden an (🤝 Diplomatie)`,
   'event.alliance': (p) => `Bündnis zwischen ${werDat(p.a)} und ${werDat(p.b)} – gemeinsame Sicht, Beistand bei Angriffen`,
   'event.demandMet': (p) => `${verb(p.giver, 'erfüllt', 'erfüllst')} ${p.demander.you ? 'deine Forderung' : `die Forderung von ${p.demander.name}`}`,
@@ -224,6 +230,8 @@ export const events: Translation<typeof en> = {
   'ai.noBusiness': 'Mit euch machen wir keine Geschäfte.',
   'ai.fairDeal': 'Ein fairer Handel.',
   'ai.notEnough': 'Das ist uns zu wenig.',
+  'ai.termsAccepted': 'Einverstanden – zu diesen Bedingungen.',
+  'ai.emptyOffer': 'Es liegt nichts auf dem Tisch.',
 
   'diplo.attitudeFriendly': 'freundlich',
   'diplo.attitudeFavorable': 'wohlwollend',
@@ -239,6 +247,11 @@ export const events: Translation<typeof en> = {
   'diplo.offersAlliance': 'bietet ein Verteidigungsbündnis an (gemeinsame Sicht, Beistand bei Angriffen).',
   'diplo.demands': (p) => `fordert ${p.get} – ohne Gegenleistung.`,
   'diplo.offersTrade': (p) => `bietet ${p.give} für ${p.get}.`,
+  'diplo.goldPerTurn': (p) => `${p.amount} Gold pro Runde über ${p.turns} Runden`,
+  'diplo.city': (p) => `die Stadt ${p.city}`,
+  'diplo.ultimatum': (p) => `fordert ${p.get} – sonst Krieg! (Ultimatum)`,
+  'diplo.offersPeaceTerms': (p) => `bietet Frieden an: Du bekommst ${p.give}, du gibst ${p.get}.`,
+  'diplo.counter': (p) => `(Gegenvorschlag) ${p.text}`,
   // --- Stadtstaaten ----------------------------------------------------------------------------------------------
   'event.cityStateFriend': (p) => `${p.cs.name} zählt dich jetzt zu seinen Freunden`,
   'event.cityStateFriendLost': (p) => `${p.cs.name} zählt dich nicht mehr zu seinen Freunden`,

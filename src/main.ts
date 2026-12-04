@@ -418,6 +418,7 @@ const diploPanel = new DiploPanel({
   onDeclareWar: (civ) => command({ type: 'command', command: { type: 'declareWar', target: civ } }),
   onPropose: (civ, proposal) => command({ type: 'command', command: { type: 'propose', target: civ, proposal } }),
   onRespond: (id, accept) => command({ type: 'command', command: { type: 'respond', proposal: id, accept } }),
+  onCounter: (id, counter) => command({ type: 'command', command: { type: 'respond', proposal: id, accept: false, counter } }),
   onCancelAlliance: (civ) => command({ type: 'command', command: { type: 'cancelAlliance', target: civ } }),
   onGift: (cs, gold) => command({ type: 'command', command: { type: 'giftGold', target: cs, amount: gold } }),
 });
@@ -596,6 +597,7 @@ const eventNotifications = new EventNotifications({
   canShow: () => !title.visible && !!view && !document.querySelector('.overlay:not([hidden]), dialog[open]:not(#eventmodal)'),
   canRespond: () => !busy && !waitingForOthers && !!view?.victory.humanAlive,
   onRespond: (proposal, accept) => command({ type: 'command', command: { type: 'respond', proposal, accept } }),
+  onNegotiate: (proposal) => diploPanel.negotiate(proposal),
   onLocate: (tile) => {
     closeCity();
     renderer.scrollToTile(tile);

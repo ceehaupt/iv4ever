@@ -202,6 +202,20 @@ body:has(#citypanel:not([hidden])) .hud-intel-rail { visibility: hidden; }
 .game-window .civ .trade { border-top: 1px solid var(--ui-line); padding-top: 18px; margin-top: 20px; gap: 12px; }
 .game-window .trade label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; color: var(--ui-muted); }
 .game-window .trade select { max-width: 180px; }
+.game-window .trade.negotiate { display: grid; }
+.game-window .deal-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.game-window .deal-side { display: grid; gap: 9px; margin: 0; padding: 12px 14px 14px; min-width: 0; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-control); background: rgb(9 24 38 / .25); }
+.game-window .deal-side legend { padding: 0 6px; color: var(--ui-heading); font-size: 12px; font-weight: 600; }
+.game-window .deal-side label { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px; }
+.game-window .deal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.game-window .deal-side input[type=number] { width: 80px; }
+.game-window .deal-side select { min-width: 0; max-width: 100%; }
+.game-window .trade .deal-ultimatum input { width: auto; min-width: 0; height: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--ui-gold); }
+.game-window .deal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.game-window .trade .deal-ultimatum { display: inline-flex; flex-wrap: nowrap; gap: 6px; margin-left: 4px; }
+.game-window .deal-note { margin: 0; padding: 10px 14px; border-radius: var(--ui-radius-control); background: rgb(232 198 123 / .08); color: var(--ui-text); font-size: 12px; }
+.game-window .treaties { margin: -8px 0 12px; color: var(--ui-gold); font-size: 12px; line-height: 1.7; }
+.game-window .pending button { margin-left: 6px; }
 .game-window .city-states { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--ui-line); }
 .game-window .city-states h3 { margin: 0 0 6px; }
 .city-states-hint { margin: 0 0 18px; color: var(--ui-muted); font-size: 12px; line-height: 1.7; }
@@ -342,6 +356,10 @@ body.in-game .tooltip h3, body.in-game .tooltip h4 { color: var(--ui-heading); f
   .game-window .civ .facts { font-size: 11px; }
   .game-window .trade label { width: 100%; }
   .game-window .trade select { max-width: 160px; }
+  .game-window .deal-sides { grid-template-columns: minmax(0, 1fr); }
+  .game-window .pending { flex-wrap: wrap; }
+  .game-window .pending > span { flex: 1 1 100%; }
+  .game-window .pending button { margin-left: 0; }
   .game-window .ranking { grid-template-columns: minmax(0, 1fr); }
   .game-window .victory-box { height: auto; max-height: calc(100dvh - 16px); }
   #help.hud-surface { display: none; }

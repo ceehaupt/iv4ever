@@ -47,8 +47,14 @@ export const events = {
   'event.routeCut': (p: { from: string; to: string }) => `Trade route ${p.from} → ${p.to} destroyed by the war`,
   'event.allianceCancelled': (p: { a: PlayerArg; b: PlayerArg }) => `${subj(p.a)} cancel${s(p.a)} the alliance with ${obj(p.b)}`,
   'event.peace': (p: { a: PlayerArg; b: PlayerArg }) => `Peace between ${whoObj(p.a)} and ${whoObj(p.b)}`,
-  'event.aiOffer': (p: { from: PlayerArg; kind: 'alliance' | 'demand' | 'offer' }) =>
-    `${who(p.from)} ${p.kind === 'alliance' ? 'offers you an alliance' : p.kind === 'demand' ? 'makes a demand' : 'makes you an offer'} (🤝 Diplomacy)`,
+  'event.aiOffer': (p: { from: PlayerArg; kind: 'alliance' | 'demand' | 'ultimatum' | 'peace' | 'offer' }) =>
+    `${who(p.from)} ${p.kind === 'alliance' ? 'offers you an alliance' : p.kind === 'demand' ? 'makes a demand' : p.kind === 'ultimatum' ? 'issues an ultimatum'
+      : p.kind === 'peace' ? 'offers peace' : 'makes you an offer'} (🤝 Diplomacy)`,
+  'event.counterOffer': (p: { from: PlayerArg }) => `${who(p.from)} makes a counter-proposal (🤝 Diplomacy)`,
+  'event.cityCeded': (p: { city: string; from: PlayerArg; to: PlayerArg }) => `${subj(p.from)} cede${s(p.from)} ${p.city} to ${obj(p.to)}`,
+  'event.treatyBroken': (p: { breaker: PlayerArg; victim: PlayerArg }) =>
+    `${subj(p.breaker)} break${s(p.breaker)} the treaty with ${obj(p.victim)} – the tribute ends, everyone trusts ${p.breaker.you ? 'you' : who(p.breaker)} less`,
+  'event.tributeDone': (p: { from: PlayerArg; to: PlayerArg }) => `Tribute from ${whoObj(p.from)} to ${whoObj(p.to)} paid in full`,
   'event.aiOffersPeace': (p: { from: PlayerArg }) => `${who(p.from)} offers peace (🤝 Diplomacy)`,
   'event.alliance': (p: { a: PlayerArg; b: PlayerArg }) => `Alliance between ${whoObj(p.a)} and ${whoObj(p.b)} – shared vision, assistance against attacks`,
   'event.demandMet': (p: { giver: PlayerArg; demander: PlayerArg }) => `${subj(p.giver)} meet${s(p.giver)} the demand of ${obj(p.demander)}`,
@@ -235,6 +241,8 @@ export const events = {
   'ai.noBusiness': 'We do no business with you.',
   'ai.fairDeal': 'A fair deal.',
   'ai.notEnough': 'That is not enough for us.',
+  'ai.termsAccepted': 'Agreed – on these terms.',
+  'ai.emptyOffer': 'There is nothing on the table.',
 
   // --- Diplomacy texts (attitudes, offers) -------------------------------------------------------------------------
   'diplo.attitudeFriendly': 'friendly',
@@ -251,6 +259,11 @@ export const events = {
   'diplo.offersAlliance': 'offers a defensive alliance (shared vision, assistance against attacks).',
   'diplo.demands': (p: { get: Text }) => `demands ${p.get} – with nothing in return.`,
   'diplo.offersTrade': (p: { give: Text; get: Text }) => `offers ${p.give} for ${p.get}.`,
+  'diplo.goldPerTurn': (p: { amount: number; turns: number }) => `${p.amount} gold per turn for ${p.turns} turns`,
+  'diplo.city': (p: { city: string }) => `the city of ${p.city}`,
+  'diplo.ultimatum': (p: { get: Text }) => `demands ${p.get} – or war! (ultimatum)`,
+  'diplo.offersPeaceTerms': (p: { give: Text; get: Text }) => `offers peace: you get ${p.give}, you hand over ${p.get}.`,
+  'diplo.counter': (p: { text: Text }) => `(counter-proposal) ${p.text}`,
   // --- City-states ------------------------------------------------------------------------------------------------
   'event.cityStateFriend': (p: { cs: PlayerArg }) => `${p.cs.name} now counts you among its friends`,
   'event.cityStateFriendLost': (p: { cs: PlayerArg }) => `${p.cs.name} no longer counts you among its friends`,
