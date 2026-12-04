@@ -86,3 +86,5 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Veraltete Einheiten: nicht mehr baubar, sobald ein Nachfolger ihrer Linie baubar ist (Technologie + Ressource); Aufrüsten für 2 × Kostendifferenz in Gold in eigener Stadt mit Kaserne (Schiffe: Hafen), Taste U; KI baut Kasernen und rüstet auf (Branch `unit-upgrades`) ✅ 2026-12-04
 - [ ] Aufrüsten im Spiel ansehen (Knopf/U, Bauliste ohne veraltete Einheiten, Umstellung der Bauschlange) und Branch `unit-upgrades` nach `main` mergen
 - [ ] KI: veraltete Einheiten im Feld zum Aufrüsten in eine Stadt mit Kaserne schicken (bisher rüstet sie nur auf, was dort schon steht)
+- [x] KI greift an: Besatzungen und Feldeinheiten schlagen bei guten Chancen gegen Gegner in Reichweite zu (auch Barbaren), friedliche Herrscher starten im Krieg eine Gegenoffensive (Branch `ai-military`) ✅ 2026-12-04
+- [ ] KI-Angriffe im Spiel prüfen: Krieg gegen eine KI erklären – greift sie deine Einheiten und Städte an? Werden Barbaren rund um KI-Städte vertrieben?

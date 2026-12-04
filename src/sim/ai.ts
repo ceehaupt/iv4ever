@@ -564,14 +564,55 @@ function garrisonOf(state: GameState, p: Player, sit: Situation): Set<number> {
   return g;
 }
 
-/** Ready for attacks on foreign cities (not just defense)? */
-function isOffensive(state: GameState, p: Player, sit: Situation): boolean {
-  const threat = state.players.some((o) => o.id !== p.id && o.alive && isMajor(o) && hostile(p.id, o.id) && nearVictory(state, o.id));
-  return (state.turn > 40 && (p.persona!.aggression > 0.5 || threat)) && sit.military.length >= sit.cities.length * 2 + 2;
+/**
+ * Ready for attacks on foreign cities (not just defense)? Warlike leaders and anyone facing a player close to victory
+ * once the army is big enough; every leader at war with a civilization strikes back as well (counter-offensive).
+ */
+export function isOffensive(state: GameState, p: Player, sit: Pick<Situation, 'cities' | 'military'>): boolean {
+  if (state.turn <= 40) return false;
+  const enemies = state.players.filter((o) => o.id !== p.id && o.alive && isMajor(o) && isHostile(state, p.id, o.id));
+  if ((p.persona!.aggression > 0.5 || enemies.some((o) => nearVictory(state, o.id))) && sit.military.length >= sit.cities.length * 2 + 2) return true;
+  return enemies.length > 0 && sit.military.length >= sit.cities.length * 2;
+}
+
+/** Hostile land targets this unit can attack from where it stands (ranged: within range, melee: adjacent). */
+function strikeTargets(state: GameState, u: Unit): number[] {
+  const reach = Math.max(1, UNIT_TYPES[u.type].range);
+  const out = new Set<number>();
+  for (const e of state.units) {
+    if (e.owner === u.owner || !hostile(u.owner, e.owner) || !state.players[u.owner].visible[e.tile]) continue;
+    if (isWater(state.map.terrain[e.tile]) || tileDistance(state.map, u.tile, e.tile) > reach) continue;
+    out.add(e.tile);
+  }
+  return [...out];
+}
+
+/**
+ * Opportunistic strikes before anything else: every combat unit – garrisons included – attacks an enemy within reach
+ * if the odds are good. Ranged units first (they weaken the target without moving). A melee unit leaves a city only if
+ * another defender stays behind (a winner moves onto the emptied tile).
+ */
+function strikeTurn(state: GameState, p: Player, sit: Situation, out: Out, reserved: Set<number>, minOdds: number): void {
+  const units = sit.military
+    .filter((u) => !reserved.has(u.id) && u.moves > 0 && !u.carriedBy)
+    .sort((a, b) => UNIT_TYPES[b.type].ranged - UNIT_TYPES[a.type].ranged);
+  for (const u of units) {
+    if (!state.units.includes(u) || u.moves <= 0) continue;
+    const ranged = UNIT_TYPES[u.type].ranged > 0;
+    if (!ranged && cityAt(state, u.tile)?.owner === p.id &&
+      state.units.filter((o) => o.owner === p.id && o.tile === u.tile && o !== u && isMilitary(o.type)).length === 0) continue;
+    const best = strikeTargets(state, u)
+      .map((t) => ({ t, odds: attackOdds(state, u, t) }))
+      .sort((a, b) => b.odds - a.odds)[0];
+    if (best && best.odds >= minOdds) run(state, p.id, { type: 'attack', unit: u.id, target: best.t }, out);
+  }
 }
 
 function militaryTurn(state: GameState, p: Player, sit: Situation, out: Out, reserved: Set<number>, mass: Int32Array): void {
   const busy = new Set<number>(reserved);
+  const tactics: Tactics = AI_TACTICS[state.options.difficulty ?? 'normal'];
+  // 0. Strike at enemies within reach (garrisons too)
+  strikeTurn(state, p, sit, out, reserved, tactics.attackOdds);
   // 1. Fill up garrisons
   for (const c of sit.cities) {
     const need = defendersNeeded(state, c, sit);
@@ -593,7 +634,6 @@ function militaryTurn(state: GameState, p: Player, sit: Situation, out: Out, res
     }
   }
   // 2. Remaining units: threats and camps nearby; on the offensive a joint campaign against a city.
-  const tactics: Tactics = AI_TACTICS[state.options.difficulty ?? 'normal'];
   const targets = knownTargets(state, p.id);
   const homeTargets = targets.filter((t) => sit.cities.some((c) => tileDistance(state.map, c.tile, t) <= 8));
   const campaign = isOffensive(state, p, sit) ? campaignTarget(state, p, sit, mass) : -1;
@@ -611,7 +651,11 @@ function militaryTurn(state: GameState, p: Player, sit: Situation, out: Out, res
   for (const u of free) {
     if (!state.units.includes(u) || u.moves <= 0) continue;
     const inArmy = army.includes(u);
-    const pool = inArmy && (marching || atFront(u)) ? [...homeTargets, ...targets.filter((t) => tileDistance(state.map, t, campaign) <= 2)] : homeTargets;
+    // Targets near home, around the unit itself (raiders roaming the land), and – on the march – around the campaign target.
+    const nearby = targets.filter((t) => tileDistance(state.map, u.tile, t) <= 3);
+    const pool = inArmy && (marching || atFront(u))
+      ? [...homeTargets, ...nearby, ...targets.filter((t) => tileDistance(state.map, t, campaign) <= 2)]
+      : [...homeTargets, ...nearby];
     // Attack a reachable target?
     const inRange = pool
       .filter((t) => tileDistance(state.map, u.tile, t) <= Math.max(1, UNIT_TYPES[u.type].range))

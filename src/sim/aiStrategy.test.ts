@@ -6,6 +6,7 @@ import { TECHS, TechId } from './rules/techs';
 import { UnitTypeId } from './rules/units';
 import { nearVictory } from './victory';
 import { aiCity, islands, T } from './testWorld';
+import { isOffensive } from './ai';
 import { AI_TACTICS } from './rules/leaders';
 
 const PROJECT = BUILDINGS.map((b, id) => (b.project ? id : -1)).filter((id) => id >= 0);
@@ -66,5 +67,52 @@ describe('AI strategy', () => {
     }
     // Several units stood in front of the city at the same time (no single attack).
     expect(best).toBeGreaterThanOrEqual(AI_TACTICS.normal.armySize - 1);
+  });
+
+  it('garrison strikes a weak enemy next to its city instead of waiting (another defender stays inside)', () => {
+    const s = islands();
+    aiCity(s, T(10, 1));
+    addUnit(s, 1, UnitTypeId.Spearman, T(10, 1));
+    addUnit(s, 1, UnitTypeId.Spearman, T(10, 1));
+    const intruder = addUnit(s, HUMAN, UnitTypeId.Warrior, T(11, 1));
+    intruder.hp = 30;
+    const r = relation(s, HUMAN, 1);
+    r.met = true;
+    r.war = true;
+    for (const p of s.players) refreshVision(s, p.id);
+    const { combats } = endTurn(s);
+    expect(combats.some((c) => c.attackerOwner === 1 && c.tile === T(11, 1))).toBe(true);
+    // The city is never left empty.
+    expect(s.units.some((u) => u.owner === 1 && u.tile === T(10, 1))).toBe(true);
+  });
+
+  it('a lone defender holds its city instead of striking out', () => {
+    const s = islands();
+    aiCity(s, T(10, 1));
+    addUnit(s, 1, UnitTypeId.Spearman, T(10, 1));
+    const intruder = addUnit(s, HUMAN, UnitTypeId.Warrior, T(11, 1));
+    intruder.hp = 30;
+    const r = relation(s, HUMAN, 1);
+    r.met = true;
+    r.war = true;
+    for (const p of s.players) refreshVision(s, p.id);
+    const { combats } = endTurn(s);
+    expect(combats.some((c) => c.attackerOwner === 1 && !c.ranged)).toBe(false);
+    expect(s.units.some((u) => u.owner === 1 && u.tile === T(10, 1))).toBe(true);
+  });
+
+  it('a peaceful leader at war goes on the offensive once its army is big enough – at peace it does not', () => {
+    const s = islands();
+    s.turn = 60;
+    const ai = s.players[1];
+    ai.persona = { ...ai.persona!, aggression: 0.1 };
+    aiCity(s, T(10, 1));
+    for (let i = 0; i < 4; i++) addUnit(s, 1, UnitTypeId.Warrior, T(10, 1));
+    const offensive = () => isOffensive(s, ai, { cities: s.cities.filter((c) => c.owner === 1), military: s.units.filter((u) => u.owner === 1) } as never);
+    const r = relation(s, HUMAN, 1);
+    r.met = true;
+    expect(offensive()).toBe(false);
+    r.war = true;
+    expect(offensive()).toBe(true);
   });
 });

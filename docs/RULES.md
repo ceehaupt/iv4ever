@@ -358,7 +358,12 @@ Details: `src/sim/cityStates.ts`, numbers in `src/sim/rules/cityStates.ts`.
   | Army relative to the number of cities | 0.7 | 1.0 | 1.2 | 1.4 |
 
 - **Campaigns:** warlike leaders gather their army in the city closest to the target and only set off
-  together; ranged and siege units attack first.
+  together; ranged and siege units attack first. Every leader at war with a civilization strikes back the same way
+  once it has at least two combat units per city.
+- **Strikes:** at the start of its turn every combat unit – garrisons included – attacks an enemy within reach
+  (adjacent, ranged units within range) if its chance of victory reaches the minimum above; ranged units fire first.
+  A melee unit leaves its city for this only if another defender stays inside. Units in the field also attack
+  enemies within 3 tiles of themselves, not only near their own cities.
 - **Seafaring:** if a settler finds no more room on land – or the best site at home is less than 60% as good as the
   best known overseas site (tiles already belonging to a city barely count) – a transport brings it with an
   escort to another landmass. If nothing worthwhile is left at home but there is overseas, the AI builds up to two
