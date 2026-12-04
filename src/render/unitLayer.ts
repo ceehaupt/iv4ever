@@ -64,7 +64,14 @@ const selections=new WeakMap<Container,SelectionDecoration>();
  */
 export class UnitLayer {
   readonly root = new Container();
+  /** Above the city names: the selected unit, so a name plate never hides it. */
+  readonly top = new Container();
   private copies: Container[] = [];
+  private topCopies: Container[] = [];
+  /** Normal and top copies – both share the wrap offsets. */
+  private get layers(): Container[] {
+    return [...this.copies, ...this.topCopies];
+  }
   private animations: Animation[] = [];
   private readonly pendingAttacks = new Map<number, { from: number; target: number }>();
   private idleLive: { figure: LiveFigure; facing: number; action: FigureAction }[] = [];
@@ -111,12 +118,12 @@ export class UnitLayer {
   setZoom(zoom:number):void {
     if(zoom===this.zoom) return;
     this.zoom=zoom;
-    for(const copy of this.copies) for(const token of copy.children) this.decorateSelection(token as Container);
+    for(const copy of this.layers) for(const token of copy.children) this.decorateSelection(token as Container);
   }
   /** Conservative figure/HUD bounds in world pixels, including all wrap copies. */
   cull(left: number, top: number, right: number, bottom: number): void {
     this.viewLeft = left; this.viewTop = top; this.viewRight = right; this.viewBottom = bottom;
-    for (const copy of this.copies) for (const token of copy.children) {
+    for (const copy of this.layers) for (const token of copy.children) {
       token.visible = token.x + copy.x + 42 >= left && token.x + copy.x - 42 <= right
         && token.y + 24 >= top && token.y - 72 <= bottom;
     }
@@ -131,8 +138,10 @@ export class UnitLayer {
   onRedraw: () => void = () => {};
 
   constructor(private readonly atlas: UnitAtlas) {
-    this.root.eventMode = 'none';
-    this.root.interactiveChildren = false;
+    for (const layer of [this.root, this.top]) {
+      layer.eventMode = 'none';
+      layer.interactiveChildren = false;
+    }
   }
 
   setMap(map: GameMap, offsets: number[]): void {
@@ -145,6 +154,7 @@ export class UnitLayer {
     this.pendingAttacks.clear();
     this.idleLive = [];
     this.root.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.top.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.liveModels.destroy();
     for(const texture of this.silhouettes.values()) texture.destroy(true);
     this.silhouettes.clear();
@@ -152,6 +162,12 @@ export class UnitLayer {
       const c = new Container();
       c.x = off;
       this.root.addChild(c);
+      return c;
+    });
+    this.topCopies = offsets.map((off) => {
+      const c = new Container();
+      c.x = off;
+      this.top.addChild(c);
       return c;
     });
   }
@@ -353,6 +369,7 @@ export class UnitLayer {
   destroy(): void {
     this.finishAnimations();
     this.root.removeChildren().forEach((copy) => copy.destroy({ children: true }));
+    this.top.removeChildren().forEach((copy) => copy.destroy({ children: true }));
     this.figures?.destroy();
     this.liveModels.destroy();
     for(const texture of this.silhouettes.values()) texture.destroy(true);
@@ -363,7 +380,7 @@ export class UnitLayer {
     const map = this.map;
     if (!map) return;
     this.idleLive = [];
-    for (const copy of this.copies) {
+    for (const copy of this.layers) {
       for (const child of copy.removeChildren()) {
         if (!this.animations.some((a) => a.tokens.includes(child as Container))) child.destroy({ children: true });
       }
@@ -379,24 +396,26 @@ export class UnitLayer {
     // Sort back → front so nearer badges lie on top.
     const tiles = [...stacks.keys()].sort((a, b) => a - b);
     this.copies.forEach((copy, k) => {
+      const top = this.topCopies[k];
       for (const tile of tiles) {
         const stack = stacks.get(tile)!;
-        const token = this.makeToken(this.representative(stack), stack.length);
+        const shown = this.representative(stack);
+        const token = this.makeToken(shown, stack.length);
         const p = tokenPos(map, tile);
         token.position.set(p.x, p.y);
-        copy.addChild(token);
+        (shown.id === this.selected ? top : copy).addChild(token);
       }
-      for (const a of this.animations) copy.addChild(a.tokens[k]);
+      for (const a of this.animations) (a.unit.id === this.selected ? top : copy).addChild(a.tokens[k]);
     });
     const active = new Set<string>();
-    for (const copy of this.copies) for (const token of copy.children) {
+    for (const copy of this.layers) for (const token of copy.children) {
       const figure = figureSprites.get(token as Container);
       if (figure) active.add(figure.textures.key);
     }
     this.figures?.retain(active);
     this.liveModels.retain();
     const activeSilhouettes=new Set<Texture>();
-    for(const copy of this.copies) for(const token of copy.children) for(const halo of selections.get(token as Container)?.halos??[]) activeSilhouettes.add(halo.texture);
+    for(const copy of this.layers) for(const token of copy.children) for(const halo of selections.get(token as Container)?.halos??[]) activeSilhouettes.add(halo.texture);
     for(const [source,texture] of this.silhouettes) if(!activeSilhouettes.has(texture)) { texture.destroy(true);this.silhouettes.delete(source); }
     this.cull(this.viewLeft, this.viewTop, this.viewRight, this.viewBottom);
   }

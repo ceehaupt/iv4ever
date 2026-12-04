@@ -67,3 +67,4 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Steuerung: Linksklick wählt nur aus, Rechtsklick (oder M, langes Drücken) bewegt/greift an ✅ 2026-12-02
 - [x] Stammesdörfer: einmalige Belohnung beim Betreten (Gold, Karte der Umgebung, Einheit, Technologie, Siedler) oder feindliche Plünderer; KI-Späher steuern sie an ✅ 2026-12-03
 - [ ] Stammesdörfer im Spiel ansehen (Grafik in beiden Kartenansichten, Meldungen, Balancing der Gewichte)
+- [x] Ausgewählte Einheit liegt über dem Stadtnamen statt dahinter (Branch `selected-unit-on-top`) ✅ 2026-12-04

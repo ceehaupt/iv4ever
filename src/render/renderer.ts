@@ -162,9 +162,9 @@ export class GameRenderer {
     };
     this.units.setStyle(this.unitStyle);
     this.app.stage.addChild(this.world);
-    // Order: (map) · borders/houses · hex outlines · units · city names · city tiles · markers
+    // Order: (map) · borders/houses · hex outlines · units · city names · selected unit · city tiles · markers
     this.world.addChild(
-      this.cities.ground, this.tileOutlines, this.units.root, this.cities.labels, this.cities.work, this.overlay, this.pathLabels, this.effects.root,
+      this.cities.ground, this.tileOutlines, this.units.root, this.cities.labels, this.units.top, this.cities.work, this.overlay, this.pathLabels, this.effects.root,
     );
     this.host.appendChild(this.app.canvas);
     this.bindInput();
