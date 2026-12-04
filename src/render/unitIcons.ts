@@ -5,7 +5,7 @@
  */
 type Glyph =
   | 'tent' | 'pick' | 'eye' | 'club' | 'spear' | 'bow' | 'horse' | 'sword' | 'catapult' | 'cannon' | 'sail' | 'steamship'
-  | 'bag' | 'rifle' | 'tank' | 'transport' | 'plane' | 'bomber' | 'flak' | 'carrier'
+  | 'bag' | 'rifle' | 'tank' | 'transport' | 'plane' | 'bomber' | 'flak' | 'carrier' | 'drone' | 'robot'
   // Unique units of the civilizations and the missionary – one symbol each
   | 'scutum' | 'aspis' | 'chariot' | 'wicker' | 'crossbow' | 'katana' | 'elephant' | 'jaguar' | 'terrace' | 'longship'
   | 'horsebow' | 'bork' | 'lance' | 'arquebus' | 'indiaman' | 'javelins' | 'brimhat' | 'lantern' | 'cowhide' | 'fishboat';
@@ -20,7 +20,7 @@ const GLYPH_BY_KEY: Record<string, Glyph> = {
   legionary: 'scutum', hoplite: 'aspis', chariot: 'chariot', immortal: 'wicker', crossbowman: 'crossbow', samurai: 'katana',
   war_elephant: 'elephant', jaguar: 'jaguar', terrace_builder: 'terrace', longship: 'longship', horse_archer: 'horsebow',
   janissary: 'bork', gendarme: 'lance', arquebusier: 'arquebus', east_indiaman: 'indiaman', almogavar: 'javelins',
-  bandeirante: 'brimhat', iklwa: 'cowhide', work_boat: 'fishboat',
+  bandeirante: 'brimhat', iklwa: 'cowhide', work_boat: 'fishboat', drone: 'drone', combat_robot: 'robot',
 };
 
 /** A unit's symbol; undefined if none is stored (then the axe is drawn). */
@@ -268,6 +268,32 @@ export function drawUnitGlyph(
       shape(() => ctx.rect(-42, -4, 84, 8));
       shape(() => ctx.rect(18, -22, 12, 18));
       line([[-30, 0], [6, 0]], 3);
+      break;
+    case 'drone':
+      // Seen from above: slim fuselage, long straight wings, V-tail, pusher propeller at the back
+      shape(() => ctx.roundRect(-5, -34, 10, 60, 5));
+      shape(() => ctx.roundRect(-44, -10, 88, 9, 4));
+      shape(() => {
+        ctx.moveTo(-3, 22);
+        ctx.lineTo(-20, 32);
+        ctx.lineTo(-17, 36);
+        ctx.lineTo(0, 28);
+        ctx.lineTo(17, 36);
+        ctx.lineTo(20, 32);
+        ctx.lineTo(3, 22);
+        ctx.closePath();
+      });
+      line([[-12, 40], [12, 40]], 5);
+      break;
+    case 'robot':
+      // Sensor head with visor and antenna, armored torso, two gun arms, tracks
+      line([[6, -34], [10, -44]], 3);
+      shape(() => ctx.roundRect(-12, -36, 24, 16, 4));
+      shape(() => ctx.roundRect(-20, -16, 40, 28, 6));
+      line([[-20, -10], [-38, 2], [-38, 18]], 7);
+      line([[20, -10], [38, 2], [38, 18]], 7);
+      shape(() => ctx.roundRect(-28, 16, 56, 18, 8));
+      line([[-8, -28], [8, -28]], 3);
       break;
     case 'tank':
       shape(() => ctx.roundRect(-34, 6, 68, 22, 10));

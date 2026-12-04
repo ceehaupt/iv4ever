@@ -63,6 +63,8 @@ export const UnitTypeId = {
   Bandeirante: 49,
   Iklwa: 50,
   WorkBoat: 51,
+  Drone: 52,
+  CombatRobot: 53,
 } as const;
 
 /** Unit classes – determine bonuses and counters. */
@@ -244,6 +246,11 @@ export const UNIT_TYPES: readonly UnitType[] = [
   // Standard unit appended after the unique units (indices are stored in save games).
   U({ key: 'work_boat', name: 'Work Boat', icon: '🎣', cls: 'civil', moves: 2, strength: 0, sight: 1, canWork: true, cost: 30,
     tech: T.Fishing, naval: true, lakes: true }),
+  // --- Robotics age ---
+  U({ key: 'drone', name: 'Drone', icon: '🛸', cls: 'air', moves: 1, strength: 6, ranged: 16, range: 5, sight: 5, cost: 80,
+    tech: T.Drones, air: true }),
+  U({ key: 'combat_robot', name: 'Combat Robot', icon: '🤖', cls: 'melee', moves: 2, strength: 40, sight: 2, cost: 240,
+    tech: T.AutonomousWeapons, resources: ['iron'] }),
 ];
 
 export function isAir(type: number): boolean {

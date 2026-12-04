@@ -8,6 +8,7 @@ import { isHostile } from './diplomacy';
 import type { GameState, Player, Unit } from './game';
 import { tileDistance } from './hex';
 import { UNIT_TYPES } from './rules/units';
+import { TechId } from './rules/techs';
 import { cityDefenseAt, fighterOf } from './war';
 
 /** Enemy defense against an air strike on `target`: fighters within radius plus anti-air nearby. */
@@ -82,8 +83,9 @@ export function airTurn(state: GameState, p: Player, out: Out, front: number): v
   }
 }
 
-/** Air force build wish: fighters for defense, bombers for attacks, anti-air when enemy aircraft are nearby. */
-export function airBuildWish(state: GameState, p: Player, cityTile: number, cities: number, aggressive: boolean): 'fighter' | 'bomber' | 'flak' | null {
+/** Air force build wish: fighters for defense, bombers for attacks, drones for cheap strikes and scouting,
+ * anti-air when enemy aircraft are nearby. */
+export function airBuildWish(state: GameState, p: Player, cityTile: number, cities: number, aggressive: boolean): 'fighter' | 'bomber' | 'drone' | 'flak' | null {
   const atWar = state.players.some((o) => o.id !== p.id && o.alive && !o.barbarian && isHostile(state, p.id, o.id));
   if (!atWar) return null;
   const own = state.units.filter((u) => u.owner === p.id);
@@ -93,5 +95,6 @@ export function airBuildWish(state: GameState, p: Player, cityTile: number, citi
   if (enemyPlanes && !own.some((u) => UNIT_TYPES[u.type].antiAir && u.tile === cityTile)) return 'flak';
   if (count('fighter') < Math.ceil(cities / 3)) return 'fighter';
   if (aggressive && count('bomber') < Math.ceil(cities / 3)) return 'bomber';
+  if (p.techs[TechId.Drones] && count('drone') < Math.ceil(cities / 2)) return 'drone';
   return null;
 }

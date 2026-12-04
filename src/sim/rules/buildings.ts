@@ -45,6 +45,9 @@ export const BuildingId = {
   WorldFair: 36,
   BeaconOfKnowledge: 37,
   Recycling: 38,
+  DataCenter: 39,
+  MediaCenter: 40,
+  GeneticsLab: 41,
 } as const;
 
 export interface BuildingType {
@@ -185,4 +188,11 @@ export const BUILDINGS: readonly BuildingType[] = [
   // Appended later (indices are stored in save games).
   B({ key: 'recycling', name: 'Recycling Center', icon: '♻️', cost: 160, tech: T.Ecology, pollution: -3, mood: 1,
     description: '−3 pollution, +1 mood.' }),
+  // --- Robotics age ---
+  B({ key: 'data_center', name: 'Data Center', icon: '🖥️', cost: 260, tech: T.ArtificialIntelligence, requires: 26, researchPct: 25, prodPct: 15, pollution: 1,
+    description: '+25% research, +15% production (requires Laboratory).' }),
+  B({ key: 'media_center', name: 'Media Center', icon: '📱', cost: 200, tech: T.SocialMedia, requires: 32, culture: 3, mood: 2,
+    description: '+3 culture, +2 mood (requires Radio Tower).' }),
+  B({ key: 'genetics_lab', name: 'Genetics Lab', icon: '🧬', cost: 220, tech: T.GeneticEngineering, requires: 29, supply: 3, keepFood: 0.5,
+    description: '+3 supply, 50% of food is kept after growth (requires Hospital).' }),
 ];

@@ -73,6 +73,11 @@ const FILES = {
   globalization: 'File:SOS - Day-Night cycle with Blue Marble and Black Marble Nightlights (SVS5477 - day-night KSC SOS stills 00297).png',
   aviation: 'File:First flight3.jpg',
   ecology: 'File:Cropped NASA-Apollo8-Dec24-Earthrise (cropped).jpg',
+  artificial_intelligence: 'File:Deep Blue.jpg',
+  drones: 'File:MQ-1 Predator unmanned aircraft.jpg',
+  social_media: 'File:Tahrir Square on February11.png',
+  genetic_engineering: 'File:Dolly face closeup.jpg',
+  autonomous_weapons: 'File:Phalanx CIWS fires aboard USS Nimitz - Pacific Ocean - May 6, 2013 - US Navy.jpg',
 };
 
 const force = process.argv.includes('--force');
