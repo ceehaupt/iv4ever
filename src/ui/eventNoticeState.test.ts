@@ -3,7 +3,7 @@ import { msg } from '../i18n/msg';
 import type { CombatEvent } from '../sim/war';
 import { EventNoticeState, type NoticeView } from './eventNoticeState';
 
-const view = (): NoticeView => ({ human: 0, players: [], units: [1, 2, 3].map((id) => ({ id, owner: 0, hp: 70 })) as NoticeView['units'], diplomacy: { pending: [], civs: [] } });
+const view = (): NoticeView => ({ human: 0, players: [], units: [1, 2, 3].map((id) => ({ id, owner: 0, hp: 70 })) as NoticeView['units'], diplomacy: { pending: [], civs: [], cityStates: [], gold: 0 } });
 const combat = (defender = 1, over: Partial<CombatEvent> = {}): CombatEvent => ({
   attacker: 10, attackerOwner: 1, attackerType: 1, defender, defenderOwner: 0, defenderType: 1,
   from: 4, tile: 5, ranged: false, dmgAtt: 20, dmgDef: 30, attackerDied: false, defenderDied: false, ...over,

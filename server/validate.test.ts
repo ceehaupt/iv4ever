@@ -73,4 +73,16 @@ describe('input validation', () => {
     expect(validOptions({ ...ok, resources: 'high' })).toMatchObject({ resources: 'high' });
     expect(validOptions({ ...ok, resources: 'unlimited' })).toBeNull();
   });
+
+  it('city-states: only offered counts; gifts need a positive whole amount', () => {
+    const ok = { width: 64, height: 40, seed: 5, players: 4, script: 'pangaea', seaLevel: 'low', climate: 'warm', difficulty: 'hard' };
+    expect(validOptions({ ...ok, cityStates: 6 })).toMatchObject({ cityStates: 6 });
+    expect(validOptions(ok)?.cityStates ?? 0).toBe(0);
+    expect(validOptions({ ...ok, cityStates: 7 })).toBeNull();
+    expect(validOptions({ ...ok, cityStates: 99 })).toBeNull();
+    expect(validCommand({ type: 'giftGold', target: 5, amount: 100 }, 100, 8)).toEqual({ type: 'giftGold', target: 5, amount: 100 });
+    expect(validCommand({ type: 'giftGold', target: 5, amount: -100 }, 100, 8)).toBeNull();
+    expect(validCommand({ type: 'giftGold', target: 5, amount: 1.5 }, 100, 8)).toBeNull();
+    expect(validCommand({ type: 'giftGold', target: 9, amount: 100 }, 100, 8)).toBeNull();
+  });
 });

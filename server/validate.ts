@@ -1,3 +1,4 @@
+import { CITY_STATE_COUNTS } from '../src/sim/rules/cityStates';
 import type { BuildItem } from '../src/sim/city';
 import type { Command } from '../src/sim/game';
 import type { Proposal, TradeItem } from '../src/sim/diplomacy';
@@ -144,6 +145,10 @@ export function validCommand(x: unknown, tiles: number, players: number): Comman
     case 'declareWar':
     case 'cancelAlliance':
       return civ === null ? null : { type: x.type, target: civ };
+    case 'giftGold': {
+      const amount = int(x.amount, 1, 1_000_000);
+      return civ === null || amount === null ? null : { type: 'giftGold', target: civ, amount };
+    }
     case 'propose': {
       const p = proposal(x.proposal);
       return civ === null || !p ? null : { type: 'propose', target: civ, proposal: p };
@@ -225,8 +230,12 @@ export function validOptions(x: unknown): NewGameOptions | null {
   const resources = x.resources === undefined ? 'normal' : oneOf(x.resources, RESOURCE_AMOUNTS);
   const difficulty = oneOf(x.difficulty, DIFFICULTIES);
   const elimination = x.elimination === undefined ? 'cities' : oneOf(x.elimination, ELIMINATION);
-  if (players === null || !script || !seaLevel || !climate || !resources || !difficulty || !elimination) return null;
-  return { width: size.width, height: size.height, seed: 0, players, script, seaLevel, climate, resources, difficulty, elimination, mode: 'online' };
+  const cityStates = x.cityStates === undefined || x.cityStates === 0 ? 0 : CITY_STATE_COUNTS.includes(x.cityStates as number) ? x.cityStates as number : null;
+  if (players === null || !script || !seaLevel || !climate || !resources || !difficulty || !elimination || cityStates === null) return null;
+  return {
+    width: size.width, height: size.height, seed: 0, players, script, seaLevel, climate, resources, difficulty, elimination, mode: 'online',
+    ...(cityStates ? { cityStates } : {}),
+  };
 }
 
 export function validTurnSeconds(x: unknown): number | null {

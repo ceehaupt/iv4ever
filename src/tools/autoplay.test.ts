@@ -1,9 +1,10 @@
 /// <reference types="node" />
 // Automated test games (AI only) for balancing. Runs only with `npm run autoplay`, not in the normal test run.
 //   GAMES=12 TURNS=300 SIZE=standard SCRIPT=continents DIFFICULTY=normal npm run autoplay
+// NOBUY=1 switches off buying with gold (comparison run for balancing). CITYSTATES=6 plays with city-states.
 // Result: reports/autoplay-<time>.csv (one row per game) and reports/autoplay-<time>.md (summary).
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { it } from 'vitest';
+import { it, vi } from 'vitest';
 import { landmasses } from '../sim/aiCommon';
 import { pollutedTiles } from '../sim/environment';
 import { createGame, endTurn, type GameState } from '../sim/game';
@@ -13,7 +14,15 @@ import { TECHS } from '../sim/rules/techs';
 import { isNaval, UNIT_TYPES } from '../sim/rules/units';
 import { AWARDS } from '../sim/rules/veterancy';
 import { awardChoices } from '../sim/veterancy';
+import { isMajor } from '../sim/players';
 import { score, VICTORY_NAMES } from '../sim/victory';
+
+// Comparison run without buying: every purchase is blocked (the AI asks buyBlocker before buying).
+vi.mock('../sim/purchase', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../sim/purchase')>();
+  if (!process.env.NOBUY) return real;
+  return { ...real, buyBlocker: () => ({ key: 'blocker.buyNothing' }) };
+});
 
 const SIZES = {
   duel: { width: 48, height: 30, players: 2 },
@@ -62,6 +71,19 @@ interface GameStats {
   awardsPerUnit: number;
   /** Share of combat units with a free pick but no earned award yet, in %. */
   waitingPicks: number;
+  /** Purchases with gold per civilization and game: units / buildings, gold spent. */
+  buysUnits: number;
+  buysBuildings: number;
+  buyGold: number;
+  /** Turn of the first purchase in the game (-1 = none). */
+  firstBuy: number;
+  /** Ø gold in the treasury per civilization at the end. */
+  goldEnd: number;
+  /** City-states: alive at the end, gifts and quests fulfilled per game, alliances at the end. */
+  csAlive: number;
+  csGifts: number;
+  csQuests: number;
+  csAllies: number;
   msPerTurn: number;
   scoreSpread: number;
 }
@@ -76,7 +98,7 @@ function maxTier(s: GameState): number {
 
 function play(opts: MapGenOptions, turns: number): GameStats {
   const s = createGame(generateWorld(opts), opts);
-  const civs = () => s.players.filter((p) => !p.barbarian);
+  const civs = () => s.players.filter((p) => isMajor(p));
   let wars = 0;
   let captures = 0;
   let alliancesFormed = 0;
@@ -84,6 +106,12 @@ function play(opts: MapGenOptions, turns: number): GameStats {
   let maxPlanes = 0;
   let maxPolluted = 0;
   let airStrikes = 0;
+  let buysUnits = 0;
+  let buysBuildings = 0;
+  let buyGold = 0;
+  let firstBuy = -1;
+  let csGifts = 0;
+  let csQuests = 0;
   const tierTurn: Record<number, number> = { 5: -1, 10: -1, 15: -1 };
   const t0 = performance.now();
   let played = 0;
@@ -95,6 +123,14 @@ function play(opts: MapGenOptions, turns: number): GameStats {
       const first = (e.msg.params?.a as { player?: number } | undefined)?.player;
       if (e.msg.key === 'event.alliance' && first === e.player) alliancesFormed++;
       if (e.msg.key === 'event.warDeclared' && first === e.player) wars++;
+      if (e.msg.key === 'event.boughtUnit' || e.msg.key === 'event.boughtBuilding') {
+        if (e.msg.key === 'event.boughtUnit') buysUnits++;
+        else buysBuildings++;
+        buyGold += Number(e.msg.params?.gold ?? 0);
+        if (firstBuy < 0) firstBuy = s.turn;
+      }
+      if (e.msg.key === 'event.cityStateGift') csGifts++;
+      if (e.msg.key === 'event.cityStateQuestDone') csQuests++;
     }
     captures += res.combats.filter((c) => c.capturedCity && !s.players[c.attackerOwner].barbarian).length;
     maxPolluted = Math.max(maxPolluted, pollutedTiles(s));
@@ -148,6 +184,15 @@ function play(opts: MapGenOptions, turns: number): GameStats {
     maxPolluted,
     airStrikes,
     ...veterancyStats(s),
+    buysUnits: buysUnits / civs().length,
+    buysBuildings: buysBuildings / civs().length,
+    buyGold: buyGold / civs().length,
+    firstBuy,
+    goldEnd: avg(alive.map((p) => p.gold)),
+    csAlive: s.players.filter((p) => p.cityState && p.alive).length,
+    csGifts,
+    csQuests,
+    csAllies: s.players.filter((p) => p.cityState && p.alive && p.cityState.ally >= 0).length,
     msPerTurn: ms,
     scoreSpread: scores.length > 1 ? scores[0] / Math.max(1, scores[1]) : 1,
   };
@@ -171,7 +216,7 @@ function veterancyStats(s: GameState): { veterans: number; awardsPerUnit: number
 const peopleStats = new Map<string, { games: number; rel: number; wins: number; cities: number }>();
 
 function recordPeoples(s: GameState): void {
-  const civs = s.players.filter((p) => !p.barbarian);
+  const civs = s.players.filter((p) => isMajor(p));
   const scores = civs.map((p) => (p.alive ? score(s, p.id) : 0));
   const avgScore = Math.max(1, scores.reduce((a, b) => a + b, 0) / Math.max(1, scores.length));
   civs.forEach((p, i) => {
@@ -197,7 +242,8 @@ it.skipIf(!process.env.AUTOPLAY)('automated test games', () => {
   const firstSeed = Number(process.env.SEED ?? 1000);
   const rows: GameStats[] = [];
   for (let g = 0; g < games; g++) {
-    rows.push(play({ ...size, seed: firstSeed + g, script, difficulty, humans: 0 }, turns));
+    const cityStates = Number(process.env.CITYSTATES ?? 0);
+    rows.push(play({ ...size, seed: firstSeed + g, script, difficulty, humans: 0, ...(cityStates ? { cityStates } : {}) }, turns));
   }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const dir = new URL('../../reports/', import.meta.url);
@@ -213,7 +259,7 @@ it.skipIf(!process.env.AUTOPLAY)('automated test games', () => {
   const victories = Object.values(VICTORY_NAMES).concat('open').map((v) => `${v}: ${count((r) => r.victory === v)}`).join(' · ');
   const md = `# Automated test games ${stamp}
 
-${games} games · ${turns} turns max. · ${sizeKey} · ${script} · ${difficulty} · Seeds ${firstSeed}–${firstSeed + games - 1}
+${games} games · ${turns} turns max. · ${sizeKey} · ${script} · ${difficulty} · Seeds ${firstSeed}–${firstSeed + games - 1}${process.env.NOBUY ? ' · buying off' : ''}${process.env.CITYSTATES ? ` · ${process.env.CITYSTATES} city-states` : ''}
 
 | Metric | Value |
 |---|---|
@@ -237,6 +283,11 @@ ${games} games · ${turns} turns max. · ${sizeKey} · ${script} · ${difficulty
 | Combat units Veteran+ / awards per unit | ${mean('veterans')}% / ${mean('awardsPerUnit')} |
 | Combat units with a pick but nothing earned yet | ${mean('waitingPicks')}% |
 | Awards (end, all games) | ${AWARDS.map((a, i) => `${a.name} ${awardCounts[i]}`).join(' · ')} |
+| Ø purchases per civilization: units / buildings | ${mean('buysUnits')} / ${mean('buysBuildings')} |
+| Ø gold spent on purchases per civilization / first purchase (turn) | ${mean('buyGold')} / ${mean('firstBuy')} |
+| Ø gold in the treasury (end) | ${mean('goldEnd')} |
+| City-states alive (end) / with an ally (end) | ${mean('csAlive')} / ${mean('csAllies')} |
+| City-states: gifts / quests fulfilled per game | ${mean('csGifts')} / ${mean('csQuests')} |
 | Gap first/second (score) | ${mean('scoreSpread')} × |
 | Ø compute time per turn | ${mean('msPerTurn')} ms |
 

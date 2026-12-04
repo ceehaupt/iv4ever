@@ -1,3 +1,6 @@
+import { cityStateStatus, questMsg } from '../sim/cityStates';
+import { GIFT_AMOUNTS, giftInfluence } from '../sim/rules/cityStates';
+import { isMajor } from '../sim/players';
 import { type Msg, msg } from '../i18n/msg';
 import { buyBlocker, buyPrice } from '../sim/purchase';
 import { peopleOf, playerTraits, unitForPeople } from '../sim/rules/leaders';
@@ -183,6 +186,7 @@ function playerView(s: GameState, viewer: number, pl: GameState['players'][numbe
     slot: pl.slot, ruler: pl.ruler, color,
     ...(pl.user ? { user: pl.user } : {}), ...(pl.peopleName ? { peopleName: pl.peopleName } : {}),
     ...(pl.numbered ? { numbered: true } : {}), ...(pl.aiTakeover ? { aiTakeover: true } : {}),
+    ...(pl.cityState ? { cityState: pl.cityState.kind } : {}),
   };
 }
 
@@ -264,7 +268,7 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
     },
     diplomacy: {
       civs: s.players
-        .filter((o) => o.id !== viewer && !o.barbarian && o.alive && relation(s, viewer, o.id).met)
+        .filter((o) => o.id !== viewer && isMajor(o) && o.alive && relation(s, viewer, o.id).met)
         .map((o) => {
           const r = relation(s, viewer, o.id);
           const att = attitude(s, o.id, viewer);
@@ -277,13 +281,26 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
             techsToGet: techs(o.id, viewer), techsToGive: techs(viewer, o.id),
           };
         }),
+      cityStates: s.players
+        .filter((o) => o.cityState && o.alive && relation(s, viewer, o.id).met)
+        .map((o) => {
+          const d = o.cityState!;
+          const ally = d.ally < 0 ? -1 : d.ally === viewer || relation(s, viewer, d.ally).met ? d.ally : -2;
+          return {
+            id: o.id, name: o.name, kind: d.kind, influence: d.influence[viewer] ?? 0, status: cityStateStatus(s, o.id, viewer),
+            ally, allyInfluence: d.ally >= 0 ? d.influence[d.ally] ?? 0 : 0, war: relation(s, viewer, o.id).war,
+            quest: d.quest ? questMsg(s, o.id, d.quest) : null,
+            gifts: GIFT_AMOUNTS.map((gold) => ({ gold, influence: giftInfluence(gold, s.turn) })),
+          };
+        }),
+      gold: p.gold,
       pending: s.diplomacy.pending.filter((x) => x.to === viewer).map((x) => ({ id: x.id, from: x.from, kind: x.proposal.kind, text: proposalText(x.proposal) })),
     },
     victory: {
       progress: progress(s, viewer),
       winner: s.winner,
       humanAlive: p.alive,
-      ranking: s.players.filter((o) => !o.barbarian && o.alive && (o.id === viewer || relation(s, viewer, o.id).met))
+      ranking: s.players.filter((o) => isMajor(o) && o.alive && (o.id === viewer || relation(s, viewer, o.id).met))
         .map((o) => ({ id: o.id, name: o.id === viewer ? 'You' : o.name, score: score(s, o.id) }))
         .sort((a, b) => b.score - a.score),
       turnLimit: s.options.turnLimit ?? DEFAULT_TURN_LIMIT,

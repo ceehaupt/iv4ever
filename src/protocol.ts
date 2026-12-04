@@ -1,3 +1,5 @@
+import type { CityStateKind } from './sim/rules/cityStates';
+import type { CityStateStatus } from './sim/cityStates';
 import type { BuildItem, CityReport, HistoryEvent, TurnEvent } from './sim/city';
 import type { Command, Economy, MoveEvent } from './sim/game';
 import type { GameMap, MAP_FIELDS } from './sim/map';
@@ -28,6 +30,8 @@ export interface NewGameOptions {
   difficulty: Difficulty;
   /** When a civilization is eliminated (missing in older save games = 'cities'). */
   elimination?: Elimination;
+  /** Number of city-states (missing or 0 = none). */
+  cityStates?: number;
   /** Chosen civilization of the first human (index in PERSONAS), missing = by seed. */
   leader?: number;
   /** Leader chosen by the first human (index in PERSONAS[leader].leaders), missing = by seed. */
@@ -130,6 +134,8 @@ export interface PlayerView {
   aiTakeover?: boolean;
   /** Not met yet: civilization and leader are hidden (a human's lobby name `user` stays – it is public anyway). */
   unknown?: boolean;
+  /** City-state (kind), if known. */
+  cityState?: CityStateKind;
 }
 
 /** City from the human's point of view; details only for own cities. */
@@ -236,8 +242,30 @@ export interface CivRelationView {
   techsToGive: number[];
 }
 
+/** A met city-state from the viewer's point of view. */
+export interface CityStateView {
+  id: number;
+  name: string;
+  kind: CityStateKind;
+  /** The viewer's influence and standing. */
+  influence: number;
+  status: CityStateStatus;
+  /** Ally: player ID, -1 = none, -2 = a civilization the viewer has not met. */
+  ally: number;
+  /** The ally's influence (to see how much is needed to take over), 0 without ally. */
+  allyInfluence: number;
+  war: boolean;
+  quest: Msg | null;
+  /** Influence each gift amount would bring now. */
+  gifts: { gold: number; influence: number }[];
+}
+
 export interface DiplomacyView {
   civs: CivRelationView[];
+  /** Met city-states. */
+  cityStates: CityStateView[];
+  /** The viewer's gold (for gifts). */
+  gold: number;
   /** Open offers to the viewer, with readable content. */
   pending: { id: number; from: number; kind: string; text: Msg }[];
 }
