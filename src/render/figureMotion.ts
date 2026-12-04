@@ -83,8 +83,8 @@ export function actionFigure(fig: Figure, frame: number, action: FigureAction, s
   const phase = (action==='attack'?Math.max(0,Math.min(1,frame/(frames-1))):((frame % frames) + frames) % frames / frames) * Math.PI * 2;
   const key = fig.key.split(':')[0];
   const ship = /galley|longship|work_boat|caravel|frigate|indiaman|ironclad|destroyer|transport|carrier/.test(key);
-  const air = /^(fighter|bomber)$/.test(key);
-  const machine = /^(tank|flak|catapult|trebuchet|cannon|artillery)$/.test(key);
+  const air = /^(fighter|bomber|drone)$/.test(key);
+  const machine = /^(tank|flak|catapult|trebuchet|cannon|artillery|combat_robot)$/.test(key);
   const mounted = /horse|knight|gendarme|cavalry|chariot|elephant|merchant/.test(key);
   const ranged = /archer|longbow|crossbow|musket|rifle|infantry|janissary|arquebus|bandeirante/.test(key);
   const moving = action === 'move', idle = action === 'idle';

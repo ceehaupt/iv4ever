@@ -558,5 +558,55 @@
       "license": "Public domain",
       "licenseUrl": ""
     }
+  },
+  "artificial_intelligence": {
+    "image": {
+      "file": "techs/artificial_intelligence.jpg",
+      "title": "File:Deep Blue.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Deep_Blue.jpg",
+      "artist": "James the photographer",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  "drones": {
+    "image": {
+      "file": "techs/drones.jpg",
+      "title": "File:MQ-1 Predator unmanned aircraft.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:MQ-1_Predator_unmanned_aircraft.jpg",
+      "artist": "U.S. Air Force photo/Lt Col Leslie Pratt",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
+  },
+  "social_media": {
+    "image": {
+      "file": "techs/social_media.png",
+      "title": "File:Tahrir Square on February11.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Tahrir_Square_on_February11.png",
+      "artist": "Jonathan Rashad",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+    }
+  },
+  "genetic_engineering": {
+    "image": {
+      "file": "techs/genetic_engineering.jpg",
+      "title": "File:Dolly face closeup.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Dolly_face_closeup.jpg",
+      "artist": "Toni Barros from São Paulo, Brasil",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  "autonomous_weapons": {
+    "image": {
+      "file": "techs/autonomous_weapons.jpg",
+      "title": "File:Phalanx CIWS fires aboard USS Nimitz - Pacific Ocean - May 6, 2013 - US Navy.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Phalanx_CIWS_fires_aboard_USS_Nimitz_-_Pacific_Ocean_-_May_6,_2013_-_US_Navy.jpg",
+      "artist": "Official U.S. Navy Page from United States of America MC3 Raul Moreno Jr./U.S. Navy",
+      "license": "Public domain",
+      "licenseUrl": ""
+    }
   }
 }

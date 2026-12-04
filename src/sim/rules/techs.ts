@@ -61,12 +61,18 @@ export const TechId = {
   Globalization: 53,
   Aviation: 54,
   Ecology: 55,
+  // --- Robotics age ---
+  ArtificialIntelligence: 56,
+  Drones: 57,
+  SocialMedia: 58,
+  GeneticEngineering: 59,
+  AutonomousWeapons: 60,
 } as const;
 
 export interface TechType {
   key: string;
   name: string;
-  /** Tier 1–15 (column in the tree, determines the cost). */
+  /** Tier 1–16 (column in the tree, determines the cost). */
   tier: number;
   prereqs: readonly number[];
   /** Special effects not covered by the `tech` fields of other tables. */
@@ -135,9 +141,15 @@ export const TECHS: readonly TechType[] = [
   // Appended later (indices are stored in save games).
   { key: 'aviation', name: 'Aviation', tier: 13, prereqs: [T.Combustion, T.Radio], description: 'Wings and engines lift people into the sky. Distances shrink, and war gains a new dimension.' },
   { key: 'ecology', name: 'Ecology', tier: 12, prereqs: [T.Electricity, T.Medicine], effect: 'Workers clean up in 2 instead of 4 turns', description: 'Understanding how all life is connected: protecting forests, water and air becomes a task for everyone.' },
+  // --- Robotics age ---
+  { key: 'artificial_intelligence', name: 'Artificial Intelligence', tier: 15, prereqs: [T.Computers], description: 'Programs that learn from data recognize faces, translate languages and find patterns no human would see.' },
+  { key: 'drones', name: 'Drones', tier: 15, prereqs: [T.Computers, T.Aviation], description: 'Small aircraft without a pilot, steered from far away: they watch, deliver – and strike.' },
+  { key: 'social_media', name: 'Social Media', tier: 15, prereqs: [T.Computers, T.Ideologies], description: 'Everyone can publish to everyone. News, opinions and rumors race around the world in seconds.' },
+  { key: 'genetic_engineering', name: 'Genetic Engineering', tier: 15, prereqs: [T.Computers, T.Medicine], description: 'Reading and rewriting the code of life: hardier crops, new medicines and cures for inherited diseases.' },
+  { key: 'autonomous_weapons', name: 'Autonomous Weapons', tier: 16, prereqs: [T.ArtificialIntelligence, T.Drones], description: 'Machines that choose their own targets. Wars are fought faster than any human can decide.' },
 ];
 
-const TIER_COST = [0, 24, 42, 70, 110, 165, 240, 330, 430, 540, 660, 800, 950, 1120, 1300, 1500];
+const TIER_COST = [0, 24, 42, 70, 110, 165, 240, 330, 430, 540, 660, 800, 950, 1120, 1300, 1500, 1720];
 
 export function techCost(id: number): number {
   return TIER_COST[TECHS[id].tier];
