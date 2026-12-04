@@ -418,6 +418,7 @@ export const handbook: Translation<typeof en> = {
   'keys.found': 'Stadt gründen',
   'keys.load': 'Auf Schiff laden',
   'keys.route': 'Handelsroute',
+  'keys.pillage': 'Plündern',
   'keys.spread': 'Religion verbreiten',
   'keys.disband': 'Einheit auflösen',
   'keys.grid': 'Gitter ein/aus',

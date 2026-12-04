@@ -20,6 +20,7 @@ import { isWater, Relief } from './rules/terrain';
 import { TECHS, TechId } from './rules/techs';
 import { isNaval, MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
 import { ProcessId } from './rules/processes';
+import { pillageBlocker } from './pillage';
 import { awardChoices } from './veterancy';
 import { cityDefenseAt, fighterOf } from './war';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads, type RoadPlan } from './autoWork';
@@ -611,6 +612,11 @@ function militaryTurn(state: GameState, p: Player, sit: Situation, out: Out, res
       .sort((a, b) => attackOdds(state, u, b) - attackOdds(state, u, a));
     if (inRange.length && attackOdds(state, u, inRange[0]) >= tactics.attackOdds) {
       run(state, p.id, { type: 'attack', unit: u.id, target: inRange[0] }, out);
+      continue;
+    }
+    // Pillage enemy improvements on the way – not while marching on a city, unless wounded (pillage heals).
+    if ((!(inArmy && marching) || u.hp < 60) && pillageBlocker(state, u) === null) {
+      run(state, p.id, { type: 'pillage', unit: u.id }, out);
       continue;
     }
     let goal: number | undefined;

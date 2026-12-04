@@ -193,6 +193,13 @@ After **Computers** five technologies open the last part of the tree (tier 15, A
 - **Healing** at the start of a turn if the unit neither moved nor was attacked: +10 in the field, +15 in own territory,
   +25 in an own city. With "Tenacious" +10 extra, even after combat or movement.
 
+- **Pillaging** (button or Shift+P): a land combat unit (no workers, civilians, ships or aircraft) in foreign territory
+  destroys the improvement on its tile (mine, plantation …); once none is left, the road. One pillage per turn: it
+  uses the rest of the move (at least one movement point needed), brings **+20 gold** (improvement) or **+5 gold**
+  (road) and heals the unit by 15 HP. Not on city tiles. Pillaging a civilization at peace declares war on it
+  (the game asks first). The AI pillages enemy land its units stand on when there is nothing to attack (armies on the
+  march only when wounded).
+
 ### Experience, ranks and awards
 
 Our own design (since 2026-11-30, replaces the former promotion tree): ranks come automatically, awards
@@ -336,6 +343,7 @@ Details: `src/sim/cityStates.ts`, numbers in `src/sim/rules/cityStates.ts`.
   at least 5 tiles from cities (at most 1 camp per 160 land tiles).
 - Camps spawn a unit every 7 turns (at most 3 per camp); the types get stronger over time.
 - Raiders attack targets within 7 tiles if the damage trade is favorable; civilians and empty cities always.
+  Without a worthwhile target they pillage the improvement or road they stand on.
 
 ## Tribal villages
 

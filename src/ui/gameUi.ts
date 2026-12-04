@@ -19,7 +19,7 @@ import { gameClose, gameIcon } from './gameChrome';
 
 
 export type UnitAction =
-  | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | `job:${JobKind}` | `award:${number}`;
+  | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | 'pillage' | `job:${JobKind}` | `award:${number}`;
 
 /** Worker jobs the player knows in principle, with a reason if not possible here. */
 export interface JobOption {
@@ -242,9 +242,13 @@ export class GameUi {
     }
   }
 
-  /** Shows the selected unit and the rest of its stack; foundBlocker: null = founding a city possible (undefined = unknown). */
+  /**
+   * Shows the selected unit and the rest of its stack; foundBlocker: null = founding a city possible (undefined = unknown);
+   * pillageBlocker: null = pillaging possible, undefined = the unit cannot pillage (no button).
+   */
   showUnits(
     stack: UnitView[], selected: UnitView | null, human: number, foundBlocker?: Msg | null, jobs: JobOption[] = [],
+    pillageBlocker?: Msg | null,
   ): void {
     closeTooltips(); // content is redrawn
     if (!selected) {
@@ -299,6 +303,9 @@ export class GameUi {
           ...(ut.air || selected.orders === Orders.Explore ? [] : [btn('explore', t('unit.explore'), 'E', true, t('unit.exploreTitle'))]),
           ...(ut.missionary ? [btn('spread', t('unit.spread'), 'V', true, t('unit.spreadTitle'))] : []),
           ...(ut.trade ? [btn('route', t('unit.route'), 'R', true, t('unit.routeTitle'))] : []),
+          ...(pillageBlocker !== undefined
+            ? [btn('pillage', t('unit.pillage'), t('unit.keyShiftP'), pillageBlocker === null, pillageBlocker ? say(pillageBlocker) : t('unit.pillageTitle'))]
+            : []),
           ...(ut.cargo ? [btn('load', t('unit.load', { n: cargo.length, cap: ut.cargo }), 'L',
             stack.some((x) => x.owner === human && !UNIT_TYPES[x.type].naval && !x.carriedBy) && cargo.length < ut.cargo,
             t('unit.loadTitle'))] : []),

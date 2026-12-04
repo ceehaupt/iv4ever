@@ -9,7 +9,7 @@ const opts = { width: 48, height: 30, seed: 31, players: 3, humans: 2, mode: 'on
 
 const TYPES = ['move', 'fortify', 'skip', 'sentry', 'wake', 'explore', 'automate', 'disband', 'found', 'build', 'unqueue',
   'toggleTile', 'setRate', 'work', 'research', 'attack', 'award', 'load', 'declareWar', 'propose', 'respond',
-  'cancelAlliance', 'airStrike', 'spreadReligion', 'foundReligion', 'rebase', 'setDoctrine', 'establishRoute', 'bogus'];
+  'cancelAlliance', 'airStrike', 'spreadReligion', 'foundReligion', 'rebase', 'setDoctrine', 'establishRoute', 'pillage', 'bogus'];
 
 describe('input validation', () => {
   it('random commands: only well-formed ones reach the simulation, which throws at most CommandError', () => {

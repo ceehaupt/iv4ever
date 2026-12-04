@@ -3,7 +3,7 @@
 import { t } from '../i18n';
 
 export type KeyAction =
-  | 'endTurn' | 'skip' | 'nextUnit' | 'disband' | 'fortify' | 'sentry' | 'moveMode' | 'found' | 'load' | 'route' | 'spread' | 'explore' | 'automate' | 'center'
+  | 'endTurn' | 'skip' | 'nextUnit' | 'disband' | 'fortify' | 'sentry' | 'moveMode' | 'found' | 'load' | 'route' | 'spread' | 'pillage' | 'explore' | 'automate' | 'center'
   | 'grid' | 'resources' | 'techs' | 'diplomacy' | 'doctrines' | 'newMap' | 'handbook'
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight' | 'cursorMode';
 
@@ -33,6 +33,7 @@ export const KEY_ACTIONS: { id: KeyAction; readonly label: string; readonly grou
   action('load', 'units'),
   action('route', 'units'),
   action('spread', 'units'),
+  action('pillage', 'units'),
   action('disband', 'units'),
   action('grid', 'map'),
   action('resources', 'map'),
@@ -56,6 +57,7 @@ export const DEFAULT_KEYS: Record<KeyAction, string[]> = {
   load: ['l'],
   route: ['r'],
   spread: ['v'],
+  pillage: ['Shift+P'],
   explore: ['e'],
   automate: ['Shift+A'],
   center: ['h'],

@@ -75,3 +75,6 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Robotikzeitalter im Spiel ansehen (Drohne und Kampfroboter in beiden Figurenstilen, Technologiebaum, Bilder) und Branch `robotics-techs` nach `main` mergen
 - [ ] Balancing Robotikzeitalter mit `npm run autoplay` prüfen: Drohnen-Einsatz der KI, Stärke des Kampfroboters, Wert von Rechenzentrum und Genlabor
 - [ ] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe?
+- [x] Plündern: Kampfeinheiten zerstören auf fremdem Gebiet Erschließungen, danach Straßen (+20/+5 Gold, heilt, kostet den Restzug; im Frieden Kriegserklärung mit Rückfrage); KI und Barbaren plündern auch (Branch `pillage`) ✅ 2026-12-04
+- [ ] Plündern im Spiel ansehen (Button/Shift+P, Kriegsabfrage, Meldungen, Kartenaktualisierung) und Branch `pillage` nach `main` mergen
+- [ ] Balancing Plündern mit `npm run autoplay` prüfen: plündert die KI zu viel oder zu wenig?
