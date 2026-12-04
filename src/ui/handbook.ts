@@ -52,6 +52,7 @@ function searchEntries() {
     { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.together'), text: t('hb.search.togetherText') },
     { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.victory'), text: t('hb.search.victoryText') },
     { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.cityStates'), text: t('hb.search.cityStatesText') },
+    { tab: 'basics' as Tab, chapter: tabName('basics'), entry: -1, name: t('hb.search.negotiation'), text: t('hb.search.negotiationText') },
   ];
   return searchIndex;
 }
@@ -228,6 +229,7 @@ function content(tab: Tab): string {
         <section class="hb-victory"><h4>${t('hb.basics.victory')}</h4><p>${linkify(t('hb.basics.victoryText'))}</p><button type="button" data-tab="wonders">${t('hb.basics.victoryLink')}</button></section>
         <section class="hb-online"><h4>${t('hb.basics.online')}</h4><p>${linkify(t('hb.basics.onlineText'))}</p></section>
         <section class="hb-online hb-city-states"><h4>${t('hb.basics.cityStates')}</h4><p>${linkify(t('hb.basics.cityStatesText', { friend: INFLUENCE_FRIEND, ally: INFLUENCE_ALLY }))}</p></section>
+        <section class="hb-online hb-negotiation"><h4>${t('hb.basics.negotiation')}</h4><p>${linkify(t('hb.basics.negotiationText'))}</p></section>
       </div>`;
     case 'units':
       return unitTable();

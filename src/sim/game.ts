@@ -32,7 +32,7 @@ import { buy, buyBlocker } from './purchase';
 import { sailable, unitCost } from './naval';
 import { aiTurn } from './ai';
 import {
-  aiDiplomacy, alliesOf, canGive, cancelAlliance, createDiplomacy, cutWarRoutes, declareWar, refusedDemand, type Diplomacy, evaluate, execute, mayEnterTerritory, type Proposal, relation,
+  aiDiplomacy, alliesOf, asDeal, cancelAlliance, counterOffer, createDiplomacy, cutWarRoutes, dealBlocker, declareWar, rejected, type Diplomacy, evaluate, execute, mayEnterTerritory, type Proposal, relation,
   updateContacts,
 } from './diplomacy';
 import { checkVictory, type Victory } from './victory';
@@ -224,7 +224,8 @@ export type Command =
   | { type: 'load'; unit: number }
   | { type: 'declareWar'; target: number }
   | { type: 'propose'; target: number; proposal: Proposal }
-  | { type: 'respond'; proposal: number; accept: boolean }
+  /** Answer an offer; `counter` = reject it and propose this instead (to the sender). */
+  | { type: 'respond'; proposal: number; accept: boolean; counter?: Proposal }
   | { type: 'cancelAlliance'; target: number }
   /** Gold gift to a city-state (influence). */
   | { type: 'giftGold'; target: number; amount: number }
@@ -241,6 +242,28 @@ export interface MoveEvent {
   owner: number;
   /** Start tile + tiles entered. */
   steps: number[];
+}
+
+/**
+ * A human's offer to an AI: accepted → carried out; rejected → an ultimatum means war (declared by the proposer),
+ * otherwise the AI may answer with a counter-proposal (a pending offer back to the human).
+ */
+function proposeToAi(state: GameState, player: number, ai: number, p: Proposal, events: TurnEvent[]): { accept: boolean; reason: Msg } {
+  const verdict = evaluate(state, ai, player, p);
+  if (verdict.accept) execute(state, player, ai, p, events);
+  events.push({ player, msg: msg('event.aiReply', { ai: { player: ai }, reason: { msg: verdict.reason }, accepted: verdict.accept }), tile: -1 });
+  if (verdict.accept) return verdict;
+  const d = asDeal(p);
+  if (d.ultimatum) declareWar(state, player, ai, events);
+  else {
+    const counter = counterOffer(state, ai, player, p);
+    if (counter) {
+      state.diplomacy.pending = state.diplomacy.pending.filter((x) => !(x.from === ai && x.to === player));
+      state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: ai, to: player, proposal: counter, turn: state.turn, counter: true });
+      events.push({ player, msg: msg('event.counterOffer', { from: { player: ai } }), tile: -1 });
+    }
+  }
+  return verdict;
 }
 
 /** A command that is not allowed; `msg` is shown to the player in their language. */
@@ -877,8 +900,13 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
       const target = state.players[cmd.target];
       if (!target || target.barbarian || !relation(state, player, cmd.target).met) throw new CommandError(msg('error.unknownCounterpart'));
       // City-states only negotiate peace; they are won over with gifts and quests.
-      if (target.cityState && cmd.proposal.kind !== 'peace') throw new CommandError(msg('error.cityStateOnlyPeace'));
+      const deal = asDeal(cmd.proposal);
+      if (target.cityState && (!deal.peace || deal.give.length || deal.get.length || deal.openBorders || deal.alliance)) {
+        throw new CommandError(msg('error.cityStateOnlyPeace'));
+      }
       if (target.human) {
+        const blocker = dealBlocker(state, player, cmd.target, deal);
+        if (blocker) throw new CommandError(blocker);
         // Human to human: the offer waits for an answer (recipient's diplomacy overview).
         state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: player, to: cmd.target, proposal: cmd.proposal, turn: state.turn });
         return {
@@ -889,10 +917,8 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
           ],
         };
       }
-      const verdict = evaluate(state, cmd.target, player, cmd.proposal);
       const events: TurnEvent[] = [];
-      if (verdict.accept) execute(state, player, cmd.target, cmd.proposal, events);
-      events.push({ player, msg: msg('event.aiReply', { ai: { player: cmd.target }, reason: { msg: verdict.reason }, accepted: verdict.accept }), tile: -1 });
+      const verdict = proposeToAi(state, player, cmd.target, cmd.proposal, events);
       return { moves: [], events, reply: { accepted: verdict.accept, reason: verdict.reason } };
     }
     case 'foundReligion': {
@@ -926,21 +952,37 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     case 'respond': {
       const idx = state.diplomacy.pending.findIndex((p) => p.id === cmd.proposal && p.to === player);
       if (idx < 0) throw new CommandError(msg('error.offerInvalid'));
-      const [prop] = state.diplomacy.pending.splice(idx, 1);
+      const prop = state.diplomacy.pending[idx];
+      const original = asDeal(prop.proposal);
       const events: TurnEvent[] = [];
-      if (cmd.accept && (prop.proposal.kind === 'trade' || prop.proposal.kind === 'demand')) {
+      if (cmd.accept) {
         // Conditions may have changed since the offer.
-        const give = prop.proposal.kind === 'trade' ? prop.proposal.give : [];
-        const ok = give.every((i) => canGive(state, prop.from, prop.to, i)) && prop.proposal.get.every((i) => canGive(state, prop.to, prop.from, i));
-        if (!ok) throw new CommandError(msg('error.offerUnfulfillable'));
+        const blocker = dealBlocker(state, prop.from, prop.to, original);
+        if (blocker) throw new CommandError(original.alliance && relation(state, prop.from, prop.to).war ? msg('error.atWar') : msg('error.offerUnfulfillable'));
+        state.diplomacy.pending.splice(idx, 1);
+        execute(state, prop.from, prop.to, prop.proposal, events);
+        if (original.alliance) for (const x of [prop.from, prop.to]) refreshVision(state, x);
+        return { moves: [], events };
       }
-      if (cmd.accept && prop.proposal.kind === 'alliance' && relation(state, prop.from, prop.to).war) throw new CommandError(msg('error.atWar'));
-      if (cmd.accept) execute(state, prop.from, prop.to, prop.proposal, events);
-      else {
-        events.push({ player: prop.from, msg: msg('event.offerRejected', { by: { player } }), tile: -1 });
-        if (prop.proposal.kind === 'demand') refusedDemand(state, prop.from, player, events);
+      if (cmd.counter) {
+        const counter = asDeal(cmd.counter);
+        const blocker = dealBlocker(state, player, prop.from, counter);
+        if (blocker) throw new CommandError(blocker);
+        state.diplomacy.pending.splice(idx, 1);
+        if (state.players[prop.from].human) {
+          state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: player, to: prop.from, proposal: counter, turn: state.turn, counter: true });
+          events.push({ player, msg: msg('event.offerSent', { to: { player: prop.from } }), tile: -1 });
+          events.push({ player: prop.from, msg: msg('event.counterOffer', { from: { player } }), tile: -1 });
+          return { moves: [], events };
+        }
+        // The AI weighs the counter-proposal; if it fails, the original stands as refused (ultimatum: war).
+        const verdict = proposeToAi(state, player, prop.from, counter, events);
+        if (!verdict.accept) rejected(state, prop.from, player, original, events);
+        return { moves: [], events, reply: { accepted: verdict.accept, reason: verdict.reason } };
       }
-      if (prop.proposal.kind === 'alliance') for (const x of [prop.from, prop.to]) refreshVision(state, x);
+      state.diplomacy.pending.splice(idx, 1);
+      events.push({ player: prop.from, msg: msg('event.offerRejected', { by: { player } }), tile: -1 });
+      rejected(state, prop.from, player, original, events);
       return { moves: [], events };
     }
     case 'setDoctrine': {

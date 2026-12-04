@@ -7,7 +7,7 @@ import { allyBonus, cityStateKindName, friendBonus } from './cityStateText';
 import { toCss } from '../render/color';
 import { emblemUrl } from '../render/emblems';
 import { playerColor } from '../render/palette';
-import type { Proposal, TradeItem } from '../sim/diplomacy';
+import { type Deal, type Proposal, type TradeItem, TRIBUTE_TURNS } from '../sim/diplomacy';
 import { CULTURE_CITIES, CULTURE_PER_CITY, DOMINATION_LAND, DOMINATION_POP } from '../sim/victory';
 import { confirmAction } from './actionModal';
 import { bindWindowFocus, escapeUi, gameHeader, gameIcon, replaceWindowContents, victoryName } from './gameChrome';
@@ -16,6 +16,8 @@ export interface DiploHandlers {
   onDeclareWar(civ: number): void;
   onPropose(civ: number, proposal: Proposal): void;
   onRespond(proposal: number, accept: boolean): void;
+  /** Reject an offer and propose this instead. */
+  onCounter(proposal: number, counter: Proposal): void;
   onCancelAlliance(civ: number): void;
   onGift(cityState: number, gold: number): void;
 }
@@ -33,6 +35,8 @@ export class DiploPanel {
   private diplo: DiplomacyView | null = null;
   private victory: VictoryView | null = null;
   private returnFocus: HTMLElement | null = null;
+  /** Negotiation table answering an open offer: civilization and offer ID. */
+  private counter: { civ: number; id: number } | null = null;
 
   /** A player's civilization slot (from the game view) – for the emblem; undefined = color swatch instead of emblem. */
   slotOf: (player: number) => number | undefined = () => undefined;
@@ -84,10 +88,17 @@ export class DiploPanel {
           h.onPropose(civ, { kind: 'openBorders' });
           break;
         case 'trade':
-          this.proposeTrade(civ, false);
+          this.proposeDeal(civ, false);
           break;
         case 'demand':
-          this.proposeTrade(civ, true);
+          this.proposeDeal(civ, true);
+          break;
+        case 'negotiate':
+          this.negotiate(Number(b.dataset.id));
+          break;
+        case 'stop-counter':
+          this.counter = null;
+          this.render();
           break;
         case 'alliance':
           h.onPropose(civ, { kind: 'alliance' });
@@ -103,6 +114,8 @@ export class DiploPanel {
           break;
         case 'accept':
         case 'decline':
+          if (b.dataset.act === 'decline' && b.dataset.ultimatum && !await confirmAction({ title: t('diploPanel.confirmRejectUltimatum'), message: t('diploPanel.confirmRejectUltimatumText'), confirmLabel: t('diploPanel.rejectUltimatum'), cancelLabel: t('diploPanel.keepThinking'), danger: true })) break;
+          if (this.counter?.id === Number(b.dataset.id)) this.counter = null;
           h.onRespond(Number(b.dataset.id), b.dataset.act === 'accept');
           break;
       }
@@ -135,27 +148,117 @@ export class DiploPanel {
     if (this.open) this.render();
   }
 
-  /** Propose a trade or (demand) only demand – then only "I get" counts. */
-  private proposeTrade(civ: number, demand: boolean): void {
+  /** Load an open offer into the sender's negotiation table, to answer it with a counter-proposal. */
+  negotiate(id: number): void {
+    const offer = this.diplo?.pending.find((p) => p.id === id);
+    if (!offer) return;
+    this.counter = { civ: offer.from, id };
+    if (!this.open) this.toggle();
+    else this.render();
+    // Seen from the reader: what the sender gives, the reader gets – and vice versa.
+    this.fillForm(offer.from, offer.deal.get, offer.deal.give);
+    this.el.querySelector<HTMLElement>(`[data-trade="${offer.from}"]`)?.scrollIntoView({ block: 'center' });
+  }
+
+  /** The table's items of one side. */
+  private items(form: HTMLElement, side: 'give' | 'get'): TradeItem[] {
+    const val = (cls: string) => (form.querySelector(`.${side}-${cls}`) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
+    const out: TradeItem[] = [];
+    const gold = Math.floor(Number(val('gold')));
+    if (gold > 0) out.push({ kind: 'gold', amount: gold });
+    const perTurn = Math.floor(Number(val('gpt')));
+    if (perTurn > 0) out.push({ kind: 'goldPerTurn', amount: perTurn, turns: Number(val('turns')) || TRIBUTE_TURNS[0] });
+    if (val('tech') !== '') out.push({ kind: 'tech', tech: Number(val('tech')) });
+    if (val('city') !== '') out.push({ kind: 'city', city: Number(val('city')) });
+    return out;
+  }
+
+  /** Put items into the table (one per kind; unknown entries stay empty). */
+  private fillForm(civ: number, give: TradeItem[], get: TradeItem[]): void {
     const form = this.el.querySelector<HTMLElement>(`[data-trade="${civ}"]`);
     if (!form) return;
-    const val = (sel: string) => (form.querySelector(sel) as HTMLInputElement | HTMLSelectElement).value;
-    const items = (goldSel: string, techSel: string): TradeItem[] => {
-      const out: TradeItem[] = [];
-      const gold = Number(val(goldSel));
-      if (gold > 0) out.push({ kind: 'gold', amount: gold });
-      const tech = val(techSel);
-      if (tech !== '') out.push({ kind: 'tech', tech: Number(tech) });
-      return out;
+    const set = (side: string, cls: string, v: string | number) => {
+      const el = form.querySelector<HTMLInputElement | HTMLSelectElement>(`.${side}-${cls}`);
+      if (el) el.value = String(v);
     };
-    const give = items('.give-gold', '.give-tech');
-    const get = items('.get-gold', '.get-tech');
-    if (demand) {
-      if (get.length) this.h.onPropose(civ, { kind: 'demand', get });
-      return;
+    for (const [side, items] of [['give', give], ['get', get]] as const) {
+      for (const i of items) {
+        if (i.kind === 'gold') set(side, 'gold', i.amount);
+        else if (i.kind === 'goldPerTurn') {
+          set(side, 'gpt', i.amount);
+          set(side, 'turns', i.turns);
+        } else if (i.kind === 'tech') set(side, 'tech', i.tech);
+        else set(side, 'city', i.city);
+      }
     }
-    if (!give.length && !get.length) return;
-    this.h.onPropose(civ, { kind: 'trade', give, get });
+  }
+
+  /** Propose the table's deal – or (demand) only what one gets, optionally as an ultimatum. At war it is a peace offer. */
+  private async proposeDeal(civ: number, demand: boolean): Promise<void> {
+    const form = this.el.querySelector<HTMLElement>(`[data-trade="${civ}"]`);
+    const rel = this.diplo?.civs.find((c) => c.id === civ);
+    if (!form || !rel) return;
+    const give = demand ? [] : this.items(form, 'give');
+    const get = this.items(form, 'get');
+    const ultimatum = demand && !rel.war && !!form.querySelector<HTMLInputElement>('.ultimatum')?.checked;
+    if (!rel.war && !give.length && !get.length) return;
+    if (demand && !get.length) return;
+    if (ultimatum && !await confirmAction({ title: t('diploPanel.confirmUltimatum'), message: t('diploPanel.confirmUltimatumText'), confirmLabel: t('diploPanel.sendUltimatum'), cancelLabel: t('confirm.warCancel'), danger: true })) return;
+    const deal: Deal = { kind: 'deal', give, get, ...(rel.war ? { peace: true } : {}), ...(ultimatum ? { ultimatum: true } : {}) };
+    if (this.counter?.civ === civ && this.diplo?.pending.some((p) => p.id === this.counter!.id)) {
+      const id = this.counter.id;
+      this.counter = null;
+      this.h.onCounter(id, deal);
+    } else this.h.onPropose(civ, deal);
+  }
+
+  /** Values typed into the negotiation tables (kept across redraws). */
+  private draft(): Map<string, string | boolean> {
+    const out = new Map<string, string | boolean>();
+    for (const el of this.el.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-trade] input, [data-trade] select')) {
+      const civ = el.closest<HTMLElement>('[data-trade]')!.dataset.trade;
+      out.set(`${civ}|${el.className}`, el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value);
+    }
+    return out;
+  }
+
+  private restore(draft: Map<string, string | boolean>): void {
+    for (const el of this.el.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-trade] input, [data-trade] select')) {
+      const v = draft.get(`${el.closest<HTMLElement>('[data-trade]')!.dataset.trade}|${el.className}`);
+      if (v === undefined) continue;
+      if (typeof v === 'boolean') (el as HTMLInputElement).checked = v;
+      else if (el instanceof HTMLInputElement || [...el.options].some((o) => o.value === v)) el.value = v;
+    }
+  }
+
+  /** Negotiation table for one civilization (at war: peace terms). */
+  private table(c: DiplomacyView['civs'][number]): string {
+    const e = escapeUi;
+    const techOptions = (ids: number[]) =>
+      `<option value="">${e(t('diploPanel.none'))}</option>${ids.map((id) => `<option value="${id}">${e(techName(id))}</option>`).join('')}`;
+    const cityOptions = (cities: { id: number; name: string; size: number }[]) =>
+      `<option value="">${e(t('diploPanel.none'))}</option>${cities.map((x) => `<option value="${x.id}">${e(t('diploPanel.cityOption', { name: x.name, size: x.size }))}</option>`).join('')}`;
+    const turns = TRIBUTE_TURNS.map((n) => `<option value="${n}">${e(t('diploPanel.turns', { n }))}</option>`).join('');
+    const side = (cls: 'give' | 'get', techs: number[], cities: { id: number; name: string; size: number }[]) => `
+      <fieldset class="deal-side">
+        <legend>${e(t(cls === 'give' ? 'diploPanel.give' : 'diploPanel.get'))}</legend>
+        <label><span>${e(t('diploPanel.goldOnce'))}</span><span class="deal-controls"><input class="${cls}-gold" type="number" min="0" step="5" value="0" inputmode="numeric" /> 💰</span></label>
+        <label><span>${e(t('diploPanel.goldPerTurn'))}</span><span class="deal-controls"><input class="${cls}-gpt" type="number" min="0" step="1" value="0" inputmode="numeric" /> 💰 <select class="${cls}-turns" aria-label="${e(t('diploPanel.duration'))}">${turns}</select></span></label>
+        <label><span>${e(t('diploPanel.tech'))}</span><span class="deal-controls"><select class="${cls}-tech">${techOptions(techs)}</select></span></label>
+        <label><span>${e(t('diploPanel.city'))}</span><span class="deal-controls"><select class="${cls}-city">${cityOptions(cities)}</select></span></label>
+      </fieldset>`;
+    const counter = this.counter?.civ === c.id
+      ? `<p class="deal-note">${e(t('diploPanel.counterNote'))} <button type="button" class="quiet" data-act="stop-counter" data-civ="${c.id}">${e(t('diploPanel.stopCounter'))}</button></p>` : '';
+    const actions = c.war
+      ? `<button type="button" data-act="trade" data-civ="${c.id}" title="${e(t('diploPanel.peaceTermsTitle'))}">${e(t(this.counter?.civ === c.id ? 'diploPanel.sendCounter' : 'diploPanel.proposePeaceTerms'))}</button>`
+      : `<button type="button" data-act="trade" data-civ="${c.id}">${e(t(this.counter?.civ === c.id ? 'diploPanel.sendCounter' : 'diploPanel.proposeTrade'))}</button>
+        <button type="button" data-act="demand" data-civ="${c.id}" title="${e(t('diploPanel.demandTitle'))}">${e(t('diploPanel.demand'))}</button>
+        <label class="deal-ultimatum" title="${e(t('diploPanel.ultimatumTitle'))}"><input class="ultimatum" type="checkbox" /> ${e(t('diploPanel.ultimatum'))}</label>`;
+    return `<div class="trade negotiate" data-trade="${c.id}">
+      ${counter}
+      <div class="deal-sides">${side('give', c.techsToGive, c.citiesToGive)}${side('get', c.techsToGet, c.citiesToGet)}</div>
+      <div class="deal-actions">${actions}</div>
+    </div>`;
   }
 
   private cityStateCard(c: CityStateView, gold: number): string {
@@ -192,6 +295,8 @@ export class DiploPanel {
     const d = this.diplo;
     const v = this.victory;
     if (!d || !v) return;
+    // The answered offer is gone (expired, withdrawn): back to a normal proposal.
+    if (this.counter && !d.pending.some((p) => p.id === this.counter!.id)) this.counter = null;
     const e = escapeUi;
     const civName = (id: number, fallback: string) => this.nameOf(id) ?? fallback;
     const pending = d.pending
@@ -200,11 +305,12 @@ export class DiploPanel {
         const name = civ ? civName(civ.id, civ.name) : t('diploPanel.someone');
         return `<div class="pending">${civ ? this.badge(civ.id, 'small') : ''}<span>${e(t('diploPanel.pendingLine', { name, text: say(p.text) }))}</span>
           <button type="button" data-act="accept" data-id="${p.id}">${e(t('diploPanel.accept'))}</button>
-          <button type="button" data-act="decline" data-id="${p.id}">${e(t('diploPanel.decline'))}</button></div>`;
+          ${civ && d.civs.some((x) => x.id === civ.id) ? `<button type="button" data-act="negotiate" data-id="${p.id}" title="${e(t('diploPanel.negotiateTitle'))}">${e(t('diploPanel.negotiate'))}</button>` : ''}
+          <button type="button" data-act="decline" data-id="${p.id}"${p.ultimatum ? ' data-ultimatum="1" class="danger"' : ''}>${e(t(p.ultimatum ? 'diploPanel.declineUltimatum' : 'diploPanel.decline'))}</button></div>`;
       })
       .join('');
-    const techOptions = (ids: number[]) =>
-      `<option value="">${e(t('diploPanel.none'))}</option>${ids.map((id) => `<option value="${id}">${e(techName(id))}</option>`).join('')}`;
+    const treaties = (c: DiplomacyView['civs'][number]) => c.treaties.length
+      ? `<div class="treaties">${c.treaties.map((x) => e(t(x.youPay ? 'diploPanel.treatyYouPay' : 'diploPanel.treatyTheyPay', { amount: x.amount, n: x.turnsLeft }))).join('<br>')}</div>` : '';
     const civs = d.civs.length
       ? d.civs
           .map((c) => `
@@ -215,6 +321,7 @@ export class DiploPanel {
             <span class="status ${c.war ? 'war' : 'peace'}">${e(c.war ? t('diploPanel.war') : c.alliance ? t('diploPanel.alliance') : c.openBorders ? t('diploPanel.peaceBorders') : t('diploPanel.peace'))}</span>
           </header>
           <div class="facts">${t('diploPanel.factsHtml', { attitude: e(say(c.attitudeLabel)), value: `${c.attitude >= 0 ? '+' : ''}${c.attitude}`, power: e(powerLabel(c.powerRatio)), gold: c.gold })}</div>
+          ${treaties(c)}
           <div class="actions">
             ${c.war
               ? `<button type="button" data-act="peace" data-civ="${c.id}">${e(t('diploPanel.offerPeace'))}</button>`
@@ -225,12 +332,7 @@ export class DiploPanel {
                     ? `<button type="button" data-act="alliance" data-civ="${c.id}">${e(t('diploPanel.offerAlliance'))}</button>`
                     : `<button type="button" data-act="borders" data-civ="${c.id}">${e(t('diploPanel.offerBorders'))}</button>`}`}
           </div>
-          ${c.war ? '' : `<div class="trade" data-trade="${c.id}">
-            <label>${e(t('diploPanel.give'))} <input class="give-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="give-tech">${techOptions(c.techsToGive)}</select></label>
-            <label>${e(t('diploPanel.get'))} <input class="get-gold" type="number" min="0" step="5" value="0" /> 💰 <select class="get-tech">${techOptions(c.techsToGet)}</select></label>
-            <button type="button" data-act="trade" data-civ="${c.id}">${e(t('diploPanel.proposeTrade'))}</button>
-            <button type="button" data-act="demand" data-civ="${c.id}" title="${e(t('diploPanel.demandTitle'))}">${e(t('diploPanel.demand'))}</button>
-          </div>`}
+          ${this.table(c)}
         </article>`)
           .join('')
       : `<div class="diplomacy-empty">${gameIcon('compass')}<div><h3>${e(t('diploPanel.emptyTitle'))}</h3><p>${e(t('diploPanel.emptyText'))}</p></div></div>`;
@@ -239,6 +341,7 @@ export class DiploPanel {
       ${d.cityStates.map((c) => this.cityStateCard(c, d.gold)).join('')}</section>` : '';
     const pr = v.progress;
     const rankName = (r: { id: number; name: string }) => (r.id === this.me ? t('ui.you') : civName(r.id, r.name));
+    const draft = this.draft();
     const ranking = v.ranking.map((r) => `<li${r.id === this.me ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${e(rankName(r))} – ${r.score}</li>`).join('');
     replaceWindowContents(this.el, `
       <div class="diplo-box panel ui-dialog">
@@ -258,5 +361,6 @@ export class DiploPanel {
           <ol class="ranking">${ranking}</ol>
         </section></div><footer class="ui-footer"><span>${e(t('diploPanel.footer'))}</span><button type="button" class="primary" data-close>${e(t('diploPanel.back'))}</button></footer>
       </div>`);
+    this.restore(draft);
   }
 }

@@ -54,7 +54,7 @@ function scenario(s: Scenario): { view: NoticeView; events: TurnEvent[]; combats
   const combats: CombatEvent[] = [];
   if (s === 'war') events.push({ player: 0, tile: -1, msg: msg('event.warDeclared', { a: { player: 1 }, b: { player: 0 } }) });
   if (s === 'alliance') events.push({ player: 0, tile: -1, msg: msg('event.alliance', { a: { player: 0 }, b: { player: 2 } }) });
-  if (s === 'peaceOffer') view.diplomacy.pending.push({ id: 7, from: 1, kind: 'peace', text: msg('diplo.offersPeace') });
+  if (s === 'peaceOffer') view.diplomacy.pending.push({ id: 7, from: 1, kind: 'peace', text: msg('diplo.offersPeace'), deal: { kind: 'deal', give: [], get: [], peace: true }, ultimatum: false });
   if (s === 'research' || s === 'researchGoal') events.push({ player: 0, tile: -1, msg: msg('event.researched', { tech: { tech: tech('iron') } }) });
   if (s === 'combat') {
     combats.push(combat({}));
@@ -85,6 +85,7 @@ const meta: Meta<Args> = {
       canShow: () => true,
       canRespond: () => true,
       onRespond: a.onRespond,
+      onNegotiate: () => {},
       onLocate: a.onLocate,
       onTechTree: a.onTechTree,
       onTechChoice: a.onTechChoice,

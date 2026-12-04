@@ -1,7 +1,7 @@
 import { CITY_STATE_COUNTS } from '../src/sim/rules/cityStates';
 import type { BuildItem } from '../src/sim/city';
 import type { Command } from '../src/sim/game';
-import type { Proposal, TradeItem } from '../src/sim/diplomacy';
+import { type Proposal, type TradeItem, TRIBUTE_TURNS } from '../src/sim/diplomacy';
 import { type GameAction, type NewGameOptions, type SeatChoice, TURN_TIMES } from '../src/protocol';
 import { ALL_JOBS } from '../src/sim/work';
 import { TECHS } from '../src/sim/rules/techs';
@@ -62,6 +62,15 @@ function tradeItems(x: unknown): TradeItem[] | null {
       const tech = int(it.tech, 0, TECHS.length - 1);
       if (tech === null) return null;
       out.push({ kind: 'tech', tech });
+    } else if (it.kind === 'goldPerTurn') {
+      const amount = int(it.amount, 1, 1_000_000);
+      const turns = int(it.turns, 1, 100);
+      if (amount === null || turns === null || !(TRIBUTE_TURNS as readonly number[]).includes(turns)) return null;
+      out.push({ kind: 'goldPerTurn', amount, turns });
+    } else if (it.kind === 'city') {
+      const city = id(it.city);
+      if (city === null) return null;
+      out.push({ kind: 'city', city });
     } else return null;
   }
   return out;
@@ -82,6 +91,16 @@ function proposal(x: unknown): Proposal | null {
       const give = tradeItems(x.give);
       const get = tradeItems(x.get);
       return give && get ? { kind: 'trade', give, get } : null;
+    }
+    case 'deal': {
+      const give = tradeItems(x.give);
+      const get = tradeItems(x.get);
+      if (!give || !get) return null;
+      const flags = ['peace', 'openBorders', 'alliance', 'ultimatum'] as const;
+      if (flags.some((f) => x[f] !== undefined && typeof x[f] !== 'boolean')) return null;
+      const d: Proposal = { kind: 'deal', give, get };
+      for (const f of flags) if (x[f]) d[f] = true;
+      return d;
     }
     default:
       return null;
@@ -155,7 +174,10 @@ export function validCommand(x: unknown, tiles: number, players: number): Comman
     }
     case 'respond': {
       const pid = id(x.proposal);
-      return pid === null || typeof x.accept !== 'boolean' ? null : { type: 'respond', proposal: pid, accept: x.accept };
+      if (pid === null || typeof x.accept !== 'boolean') return null;
+      if (x.counter === undefined) return { type: 'respond', proposal: pid, accept: x.accept };
+      const counter = proposal(x.counter);
+      return counter && !x.accept ? { type: 'respond', proposal: pid, accept: false, counter } : null;
     }
     case 'foundReligion': {
       const tenet = oneOf<TenetKey>(x.tenet, TENETS.map((t) => t.key));

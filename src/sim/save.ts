@@ -36,8 +36,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 14 – Recipient-specific event history (older games start recording upon loading)
  * 15 – Conversions in the build list (build item kind "process"; older games have none)
  * 16 – City-states (players with `cityState`: kind, influence, ally, quest; older games have none)
+ * 17 – Negotiation: running tribute payments (`diplomacy.treaties`; older games have none), deals with cities
  */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 interface SavedPlayer {
   id: number;
@@ -252,6 +253,8 @@ function migrate(d: SaveData): SaveData {
   if (d.version === 14) d = { ...d, version: 15 };
   // 15 → 16: city-states only exist in new games.
   if (d.version === 15) d = { ...d, version: 16 };
+  // 16 → 17: no tribute running yet.
+  if (d.version === 16) d = { ...d, version: 17, diplomacy: { ...d.diplomacy, treaties: d.diplomacy.treaties ?? [] } };
   return d;
 }
 

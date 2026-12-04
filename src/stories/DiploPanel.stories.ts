@@ -42,7 +42,7 @@ const meta: Meta<Args> = {
   },
   render: (a, ctx) => {
     const root = stage(ctx, fromIndex('diplopanel'));
-    const panel = new DiploPanel({ onDeclareWar: a.onDeclareWar, onPropose: fn(), onRespond: fn(), onCancelAlliance: fn(), onGift: a.onGift });
+    const panel = new DiploPanel({ onDeclareWar: a.onDeclareWar, onPropose: fn(), onRespond: fn(), onCounter: fn(), onCancelAlliance: fn(), onGift: a.onGift });
     panel.me = 0;
     panel.nameOf = (id) => (id === 1 ? 'Greeks' : undefined);
     panel.update(a.diplomacy, victory);
@@ -55,3 +55,36 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const CityStates: Story = { name: 'City-states' };
+
+const civ = (over: Partial<DiplomacyView['civs'][number]>): DiplomacyView['civs'][number] => ({
+  id: 1, name: 'Greeks', leader: 'Pericles', war: false, openBorders: true, alliance: false, attitude: 2,
+  attitudeLabel: msg('diplo.attitudeFavorable'), powerRatio: 1.3, gold: 240, techsToGet: [3, 5], techsToGive: [2],
+  citiesToGet: [{ id: 11, name: 'Corinth', size: 5 }], citiesToGive: [{ id: 4, name: 'Antium', size: 3 }],
+  treaties: [], ...over,
+});
+
+/** Negotiation tables: trade at peace (with a running tribute), peace terms at war, a counter-proposal and an ultimatum. */
+export const Negotiation: Story = {
+  args: {
+    diplomacy: {
+      gold: 180,
+      cityStates: [],
+      civs: [
+        civ({ treaties: [{ youPay: false, amount: 12, turnsLeft: 14 }] }),
+        civ({ id: 2, name: 'Persians', leader: 'Cyrus', war: true, openBorders: false, attitude: -6, attitudeLabel: msg('diplo.attitudeHostile'), powerRatio: 1.8, citiesToGet: [], citiesToGive: [{ id: 4, name: 'Antium', size: 3 }, { id: 6, name: 'Ostia', size: 2 }] }),
+      ],
+      pending: [
+        {
+          id: 3, from: 2, kind: 'deal', ultimatum: false,
+          deal: { kind: 'deal', give: [], get: [{ kind: 'goldPerTurn', amount: 8, turns: 20 }, { kind: 'city', city: 6 }], peace: true },
+          text: msg('diplo.counter', { text: { msg: msg('diplo.offersPeaceTerms', { give: { msg: msg('diplo.nothing') }, get: { msg: msg('diplo.and', { a: { msg: msg('diplo.goldPerTurn', { amount: 8, turns: 20 }) }, b: { msg: msg('diplo.city', { city: 'Ostia' }) } }) } }) } }),
+        },
+        {
+          id: 4, from: 1, kind: 'deal', ultimatum: true,
+          deal: { kind: 'deal', give: [], get: [{ kind: 'gold', amount: 120 }], ultimatum: true },
+          text: msg('diplo.ultimatum', { get: { msg: msg('diplo.gold', { amount: 120 }) } }),
+        },
+      ],
+    },
+  },
+};

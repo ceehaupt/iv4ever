@@ -255,14 +255,34 @@ One doctrine applies per category; a change costs one turn of **upheaval** (no r
 - **Attitude** (−10 … +10): −4 at war, up to +3 through a long peace, +2 open borders, ±memory
   (declaration of war suffered −4, trade +1, third parties −1 towards aggressors; fades by 1 towards 0 every 10 turns),
   aggressive leaders −1 to −2. AIs offer each other open borders from attitude +2 on.
-- **Offers**: peace (after at least 6 turns of war; the AI agrees if it is outmatched or the war has lasted long),
-  open borders (from attitude +1 or with peaceful leaders), trade with gold and technologies
-  (a technology counts 1.2 × its cost; markup depending on attitude 0.9 / 1.0 / 1.3; from −6 no trade).
+- **Negotiation table** (diplomacy, K): both sides put items on the table – gold once, **gold per turn** for 10, 20 or
+  30 turns (tribute), a technology, a **city** (never the capital). At war the table is a peace offer (empty = plain
+  peace). Each side may put one item of each kind on the table.
+- **AI valuation** in gold: gold counts fully, tribute 0.8 × total, a technology 1.2 × its cost, a city
+  60 + 35 per size + half the cost of its buildings (its own cities 1.5 ×). Markup depending on attitude
+  0.9 / 1.0 / 1.3; from −6 no trade. Open borders from attitude +1 or with peaceful leaders; alliance as below.
+- **Peace** (after at least 6 turns of war): an AI that is outmatched (strength ratio < 1.2), at war for over 25 turns or
+  not too hostile wants peace – if clearly losing it would even pay for it. With the upper hand it wants compensation:
+  (40 + 150 × (ratio − 1.2)) × (1 + turn ÷ 80) gold, at most 600 × that factor and at most 60 % of what the loser could
+  hand over (treasury, 20 turns of income, cities other than the capital).
+- **Counter-proposals:** if the AI rejects a deal only because of its value, it answers with a counter-proposal (open
+  offer: the same deal plus what it wants: gold, a technology, tribute, a city). Every offer to you can be accepted,
+  declined or **negotiated**: change it in the table and send it back.
+- **Treaties:** tribute is paid at the start of every turn. Whoever cannot pay or declares war on the treaty partner
+  **breaks the treaty**: the payments end, the partner's attitude −3, everyone who knows the breaker −1.
+- **Ceded cities** keep their size and buildings (unlike conquest); the build list is cleared and the old owner's units
+  in the city return to their nearest own city.
 
 - **Alliance** (defensive alliance, only with open borders): shared vision; if a third party declares war on one partner,
   the other joins automatically. You cannot declare war on allies – cancel first (partner's attitude −3).
-- **Demand (tribute):** gold or a technology with nothing in return. The AI only yields to clearly stronger parties (attitude −2);
-  if a warlike AI's demand is rejected, it is more likely to declare war. Strong warlike AIs make demands themselves.
+- **Demand:** what you get, with nothing in return – gold, tribute, a technology or a city. The AI only yields to clearly
+  stronger parties (strength ratio ≥ 1.5 + its aggression, a city +0.6); the demanded side's attitude −2. If a warlike
+  AI's demand is rejected, it is more likely to declare war.
+- **Ultimatum:** a demand with war as the alternative. Refused → the demander declares war. The AI yields earlier
+  (ratio ≥ 1.2 + 0.8 × aggression). Strong warlike AIs make demands themselves, often as ultimatums; very strong ones
+  (3 × the strength) sometimes demand a city.
+- **AI peace offers:** when losing or after a long war – then with a payment if it is clearly losing; when clearly winning
+  (1.5 × the strength) it dictates terms.
 
 ## City-states
 

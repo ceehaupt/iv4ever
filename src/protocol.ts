@@ -10,6 +10,7 @@ import type { Difficulty, SeatChoice } from './sim/rules/leaders';
 
 export type { SeatChoice };
 import type { CombatEvent } from './sim/war';
+import type { Deal } from './sim/diplomacy';
 import type { Progress, Victory } from './sim/victory';
 import type { SaveMeta } from './sim/save';
 import type { TenetKey } from './sim/religion';
@@ -240,6 +241,11 @@ export interface CivRelationView {
   /** Technologies one could get from them or give to them. */
   techsToGet: number[];
   techsToGive: number[];
+  /** Cities (never capitals) one could ask for or hand over; foreign ones only if seen. */
+  citiesToGet: { id: number; name: string; size: number }[];
+  citiesToGive: { id: number; name: string; size: number }[];
+  /** Running tribute between the viewer and this civilization. */
+  treaties: { youPay: boolean; amount: number; turnsLeft: number }[];
 }
 
 /** A met city-state from the viewer's point of view. */
@@ -267,7 +273,7 @@ export interface DiplomacyView {
   /** The viewer's gold (for gifts). */
   gold: number;
   /** Open offers to the viewer, with readable content. */
-  pending: { id: number; from: number; kind: string; text: Msg }[];
+  pending: { id: number; from: number; kind: string; text: Msg; deal: Deal; ultimatum: boolean }[];
 }
 
 export interface VictoryView {
