@@ -25,6 +25,8 @@ export const PLAYER_COLORS: readonly number[] = [
   0xe8453c, 0x4482ee, 0xf2c230, 0x9b4de0, 0x2fbf71, 0xf07f2a, 0x29c7d4, 0xe04da6, 0xf5f5f5, 0x7a5230, 0xa9d63a, 0x2a3f9e,
   // 12–17: base colors of the European civilizations (French … Portuguese) and a spare
   0xb39ddb, 0x8a8f98, 0x9e1b32, 0xf4a582, 0x1b6e3a, 0x8ecbf0,
+  // 18–23: only for city-states once the colors above are taken (not offered in the color choice)
+  0xc8a951, 0x5e7024, 0x00796b, 0xa0561a, 0x6d2e5b, 0x98e2c6,
 ];
 /** Names of the player colors (selection before the game starts, screen readers). */
 export const PLAYER_COLOR_NAMES: readonly string[] = [
@@ -52,6 +54,7 @@ export function setBarbarianId(id: number): void {
 export const COLORBLIND_COLORS: readonly number[] = [
   0xe69f00, 0x56b4e9, 0x009e73, 0xf0e442, 0x0072b2, 0xd55e00, 0xcc79a7, 0xffffff, 0x8a6d3b, 0x9aa0a6, 0x6a3d9a, 0xb2df8a,
   0x882255, 0x44aa99, 0x999933, 0x332288, 0xddcc77, 0xaa4499,
+  0xe5c494, 0x66a61e, 0x1b9e77, 0xbf8a30, 0x625ca6, 0xb3e2cd,
 ];
 let colorblind = false;
 export function setColorblind(on: boolean): void {

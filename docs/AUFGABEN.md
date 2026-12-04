@@ -67,4 +67,8 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Steuerung: Linksklick wählt nur aus, Rechtsklick (oder M, langes Drücken) bewegt/greift an ✅ 2026-12-02
 - [x] Stammesdörfer: einmalige Belohnung beim Betreten (Gold, Karte der Umgebung, Einheit, Technologie, Siedler) oder feindliche Plünderer; KI-Späher steuern sie an ✅ 2026-12-03
 - [ ] Stammesdörfer im Spiel ansehen (Grafik in beiden Kartenansichten, Meldungen, Balancing der Gewichte)
+- [x] Stadtstaaten (optional, Anzahl wählbar): Einfluss durch Goldgeschenke und Aufträge, Freund/Verbündeter mit Bonus je Art, Krieg und Eroberung, KI umwirbt sie ✅ 2026-12-03
+- [ ] Stadtstaaten (Branch `city-states`) im Spiel ansehen: Platzierung, Diplomatie-Karten, Aufträge, Boni – danach nach `main` mergen
+- [ ] Balancing Stadtstaaten: KI-Geschenke, Bonushöhe und Einflussverfall mit `CITYSTATES=6 npm run autoplay` prüfen
+- [ ] Stadtstaaten in einem Online-Spiel prüfen (Auswahl in der Lobby, Geschenke, Krieg/Frieden)
 - [x] Ausgewählte Einheit liegt über dem Stadtnamen statt dahinter (Branch `selected-unit-on-top`) ✅ 2026-12-04

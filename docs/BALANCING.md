@@ -184,6 +184,30 @@ of vision (after every step of a unit) then also recomputes that of the allies, 
 (worst 319 ms, on CI Ø 173 ms above the test limit of 150 ms). After optimizing the vision computation
 (`computeVision` without a Set, one tile loop instead of two) it is Ø 40 ms, worst 144 ms, with an unchanged game course.
 
+## Round 9 – 2026-12-03: buying with gold
+
+New: from Currency on, a city can finish its current item for 2 gold per missing production point (double if nothing
+was produced yet). The AI buys defenders for threatened cities and, with a full treasury, one started item per turn.
+40 games each · 250 turns · continents · seeds 2000–2039, once with and once without buying (`NOBUY=1 npm run autoplay`).
+
+| Metric | without buying | with buying |
+|---|---|---|
+| Wins project / culture / open | 26 / 13 / 1 | 27 / 13 / 0 |
+| Ø victory turn | 216 | 214 |
+| Ø cities / population per civilization | 8.4 / 82 | 8.2 / 81 |
+| Ø technologies (end) / first tier 15 | 42.8 / turn 198 | 42.1 / turn 195 |
+| Ø declarations of war / captured cities | 10.3 / 15.8 | 10.3 / 12.0 |
+| Ø gold in the treasury (end) | 2317 | 360 |
+| Purchases per civilization (units / buildings) | – | 27 / 38 (first in turn 57) |
+| Gold spent on purchases per civilization | – | 1806 |
+| Score of the weakest / strongest civilization (× Ø) | 0.68 / 1.45 | 0.72 / 1.35 |
+
+Finding: buying does not shift the victory types or the pace of the game. It turns gold that used to pile up unused
+(Ø 2300 at the end) into units and buildings – about one purchase every 4 turns per civilization. Bought defenders
+make conquests rarer (−24 % captured cities). The field moves closer together: civilizations at the bottom gain
+(Indians 0.68 → 0.83, Portuguese 0.81 → 0.99, Germans 0.82 → 0.97), the leaders lose a little (English 1.45 → 1.35).
+The price stays as it is for now; a discount with Merchant Rule is not needed for the AI's sake.
+
 ## Open observations
 
 - Overseas cities: on archipelago Ø 1.8 since round 5, on continents Ø 0.4 – there land at home is usually still free.

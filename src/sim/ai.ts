@@ -1,3 +1,7 @@
+import { isMajor } from './players';
+import { cityStates, influenceOf } from './cityStates';
+import { type CityStateKind, GIFT_AMOUNTS, giftInfluence, INFLUENCE_ALLY, INFLUENCE_FRIEND } from './rules/cityStates';
+import { relation } from './diplomacy';
 import { availableItems, type BuildItem, type City, cityAt, cityRadius, cityReport, foundingBlocker, playerContext, type PlayerContext } from './city';
 import { predictCombat } from './combat';
 import { economy, type GameState, Orders, type Player, ROUTE_MIN_DISTANCE, ROUTES_PER_CITY, type Unit } from './game';
@@ -220,7 +224,7 @@ function chooseBuild(state: GameState, c: City, persona: Persona, sit: Situation
   }
   // 4. Military for attacks by warlike leaders
   const tactics = AI_TACTICS[state.options.difficulty ?? 'normal'];
-  const threatened = state.players.some((o) => o.id !== c.owner && o.alive && !o.barbarian && hostile(c.owner, o.id) && nearVictory(state, o.id));
+  const threatened = state.players.some((o) => o.id !== c.owner && o.alive && isMajor(o) && hostile(c.owner, o.id) && nearVictory(state, o.id));
   const wantArmy = Math.round(sit.cities.length * (1 + 2 * persona.aggression) * tactics.armyFactor * (threatened ? 1.5 : 1));
   if (sit.military.length < wantArmy && state.rng.next() < 0.35 + persona.aggression * 0.4) {
     const u = bestUnit(items, (t) => landMil(t) ? power(t) * (UNIT_TYPES[t].cls === 'mounted' ? 1.2 : 1) - UNIT_TYPES[t].cost / 60 : -Infinity);
@@ -516,7 +520,7 @@ function explore(state: GameState, u: Unit, out: Out): void {
   if (t < 0 || !moveTo(state, u, t, out)) run(state, u.owner, { type: 'fortify', unit: u.id }, out);
 }
 
-function attackOdds(state: GameState, u: Unit, target: number): number {
+export function attackOdds(state: GameState, u: Unit, target: number): number {
   const defenders = state.units.filter((o) => o.tile === target && o.owner !== u.owner && UNIT_TYPES[o.type].strength > 0 && !isNaval(o.type) && !UNIT_TYPES[o.type].air);
   if (!defenders.length) return 1;
   const bf = { map: state.map, attackerTile: u.tile, defenderTile: target, cityDefense: cityDefenseAt(state, target) };
@@ -555,7 +559,7 @@ function garrisonOf(state: GameState, p: Player, sit: Situation): Set<number> {
 
 /** Ready for attacks on foreign cities (not just defense)? */
 function isOffensive(state: GameState, p: Player, sit: Situation): boolean {
-  const threat = state.players.some((o) => o.id !== p.id && o.alive && !o.barbarian && hostile(p.id, o.id) && nearVictory(state, o.id));
+  const threat = state.players.some((o) => o.id !== p.id && o.alive && isMajor(o) && hostile(p.id, o.id) && nearVictory(state, o.id));
   return (state.turn > 40 && (p.persona!.aggression > 0.5 || threat)) && sit.military.length >= sit.cities.length * 2 + 2;
 }
 
@@ -678,6 +682,50 @@ function promote(state: GameState, p: Player, out: Out): void {
   }
 }
 
+/** Weight of a city-state kind for a leader (what its bonus is worth to them). */
+function kindWeight(kind: CityStateKind, persona: Persona): number {
+  switch (kind) {
+    case 'seafaring': return 0.6 + persona.expansion * 0.6;
+    case 'artisan': return 0.5 + persona.builder;
+    case 'martial': return 0.4 + persona.aggression;
+    case 'merchant': return 0.8;
+  }
+}
+
+/**
+ * Gold gifts to city-states (every third turn): only from what is above a reserve, and only where the gift wins a
+ * friendship or the alliance, or keeps one that is about to slip.
+ */
+function courtCityStates(state: GameState, p: Player, sit: Situation, out: Out): void {
+  if ((state.turn + p.id) % 3 !== 0) return;
+  const reserve = 150 + 15 * sit.cities.length;
+  if (p.gold < reserve + GIFT_AMOUNTS[0]) return;
+  let best: { cs: number; gold: number } | null = null;
+  let bestV = 0;
+  for (const cs of cityStates(state)) {
+    const r = relation(state, p.id, cs.id);
+    if (!r.met || r.war) continue;
+    const d = cs.cityState!;
+    const infl = influenceOf(state, cs.id, p.id);
+    const allyNeed = d.ally >= 0 && d.ally !== p.id ? Math.max(INFLUENCE_ALLY, (d.influence[d.ally] ?? 0) + 1) : INFLUENCE_ALLY;
+    for (const gold of GIFT_AMOUNTS) {
+      if (p.gold - gold < reserve) continue;
+      const gain = giftInfluence(gold, state.turn);
+      let value = 0;
+      if (infl < INFLUENCE_FRIEND && infl + gain >= INFLUENCE_FRIEND) value += 1;
+      if (d.ally !== p.id && infl + gain >= allyNeed && allyNeed - infl <= 80) value += 1.5;
+      if (d.ally === p.id && infl < INFLUENCE_ALLY + 8) value += 0.6;
+      else if (d.ally !== p.id && infl >= INFLUENCE_FRIEND && infl < INFLUENCE_FRIEND + 6) value += 0.4;
+      const v = (value * kindWeight(d.kind, p.persona!) * 100) / gold;
+      if (v > bestV) {
+        bestV = v;
+        best = { cs: cs.id, gold };
+      }
+    }
+  }
+  if (best && state.rng.next() < 0.6) run(state, p.id, { type: 'giftGold', target: best.cs, amount: best.gold }, out);
+}
+
 /** One turn of all computer players. */
 export function aiTurn(state: GameState, out: Out): void {
   hostile = (a, b) => isHostile(state, a, b);
@@ -697,6 +745,7 @@ export function aiTurn(state: GameState, out: Out): void {
       if (os >= GOOD_OVERSEAS_SITE && bestHomeScore(state, p, mass) < OVERSEAS_RATIO * os) sit.overseasSettlers = 2;
     }
     manageCities(state, p, sit, out);
+    courtCityStates(state, p, sit, out);
     promote(state, p, out);
     const claimedSites = new Set<number>();
     const claimedJobs = new Set<number>();

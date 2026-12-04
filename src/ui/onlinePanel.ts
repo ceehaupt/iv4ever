@@ -1,3 +1,4 @@
+import { CITY_STATE_COUNTS } from '../sim/rules/cityStates';
 import { fmtDate, t } from '../i18n';
 import { difficultyName, leaderName, peopleName } from '../i18n/rules';
 import { type ChatLine, type GameSummary, type LobbyView, type NewGameOptions, type SeatChoice, type SeatInfo, type SessionInfo, TURN_TIMES } from '../protocol';
@@ -285,6 +286,7 @@ export class OnlinePanel {
       ${select('onlineresources', t('newGame.resources'), levels, o.resources ?? 'normal', disabled)}
       ${select('onlinedifficulty', t('newGame.difficulty'), (Object.keys(DIFFICULTY_NAMES) as Difficulty[]).map((d) => [d, difficultyName(d)]), o.difficulty, disabled)}
       ${select('onlineelimination', t('online.eliminatedWhen'), [['cities', t('online.elimCities')], ['units', t('online.elimUnits')]], o.elimination ?? 'cities', disabled)}
+      ${select('onlinecitystates', t('newGame.cityStates'), [['0', t('online.cityStatesOff')], ...CITY_STATE_COUNTS.map((n) => [String(n), String(n)] as [string, string])], String(o.cityStates ?? 0), disabled)}
       </div></details>${readonly ? `<p class="hint">${esc(t('online.hostChooses'))}</p>` : ''}`;
   }
 
@@ -402,7 +404,7 @@ export class OnlinePanel {
   private onChange(e: Event): void {
     const t = e.target as HTMLInputElement | HTMLSelectElement;
     if (t.id === 'onlinename') { this.name = t.value.trim(); this.h.onName(this.name); }
-    if (!['onlinesize', 'onlinescript', 'onlineturn', 'onlinesea', 'onlineclimate', 'onlineresources', 'onlinedifficulty', 'onlineelimination'].includes(t.id)) return;
+    if (!['onlinesize', 'onlinescript', 'onlineturn', 'onlinesea', 'onlineclimate', 'onlineresources', 'onlinedifficulty', 'onlineelimination', 'onlinecitystates'].includes(t.id)) return;
     const val = (id: string) => (this.el.querySelector(`#${id}`) as HTMLSelectElement).value;
     const size = MAP_SIZES.find((s) => s.key === val('onlinesize'))!;
     const options: NewGameOptions = { ...(this.lobby?.options ?? this.options), width: size.width, height: size.height,
@@ -411,6 +413,9 @@ export class OnlinePanel {
       climate: val('onlineclimate') as NewGameOptions['climate'], difficulty: val('onlinedifficulty') as NewGameOptions['difficulty'],
       resources: val('onlineresources') as NewGameOptions['resources'],
       elimination: val('onlineelimination') as NewGameOptions['elimination'], mode: 'online' };
+    const cityStates = Number(val('onlinecitystates'));
+    if (cityStates > 0) options.cityStates = cityStates;
+    else delete options.cityStates;
     const turnSeconds = Number(val('onlineturn'));
     if (this.lobby) this.h.onSettings(options, turnSeconds);
     else { this.options = options; this.turnSeconds = turnSeconds; this.render(); }

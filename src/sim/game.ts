@@ -38,6 +38,9 @@ import { checkVictory, type Victory } from './victory';
 import { barbarianTurn, type Camp } from './barbarians';
 import { checkEliminations, type CombatEvent, healUnits, performAttack, razeCamp } from './war';
 import { enterVillage, knownVillages, placeVillages } from './villages';
+import { type CityStateData, cityStatesTurn, giftGold, onRouteEstablished, placeCityStates } from './cityStates';
+import { isCityState } from './players';
+import { giftInfluence, MIN_GIFT } from './rules/cityStates';
 
 export const Orders = {
   None: 0,
@@ -143,6 +146,8 @@ export interface Player {
   foundedCity?: boolean;
   /** Last seen state in the fog (humans only, only for the view – see memory.ts). */
   memory?: PlayerMemory;
+  /** City-state (one city, influence, quests – see cityStates.ts); missing for civilizations and raiders. */
+  cityState?: CityStateData;
 }
 
 /** A player's economic balance per turn. */
@@ -220,6 +225,8 @@ export type Command =
   | { type: 'propose'; target: number; proposal: Proposal }
   | { type: 'respond'; proposal: number; accept: boolean }
   | { type: 'cancelAlliance'; target: number }
+  /** Gold gift to a city-state (influence). */
+  | { type: 'giftGold'; target: number; amount: number }
   | { type: 'airStrike'; unit: number; target: number }
   | { type: 'spreadReligion'; unit: number }
   | { type: 'foundReligion'; tenet: TenetKey }
@@ -337,6 +344,7 @@ export function createGame(world: GeneratedWorld, options: MapGenOptions): GameS
     for (const t of tilesAround(state.map, tile, START_KNOWN_RADIUS)) state.players[owner].explored[t] = 1;
   });
   placeVillages(state);
+  placeCityStates(state, world.cityStateSites ?? []);
   for (const p of state.players) refreshVision(state, p.id);
   return state;
 }
@@ -866,6 +874,8 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
     case 'propose': {
       const target = state.players[cmd.target];
       if (!target || target.barbarian || !relation(state, player, cmd.target).met) throw new CommandError(msg('error.unknownCounterpart'));
+      // City-states only negotiate peace; they are won over with gifts and quests.
+      if (target.cityState && cmd.proposal.kind !== 'peace') throw new CommandError(msg('error.cityStateOnlyPeace'));
       if (target.human) {
         // Human to human: the offer waits for an answer (recipient's diplomacy overview).
         state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: player, to: cmd.target, proposal: cmd.proposal, turn: state.turn });
@@ -889,6 +899,19 @@ export function applyCommand(state: GameState, player: number, cmd: Command): Co
       if (!TENETS.some((t) => t.key === cmd.tenet)) throw new CommandError(msg('error.unknownTenet'));
       const events: TurnEvent[] = [];
       foundReligion(state, player, cmd.tenet, events);
+      return { moves: [], events };
+    }
+    case 'giftGold': {
+      const target = state.players[cmd.target];
+      if (!target?.cityState || !target.alive || !relation(state, player, cmd.target).met) throw new CommandError(msg('error.unknownCounterpart'));
+      if (isCityState(state.players[player])) throw new CommandError(msg('error.unknownCounterpart'));
+      if (relation(state, player, cmd.target).war) throw new CommandError(msg('error.atWar'));
+      const amount = Math.floor(cmd.amount);
+      if (!Number.isFinite(amount) || amount < MIN_GIFT) throw new CommandError(msg('error.giftTooSmall', { min: MIN_GIFT }));
+      const have = state.players[player].gold;
+      if (have < amount) throw new CommandError(msg('blocker.buyGold', { need: amount, have }));
+      const events: TurnEvent[] = [];
+      giftGold(state, player, cmd.target, amount, giftInfluence(amount, state.turn), events);
       return { moves: [], events };
     }
     case 'cancelAlliance': {
@@ -1101,7 +1124,9 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       if (state.routes.some((r) => r.from === home.id && r.to === target.id)) throw new CommandError(msg('error.routeExists'));
       state.routes.push({ from: home.id, to: target.id });
       state.units = state.units.filter((o) => o !== u);
-      return { moves: [], events: [{ player, msg: msg('event.routeEstablished', { from: home.name, to: target.name }), tile: target.tile }] };
+      const events: TurnEvent[] = [{ player, msg: msg('event.routeEstablished', { from: home.name, to: target.name }), tile: target.tile }];
+      onRouteEstablished(state, player, target, events);
+      return { moves: [], events };
     }
     case 'load': {
       const cap = UNIT_TYPES[u.type].cargo ?? 0;
@@ -1128,6 +1153,7 @@ export function endTurn(state: GameState): { moves: MoveEvent[]; events: TurnEve
   const combats: CombatEvent[] = [];
   const events: MoveEvent[] = [];
   aiTurn(state, { events: turnEvents, combats, moves: events });
+  cityStatesTurn(state, { events: turnEvents, combats, moves: events });
   aiDiplomacy(state, turnEvents);
   processJobs(state, turnEvents);
   processEconomy(state, turnEvents);
