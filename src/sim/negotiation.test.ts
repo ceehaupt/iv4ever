@@ -4,10 +4,11 @@ import { foundCity } from './city';
 import {
   attitude, canGive, counterOffer, type Deal, evaluate, payTributes, peaceTerms, relation,
 } from './diplomacy';
-import { addUnit, applyCommand, CommandError, createGame, type GameState, HUMAN } from './game';
+import { addUnit, applyCommand, CommandError, createGame, endTurn, type GameState, HUMAN } from './game';
 import { tileDistance } from './hex';
 import { generateWorld } from './mapgen';
 import { BuildingId } from './rules/buildings';
+import { TechId } from './rules/techs';
 import { isWater, Relief } from './rules/terrain';
 import { UnitTypeId } from './rules/units';
 import { fromSaveData, toSaveData } from './save';
@@ -188,5 +189,44 @@ describe('negotiation table', () => {
     delete old.diplomacy.treaties;
     expect(fromSaveData(old as never).diplomacy.treaties).toEqual([]);
     expect(s.cities.find((c) => c.owner === HUMAN)!.buildings).toContain(BuildingId.Palace);
+  });
+});
+
+describe('asking for the price', () => {
+  it('"Propose trade" with nothing offered is a request: the AI names its price instead of taking offence', () => {
+    const s = createGame(generateWorld(opts), opts);
+    relation(s, HUMAN, 1).met = true;
+    s.players[1].techs[TechId.Mining] = 1;
+    s.players[HUMAN].techs[TechId.Mining] = 0;
+    s.players[HUMAN].gold = 500;
+    const ask: Deal = { kind: 'deal', give: [], get: [{ kind: 'tech', tech: TechId.Mining }], request: true };
+    expect(canGive(s, 1, HUMAN, ask.get[0])).toBe(true);
+    const before = attitude(s, 1, HUMAN);
+    applyCommand(s, HUMAN, { type: 'propose', target: 1, proposal: ask });
+    expect(attitude(s, 1, HUMAN)).toBe(before);
+    const counter = s.diplomacy.pending.find((p) => p.from === 1 && p.counter)!;
+    expect(counter).toBeDefined();
+    const d = counter.proposal as Deal;
+    expect(d.give).toEqual(ask.get);
+    expect(d.get.length).toBeGreaterThan(0);
+  });
+});
+
+describe('end of a negotiation', () => {
+  it('a counter-proposal is replaced by a new proposal and expires with the turn', () => {
+    const s = createGame(generateWorld(opts), opts);
+    relation(s, HUMAN, 1).met = true;
+    s.players[1].techs[TechId.Mining] = 1;
+    s.players[HUMAN].techs[TechId.Mining] = 0;
+    s.players[HUMAN].gold = 500;
+    const ask: Deal = { kind: 'deal', give: [], get: [{ kind: 'tech', tech: TechId.Mining }], request: true };
+    applyCommand(s, HUMAN, { type: 'propose', target: 1, proposal: ask });
+    applyCommand(s, HUMAN, { type: 'propose', target: 1, proposal: ask });
+    expect(s.diplomacy.pending.filter((p) => p.from === 1 && p.counter)).toHaveLength(1);
+    // The AI's own offers are not affected by the negotiation.
+    s.diplomacy.pending.push({ id: 99, from: 1, to: HUMAN, turn: s.turn, proposal: { kind: 'openBorders' } });
+    endTurn(s);
+    expect(s.diplomacy.pending.some((p) => p.counter)).toBe(false);
+    expect(s.diplomacy.pending.some((p) => p.id === 99)).toBe(true);
   });
 });

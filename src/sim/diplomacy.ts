@@ -58,6 +58,8 @@ export interface Deal {
   alliance?: boolean;
   /** A demand as an ultimatum: refusing it means war (declared by the demander). */
   ultimatum?: boolean;
+  /** "Propose trade" offering nothing yet: a request – the other side names its price; never a demand. */
+  request?: boolean;
 }
 
 export type Proposal =
@@ -123,7 +125,7 @@ export function asDeal(p: Proposal): Deal {
 
 /** A demand: the proposer asks for something and gives nothing (no clauses). */
 export function isDemand(d: Deal): boolean {
-  return !d.give.length && d.get.length > 0 && !d.peace && !d.openBorders && !d.alliance;
+  return !d.request && !d.give.length && d.get.length > 0 && !d.peace && !d.openBorders && !d.alliance;
 }
 
 const hasClause = (d: Deal) => !!(d.peace || d.openBorders || d.alliance);
@@ -625,8 +627,9 @@ export function counterOffer(state: GameState, ai: number, from: number, p: Prop
   if (a.blocked || a.balance >= 0) return null;
   const want = [...d.give];
   if (fillAsk(state, ai, from, -a.balance, want) > 0) return null;
-  const counter: Deal = { ...d, give: d.get, get: want };
-  const back: Deal = { ...counter, give: want, get: d.get };
+  const clauses = { ...(d.peace ? { peace: true } : {}), ...(d.openBorders ? { openBorders: true } : {}), ...(d.alliance ? { alliance: true } : {}) };
+  const counter: Deal = { kind: 'deal', give: d.get, get: want, ...clauses };
+  const back: Deal = { kind: 'deal', give: want, get: d.get, ...clauses };
   return evaluate(state, ai, from, back).accept ? counter : null;
 }
 
@@ -782,9 +785,11 @@ export function aiDiplomacy(state: GameState, events: TurnEvent[]): void {
       events.push({ player: h.id, msg: msg('event.aiOffersPeace', { from: { player: cs.id } }), tile: -1 });
     }
   }
-  // Unanswered offers expire after 5 turns; peace offers also when there is no longer a war.
+  // Unanswered offers expire after 5 turns; peace offers also when there is no longer a war. An AI's counter-proposal
+  // answers a negotiation in this turn – it ends with the turn.
   state.diplomacy.pending = state.diplomacy.pending.filter(
-    (p) => state.turn - p.turn <= 5 && (!asDeal(p.proposal).peace || relation(state, p.from, p.to).war),
+    (p) => state.turn - p.turn <= 5 && (!asDeal(p.proposal).peace || relation(state, p.from, p.to).war) &&
+      !(p.counter && !state.players[p.from].human),
   );
 }
 

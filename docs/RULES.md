@@ -267,7 +267,9 @@ One doctrine applies per category; a change costs one turn of **upheaval** (no r
   hand over (treasury, 20 turns of income, cities other than the capital).
 - **Counter-proposals:** if the AI rejects a deal only because of its value, it answers with a counter-proposal (open
   offer: the same deal plus what it wants: gold, a technology, tribute, a city). Every offer to you can be accepted,
-  declined or **negotiated**: change it in the table and send it back.
+  declined or **negotiated**: change it in the table and send it back. "Propose trade" with nothing offered asks for the
+  price (no demand – the AI answers with what it wants). The diplomacy window shows each answer in the civilization's
+  card: accepted (the table is cleared), refused with the AI's reason and its counter-proposal, or why it was not possible.
 - **Treaties:** tribute is paid at the start of every turn. Whoever cannot pay or declares war on the treaty partner
   **breaks the treaty**: the payments end, the partner's attitude −3, everyone who knows the breaker −1.
 - **Ceded cities** keep their size and buildings (unlike conquest); the build list is cleared and the old owner's units

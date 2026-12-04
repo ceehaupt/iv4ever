@@ -272,8 +272,11 @@ export interface DiplomacyView {
   cityStates: CityStateView[];
   /** The viewer's gold (for gifts). */
   gold: number;
-  /** Open offers to the viewer, with readable content. */
-  pending: { id: number; from: number; kind: string; text: Msg; deal: Deal; ultimatum: boolean }[];
+  /**
+   * Open offers to the viewer. `answer`: an AI's counter-proposal to the viewer's own offer – part of that negotiation
+   * (shown in the civilization's card, not as a new offer; it ends with the turn).
+   */
+  pending: { id: number; from: number; kind: string; text: Msg; deal: Deal; ultimatum: boolean; counter: boolean; answer: boolean }[];
 }
 
 export interface VictoryView {

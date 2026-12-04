@@ -951,7 +951,7 @@ function scheduleAutoEnd(delayMs: number): void {
 function autoEndBlocker(v: GameView): { kind: 'unit' | 'victory' | 'offer' | 'research' | 'idle'; text: string } | null {
   if (readyUnits().length) return { kind: 'unit', text: t('autoEnd.unit') };
   if (v.victory.winner) return { kind: 'victory', text: t('autoEnd.victory') };
-  if (v.diplomacy.pending.length) return { kind: 'offer', text: t('autoEnd.offer') };
+  if (v.diplomacy.pending.some((p) => !p.answer)) return { kind: 'offer', text: t('autoEnd.offer') };
   if (researchMissing(v)) return { kind: 'research', text: t('autoEnd.research') };
   const idle = idleCities(v)[0];
   return idle ? { kind: 'idle', text: t('autoEnd.idle', { city: idle.name }) } : null;
@@ -1536,9 +1536,11 @@ function handleHostMessage(msg: FromWorker): void {
       techPanel.update(view.research);
       // Research finished: the event notifications show it (decide later, open the tree or choose the next technology).
       diploPanel.me = view.human;
+      if (msg.reason === 'turn' || msg.reason === 'load' || msg.reason === 'new') diploPanel.newTurn();
       diploPanel.update(view.diplomacy, view.victory);
+      if (msg.reason === 'command') diploPanel.report(msg.events, view.human);
       doctrinePanel.update(view.doctrines.active, view.doctrines.upheaval, view.research.known, view.religion);
-      ui.setDiplomacy(view.diplomacy.pending.length);
+      ui.setDiplomacy(view.diplomacy.pending.filter((p) => !p.answer).length);
       if (view.victory.winner && !victoryShown) sound.play('victory');
       showVictory(view.victory);
       // Sound and effects as feedback
@@ -1652,6 +1654,7 @@ function handleHostMessage(msg: FromWorker): void {
     case 'notice':
       if (msg.level === 'error') sound.play('error');
       ui.toast(say(msg.msg), msg.level);
+      if (msg.level === 'error') diploPanel.reportError(say(msg.msg));
       if (msg.level === 'error') {
         busy = false;
         ui.setBusy(false);

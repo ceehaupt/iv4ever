@@ -64,7 +64,8 @@ export class EventNoticeState {
       this.major.push({ id: this.nextId++, kind, message: event.msg, player: players[0] });
     }
     for (const p of view.diplomacy.pending) {
-      if (this.offers.has(p.id)) continue;
+      // An AI's counter-proposal is its answer, shown in the diplomacy window where the player negotiates.
+      if (p.answer || this.offers.has(p.id)) continue;
       this.offers.add(p.id);
       this.major.push({ id: this.nextId++, kind: p.deal.peace ? 'peace' : p.deal.give.length || p.deal.get.length ? 'trade' : 'diplomacy', message: p.text, player: p.from, proposal: p.id });
     }

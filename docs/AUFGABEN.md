@@ -80,6 +80,6 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Plündern im Spiel ansehen (Button/Shift+P, Kriegsabfrage, Meldungen, Kartenaktualisierung) und Branch `pillage` nach `main` mergen
 - [ ] Balancing Plündern mit `npm run autoplay` prüfen: plündert die KI zu viel oder zu wenig?
 - [x] Verhandlungstisch in der Diplomatie: Gold, Gold pro Runde (10/20/30 Runden), Technologien und Städte auf beiden Seiten; Friedensbedingungen, Forderungen und Ultimaten; Gegenvorschläge von KI und Spieler; Vertragsbruch bei Zahlungsausfall oder Kriegserklärung (Branch `negotiation`) ✅ 2026-12-04
-- [ ] Verhandlungstisch im Spiel ansehen (Gegenvorschlag der KI, Verhandeln aus der Meldung, Ultimatum, Städteübergabe) und Branch `negotiation` nach `main` mergen
+- [x] Verhandlungstisch im Spiel ansehen (Gegenvorschlag der KI, Verhandeln aus der Meldung, Ultimatum, Städteübergabe) und Branch `negotiation` nach `main` mergen ✅ 2026-12-04
 - [ ] Balancing Verhandlungen mit `npm run autoplay` prüfen: Friedenspreis, Städteforderungen, Tribut-Häufigkeit
 - [ ] Verhandlungen in einem Online-Spiel zwischen zwei Menschen prüfen (Gegenvorschlag hin und zurück)

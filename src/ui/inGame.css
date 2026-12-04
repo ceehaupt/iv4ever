@@ -214,6 +214,17 @@ body:has(#citypanel:not([hidden])) .hud-intel-rail { visibility: hidden; }
 .game-window .deal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .game-window .trade .deal-ultimatum { display: inline-flex; flex-wrap: nowrap; gap: 6px; margin-left: 4px; }
 .game-window .deal-note { margin: 0; padding: 10px 14px; border-radius: var(--ui-radius-control); background: rgb(232 198 123 / .08); color: var(--ui-text); font-size: 12px; }
+.game-window .deal-reply { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--ui-line); border-left-width: 3px; border-radius: var(--ui-radius-control); font-size: 12px; line-height: 1.6; color: var(--ui-text); }
+.game-window .deal-reply p { margin: 0; }
+.game-window .deal-reply.accepted { border-left-color: #7fc98f; background: rgb(127 201 143 / .08); }
+.game-window .deal-reply.accepted b { color: #a6e0b2; }
+.game-window .deal-reply.refused { border-left-color: var(--ui-danger-edge); background: rgb(239 107 91 / .08); }
+.game-window .deal-reply.refused b { color: #ffb1a6; }
+.game-window .deal-reply.waiting { border-left-color: var(--ui-gold); background: rgb(232 198 123 / .06); }
+.game-window .deal-reply .deal-counter { margin-top: 8px; color: var(--ui-gold); }
+.game-window .deal-reply .deal-actions { margin-top: 10px; }
+.game-window .deal-reply.ended { border-left-color: var(--ui-muted); }
+.game-window .deal-reply .deal-hint { margin-top: 8px; color: var(--ui-muted); font-size: 11px; }
 .game-window .treaties { margin: -8px 0 12px; color: var(--ui-gold); font-size: 12px; line-height: 1.7; }
 .game-window .pending button { margin-left: 6px; }
 .game-window .city-states { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--ui-line); }

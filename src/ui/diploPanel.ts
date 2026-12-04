@@ -1,6 +1,8 @@
 import { t } from '../i18n';
 import { techName } from '../i18n/rules';
 import { say } from '../i18n/say';
+import type { TurnEvent } from '../sim/city';
+import type { Msg } from '../i18n/msg';
 import type { CityStateView, DiplomacyView, VictoryView } from '../protocol';
 import { INFLUENCE_ALLY, INFLUENCE_FRIEND } from '../sim/rules/cityStates';
 import { allyBonus, cityStateKindName, friendBonus } from './cityStateText';
@@ -37,6 +39,10 @@ export class DiploPanel {
   private returnFocus: HTMLElement | null = null;
   /** Negotiation table answering an open offer: civilization and offer ID. */
   private counter: { civ: number; id: number } | null = null;
+  /** The civilization last addressed from this window (offers, demands, peace …) – where answers and errors appear. */
+  private addressed: number | null = null;
+  /** Latest answer per civilization: accepted, refused, or waiting (an offer to a human). */
+  private replies = new Map<number, { state: 'accepted' | 'refused' | 'waiting' | 'ended'; text: string }>();
 
   /** A player's civilization slot (from the game view) – for the emblem; undefined = color swatch instead of emblem. */
   slotOf: (player: number) => number | undefined = () => undefined;
@@ -77,6 +83,7 @@ export class DiploPanel {
       const b = target.closest<HTMLElement>('[data-act]');
       if (!b) return;
       const civ = Number(b.dataset.civ);
+      if (['peace', 'borders', 'alliance', 'trade', 'demand'].includes(b.dataset.act ?? '')) this.addressed = civ;
       switch (b.dataset.act) {
         case 'war':
           if (await confirmAction({ title: t('diploPanel.confirmWar'), message: t('diploPanel.confirmWarText'), confirmLabel: t('diploPanel.declareWar'), cancelLabel: t('confirm.warCancel'), danger: true })) h.onDeclareWar(civ);
@@ -95,6 +102,18 @@ export class DiploPanel {
           break;
         case 'negotiate':
           this.negotiate(Number(b.dataset.id));
+          break;
+        case 'decline-counter':
+          this.counter = null;
+          this.replies.set(civ, { state: 'ended', text: t('diploPanel.negotiationEnded') });
+          h.onRespond(Number(b.dataset.id), false);
+          break;
+        case 'accept-counter':
+          this.counter = null;
+          this.addressed = civ;
+          this.replies.set(civ, { state: 'accepted', text: t('diploPanel.counterAccepted') });
+          this.clearForm(civ);
+          h.onRespond(Number(b.dataset.id), true);
           break;
         case 'stop-counter':
           this.counter = null;
@@ -146,6 +165,80 @@ export class DiploPanel {
     this.diplo = d;
     this.victory = v;
     if (this.open) this.render();
+  }
+
+  /**
+   * Show the outcome of the player's last diplomatic step in the addressed civilization's card: the AI's answer
+   * (accepted / refused with its reason, plus its counter-proposal), "sent" for offers to humans.
+   */
+  report(events: TurnEvent[], human: number): void {
+    let changed = false;
+    for (const e of events) {
+      if (e.player !== human) continue;
+      const p = e.msg.params as Record<string, { player?: number } | boolean | undefined> | undefined;
+      const who = (k: string) => (p?.[k] as { player?: number } | undefined)?.player;
+      if (e.msg.key === 'event.aiReply' && who('ai') !== undefined) {
+        const civ = who('ai')!;
+        const accepted = p?.accepted === true;
+        const reason = (e.msg.params?.reason as { msg?: Msg } | undefined)?.msg;
+        this.replies.set(civ, { state: accepted ? 'accepted' : 'refused', text: reason ? t('diploPanel.quote', { text: say(reason) }) : say(e.msg) });
+        // Accepted: clear the table; refused: keep it to improve the offer.
+        if (accepted) this.clearForm(civ);
+        changed = true;
+      } else if (e.msg.key === 'event.offerSent' && who('to') !== undefined) {
+        this.replies.set(who('to')!, { state: 'waiting', text: t('diploPanel.waiting') });
+        this.clearForm(who('to')!);
+        changed = true;
+      }
+    }
+    if (changed && this.open) {
+      this.render();
+      const civ = this.addressed;
+      if (civ !== null) this.el.querySelector<HTMLElement>(`[data-reply="${civ}"]`)?.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  /** A new turn: the last turn's answers are history (counter-proposals have expired). */
+  newTurn(): void {
+    this.replies.clear();
+    this.counter = null;
+  }
+
+  /** A refused command (error notice) while this window is open: show it at the civilization last addressed. */
+  reportError(text: string): void {
+    if (!this.open || this.addressed === null) return;
+    this.replies.set(this.addressed, { state: 'refused', text });
+    this.render();
+    this.el.querySelector<HTMLElement>(`[data-reply="${this.addressed}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private clearForm(civ: number): void {
+    const form = this.el.querySelector<HTMLElement>(`[data-trade="${civ}"]`);
+    form?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach((el) => {
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = false;
+      else if (el instanceof HTMLInputElement) el.value = '0';
+      else el.selectedIndex = 0;
+    });
+  }
+
+  /** The answer line in a civilization's card, with the counter-proposal (if any) to accept or edit. */
+  private replyLine(civ: number): string {
+    const counter = this.diplo?.pending.find((p) => p.from === civ && p.answer);
+    // The answer belongs to the open negotiation; once it ended (turn over, accepted elsewhere) only a counter remains.
+    const r = this.replies.get(civ) ?? (counter ? { state: 'refused' as const, text: '' } : undefined);
+    if (!r) return '';
+    const e = escapeUi;
+    const icon = r.state === 'accepted' ? '✓' : r.state === 'refused' ? '✗' : r.state === 'ended' ? '–' : '…';
+    const label = t(r.state === 'accepted' ? 'diploPanel.replyAccepted' : r.state === 'refused' ? 'diploPanel.replyRefused'
+      : r.state === 'ended' ? 'diploPanel.replyEnded' : 'diploPanel.replyWaiting');
+    return `<div class="deal-reply ${r.state}" data-reply="${civ}" role="status">
+      <p><b>${icon} ${e(label)}</b> ${e(r.text)}</p>
+      ${counter ? `<p class="deal-counter">${e(t('diploPanel.pendingLine', { name: this.nameOf(civ) ?? this.diplo?.civs.find((c) => c.id === civ)?.name ?? '', text: say(counter.text) }))}</p>
+        <div class="deal-actions"><button type="button" data-act="accept-counter" data-civ="${civ}" data-id="${counter.id}">${e(t('diploPanel.acceptCounter'))}</button>
+        <button type="button" data-act="negotiate" data-id="${counter.id}">${e(t('diploPanel.negotiate'))}</button>
+        <button type="button" data-act="decline-counter" data-civ="${civ}" data-id="${counter.id}">${e(t('diploPanel.declineCounter'))}</button></div>
+        <p class="deal-hint">${e(t('diploPanel.counterExpires'))}</p>` : ''}
+    </div>`;
   }
 
   /** Load an open offer into the sender's negotiation table, to answer it with a counter-proposal. */
@@ -204,7 +297,11 @@ export class DiploPanel {
     if (!rel.war && !give.length && !get.length) return;
     if (demand && !get.length) return;
     if (ultimatum && !await confirmAction({ title: t('diploPanel.confirmUltimatum'), message: t('diploPanel.confirmUltimatumText'), confirmLabel: t('diploPanel.sendUltimatum'), cancelLabel: t('confirm.warCancel'), danger: true })) return;
-    const deal: Deal = { kind: 'deal', give, get, ...(rel.war ? { peace: true } : {}), ...(ultimatum ? { ultimatum: true } : {}) };
+    const deal: Deal = {
+      kind: 'deal', give, get, ...(rel.war ? { peace: true } : {}), ...(ultimatum ? { ultimatum: true } : {}),
+      // "Propose trade" without offering anything asks for the price – it is not a demand.
+      ...(!demand && !give.length && !rel.war ? { request: true } : {}),
+    };
     if (this.counter?.civ === civ && this.diplo?.pending.some((p) => p.id === this.counter!.id)) {
       const id = this.counter.id;
       this.counter = null;
@@ -299,7 +396,9 @@ export class DiploPanel {
     if (this.counter && !d.pending.some((p) => p.id === this.counter!.id)) this.counter = null;
     const e = escapeUi;
     const civName = (id: number, fallback: string) => this.nameOf(id) ?? fallback;
+    // AI answers (counter-proposals) appear in the civilization's card, not as new offers.
     const pending = d.pending
+      .filter((p) => !p.answer)
       .map((p) => {
         const civ = d.civs.find((c) => c.id === p.from) ?? d.cityStates.find((c) => c.id === p.from);
         const name = civ ? civName(civ.id, civ.name) : t('diploPanel.someone');
@@ -322,6 +421,7 @@ export class DiploPanel {
           </header>
           <div class="facts">${t('diploPanel.factsHtml', { attitude: e(say(c.attitudeLabel)), value: `${c.attitude >= 0 ? '+' : ''}${c.attitude}`, power: e(powerLabel(c.powerRatio)), gold: c.gold })}</div>
           ${treaties(c)}
+          ${this.replyLine(c.id)}
           <div class="actions">
             ${c.war
               ? `<button type="button" data-act="peace" data-civ="${c.id}">${e(t('diploPanel.offerPeace'))}</button>`
