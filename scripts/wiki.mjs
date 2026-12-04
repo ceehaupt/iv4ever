@@ -78,7 +78,8 @@ export async function commonsImage(title, width, dir, name) {
   const file = `${dir}/${name}.${ext}`;
   await writeFile(`public/${file}`, Buffer.from(await (await get(info.thumburl)).arrayBuffer()));
   return {
-    image: { file, title, source: info.descriptionurl, artist: stripHtml(meta.Artist?.value), // empty = unknown (the game shows it in the reader's language) license: license.name, licenseUrl: license.url },
+    // artist: empty = unknown (the game shows it in the reader's language)
+    image: { file, title, source: info.descriptionurl, artist: stripHtml(meta.Artist?.value), license: license.name, licenseUrl: license.url },
   };
 }
 

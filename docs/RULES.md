@@ -80,7 +80,7 @@ Any other order, including waking up (F), ends it.
 
 ## Technologies
 
-56 technologies in 15 tiers (costs from 24 🔬 in tier 1 to 1500 🔬 in tier 15, the same within a tier). You choose a **goal**;
+61 technologies in 16 tiers (costs from 24 🔬 in tier 1 to 1720 🔬 in tier 16, the same within a tier). You choose a **goal**;
 the prerequisites are researched automatically in order. Without a goal, research is saved up. Unlocks:
 [`RULES-DATA.md`](RULES-DATA.md#technologies) or in the game via **T**.
 
@@ -157,6 +157,22 @@ With the technology **Aviation** (tier 13, after Combustion and Radio) four unit
 - Aircraft **do not defend a tile**. If their city is captured or their carrier sunk, they are lost.
 - At war the AI builds fighters for defense, warlike leaders also bombers, and anti-air when enemy aircraft are
   nearby. Bombers look for the most worthwhile target (risk of interception included) and without a target rebase towards the front.
+
+## Robotics Age
+
+After **Computers** five technologies open the last part of the tree (tier 15, Autonomous Weapons tier 16):
+
+| Technology | Prerequisites | Unlocks |
+|---|---|---|
+| **Artificial Intelligence** | Computers | **Data Center**: +25% research, +15% production, +1 pollution (requires Laboratory) |
+| **Drones** | Computers, Aviation | **Drone**: cheap aircraft (strength 6, air strike 16, radius 5, sight 5) |
+| **Social Media** | Computers, Ideologies | **Media Center**: +3 culture, +2 mood (requires Radio Tower) |
+| **Genetic Engineering** | Computers, Medicine | **Genetics Lab**: +3 supply, 50% of food is kept after growth (requires Hospital) |
+| **Autonomous Weapons** | Artificial Intelligence, Drones | **Combat Robot**: strongest land unit (strength 40, 2 moves, needs iron) |
+
+- The drone follows the rules for aircraft above: weaker than the bomber, but cheap and with a wide view.
+- At war the AI keeps about one drone per two cities; it builds combat robots like any other strong land unit.
+- None of the five is needed for the grand project "Departure".
 
 ## Combat
 

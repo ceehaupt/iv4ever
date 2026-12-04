@@ -138,6 +138,8 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 🧗 Bandeirante<br>Portuguese only, replaces Scout | Recon | 15 | 3 | – | 2 | – | – | Sight 3 |
 | 🐂 Iklwa Warrior<br>Zulu only, replaces Spearman | Melee | 25 | 4 | – | 2 | Bronze Working | Copper | +100% vs. Mounted |
 | 🎣 Work Boat | Civilian | 30 | – | – | 2 | Fishing | – | Improves tiles<br>Coastal waters only |
+| 🛸 Drone | Air | 80 | 6 | 16 (5) | 1 | Drones | – | Takes off from a city or carrier |
+| 🤖 Combat Robot | Melee | 240 | 40 | – | 2 | Autonomous Weapons | Iron | Sight 2 |
 
 ## Ranks and awards
 
@@ -186,6 +188,9 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 🏟 Stadium | 180 | Ideologies | +4 mood. |
 | 📡 Radio Tower | 160 | Radio | +4 culture, +1 mood. |
 | ♻️ Recycling Center | 160 | Ecology | −3 pollution, +1 mood. |
+| 🖥️ Data Center | 260 | Artificial Intelligence | +25% research, +15% production (requires Laboratory). |
+| 📱 Media Center | 200 | Social Media | +3 culture, +2 mood (requires Radio Tower). |
+| 🧬 Genetics Lab | 220 | Genetic Engineering | +3 supply, 50% of food is kept after growth (requires Hospital). |
 | 🔬 Research (conversion) | – | Writing | Turns the city's production into research (1 : 1). |
 | 💰 Wealth (conversion) | – | Currency | Turns the city's production into gold (1 : 1). |
 | 🎭 Festivals (conversion) | – | Drama | Turns the city's production into culture (1 : 1). |
@@ -267,6 +272,11 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | Globalization | 15 | 1500 | Computers, Ideologies | ✨ +1 trade per trade route |
 | Aviation | 13 | 1120 | Combustion, Radio | ✈️ Fighter<br>🛩️ Bomber<br>🎯 Anti-Air<br>🚢 Carrier |
 | Ecology | 12 | 950 | Electricity, Medicine | ♻️ Recycling Center<br>✨ Workers clean up in 2 instead of 4 turns |
+| Artificial Intelligence | 15 | 1500 | Computers | 🖥️ Data Center |
+| Drones | 15 | 1500 | Computers, Aviation | 🛸 Drone |
+| Social Media | 15 | 1500 | Computers, Ideologies | 📱 Media Center |
+| Genetic Engineering | 15 | 1500 | Computers, Medicine | 🧬 Genetics Lab |
+| Autonomous Weapons | 16 | 1720 | Artificial Intelligence, Drones | 🤖 Combat Robot |
 
 ## Doctrines
 

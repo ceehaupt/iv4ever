@@ -884,12 +884,41 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
       ],
       [0, AIR_LIFT + 1, 0],
     ),
+  drone: () =>
+    moved(
+      [
+        rod('t', [-7, 0, 0], [5, 0, 0], 0.8, 1.1),
+        ball('t', [5.6, 0.2, 0], [1.9, 1.3, 1.2], 6),
+        ball('k', [3.4, -1.2, 0], [0.9, 0.9, 0.9], 6),
+        box('t', [0.4, 0.5, 0], [2, 0.3, 20]),
+        box('T', [-6.8, 1.3, 1.2], [1.6, 0.3, 3.4], [-35, 0, 0]),
+        box('T', [-6.8, 1.3, -1.2], [1.6, 0.3, 3.4], [35, 0, 0]),
+        disc('M', [-8.2, 0, 0], 2, 0.2, [0, 0, 90], 6),
+        rod('M', [-1.2, -0.7, 4], [2.2, -0.7, 4], 0.3),
+        rod('M', [-1.2, -0.7, -4], [2.2, -0.7, -4], 0.3),
+      ],
+      [0, AIR_LIFT, 0],
+    ),
+  combat_robot: () => [
+    box('n', [0, 2.4, 4.4], [16, 3.8, 2.4]),
+    box('n', [0, 2.4, -4.4], [16, 3.8, 2.4]),
+    ...[-5, -1.7, 1.7, 5].flatMap((x) => [disc('M', [x, 2.2, 5.7], 1.3, 0.4, [90, 0, 0], 8), disc('M', [x, 2.2, -5.7], 1.3, 0.4, [90, 0, 0], 8)]),
+    box('g', [0, 4.8, 0], [14, 1.6, 7.6]),
+    box('t', [-0.6, 9.6, 0], [6, 7, 6.4]),
+    box('g', [-0.4, 14.6, 0], [3.2, 2.4, 3.4]),
+    box('c', [1.2, 14.8, 0], [0.4, 0.8, 2.6]),
+    rod('n', [-1.4, 15.8, 1], [-1.6, 20, 1], 0.15),
+    ...[-1, 1].flatMap((side) => [
+      box('g', [0.6, 11.4, side * 4.4], [2.4, 2, 2]),
+      rod('n', [1.6, 10.6, side * 4.6], [10, 10.8, side * 4.6], 0.4),
+    ]),
+  ],
 };
 
 /** Ground shadow per figure (figure units; 0 = none). */
 function shadowOf(key: string): number {
   if (/galley|longship|work_boat|caravel|frigate|indiaman|ironclad|destroyer|transport|carrier/.test(key)) return 0;
-  if (/horse|knight|gendarme|cavalry|chariot|elephant|merchant|tank|flak|catapult|trebuchet|cannon|artillery|fighter|bomber/.test(key)) return 9;
+  if (/horse|knight|gendarme|cavalry|chariot|elephant|merchant|tank|flak|catapult|trebuchet|cannon|artillery|fighter|bomber|drone|combat_robot/.test(key)) return 9;
   return 6;
 }
 

@@ -37,7 +37,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Bauliste: Einheiten mit fehlender Ressource ausgegraut anzeigen, mit Hinweis (Vorkommen, Verbesserung, Anbindung) ✅ 2026-11-30
 - [x] Detailansicht: Häuser-Symbole der Städte über der Siedlungsfläche behalten oder durch ein dezenteres Stadtzeichen ersetzen? ✅ 2026-11-30
 - [x] Detailansicht: Städte als Luftbild-Siedlung, Ausdehnung nach Größe, Aussehen je Zeitalter (Antike bis Robotikzeitalter) ✅ 2026-11-30
-- [ ] Entscheiden: eigene Technologie für das Robotikzeitalter? (beginnt bisher mit „Computer“)
+- [x] Entscheiden: eigene Technologie für das Robotikzeitalter? (beginnt bisher mit „Computer“) ✅ 2026-12-04
 - [x] Gelände: Säulen und Seitenwände abgeschafft – Detailansicht als durchgehende Landschaft mit echten Bergen und Hügeln, einfache Ansicht flach mit größeren Berg- und Hügelsymbolen ✅ 2026-11-30
 - [x] Detailansicht: weiche Küstenlinie aus dem Höhenfeld (Strand an flachen Ufern, Felsküste an Hügeln, Klippen an Bergen), Wassertiefe; Land gibt höchstens ein Viertel ans Meer ab ✅ 2026-12-01
 - [x ] Entscheiden: Linksklick auf ein Feld mit eigenen Einheiten/eigener Stadt bei ausgewählter Einheit – ziehen oder auswählen? (Vorschlag: ziehen, wenn in dieser Runde erreichbar, mit Hinweis am Mauszeiger) ✅ 2026-12-02
@@ -71,6 +71,10 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Stadtstaaten (Branch `city-states`) im Spiel ansehen: Platzierung, Diplomatie-Karten, Aufträge, Boni – danach nach `main` mergen
 - [ ] Balancing Stadtstaaten: KI-Geschenke, Bonushöhe und Einflussverfall mit `CITYSTATES=6 npm run autoplay` prüfen
 - [ ] Stadtstaaten in einem Online-Spiel prüfen (Auswahl in der Lobby, Geschenke, Krieg/Frieden)
+- [x] Robotikzeitalter: Technologien Künstliche Intelligenz, Drohnen, Soziale Medien, Gentechnik, Autonome Waffen mit Rechenzentrum, Drohne, Medienzentrum, Genlabor und Kampfroboter (Branch `robotics-techs`) ✅ 2026-12-04
+- [ ] Robotikzeitalter im Spiel ansehen (Drohne und Kampfroboter in beiden Figurenstilen, Technologiebaum, Bilder) und Branch `robotics-techs` nach `main` mergen
+- [ ] Balancing Robotikzeitalter mit `npm run autoplay` prüfen: Drohnen-Einsatz der KI, Stärke des Kampfroboters, Wert von Rechenzentrum und Genlabor
+- [ ] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe?
 - [x] Plündern: Kampfeinheiten zerstören auf fremdem Gebiet Erschließungen, danach Straßen (+20/+5 Gold, heilt, kostet den Restzug; im Frieden Kriegserklärung mit Rückfrage); KI und Barbaren plündern auch (Branch `pillage`) ✅ 2026-12-04
 - [ ] Plündern im Spiel ansehen (Button/Shift+P, Kriegsabfrage, Meldungen, Kartenaktualisierung) und Branch `pillage` nach `main` mergen
 - [ ] Balancing Plündern mit `npm run autoplay` prüfen: plündert die KI zu viel oder zu wenig?
