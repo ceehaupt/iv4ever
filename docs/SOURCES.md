@@ -111,6 +111,11 @@ manuscripts, engravings, period photographs). Only public domain files or files 
 | globalization | [File:SOS - Day-Night cycle with Blue Marble and Black Marble Nightlights (SVS5477 - day-night KSC SOS stills 00297).png](https://commons.wikimedia.org/wiki/File:SOS_-_Day-Night_cycle_with_Blue_Marble_and_Black_Marble_Nightlights_(SVS5477_-_day-night_KSC_SOS_stills_00297).png) | NASA's Scientific Visualization Studio - USRA/Kel Elkins, University of Maryland/Zhuosen Wang, Leidos/Miguel Román, SSAI/Ranjay Shrestha, USRA/Srija Chakraborty, NASA/Virginia Kalb | Public domain |
 | aviation | [File:First flight3.jpg](https://commons.wikimedia.org/wiki/File:First_flight3.jpg) | John T. Daniels | Public domain |
 | ecology | [File:Cropped NASA-Apollo8-Dec24-Earthrise (cropped).jpg](https://commons.wikimedia.org/wiki/File:Cropped_NASA-Apollo8-Dec24-Earthrise_(cropped).jpg) | NASA/Bill Anders | Public domain |
+| artificial_intelligence | [File:Deep Blue.jpg](https://commons.wikimedia.org/wiki/File:Deep_Blue.jpg) | James the photographer | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| drones | [File:MQ-1 Predator unmanned aircraft.jpg](https://commons.wikimedia.org/wiki/File:MQ-1_Predator_unmanned_aircraft.jpg) | U.S. Air Force photo/Lt Col Leslie Pratt | Public domain |
+| social_media | [File:Tahrir Square on February11.png](https://commons.wikimedia.org/wiki/File:Tahrir_Square_on_February11.png) | Jonathan Rashad | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| genetic_engineering | [File:Dolly face closeup.jpg](https://commons.wikimedia.org/wiki/File:Dolly_face_closeup.jpg) | Toni Barros from São Paulo, Brasil | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| autonomous_weapons | [File:Phalanx CIWS fires aboard USS Nimitz - Pacific Ocean - May 6, 2013 - US Navy.jpg](https://commons.wikimedia.org/wiki/File:Phalanx_CIWS_fires_aboard_USS_Nimitz_-_Pacific_Ocean_-_May_6,_2013_-_US_Navy.jpg) | Official U.S. Navy Page from United States of America MC3 Raul Moreno Jr./U.S. Navy | Public domain |
 
 ## Music
 

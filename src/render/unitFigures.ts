@@ -9,7 +9,7 @@ import { DEFAULT_FIGURE_STYLE, figureStyle, outfitFor, UNIT_CULTURES, type Body,
 import { attached, elbowOf, figureArm } from './figureAnatomy';
 import { weaponDetails, weaponParts } from './figureEquipment';
 import { horse, camel, elephant } from './animalFigures';
-import { trackedVehicle, gunBarrel } from './vehicleFigures';
+import { trackedVehicle, gunBarrel, combatRobot } from './vehicleFigures';
 import { shipHull, shipSail, shipOars, shipDetails, modernShip } from './shipFigures';
 import { muzzle } from './figureAttack';
 
@@ -792,6 +792,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     ...wheel('h', 'g', [0, 3.6, -3], 3.6, 1),
   ],
   tank: () => trackedVehicle(),
+  combat_robot: () => combatRobot(),
 
   // Ships
   galley: () => [
@@ -919,12 +920,35 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
       ],
       [0, AIR_LIFT + 1, 0],
     ),
+  // Unmanned aircraft: slim fuselage, long straight wings, V-tail, pusher propeller, sensor ball and two missiles
+  drone: () =>
+    moved(
+      [
+        rod('t', [-7, 0, 0], [5, 0, 0], 0.8, 1.1),
+        ball('t', [5.6, 0.25, 0], [1.9, 1.35, 1.25], 10),
+        ball('k', [3.4, -1.2, 0], [0.85, 0.85, 0.85], 10),
+        ball('v', [4.05, -1.35, 0], [0.3, 0.35, 0.35], 8),
+        box('t', [0.4, 0.55, 0], [2, 0.28, 20]),
+        box('x', [0.4, 0.5, 9.4], [1.6, 0.1, 1]),
+        box('x', [0.4, 0.5, -9.4], [1.6, 0.1, 1]),
+        box('T', [-6.8, 1.3, 1.2], [1.6, 0.22, 3.4], [-35, 0, 0]),
+        box('T', [-6.8, 1.3, -1.2], [1.6, 0.22, 3.4], [35, 0, 0]),
+        rod('n', [-7, 0, 0], [-8, 0, 0], 0.6, 0.3),
+        ...propeller([-8.2, 0, 0], 2),
+        ...[-1, 1].flatMap((side) => [
+          rod('n', [0.4, 0.2, side * 4], [0.4, -0.5, side * 4], 0.1, 0.1, 8),
+          {...rod('M', [-1.2, -0.75, side * 4], [2.2, -0.75, side * 4], 0.28, 0.28, 12),
+            motion: { kind: 'projectile' as const, pivot: [0.5, -0.75, side * 4] as Vec3, direction: [0.6, -0.8, 0] as Vec3, amount: 6 }},
+        ]),
+      ],
+      [0, AIR_LIFT, 0],
+    ),
 };
 
 /** Ground shadow per figure (figure units; 0 = none). */
 function shadowOf(key: string): number {
   if (/galley|longship|work_boat|caravel|frigate|indiaman|ironclad|destroyer|transport|carrier/.test(key)) return 0;
-  if (/horse|knight|gendarme|cavalry|chariot|elephant|merchant|tank|flak|catapult|trebuchet|cannon|artillery|fighter|bomber/.test(key)) return 9;
+  if (/horse|knight|gendarme|cavalry|chariot|elephant|merchant|tank|flak|catapult|trebuchet|cannon|artillery|fighter|bomber|drone|combat_robot/.test(key)) return 9;
   return 6;
 }
 
@@ -1071,7 +1095,7 @@ function equipmentDetails(key: string, base: Part[], c: UnitCulture, era: number
     p.push(ball(c.trim, [12, 5, 0], [1.4, 0.6, 0.8], 12));
   } else if (key === 'merchant') {
     p.push(...moved(textile(c), [-1.5, 4.3, 0]), ball(c.trim, [0, 19, 0], [1.6, 0.4, 1.6], 12));
-  } else if (!/^(fighter|bomber|destroyer|carrier|transport|ironclad|catapult|trebuchet|cannon)$/.test(key)) {
+  } else if (!/^(fighter|bomber|drone|combat_robot|destroyer|carrier|transport|ironclad|catapult|trebuchet|cannon)$/.test(key)) {
     p.push(...textile(c));
   }
   return p;

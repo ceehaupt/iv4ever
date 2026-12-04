@@ -80,3 +80,23 @@ export function trackedVehicle(antiAir=false):Part[] {
   }
   return p;
 }
+
+/** Combat robot: tracked chassis carrying an armored torso, a sensor head and two gun arms (no crew). */
+export function combatRobot():Part[] {
+  const p=trackedChassis();
+  p.push(loft('t',[-0.6,0,0],[{y:6.2,rx:3.4,rz:3.2},{y:9.4,rx:3.9,rz:3.6},{y:13.2,rx:3.3,rz:3.1},{y:14,rx:2.4,rz:2.2}],16),
+    box('G',[-0.6,11,0],[5.4,0.5,7.6]),
+    box('G',[-0.4,15.2,0],[3.2,2.4,3.4]),
+    box('v',[1.25,15.4,0],[0.3,0.7,2.6]),
+    ball('r',[1.45,15.4,0],[0.25,0.32,0.32],12),
+    rod('n',[-1.4,16.4,1],[-1.6,20.5,1],0.09,0.05,12),
+    box('G',[-3.6,9.6,0],[1.6,3.6,4.4]));
+  for(const side of [-1,1]) {
+    const shoulder:Vec3=[-0.4,12.4,side*4.3];
+    p.push(ball('G',shoulder,[1.3,1.3,1.3],16),
+      rod('n',shoulder,[1.8,10.4,side*4.6],0.55,0.5,12),
+      box('G',[2.6,10.2,side*4.6],[3.2,1.6,1.6]),
+      ...gunBarrel([3.8,10.2,side*4.6],[10.4,10.6,side*4.6],0.32,1.3,true));
+  }
+  return p;
+}

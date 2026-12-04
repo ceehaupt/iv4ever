@@ -37,7 +37,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Bauliste: Einheiten mit fehlender Ressource ausgegraut anzeigen, mit Hinweis (Vorkommen, Verbesserung, Anbindung) ✅ 2026-11-30
 - [x] Detailansicht: Häuser-Symbole der Städte über der Siedlungsfläche behalten oder durch ein dezenteres Stadtzeichen ersetzen? ✅ 2026-11-30
 - [x] Detailansicht: Städte als Luftbild-Siedlung, Ausdehnung nach Größe, Aussehen je Zeitalter (Antike bis Robotikzeitalter) ✅ 2026-11-30
-- [ ] Entscheiden: eigene Technologie für das Robotikzeitalter? (beginnt bisher mit „Computer“)
+- [x] Entscheiden: eigene Technologie für das Robotikzeitalter? (beginnt bisher mit „Computer“) ✅ 2026-12-04
 - [x] Gelände: Säulen und Seitenwände abgeschafft – Detailansicht als durchgehende Landschaft mit echten Bergen und Hügeln, einfache Ansicht flach mit größeren Berg- und Hügelsymbolen ✅ 2026-11-30
 - [x] Detailansicht: weiche Küstenlinie aus dem Höhenfeld (Strand an flachen Ufern, Felsküste an Hügeln, Klippen an Bergen), Wassertiefe; Land gibt höchstens ein Viertel ans Meer ab ✅ 2026-12-01
 - [x ] Entscheiden: Linksklick auf ein Feld mit eigenen Einheiten/eigener Stadt bei ausgewählter Einheit – ziehen oder auswählen? (Vorschlag: ziehen, wenn in dieser Runde erreichbar, mit Hinweis am Mauszeiger) ✅ 2026-12-02
@@ -65,10 +65,14 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Grafik-Qualitätsstufen für die Detailansicht (niedrig/mittel/hoch/automatisch) und schönere Karte auf „hoch“ (Licht, Wasser, Waldschatten), Branch `graphics-quality` ✅ 2026-12-02
 - [x] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe? Branch `graphics-quality` danach nach `main` mergen ✅ 2026-12-04
 - [x] Steuerung: Linksklick wählt nur aus, Rechtsklick (oder M, langes Drücken) bewegt/greift an ✅ 2026-12-02
+- [x] Ausgewählte Einheit liegt über dem Stadtnamen statt dahinter (Branch `selected-unit-on-top`) ✅ 2026-12-04
 - [x] Stammesdörfer: einmalige Belohnung beim Betreten (Gold, Karte der Umgebung, Einheit, Technologie, Siedler) oder feindliche Plünderer; KI-Späher steuern sie an ✅ 2026-12-03
 - [ ] Stammesdörfer im Spiel ansehen (Grafik in beiden Kartenansichten, Meldungen, Balancing der Gewichte)
 - [x] Stadtstaaten (optional, Anzahl wählbar): Einfluss durch Goldgeschenke und Aufträge, Freund/Verbündeter mit Bonus je Art, Krieg und Eroberung, KI umwirbt sie ✅ 2026-12-03
 - [ ] Stadtstaaten (Branch `city-states`) im Spiel ansehen: Platzierung, Diplomatie-Karten, Aufträge, Boni – danach nach `main` mergen
 - [ ] Balancing Stadtstaaten: KI-Geschenke, Bonushöhe und Einflussverfall mit `CITYSTATES=6 npm run autoplay` prüfen
 - [ ] Stadtstaaten in einem Online-Spiel prüfen (Auswahl in der Lobby, Geschenke, Krieg/Frieden)
-- [x] Ausgewählte Einheit liegt über dem Stadtnamen statt dahinter (Branch `selected-unit-on-top`) ✅ 2026-12-04
+- [x] Robotikzeitalter: Technologien Künstliche Intelligenz, Drohnen, Soziale Medien, Gentechnik, Autonome Waffen mit Rechenzentrum, Drohne, Medienzentrum, Genlabor und Kampfroboter (Branch `robotics-techs`) ✅ 2026-12-04
+- [ ] Robotikzeitalter im Spiel ansehen (Drohne und Kampfroboter in beiden Figurenstilen, Technologiebaum, Bilder) und Branch `robotics-techs` nach `main` mergen
+- [ ] Balancing Robotikzeitalter mit `npm run autoplay` prüfen: Drohnen-Einsatz der KI, Stärke des Kampfroboters, Wert von Rechenzentrum und Genlabor
+- [ ] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe?
