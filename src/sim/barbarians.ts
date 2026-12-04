@@ -5,6 +5,7 @@ import { forEachNeighbor, tileDistance, tilesAround } from './hex';
 import { findPath, landCost, stepCost } from './path';
 import { Feature, isWater, Relief } from './rules/terrain';
 import { MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
+import { performPillage, pillageBlocker } from './pillage';
 import { attackBlocker, type CombatEvent, cityDefenseAt, fighterOf, performAttack } from './war';
 
 /**
@@ -146,8 +147,12 @@ function act(state: GameState, u: Unit, events: TurnEvent[], combats: CombatEven
         return;
       }
     }
+  } else if (pillageBlocker(state, u) === null) {
+    // 3. Nothing worth attacking: pillage the improvement or road they stand on
+    performPillage(state, u, events);
+    return;
   } else if (state.rng.next() < 0.5) {
-    // 3. Roam nearby
+    // 4. Roam nearby
     const options = tilesAround(m, u.tile, 1).filter(
       (t) => t !== u.tile && !isWater(m.terrain[t]) && m.relief[t] !== Relief.Mountain && !occupied.has(t),
     );

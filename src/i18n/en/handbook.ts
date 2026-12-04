@@ -423,6 +423,7 @@ export const handbook = {
   'keys.found': 'Found city',
   'keys.load': 'Load onto ship',
   'keys.route': 'Trade route',
+  'keys.pillage': 'Pillage',
   'keys.spread': 'Spread religion',
   'keys.disband': 'Disband unit',
   'keys.grid': 'Grid on/off',

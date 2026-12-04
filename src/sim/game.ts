@@ -1,3 +1,4 @@
+import { performPillage, pillageBlocker } from './pillage';
 import { type Msg, msg } from '../i18n/msg';
 import { foundBlocker, foundReligion, missionize, type Religion, religionTurn, stateReligion, TENETS, type TenetKey } from './religion';
 import { createMemory, type PlayerMemory, rememberTiles } from './memory';
@@ -225,7 +226,8 @@ export type Command =
   | { type: 'foundReligion'; tenet: TenetKey }
   | { type: 'rebase'; unit: number; target: number }
   | { type: 'setDoctrine'; doctrine: number }
-  | { type: 'establishRoute'; unit: number };
+  | { type: 'establishRoute'; unit: number }
+  | { type: 'pillage'; unit: number };
 
 export interface MoveEvent {
   unit: number;
@@ -965,6 +967,13 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       for (const city of state.cities) assignTiles(state, city);
       for (const p of state.players) refreshVision(state, p.id);
       return { moves: [], foundedCity: c.id, events: [{ player, tile: c.tile, city: c.id, msg: msg('event.cityFounded', { city: c.name }) }] };
+    }
+    case 'pillage': {
+      const blocker = pillageBlocker(state, u);
+      if (blocker) throw new CommandError(blocker);
+      const events: TurnEvent[] = [];
+      performPillage(state, u, events);
+      return { moves: [], events };
     }
     case 'attack': {
       const events: TurnEvent[] = [];

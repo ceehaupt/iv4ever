@@ -34,6 +34,7 @@ import { unitCost } from './sim/naval';
 import { isWater } from './sim/rules/terrain';
 import { TechId, TECHS } from './sim/rules/techs';
 import { jobBlocker, jobsFor, jobTech, jobTurns } from './sim/work';
+import { canPillage, pillageTileBlocker, pillageUnitBlocker } from './sim/pillage';
 import { TechPanel } from './ui/techPanel';
 import { DiploPanel } from './ui/diploPanel';
 import { DoctrinePanel } from './ui/doctrinePanel';
@@ -638,7 +639,7 @@ function applySettings(s: Settings): void {
     eventNotifications.unitCultures = ui.unitCultures;
     setTooltipUnitLook(s.unitStyle, playerColor(view.human), ui.unitCultures.get(view.human));
     const unit = selectedUnit();
-    if (unit) ui.showUnits(stackAt(unit.tile), unit, view.human, foundBlocker(unit), isOwn(unit) ? jobOptions(unit) : []);
+    if (unit) ui.showUnits(stackAt(unit.tile), unit, view.human, foundBlocker(unit), isOwn(unit) ? jobOptions(unit) : [], isOwn(unit) ? pillageProblem(unit) : undefined);
     renderer.redrawColors(view.units, view.human, view.cities, view.tileOwner, view.camps, view.villages);
     minimap.update(fogForUi(), view.units, view.tileOwner, view.cities);
     showCivName(view); // emblem and color dot follow the color scheme (color vision setting)
@@ -867,6 +868,12 @@ function knows(tech: number): boolean {
 }
 
 /** Worker jobs whose technology is known, with a blocking reason (same rules as in the worker). */
+/** Pillage blocker of an own unit on its tile (war check: the UI asks to declare war), undefined = cannot pillage at all. */
+function pillageProblem(u: UnitView): Msg | null | undefined {
+  if (!map || !view || !canPillage(u.type)) return undefined;
+  return pillageUnitBlocker(u) ?? pillageTileBlocker(map, view.tileOwner, u.owner, u.tile, !!cityAtTile(u.tile));
+}
+
 function jobOptions(u: UnitView): JobOption[] {
   if (!map || !view || !UNIT_TYPES[u.type].canWork) return [];
   return jobsFor(u.type).filter((j) => knows(jobTech(j))).map((job) => ({
@@ -1031,7 +1038,7 @@ function selectUnit(id: number, center: boolean | 'scroll'): void {
   renderer.setSelectedUnit(u.id, u.tile);
   renderer.setSelectedTile(-1);
   hud.unpin();
-  ui.showUnits(stackAt(u.tile), u, view!.human, foundBlocker(u), isOwn(u) ? jobOptions(u) : []);
+  ui.showUnits(stackAt(u.tile), u, view!.human, foundBlocker(u), isOwn(u) ? jobOptions(u) : [], isOwn(u) ? pillageProblem(u) : undefined);
   if (center === 'scroll') renderer.scrollToTile(u.tile);
   else if (center) renderer.centerOnTile(u.tile);
   updatePathPreview();
@@ -1314,11 +1321,13 @@ async function moveOrAttack(u: UnitView, tile: number): Promise<void> {
   moveTo(u, tile);
 }
 
-/** Attacking a civilization at peace declares war – ask first. */
-function confirmWar(owner: number): Promise<boolean> {
+/** Attacking or pillaging a civilization at peace declares war – ask first. */
+function confirmWar(owner: number, act: 'attack' | 'pillage' = 'attack'): Promise<boolean> {
   const p = view?.players.find((x) => x.id === owner);
   const civ = p ? displayName(p) : t('confirm.thisCiv');
-  return confirmAction({ title: t('confirm.war'), message: t('confirm.warText', { civ }), confirmLabel: t('confirm.warOk'), cancelLabel: t('confirm.warCancel'), danger: true });
+  return act === 'pillage'
+    ? confirmAction({ title: t('confirm.warPillage'), message: t('confirm.warPillageText', { civ }), confirmLabel: t('confirm.warPillageOk'), cancelLabel: t('confirm.warCancel'), danger: true })
+    : confirmAction({ title: t('confirm.war'), message: t('confirm.warText', { civ }), confirmLabel: t('confirm.warOk'), cancelLabel: t('confirm.warCancel'), danger: true });
 }
 
 function moveTo(u: UnitView, tile: number): void {
@@ -1375,6 +1384,22 @@ async function runAction(action: UnitAction, unitId: number): Promise<void> {
     case 'spread':
       command({ type: 'command', command: { type: 'spreadReligion', unit: u.id } });
       break;
+    case 'pillage': {
+      const blocker = pillageProblem(u);
+      if (blocker) {
+        ui.toast(say(blocker), 'error');
+        break;
+      }
+      // Pillaging a civilization at peace declares war – ask first.
+      const owner = view!.tileOwner[u.tile];
+      const rel = view!.diplomacy.civs.find((x) => x.id === owner);
+      if (owner !== view!.barbarian && (!rel || !rel.war)) {
+        if (!await confirmWar(owner, 'pillage')) break;
+        send({ type: 'command', command: { type: 'declareWar', target: owner } });
+      }
+      command({ type: 'command', command: { type: 'pillage', unit: u.id } });
+      break;
+    }
     case 'found': {
       const blocker = foundBlocker(u);
       if (blocker) ui.toast(say(blocker), 'error');
@@ -1832,6 +1857,9 @@ function onKeyDown(e: KeyboardEvent): void {
       break;
     case 'spread':
       if (own && UNIT_TYPES[u.type].missionary) runAction('spread', u.id);
+      break;
+    case 'pillage':
+      if (own && canPillage(u.type)) runAction('pillage', u.id);
       break;
     case 'center': {
       const target = u ?? view?.units.find(isOwn);
