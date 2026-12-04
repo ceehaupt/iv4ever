@@ -249,6 +249,8 @@ export interface MoveEvent {
  * otherwise the AI may answer with a counter-proposal (a pending offer back to the human).
  */
 function proposeToAi(state: GameState, player: number, ai: number, p: Proposal, events: TurnEvent[]): { accept: boolean; reason: Msg } {
+  // A new proposal restarts the negotiation: the AI's previous answer (counter-proposal) is void.
+  state.diplomacy.pending = state.diplomacy.pending.filter((x) => !(x.from === ai && x.to === player && x.counter));
   const verdict = evaluate(state, ai, player, p);
   if (verdict.accept) execute(state, player, ai, p, events);
   events.push({ player, msg: msg('event.aiReply', { ai: { player: ai }, reason: { msg: verdict.reason }, accepted: verdict.accept }), tile: -1 });
@@ -258,7 +260,6 @@ function proposeToAi(state: GameState, player: number, ai: number, p: Proposal, 
   else {
     const counter = counterOffer(state, ai, player, p);
     if (counter) {
-      state.diplomacy.pending = state.diplomacy.pending.filter((x) => !(x.from === ai && x.to === player));
       state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: ai, to: player, proposal: counter, turn: state.turn, counter: true });
       events.push({ player, msg: msg('event.counterOffer', { from: { player: ai } }), tile: -1 });
     }

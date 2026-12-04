@@ -96,7 +96,7 @@ function proposal(x: unknown): Proposal | null {
       const give = tradeItems(x.give);
       const get = tradeItems(x.get);
       if (!give || !get) return null;
-      const flags = ['peace', 'openBorders', 'alliance', 'ultimatum'] as const;
+      const flags = ['peace', 'openBorders', 'alliance', 'ultimatum', 'request'] as const;
       if (flags.some((f) => x[f] !== undefined && typeof x[f] !== 'boolean')) return null;
       const d: Proposal = { kind: 'deal', give, get };
       for (const f of flags) if (x[f]) d[f] = true;

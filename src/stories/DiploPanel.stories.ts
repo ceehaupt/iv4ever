@@ -75,12 +75,12 @@ export const Negotiation: Story = {
       ],
       pending: [
         {
-          id: 3, from: 2, kind: 'deal', ultimatum: false,
+          id: 3, from: 2, kind: 'deal', ultimatum: false, counter: true, answer: true,
           deal: { kind: 'deal', give: [], get: [{ kind: 'goldPerTurn', amount: 8, turns: 20 }, { kind: 'city', city: 6 }], peace: true },
           text: msg('diplo.counter', { text: { msg: msg('diplo.offersPeaceTerms', { give: { msg: msg('diplo.nothing') }, get: { msg: msg('diplo.and', { a: { msg: msg('diplo.goldPerTurn', { amount: 8, turns: 20 }) }, b: { msg: msg('diplo.city', { city: 'Ostia' }) } }) } }) } }),
         },
         {
-          id: 4, from: 1, kind: 'deal', ultimatum: true,
+          id: 4, from: 1, kind: 'deal', ultimatum: true, counter: false, answer: false,
           deal: { kind: 'deal', give: [], get: [{ kind: 'gold', amount: 120 }], ultimatum: true },
           text: msg('diplo.ultimatum', { get: { msg: msg('diplo.gold', { amount: 120 }) } }),
         },

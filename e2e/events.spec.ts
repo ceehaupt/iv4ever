@@ -40,7 +40,7 @@ test('major dispatches queue singly, contain focus, pause for other windows, and
   await expect(page.locator('#return-focus')).toBeFocused();
   await page.evaluate(() => {
     const { ui, v } = (window as any).preview;
-    v.diplomacy.pending = [{ id: 4, from: 1, kind: 'trade', text: { key: 'diplo.offersPeace' }, deal: { kind: 'deal', give: [{ kind: 'gold', amount: 10 }], get: [] }, ultimatum: false }];
+    v.diplomacy.pending = [{ id: 4, from: 1, kind: 'trade', text: { key: 'diplo.offersPeace' }, deal: { kind: 'deal', give: [{ kind: 'gold', amount: 10 }], get: [] }, ultimatum: false, counter: false, answer: false }];
     ui.update(v, [], []);
   });
   await expect(page.getByRole('dialog', { name: 'An offer for your empire' })).toBeVisible();
@@ -53,7 +53,7 @@ test('major dispatches queue singly, contain focus, pause for other windows, and
   await expect(modal).not.toHaveAttribute('open');
   await page.evaluate(() => {
     const { ui, v } = (window as any).preview;
-    v.diplomacy.pending = [{ id: 5, from: 1, kind: 'peace', text: { key: 'diplo.offersPeace' }, deal: { kind: 'deal', give: [], get: [], peace: true }, ultimatum: false }];
+    v.diplomacy.pending = [{ id: 5, from: 1, kind: 'peace', text: { key: 'diplo.offersPeace' }, deal: { kind: 'deal', give: [], get: [], peace: true }, ultimatum: false, counter: false, answer: false }];
     ui.update(v, [], []);
     v.diplomacy.pending = [];
     ui.update(v, [], []);
@@ -126,7 +126,7 @@ test('German reports and dispatches fit a 390px screen with larger text and high
   }
   await page.evaluate(() => {
     const { ui, v } = (window as any).preview;
-    v.diplomacy.pending = [{ id: 6, from: 1, kind: 'trade', text: { key: 'diplo.offersPeace' }, deal: { kind: 'deal', give: [{ kind: 'gold', amount: 10 }], get: [] }, ultimatum: false }];
+    v.diplomacy.pending = [{ id: 6, from: 1, kind: 'trade', text: { key: 'diplo.offersPeace' }, deal: { kind: 'deal', give: [{ kind: 'gold', amount: 10 }], get: [] }, ultimatum: false, counter: false, answer: false }];
     ui.update(v, [], []);
   });
   const dialog = page.locator('#eventmodal');

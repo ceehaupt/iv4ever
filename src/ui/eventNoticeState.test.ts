@@ -31,13 +31,13 @@ describe('event notification state', () => {
 
   it('presents each offer once and removes expired offers from the queue', () => {
     const state = new EventNoticeState(), v = view();
-    v.diplomacy.pending.push({ id: 8, from: 1, kind: 'trade', text: msg('diplo.offersPeace'), deal: { kind: 'deal', give: [], get: [] }, ultimatum: false });
+    v.diplomacy.pending.push({ id: 8, from: 1, kind: 'trade', text: msg('diplo.offersPeace'), deal: { kind: 'deal', give: [], get: [] }, ultimatum: false, counter: false, answer: false });
     state.update(v, [], []);
     expect(state.major[0].proposal).toBe(8);
     state.major.shift();
     state.update(v, [], []);
     expect(state.major).toHaveLength(0);
-    v.diplomacy.pending.push({ id: 9, from: 1, kind: 'peace', text: msg('diplo.offersPeace'), deal: { kind: 'deal', give: [], get: [], peace: true }, ultimatum: false });
+    v.diplomacy.pending.push({ id: 9, from: 1, kind: 'peace', text: msg('diplo.offersPeace'), deal: { kind: 'deal', give: [], get: [], peace: true }, ultimatum: false, counter: false, answer: false });
     state.update(v, [], []);
     v.diplomacy.pending = [];
     state.update(v, [], []);

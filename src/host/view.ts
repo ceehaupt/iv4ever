@@ -304,7 +304,8 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
       pending: s.diplomacy.pending.filter((x) => x.to === viewer).map((x) => {
         const text = proposalText(s, x.proposal);
         return {
-          id: x.id, from: x.from, kind: x.proposal.kind, deal: asDeal(x.proposal), ultimatum: !!asDeal(x.proposal).ultimatum,
+          id: x.id, from: x.from, kind: x.proposal.kind, deal: asDeal(x.proposal), ultimatum: !!asDeal(x.proposal).ultimatum, counter: !!x.counter,
+          answer: !!x.counter && !s.players[x.from].human,
           text: x.counter ? msg('diplo.counter', { text: { msg: text } }) : text,
         };
       }),
