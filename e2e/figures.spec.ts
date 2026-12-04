@@ -134,15 +134,19 @@ test('selection follows the unit with a ground ellipse and a thin light silhouet
     const {createUnitAtlas}=await import(iconsPath),{createMap}=await import(mapPath),{unitView}=await import(fixturesPath);
     const app=new Application();await app.init({width:320,height:320,resolution:1,autoStart:false,antialias:false,preference:'webgl',background:0x101827});
     document.body.append(app.canvas);const map=createMap(8,8,1),point=tokenPos(map,18);
-    const layer=new UnitLayer(createUnitAtlas());layer.setMap(map,[0]);layer.root.scale.set(4);layer.root.position.set(160-point.x*4,220-point.y*4);
-    layer.setZoom(4);app.stage.addChild(layer.root);setAnimationSpeed('off');
+    const layer=new UnitLayer(createUnitAtlas());layer.setMap(map,[0]);
+    for(const part of [layer.root,layer.top]) {part.scale.set(4);part.position.set(160-point.x*4,220-point.y*4);}
+    layer.setZoom(4);app.stage.addChild(layer.root,layer.top);setAnimationSpeed('off');
     const gl=app.renderer.gl as WebGL2RenderingContext;
     const read=()=>{app.renderer.render(app.stage);const data=new Uint8Array(320*320*4);gl.readPixels(0,0,320,320,gl.RGBA,gl.UNSIGNED_BYTE,data);return data;};
     const results=[];
     for(const style of ['badge','lowpoly','detailed']) {
       layer.setSelected(-1);layer.setStyle(style);layer.setUnits([unitView('spearman',{id:1,tile:18,owner:1})],0,[],0);
+      const unselectedBelow=layer.root.children[0].children.length===1&&layer.top.children[0].children.length===0;
       const before=read();layer.setSelected(1);const after=read();
-      const token=layer.root.children[0].children[0],ring=token.children[0].children[0];
+      // Selected unit moves above the city names (own layer), nothing stays behind.
+      const onTop=unselectedBelow&&layer.top.children[0].children.length===1&&layer.root.children[0].children.length===0;
+      const token=layer.top.children[0].children[0],ring=token.children[0].children[0];
       const bounds=ring.getLocalBounds();let outline=0,body=0,unchanged=0;
       for(let y=80;y<300;y++) for(let x=70;x<250;x++) {
         const i=(y*320+x)*4;
@@ -154,11 +158,11 @@ test('selection follows the unit with a ground ellipse and a thin light silhouet
       }
       const attached=ring.parent.parent===token;
       setAnimationSpeed('normal');layer.setUnits([unitView('spearman',{id:1,tile:19,owner:1})],0,[{unit:1,steps:[18,19]}],0);
-      layer.tick(100);layer.tick(200);const moving=layer.root.children[0].children[0];
+      layer.tick(100);layer.tick(200);const moving=layer.top.children[0].children[0];
       const ringMoves=moving.children[0].children[0].parent.parent===moving && moving.x!==point.x;
       layer.setSelected(-1);
       const cleared=!moving.children[0].children[0].visible && (style!=='detailed'||!moving.children[0].children.find((c:any)=>c.shader).visible);
-      results.push({style,ratio:bounds.height/bounds.width,outline,body,unchanged,attached,ringMoves,cleared});
+      results.push({style,ratio:bounds.height/bounds.width,outline,body,unchanged,attached,ringMoves,cleared,onTop});
       layer.tick(10000);setAnimationSpeed('off');
     }
     layer.destroy();app.destroy(true);setAnimationSpeed('normal');return results;
@@ -167,7 +171,7 @@ test('selection follows the unit with a ground ellipse and a thin light silhouet
     expect(result.ratio,JSON.stringify(result)).toBeGreaterThan(0.6);expect(result.ratio).toBeLessThan(0.65);
     expect(result.outline,JSON.stringify(result)).toBeGreaterThan(15);
     expect(result.unchanged/result.body,JSON.stringify(result)).toBeGreaterThan(0.8);
-    expect(result.attached&&result.ringMoves&&result.cleared,JSON.stringify(result)).toBe(true);
+    expect(result.attached&&result.ringMoves&&result.cleared&&result.onTop,JSON.stringify(result)).toBe(true);
   }
 });
 
@@ -183,7 +187,8 @@ test('a selected working unit animates its tool while planted and stops when the
     const layer=new UnitLayer(createUnitAtlas()); layer.setMap(createMap(8,8,1),[0]); layer.setStyle('detailed');
     const worker=unitView('worker',{id:1,tile:9,orders:Orders.Work,job:{kind:'mine',progress:0,turns:3}});
     layer.setUnits([worker],0,[],0); layer.setSelected(1);
-    const mesh=()=>layer.root.children[0].children[0].children[1];
+    // Selected: drawn in the layer above the city names.
+    const mesh=()=>layer.top.children[0].children[0].children[1];
     const palette=()=>Array.from(mesh().shader.resources.figureUniforms.uniforms.uBones as Float32Array).join(',');
     const foot=()=>{
       const bone=mesh().geometry.getBuffer('aBone').data[0];
@@ -286,7 +291,7 @@ test('workers stop individually on arrival while longer or queued moves continue
       layer.tick(10_000); layer.tick(10_000 + oneStep + 1);
       const othersContinue = layer.animating;
       const point = tokenPos(map, worker.tile);
-      const feet = () => layer.root.children.map((copy: any) => {
+      const feet = () => layer.top.children.map((copy: any) => {
         const token = copy.children.find((t: any) => Math.abs(t.x - point.x) < 0.001 && Math.abs(t.y - point.y) < 0.001);
         if (!token) throw new Error('Arrived worker missing');
         const mesh = token.children[1], bone = mesh.geometry.getBuffer('aBone').data[0];
@@ -536,7 +541,7 @@ test('selected units breathe without blocking turns, attacks play once, and off 
   await expect.poll(() => page.evaluate(() => (window as any).figureStudy.layer.needsTick), { timeout: 15_000 }).toBe(true);
   const result = await page.evaluate(() => {
     const { layer, unit, setAnimationSpeed } = (window as any).figureStudy;
-    const sprite = () => layer.root.children[0].children[0].children[1];
+    const sprite = () => layer.top.children[0].children[0].children[1];
     layer.tick(0);
     const bones = () => Array.from(sprite().shader.resources.figureUniforms.uniforms.uBones as Float32Array).join(',');
     const first = bones();
