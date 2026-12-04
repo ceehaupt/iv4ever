@@ -383,6 +383,8 @@ export const ui = {
   'unit.keySpace': 'Space',
   'unit.keyShiftA': 'Shift+A',
   'unit.keyShiftP': 'Shift+P',
+  'unit.upgrade': (p: { unit: string; gold: number }) => `Upgrade: ${p.unit} (${p.gold} gold)`,
+  'unit.upgradeTitle': 'Replace this outdated unit with the newest of its line – keeps experience and awards, uses the rest of the turn',
   'unit.keyDel': 'Del',
   'unit.turns': (p: { n: number }) => `${p.n} turns`,
   'unit.hitPoints': 'Hit points',

@@ -89,28 +89,28 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | ⛺ Settler | Civilian | 35 | – | – | 1 | – | – | Founds cities |
 | ⛏️ Worker | Civilian | 25 | – | – | 1 | – | – | Improves tiles |
 | 🧭 Scout | Recon | 15 | 1 | – | 2 | – | – | Sight 2 |
-| 🪓 Warrior | Melee | 12 | 2 | – | 1 | – | – | – |
-| 🔱 Spearman | Melee | 25 | 4 | – | 1 | Bronze Working | Copper | +100% vs. Mounted |
-| 🏹 Archer | Ranged | 22 | 2 | 3 (2) | 1 | Hunting | – | +25% defense in cities |
-| 🐎 Horseman | Mounted | 30 | 4 | – | 2 | Animal Husbandry | Horses | – |
-| ⚔️ Swordsman | Melee | 40 | 6 | – | 1 | Iron Working | Iron | +25% when attacking cities |
-| 🪨 Catapult | Siege | 45 | 2 | 6 (2) | 1 | Mathematics | – | +100% when attacking cities |
+| 🪓 Warrior | Melee | 12 | 2 | – | 1 | – | – | Outdated by Swordsman (upgrade) |
+| 🔱 Spearman | Melee | 25 | 4 | – | 1 | Bronze Working | Copper | +100% vs. Mounted<br>Outdated by Pikeman (upgrade) |
+| 🏹 Archer | Ranged | 22 | 2 | 3 (2) | 1 | Hunting | – | +25% defense in cities<br>Outdated by Longbowman (upgrade) |
+| 🐎 Horseman | Mounted | 30 | 4 | – | 2 | Animal Husbandry | Horses | Outdated by Knight (upgrade) |
+| ⚔️ Swordsman | Melee | 40 | 6 | – | 1 | Iron Working | Iron | +25% when attacking cities<br>Outdated by Musketeer (upgrade) |
+| 🪨 Catapult | Siege | 45 | 2 | 6 (2) | 1 | Mathematics | – | +100% when attacking cities<br>Outdated by Trebuchet (upgrade) |
 | 🎯 Longbowman | Ranged | 45 | 4 | 5 (2) | 1 | Architecture | – | +50% defense in cities |
-| 🗡️ Pikeman | Melee | 50 | 7 | – | 1 | Feudalism | Iron | +100% vs. Mounted |
-| 🏇 Knight | Mounted | 70 | 10 | – | 2 | Feudalism | Horses, Iron | – |
-| 🏗️ Trebuchet | Siege | 70 | 3 | 9 (2) | 1 | Fortification | – | +100% when attacking cities |
-| 🛶 Galley | Naval | 35 | 1 | – | 3 | Sailing | – | Coastal waters only<br>Carries 2 land units |
-| ⛵ War Galley | Naval | 40 | 3 | – | 3 | Seafaring | – | Coastal waters only |
-| 🚢 Caravel | Naval | 55 | 2 | – | 4 | Astronomy | – | Ocean-going<br>Carries 3 land units |
+| 🗡️ Pikeman | Melee | 50 | 7 | – | 1 | Feudalism | Iron | +100% vs. Mounted<br>Outdated by Musketeer (upgrade) |
+| 🏇 Knight | Mounted | 70 | 10 | – | 2 | Feudalism | Horses, Iron | Outdated by Cavalry (upgrade) |
+| 🏗️ Trebuchet | Siege | 70 | 3 | 9 (2) | 1 | Fortification | – | +100% when attacking cities<br>Outdated by Cannon (upgrade) |
+| 🛶 Galley | Naval | 35 | 1 | – | 3 | Sailing | – | Coastal waters only<br>Carries 2 land units<br>Outdated by Caravel (upgrade) |
+| ⛵ War Galley | Naval | 40 | 3 | – | 3 | Seafaring | – | Coastal waters only<br>Outdated by Frigate (upgrade) |
+| 🚢 Caravel | Naval | 55 | 2 | – | 4 | Astronomy | – | Ocean-going<br>Carries 3 land units<br>Outdated by Transport (upgrade) |
 | 🐪 Merchant | Civilian | 40 | – | – | 2 | Currency | – | Establishes trade routes |
-| 💂 Musketeer | Melee | 60 | 9 | – | 1 | Gunpowder | – | – |
-| 💣 Cannon | Siege | 80 | 4 | 12 (2) | 1 | Metallurgy | – | +75% when attacking cities |
-| 🐴 Cavalry | Mounted | 85 | 13 | – | 3 | Military Tradition | Horses | – |
-| ⛴️ Frigate | Naval | 75 | 7 | – | 5 | Navigation | – | Ocean-going<br>Carries 2 land units |
-| 🎖️ Rifleman | Melee | 100 | 16 | – | 1 | Rifling | – | – |
+| 💂 Musketeer | Melee | 60 | 9 | – | 1 | Gunpowder | – | Outdated by Rifleman (upgrade) |
+| 💣 Cannon | Siege | 80 | 4 | 12 (2) | 1 | Metallurgy | – | +75% when attacking cities<br>Outdated by Artillery (upgrade) |
+| 🐴 Cavalry | Mounted | 85 | 13 | – | 3 | Military Tradition | Horses | Outdated by Tank (upgrade) |
+| ⛴️ Frigate | Naval | 75 | 7 | – | 5 | Navigation | – | Ocean-going<br>Carries 2 land units<br>Outdated by Ironclad (upgrade) |
+| 🎖️ Rifleman | Melee | 100 | 16 | – | 1 | Rifling | – | Outdated by Infantry (upgrade) |
 | 🎇 Artillery | Siege | 120 | 6 | 22 (2) | 1 | Electricity | – | +50% when attacking cities |
-| 🛳️ Ironclad | Naval | 110 | 14 | – | 4 | Steam Power | Iron | Ocean-going |
-| 🪖 Infantry | Melee | 140 | 24 | – | 1 | Motorization | – | – |
+| 🛳️ Ironclad | Naval | 110 | 14 | – | 4 | Steam Power | Iron | Ocean-going<br>Outdated by Destroyer (upgrade) |
+| 🪖 Infantry | Melee | 140 | 24 | – | 1 | Motorization | – | Outdated by Combat Robot (upgrade) |
 | 🛡 Tank | Mounted | 180 | 32 | – | 3 | Motorization | Iron | – |
 | 🚤 Destroyer | Naval | 140 | 24 | – | 7 | Combustion | – | Ocean-going |
 | 🚛 Transport | Naval | 110 | 6 | – | 6 | Combustion | – | Ocean-going<br>Carries 4 land units |
@@ -119,24 +119,24 @@ Generated automatically from `src/sim/rules/` (`npm run docs`). Do not edit by h
 | 🎯 Anti-Air | Melee | 110 | 20 | – | 1 | Aviation | – | Fires at aircraft within radius 2<br>Sight 2 |
 | 🚢 Carrier | Naval | 180 | 14 | – | 5 | Aviation | – | Ocean-going<br>Carries 3 aircraft |
 | 📿 Missionary | Civilian | 50 | – | – | 2 | Theology | – | Spreads the state religion |
-| 🛡️ Legionary<br>Romans only, replaces Swordsman | Melee | 40 | 7 | – | 1 | Iron Working | Iron | +25% when attacking cities |
-| 🏺 Hoplite<br>Greeks only, replaces Spearman | Melee | 25 | 5 | – | 1 | Bronze Working | Copper | +100% vs. Mounted |
-| 🛞 Chariot<br>Egyptians only, replaces Horseman | Mounted | 30 | 5 | – | 2 | Animal Husbandry | Horses | – |
-| 🌙 Immortal<br>Persians only, replaces Spearman | Melee | 25 | 4 | – | 1 | Bronze Working | Copper | +100% vs. Mounted<br>Starts with "Tenacious" |
+| 🛡️ Legionary<br>Romans only, replaces Swordsman | Melee | 40 | 7 | – | 1 | Iron Working | Iron | +25% when attacking cities<br>Outdated by Musketeer (upgrade) |
+| 🏺 Hoplite<br>Greeks only, replaces Spearman | Melee | 25 | 5 | – | 1 | Bronze Working | Copper | +100% vs. Mounted<br>Outdated by Pikeman (upgrade) |
+| 🛞 Chariot<br>Egyptians only, replaces Horseman | Mounted | 30 | 5 | – | 2 | Animal Husbandry | Horses | Outdated by Knight (upgrade) |
+| 🌙 Immortal<br>Persians only, replaces Spearman | Melee | 25 | 4 | – | 1 | Bronze Working | Copper | +100% vs. Mounted<br>Starts with "Tenacious"<br>Outdated by Pikeman (upgrade) |
 | 🏹 Crossbowman<br>Chinese only, replaces Longbowman | Ranged | 45 | 5 | 6 (2) | 1 | Architecture | – | +50% defense in cities |
-| 🎎 Samurai<br>Japanese only, replaces Pikeman | Melee | 50 | 7 | – | 1 | Feudalism | Iron | +100% vs. Mounted<br>Starts as Veteran |
-| 🐘 War Elephant<br>Indians only, replaces Knight | Mounted | 70 | 13 | – | 1 | Feudalism | Horses, Iron | – |
-| 🐆 Jaguar Warrior<br>Aztecs only, replaces Warrior | Melee | 12 | 3 | – | 1 | – | – | Starts with "Woodsman" |
+| 🎎 Samurai<br>Japanese only, replaces Pikeman | Melee | 50 | 7 | – | 1 | Feudalism | Iron | +100% vs. Mounted<br>Starts as Veteran<br>Outdated by Musketeer (upgrade) |
+| 🐘 War Elephant<br>Indians only, replaces Knight | Mounted | 70 | 13 | – | 1 | Feudalism | Horses, Iron | Outdated by Cavalry (upgrade) |
+| 🐆 Jaguar Warrior<br>Aztecs only, replaces Warrior | Melee | 12 | 3 | – | 1 | – | – | Starts with "Woodsman"<br>Outdated by Swordsman (upgrade) |
 | ⛰️ Terrace Builder<br>Inca only, replaces Worker | Civilian | 25 | – | – | 1 | – | – | Improves tiles (25% faster) |
-| 🐉 Longship<br>Norsemen only, replaces War Galley | Naval | 40 | 3 | – | 4 | Seafaring | – | Coastal waters only |
-| 🏇 Horse Archer<br>Mongols only, replaces Archer | Ranged | 22 | 2 | 3 (2) | 2 | Hunting | – | +25% defense in cities |
-| 🪖 Janissary<br>Ottomans only, replaces Musketeer | Melee | 60 | 10 | – | 1 | Gunpowder | – | – |
-| 🐎 Gendarme<br>French only, replaces Knight | Mounted | 70 | 12 | – | 2 | Feudalism | Horses, Iron | – |
-| 🎯 Arquebusier<br>Germans only, replaces Musketeer | Melee | 60 | 9 | – | 1 | Gunpowder | – | +25% defense in cities |
-| 🚢 East Indiaman<br>English only, replaces Frigate | Naval | 75 | 7 | – | 5 | Navigation | – | Establishes trade routes<br>Ocean-going<br>Carries 3 land units |
-| 🗡️ Almogávar<br>Spanish only, replaces Swordsman | Melee | 40 | 6 | – | 2 | Iron Working | Iron | +25% when attacking cities |
+| 🐉 Longship<br>Norsemen only, replaces War Galley | Naval | 40 | 3 | – | 4 | Seafaring | – | Coastal waters only<br>Outdated by Frigate (upgrade) |
+| 🏇 Horse Archer<br>Mongols only, replaces Archer | Ranged | 22 | 2 | 3 (2) | 2 | Hunting | – | +25% defense in cities<br>Outdated by Longbowman (upgrade) |
+| 🪖 Janissary<br>Ottomans only, replaces Musketeer | Melee | 60 | 10 | – | 1 | Gunpowder | – | Outdated by Rifleman (upgrade) |
+| 🐎 Gendarme<br>French only, replaces Knight | Mounted | 70 | 12 | – | 2 | Feudalism | Horses, Iron | Outdated by Cavalry (upgrade) |
+| 🎯 Arquebusier<br>Germans only, replaces Musketeer | Melee | 60 | 9 | – | 1 | Gunpowder | – | +25% defense in cities<br>Outdated by Rifleman (upgrade) |
+| 🚢 East Indiaman<br>English only, replaces Frigate | Naval | 75 | 7 | – | 5 | Navigation | – | Establishes trade routes<br>Ocean-going<br>Carries 3 land units<br>Outdated by Ironclad (upgrade) |
+| 🗡️ Almogávar<br>Spanish only, replaces Swordsman | Melee | 40 | 6 | – | 2 | Iron Working | Iron | +25% when attacking cities<br>Outdated by Musketeer (upgrade) |
 | 🧗 Bandeirante<br>Portuguese only, replaces Scout | Recon | 15 | 3 | – | 2 | – | – | Sight 3 |
-| 🐂 Iklwa Warrior<br>Zulu only, replaces Spearman | Melee | 25 | 4 | – | 2 | Bronze Working | Copper | +100% vs. Mounted |
+| 🐂 Iklwa Warrior<br>Zulu only, replaces Spearman | Melee | 25 | 4 | – | 2 | Bronze Working | Copper | +100% vs. Mounted<br>Outdated by Pikeman (upgrade) |
 | 🎣 Work Boat | Civilian | 30 | – | – | 2 | Fishing | – | Improves tiles<br>Coastal waters only |
 | 🛸 Drone | Air | 80 | 6 | 16 (5) | 1 | Drones | – | Takes off from a city or carrier |
 | 🤖 Combat Robot | Melee | 240 | 40 | – | 2 | Autonomous Weapons | Iron | Sight 2 |

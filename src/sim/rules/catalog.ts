@@ -10,7 +10,7 @@ import { PROCESSES } from './processes';
 import { RESOURCES } from './resources';
 import { TECHS, techCost } from './techs';
 import { FEATURE, RELIEF, TERRAIN } from './terrain';
-import { UNIT_TYPES } from './units';
+import { UNIT_TYPES, upgradeOf } from './units';
 import { AWARDS, RANKS, xpForLevel } from './veterancy';
 import { TENETS } from '../religion';
 import { PERSONAS } from './leaders';
@@ -76,6 +76,8 @@ export function unitTraits(u: (typeof UNIT_TYPES)[number]): string {
   if (u.sight > 1 && !u.naval && !u.air) out.push(t('cat.trait.sight', { n: u.sight }));
   for (const a of u.startAwards ?? []) out.push(t('cat.trait.startAward', { award: N.awardName(a) }));
   if (u.startRank) out.push(t('cat.trait.startRank', { rank: N.rankName(u.startRank) }));
+  const next = upgradeOf(UNIT_TYPES.indexOf(u));
+  if (next !== undefined) out.push(t('cat.trait.upgrade', { unit: N.unitName(next) }));
   return out.join('\n') || '–';
 }
 

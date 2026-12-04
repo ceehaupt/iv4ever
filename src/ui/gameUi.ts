@@ -19,7 +19,7 @@ import { gameClose, gameIcon } from './gameChrome';
 
 
 export type UnitAction =
-  | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | 'pillage' | `job:${JobKind}` | `award:${number}`;
+  | 'fortify' | 'sentry' | 'skip' | 'wake' | 'explore' | 'automate' | 'disband' | 'found' | 'moveMode' | 'load' | 'route' | 'spread' | 'pillage' | 'upgrade' | `job:${JobKind}` | `award:${number}`;
 
 /** Worker jobs the player knows in principle, with a reason if not possible here. */
 export interface JobOption {
@@ -305,6 +305,10 @@ export class GameUi {
           ...(ut.trade ? [btn('route', t('unit.route'), 'R', true, t('unit.routeTitle'))] : []),
           ...(pillageBlocker !== undefined
             ? [btn('pillage', t('unit.pillage'), t('unit.keyShiftP'), pillageBlocker === null, pillageBlocker ? say(pillageBlocker) : t('unit.pillageTitle'))]
+            : []),
+          ...(selected.upgrade
+            ? [btn('upgrade', t('unit.upgrade', { unit: unitName(selected.upgrade.to), gold: selected.upgrade.cost }), 'U',
+              selected.upgrade.blocker === null, selected.upgrade.blocker ? say(selected.upgrade.blocker) : t('unit.upgradeTitle'))]
             : []),
           ...(ut.cargo ? [btn('load', t('unit.load', { n: cargo.length, cap: ut.cargo }), 'L',
             stack.some((x) => x.owner === human && !UNIT_TYPES[x.type].naval && !x.carriedBy) && cargo.length < ut.cargo,

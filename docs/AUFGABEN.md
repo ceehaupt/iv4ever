@@ -83,3 +83,6 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Verhandlungstisch im Spiel ansehen (Gegenvorschlag der KI, Verhandeln aus der Meldung, Ultimatum, Städteübergabe) und Branch `negotiation` nach `main` mergen ✅ 2026-12-04
 - [ ] Balancing Verhandlungen mit `npm run autoplay` prüfen: Friedenspreis, Städteforderungen, Tribut-Häufigkeit
 - [ ] Verhandlungen in einem Online-Spiel zwischen zwei Menschen prüfen (Gegenvorschlag hin und zurück)
+- [x] Veraltete Einheiten: nicht mehr baubar, sobald ein Nachfolger ihrer Linie baubar ist (Technologie + Ressource); Aufrüsten für 2 × Kostendifferenz in Gold in eigener Stadt mit Kaserne (Schiffe: Hafen), Taste U; KI baut Kasernen und rüstet auf (Branch `unit-upgrades`) ✅ 2026-12-04
+- [ ] Aufrüsten im Spiel ansehen (Knopf/U, Bauliste ohne veraltete Einheiten, Umstellung der Bauschlange) und Branch `unit-upgrades` nach `main` mergen
+- [ ] KI: veraltete Einheiten im Feld zum Aufrüsten in eine Stadt mit Kaserne schicken (bisher rüstet sie nur auf, was dort schon steht)

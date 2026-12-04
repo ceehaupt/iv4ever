@@ -1405,6 +1405,11 @@ async function runAction(action: UnitAction, unitId: number): Promise<void> {
       command({ type: 'command', command: { type: 'pillage', unit: u.id } });
       break;
     }
+    case 'upgrade':
+      if (!u.upgrade) break;
+      if (u.upgrade.blocker) ui.toast(say(u.upgrade.blocker), 'error');
+      else command({ type: 'command', command: { type: 'upgrade', unit: u.id } });
+      break;
     case 'found': {
       const blocker = foundBlocker(u);
       if (blocker) ui.toast(say(blocker), 'error');
@@ -1868,6 +1873,9 @@ function onKeyDown(e: KeyboardEvent): void {
       break;
     case 'pillage':
       if (own && canPillage(u.type)) runAction('pillage', u.id);
+      break;
+    case 'upgrade':
+      if (own && u.upgrade) runAction('upgrade', u.id);
       break;
     case 'center': {
       const target = u ?? view?.units.find(isOwn);

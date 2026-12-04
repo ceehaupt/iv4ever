@@ -21,6 +21,7 @@ import { TECHS, TechId } from './rules/techs';
 import { isNaval, MOVE_SCALE, UNIT_TYPES, UnitTypeId } from './rules/units';
 import { ProcessId } from './rules/processes';
 import { pillageBlocker } from './pillage';
+import { upgradeOption, type UpgradeOption } from './upgrade';
 import { awardChoices } from './veterancy';
 import { cityDefenseAt, fighterOf } from './war';
 import { chooseWorkerTask, claimedWorkTiles, desiredRoads, type RoadPlan } from './autoWork';
@@ -158,6 +159,11 @@ function buildingValue(id: number, c: City, persona: Persona, ctx: PlayerContext
   // Faith buildings: valuable as long as a religion remains to be founded.
   const faith = FAITH_BUILDINGS[id] ?? 0;
   if (faith) v += faith * (state.religions.length < maxReligions(state) && !state.religions.some((r) => r.founder === c.owner) ? 6 : 1);
+  // Barracks: veteran recruits and upgrading outdated units (sim/upgrade.ts) – in about every third city.
+  if (id === BuildingId.Barracks) {
+    const own = state.cities.filter((o) => o.owner === c.owner);
+    if (own.filter((o) => o.buildings.includes(id)).length < Math.ceil(own.length / 3)) v += 4 + 6 * persona.aggression;
+  }
   // Recycling Center: the more the city pollutes, the more it pays off.
   if ((b.pollution ?? 0) < 0) v += Math.min(-(b.pollution ?? 0), cityPollution(c)) * 12;
   return v / Math.max(20, b.cost) * 40;
@@ -678,6 +684,27 @@ function chooseDoctrines(state: GameState, p: Player, out: Out): void {
   }
 }
 
+/**
+ * Upgrading outdated units that stand in a city with barracks (ships: harbor) – only from gold above the buying reserve,
+ * the biggest gain in strength per gold first. Units in threatened cities go first anyway: they stand where they fight.
+ */
+function upgradeUnits(state: GameState, p: Player, sit: Situation, out: Out): void {
+  const reserve = BUY_RESERVE + BUY_RESERVE_PER_CITY * sit.cities.length;
+  if (p.gold <= reserve) return;
+  const ctx = playerContext(state, p.id);
+  const options = state.units
+    .filter((u) => u.owner === p.id)
+    .map((u) => ({ u, o: upgradeOption(state, u, ctx) }))
+    .filter((x): x is { u: Unit; o: UpgradeOption } => x.o !== null && x.o.blocker === null)
+    .sort((a, b) => gain(b.u, b.o) - gain(a.u, a.o));
+  for (const { u, o } of options) {
+    if (p.gold - o.cost < reserve) continue;
+    run(state, p.id, { type: 'upgrade', unit: u.id }, out);
+  }
+}
+
+const gain = (u: Unit, o: UpgradeOption) => (UNIT_TYPES[o.to].strength + UNIT_TYPES[o.to].ranged - UNIT_TYPES[u.type].strength - UNIT_TYPES[u.type].ranged) / o.cost;
+
 function promote(state: GameState, p: Player, out: Out): void {
   for (const u of state.units) {
     if (u.owner !== p.id) continue;
@@ -753,6 +780,7 @@ export function aiTurn(state: GameState, out: Out): void {
     manageCities(state, p, sit, out);
     courtCityStates(state, p, sit, out);
     promote(state, p, out);
+    upgradeUnits(state, p, sit, out);
     const claimedSites = new Set<number>();
     const claimedJobs = new Set<number>();
     const roads = desiredRoads(state, p.id);

@@ -6,7 +6,8 @@ import { tilesAround } from '../sim/hex';
 import type { GameMap } from '../sim/map';
 import { generateWorld } from '../sim/mapgen';
 import type { SaveMeta } from '../sim/save';
-import { BuildingId } from '../sim/rules/buildings';
+import { BuildingId } from '../sim/rules/buildings';
+
 import { ProcessId } from '../sim/rules/processes';
 import { TECHS } from '../sim/rules/techs';
 import { UNIT_TYPES, UnitTypeId } from '../sim/rules/units';
@@ -142,7 +143,7 @@ export function unitView(key: string, over: Partial<UnitView> = {}): UnitView {
   return {
     id: 1, type, owner: 0, tile: 0, moves: UNIT_TYPES[type].moves, maxMoves: UNIT_TYPES[type].moves, orders: 0,
     path: null, job: null, hp: 100, xp: 0, rank: 0, awards: [], xpNext: 10, awardChoices: [], picks: 0, progress: [],
-    carriedBy: null, auto: false,
+    carriedBy: null, auto: false, upgrade: null,
     ...over,
   };
 }

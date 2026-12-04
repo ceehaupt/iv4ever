@@ -95,6 +95,19 @@ Stats of all units: [`RULES-DATA.md`](RULES-DATA.md#units). Start with settler, 
   With **Navigation** all ships are ocean-going.
 - Strategic resources count if they are improved, in your own territory and connected to the trade network.
   If one is missing, the unit appears greyed out in the build list with a hint on what is still missing (deposit, improvement, connection).
+- **Outdated units and upgrades:** units come in lines (warrior → swordsman → musketeer; spearman → pikeman → musketeer
+  → rifleman → infantry → combat robot; archer → longbow; horseman → knight → cavalry → tank; catapult → trebuchet →
+  cannon → artillery; galley → caravel → transport; war galley → frigate → ironclad → destroyer). Unique units follow the
+  line of the unit they replace. Each step stays in its class, so awards keep applying. A unit is **outdated** as soon as
+  a successor can actually be built (technology known and strategic resources available; steps that can't be built are
+  skipped, e.g. without iron the warrior goes straight to the musketeer). Outdated units disappear from the build list;
+  queued ones become their successor (the stored production stays). Scouts, aircraft, anti-air, carriers and civilians
+  have no line.
+  **Upgrade (U):** an outdated unit in an own city with **barracks** (ships: **harbor**) becomes the best buildable
+  successor (the civilization's unique unit where it has one) for **2 × the difference in production cost** in gold
+  (at least 10). It keeps health, experience and awards and uses the rest of the turn; a ship must be unloaded first.
+  The AI builds barracks in about every third city and upgrades units standing in such cities from gold above its
+  buying reserve, the biggest gain per gold first.
 - Movement internally in twelfths (roads ⅓, with Engineering ¼, Railroad ⅙).
 - With the last movement point any enterable tile may still be entered (the turn is over afterwards).
 - Stacking: unlimited own units per tile; foreign units and cities block.
