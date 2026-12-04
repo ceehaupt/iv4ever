@@ -32,7 +32,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [ ] Balancing Auszeichnungen: Gewaltmarsch zu häufig, Bollwerk nie (siehe `BALANCING.md` Runde 6) – Schwellen anpassen und mit `npm run autoplay` prüfen
 - [x] Detailansicht „Satellit“ als Prototyp: umschaltbar unter ⚙ → Darstellung → Karte (Shader in `src/render/satellite.ts`) ✅ 2026-11-30
 - [ ] Detailansicht im Spiel prüfen: Lesbarkeit von Gelände, Ressourcen und Einheiten, Bildrate auf einem langsamen Laptop
-- [ ] Wälder als Einzelbäume (Branch `forest-look`) im Spiel ansehen: Laub-/Nadelwald, Baumgrenze, Bildrate – entscheiden, ob mergen
+- [x] Wälder als Einzelbäume (Branch `forest-look`) im Spiel ansehen: Laub-/Nadelwald, Baumgrenze, Bildrate – entscheiden, ob mergen ✅ 2026-12-04
 - [x] Detailansicht ausbauen: Hügel plastischer, Städte und Verbesserungen (Minen, Weiden) im Luftbild-Stil, Naht beim Umrunden der Welt im Rauschen beheben ✅ 2026-11-30
 - [x] Bauliste: Einheiten mit fehlender Ressource ausgegraut anzeigen, mit Hinweis (Vorkommen, Verbesserung, Anbindung) ✅ 2026-11-30
 - [x] Detailansicht: Häuser-Symbole der Städte über der Siedlungsfläche behalten oder durch ein dezenteres Stadtzeichen ersetzen? ✅ 2026-11-30
@@ -50,7 +50,7 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Wache halten (Shift+F): wie Befestigen, wacht bei neu gesichteten Gegnern auf ✅ 2026-12-01
 - [x] Kartenerzeugung: Gebirgsketten durch Plattentektonik, Flüsse nur bergab ✅ 2026-12-01
 - [x] Projekt komplett auf Englisch umstellen (UI, Spieldaten, Meldungen, Kommentare, Tests, Doku) ✅ 2026-12-02
-- [ ] Branch `english` im Spiel durchklicken und nach `main` mergen
+- [x] Branch `english` im Spiel durchklicken und nach `main` mergen ✅ 2026-12-04
 - [x] Arbeiter-Automatik: Straßen zuerst zu großen/strategisch wichtigen Städten, strategische Ressourcen vorrangig, jedes Straßenprojekt nur ein Arbeiter ✅ 2026-12-02
 - [x] Entdecken: nur erreichbare Unbekannte als Ziel (Land/Wasser je Einheit), feindliches Gebiet ausgenommen ✅ 2026-12-02
 - [ ] Arbeiter-Prioritäten in einem großen Reich im Spiel prüfen (ggf. `npm run autoplay` auf Balancing-Folgen)
@@ -61,9 +61,9 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Neues Spiel: Ressourcen-Menge als Auswahl (wenig/normal/viel), „Seed“ heißt jetzt „Map number“ mit 🎲-Knopf, leeres Feld = zufällige Karte ✅ 2026-12-02
 - [x] Einheiten-Badges: Einheitenfeld zeigt dasselbe Badge wie die Karte; Symbol und Stadtgröße hell auf dunklen, dunkel auf hellen Spielerfarben (WCAG-Kontrast ≥ 4,5:1, Blau leicht aufgehellt) ✅ 2026-12-02
 - [x] Abschiedsdialog: besiegter Herrscher verabschiedet sich, wenn sein Volk ausscheidet (Branch `leader-farewell`) ✅ 2026-12-02
-- [ ] Abschiedsdialog im Spiel ansehen und Branch `leader-farewell` nach `main` mergen
+- [x] Abschiedsdialog im Spiel ansehen und Branch `leader-farewell` nach `main` mergen ✅ 2026-12-04
 - [x] Grafik-Qualitätsstufen für die Detailansicht (niedrig/mittel/hoch/automatisch) und schönere Karte auf „hoch“ (Licht, Wasser, Waldschatten), Branch `graphics-quality` ✅ 2026-12-02
-- [ ] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe? Branch `graphics-quality` danach nach `main` mergen
+- [x] Qualitätsstufen auf einem älteren Laptop prüfen: wählt „automatisch“ eine flüssige Stufe? Branch `graphics-quality` danach nach `main` mergen ✅ 2026-12-04
 - [x] Steuerung: Linksklick wählt nur aus, Rechtsklick (oder M, langes Drücken) bewegt/greift an ✅ 2026-12-02
 - [x] Stammesdörfer: einmalige Belohnung beim Betreten (Gold, Karte der Umgebung, Einheit, Technologie, Siedler) oder feindliche Plünderer; KI-Späher steuern sie an ✅ 2026-12-03
 - [ ] Stammesdörfer im Spiel ansehen (Grafik in beiden Kartenansichten, Meldungen, Balancing der Gewichte)
