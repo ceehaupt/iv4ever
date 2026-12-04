@@ -1,3 +1,4 @@
+import { isMajor } from './players';
 import type { GameState } from './game';
 import { isWater } from './rules/terrain';
 import { BUILDINGS } from './rules/buildings';
@@ -60,7 +61,7 @@ export function progress(state: GameState, pid: number): Progress {
   for (let i = 0; i < state.tileOwner.length; i++) if (state.tileOwner[i] === pid && !isWater(state.map.terrain[i])) owned++;
   const worldPop = state.cities.reduce((s, c) => s + c.size, 0);
   const pop = state.cities.filter((c) => c.owner === pid).reduce((s, c) => s + c.size, 0);
-  const civs = state.players.filter((p) => !p.barbarian && p.alive);
+  const civs = state.players.filter((p) => isMajor(p) && p.alive);
   const scores = civs.map((p) => ({ id: p.id, s: score(state, p.id) })).sort((a, b) => b.s - a.s);
   return {
     landShare: land ? owned / land : 0,
@@ -89,7 +90,7 @@ export function nearVictory(state: GameState, pid: number): boolean {
 /** Checks at the end of a turn whether someone has won (only once). */
 export function checkVictory(state: GameState): Victory | null {
   if (state.winner) return null;
-  const civs = state.players.filter((p) => !p.barbarian && p.alive);
+  const civs = state.players.filter((p) => isMajor(p) && p.alive);
   const win = (player: number, type: VictoryType): Victory => (state.winner = { player, type, turn: state.turn });
   if (civs.length === 1) return win(civs[0].id, 'conquest');
   const projectParts = BUILDINGS.map((b, id) => (b.project ? id : -1)).filter((id) => id >= 0);

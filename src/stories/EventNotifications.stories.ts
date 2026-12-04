@@ -47,7 +47,7 @@ function scenario(s: Scenario): { view: NoticeView; events: TurnEvent[]; combats
     human: 0,
     players: PLAYERS,
     units: [{ id: 1, owner: 0, hp: 62 }, { id: 2, owner: 0, hp: 100 }] as NoticeView['units'],
-    diplomacy: { pending: [], civs: [] },
+    diplomacy: { pending: [], civs: [], cityStates: [], gold: 0 },
     research: { current: s === 'researchGoal' ? tech('mathematics') : -1 },
   };
   const events: TurnEvent[] = [];

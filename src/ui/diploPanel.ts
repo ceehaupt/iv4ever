@@ -1,7 +1,9 @@
 import { t } from '../i18n';
 import { techName } from '../i18n/rules';
 import { say } from '../i18n/say';
-import type { DiplomacyView, VictoryView } from '../protocol';
+import type { CityStateView, DiplomacyView, VictoryView } from '../protocol';
+import { INFLUENCE_ALLY, INFLUENCE_FRIEND } from '../sim/rules/cityStates';
+import { allyBonus, cityStateKindName, friendBonus } from './cityStateText';
 import { toCss } from '../render/color';
 import { emblemUrl } from '../render/emblems';
 import { playerColor } from '../render/palette';
@@ -15,6 +17,7 @@ export interface DiploHandlers {
   onPropose(civ: number, proposal: Proposal): void;
   onRespond(proposal: number, accept: boolean): void;
   onCancelAlliance(civ: number): void;
+  onGift(cityState: number, gold: number): void;
 }
 
 const pct = (v: number) => t('ui.percent', { n: Math.round(v * 100) });
@@ -92,6 +95,12 @@ export class DiploPanel {
         case 'cancel-alliance':
           if (await confirmAction({ title: t('diploPanel.confirmEndAlliance'), message: t('diploPanel.confirmEndAllianceText'), confirmLabel: t('diploPanel.endAlliance'), cancelLabel: t('diploPanel.keepAlliance'), danger: true })) h.onCancelAlliance(civ);
           break;
+        case 'cs-war':
+          if (await confirmAction({ title: t('diploPanel.confirmWar'), message: t('diploPanel.confirmWarCsText'), confirmLabel: t('diploPanel.declareWar'), cancelLabel: t('confirm.warCancel'), danger: true })) h.onDeclareWar(civ);
+          break;
+        case 'gift':
+          h.onGift(civ, Number(b.dataset.gold));
+          break;
         case 'accept':
         case 'decline':
           h.onRespond(Number(b.dataset.id), b.dataset.act === 'accept');
@@ -149,6 +158,36 @@ export class DiploPanel {
     this.h.onPropose(civ, { kind: 'trade', give, get });
   }
 
+  private cityStateCard(c: CityStateView, gold: number): string {
+    const e = escapeUi;
+    const name = this.nameOf(c.id) ?? c.name;
+    const status = c.war ? 'war' : c.status;
+    const statusText = c.war ? t('diploPanel.war') : t(`diploPanel.cs.${c.status}`);
+    const ally = c.ally === -1 ? t('diploPanel.csNoAlly')
+      : c.ally === -2 ? t('diploPanel.csAllyUnknown', { n: c.allyInfluence })
+        : c.ally === this.me ? t('diploPanel.csAllyYou', { n: c.allyInfluence })
+          : t('diploPanel.csAllyOf', { name: this.nameOf(c.ally) ?? '?', n: c.allyInfluence });
+    // Bar from 0 to a bit beyond the ally threshold; marks at friend and ally.
+    const span = INFLUENCE_ALLY + 30;
+    const fill = Math.max(0, Math.min(100, (c.influence / span) * 100));
+    const actions = c.war
+      ? `<button type="button" data-act="peace" data-civ="${c.id}">${e(t('diploPanel.offerPeace'))}</button>`
+      : `${c.gifts.map((g) => `<button type="button" data-act="gift" data-civ="${c.id}" data-gold="${g.gold}"${gold < g.gold ? ' disabled' : ''}>${e(t('diploPanel.csGift', { gold: g.gold, n: g.influence }))}</button>`).join('')}
+        <button type="button" data-act="cs-war" data-civ="${c.id}" class="danger">${e(t('diploPanel.declareWar'))}</button>`;
+    return `<article class="civ city-state">
+      <header>${this.badge(c.id, '')}<strong>${e(name)}</strong> <small>${e(cityStateKindName(c.kind))}</small>
+        <span class="status ${status}">${e(statusText)}</span></header>
+      <div class="influence" role="img" aria-label="${e(t('diploPanel.csInfluence', { n: c.influence }))}">
+        <div class="influence-bar"><i class="${c.influence < 0 ? 'negative' : ''}" style="width:${c.influence < 0 ? Math.min(100, (-c.influence / span) * 100) : fill}%"></i>
+          <b style="left:${(INFLUENCE_FRIEND / span) * 100}%"></b><b style="left:${(INFLUENCE_ALLY / span) * 100}%"></b></div>
+        <span>${e(t('diploPanel.csInfluence', { n: c.influence }))} · ${e(ally)}</span>
+      </div>
+      <div class="facts">${e(t('diploPanel.csBonusFriend', { text: friendBonus(c.kind) }))}<br>${e(t('diploPanel.csBonusAlly', { text: allyBonus(c.kind) }))}<br>
+        ${e(c.quest ? t('diploPanel.csQuest', { text: say(c.quest) }) : t('diploPanel.csNoQuest'))}</div>
+      <div class="actions">${actions}</div>
+    </article>`;
+  }
+
   private render(): void {
     const d = this.diplo;
     const v = this.victory;
@@ -157,7 +196,7 @@ export class DiploPanel {
     const civName = (id: number, fallback: string) => this.nameOf(id) ?? fallback;
     const pending = d.pending
       .map((p) => {
-        const civ = d.civs.find((c) => c.id === p.from);
+        const civ = d.civs.find((c) => c.id === p.from) ?? d.cityStates.find((c) => c.id === p.from);
         const name = civ ? civName(civ.id, civ.name) : t('diploPanel.someone');
         return `<div class="pending">${civ ? this.badge(civ.id, 'small') : ''}<span>${e(t('diploPanel.pendingLine', { name, text: say(p.text) }))}</span>
           <button type="button" data-act="accept" data-id="${p.id}">${e(t('diploPanel.accept'))}</button>
@@ -195,6 +234,9 @@ export class DiploPanel {
         </article>`)
           .join('')
       : `<div class="diplomacy-empty">${gameIcon('compass')}<div><h3>${e(t('diploPanel.emptyTitle'))}</h3><p>${e(t('diploPanel.emptyText'))}</p></div></div>`;
+    const cityStates = d.cityStates.length ? `<section class="city-states"><h3>${e(t('diploPanel.cityStates'))}</h3>
+      <p class="city-states-hint">${e(t('diploPanel.cityStatesHint', { friend: INFLUENCE_FRIEND, ally: INFLUENCE_ALLY }))}</p>
+      ${d.cityStates.map((c) => this.cityStateCard(c, d.gold)).join('')}</section>` : '';
     const pr = v.progress;
     const rankName = (r: { id: number; name: string }) => (r.id === this.me ? t('ui.you') : civName(r.id, r.name));
     const ranking = v.ranking.map((r) => `<li${r.id === this.me ? ' class="me"' : ''}>${this.badge(r.id, 'small')} ${e(rankName(r))} – ${r.score}</li>`).join('');
@@ -204,6 +246,7 @@ export class DiploPanel {
         <div class="window-content">
         ${pending ? `<section class="pendings">${pending}</section>` : ''}
         <section class="civs">${civs}</section>
+        ${cityStates}
         <section class="victory">
           <h3>${e(t('diploPanel.victoryConditions'))}</h3>
           <div class="victory-goals">

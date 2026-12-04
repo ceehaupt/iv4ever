@@ -1,3 +1,4 @@
+import { onCampRazed, onCityStateConquered } from './cityStates';
 import { type Msg, msg } from '../i18n/msg';
 import { playerTraits } from './rules/leaders';
 import { assignTiles, type City, cityAt, recomputeOwnership, type TurnEvent } from './city';
@@ -188,6 +189,7 @@ export function razeCamp(state: GameState, owner: number, tile: number, events: 
   const idx = state.camps.findIndex((c) => c.tile === tile);
   if (idx < 0) return false;
   state.camps.splice(idx, 1);
+  onCampRazed(state, owner, tile, events);
   if (!state.players[owner].barbarian) {
     state.players[owner].gold += CAMP_REWARD;
     events.push({ player: owner, msg: msg('event.campDestroyed', { gold: CAMP_REWARD }), tile });
@@ -229,6 +231,7 @@ function occupyTile(state: GameState, u: Unit, target: number, ev: CombatEvent, 
 /** City changes owner: −1 size, build queue cleared, palace moves to the oldest remaining city. */
 export function captureCity(state: GameState, city: City, newOwner: number, events: TurnEvent[]): void {
   const old = city.owner;
+  if (state.players[old].cityState) onCityStateConquered(state, newOwner, events);
   city.owner = newOwner;
   state.players[newOwner].foundedCity = true;
   city.size = Math.max(1, city.size - 1);
@@ -260,7 +263,8 @@ export function checkEliminations(state: GameState, events: TurnEvent[], by?: nu
   const untilLastUnit = state.options.elimination === 'units';
   for (const p of state.players) {
     if (p.barbarian || !p.alive || state.cities.some((c) => c.owner === p.id)) continue;
-    if (untilLastUnit && state.units.some((x) => x.owner === p.id)) continue;
+    // A city-state ends with its city.
+    if (untilLastUnit && !p.cityState && state.units.some((x) => x.owner === p.id)) continue;
     if (!p.foundedCity && state.units.some((x) => x.owner === p.id && x.type === UnitTypeId.Settler)) continue;
     p.alive = false;
     state.units = state.units.filter((x) => x.owner !== p.id);

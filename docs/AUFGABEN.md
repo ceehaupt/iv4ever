@@ -67,6 +67,10 @@ Text einer Aufgabe nach Möglichkeit nicht ändern – er dient dem Abgleich als
 - [x] Steuerung: Linksklick wählt nur aus, Rechtsklick (oder M, langes Drücken) bewegt/greift an ✅ 2026-12-02
 - [x] Stammesdörfer: einmalige Belohnung beim Betreten (Gold, Karte der Umgebung, Einheit, Technologie, Siedler) oder feindliche Plünderer; KI-Späher steuern sie an ✅ 2026-12-03
 - [ ] Stammesdörfer im Spiel ansehen (Grafik in beiden Kartenansichten, Meldungen, Balancing der Gewichte)
+- [x] Stadtstaaten (optional, Anzahl wählbar): Einfluss durch Goldgeschenke und Aufträge, Freund/Verbündeter mit Bonus je Art, Krieg und Eroberung, KI umwirbt sie ✅ 2026-12-03
+- [ ] Stadtstaaten (Branch `city-states`) im Spiel ansehen: Platzierung, Diplomatie-Karten, Aufträge, Boni – danach nach `main` mergen
+- [ ] Balancing Stadtstaaten: KI-Geschenke, Bonushöhe und Einflussverfall mit `CITYSTATES=6 npm run autoplay` prüfen
+- [ ] Stadtstaaten in einem Online-Spiel prüfen (Auswahl in der Lobby, Geschenke, Krieg/Frieden)
 - [x] Robotikzeitalter: Technologien Künstliche Intelligenz, Drohnen, Soziale Medien, Gentechnik, Autonome Waffen mit Rechenzentrum, Drohne, Medienzentrum, Genlabor und Kampfroboter (Branch `robotics-techs`) ✅ 2026-12-04
 - [ ] Robotikzeitalter im Spiel ansehen (Drohne und Kampfroboter in beiden Figurenstilen, Technologiebaum, Bilder) und Branch `robotics-techs` nach `main` mergen
 - [ ] Balancing Robotikzeitalter mit `npm run autoplay` prüfen: Drohnen-Einsatz der KI, Stärke des Kampfroboters, Wert von Rechenzentrum und Genlabor

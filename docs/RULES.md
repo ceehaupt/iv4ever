@@ -257,6 +257,41 @@ One doctrine applies per category; a change costs one turn of **upheaval** (no r
 - **Demand (tribute):** gold or a technology with nothing in return. The AI only yields to clearly stronger parties (attitude −2);
   if a warlike AI's demand is rejected, it is more likely to declare war. Strong warlike AIs make demands themselves.
 
+## City-states
+
+Optional (game setup: switch "City-states" on and choose how many, 2–12; suggested: 2 / 4 / 6 / 8 / 10 by world size).
+Details: `src/sim/cityStates.ts`, numbers in `src/sim/rules/cityStates.ts`.
+
+- **Placement:** good city sites away from the civilizations' starts and from each other (also on smaller islands); the
+  world itself is the same with or without city-states. Each starts with its city (palace) and 2 warriors.
+- **Kinds:** seafaring, artisan, martial, merchant (spread evenly). City-states never found cities, cannot win, don't count
+  for the score, conquest victory or the number of religions. They don't research: each turn they learn one technology
+  that half of the civilizations know. They keep 2–4 defenders (more when threatened, they buy one with gold if needed),
+  one worker, and otherwise build buildings (no wonders). Their borders are open to everyone.
+- **Influence** per civilization (−60 … +150), drifts 1 per turn towards 0 (at war anger does not fade).
+  - **Friend** from 30, **ally** = most influence of all, at least 60 (on a tie the current ally stays), not at war.
+  - **Gold gift** (diplomacy, 50 / 100 / 250 gold, at least 25): influence = gold × 40 ÷ (100 + turn), so gifts are worth less later.
+  - **Quests** (one at a time, open to all who know the city-state, 30 turns, then 6–14 turns' pause): destroy the raider
+    camp within 8 tiles, establish a trade route to it, complete a named world wonder, or bring it your religion.
+    The first to fulfill it gets +40 influence.
+  - **War** on a city-state: influence −60 with it and −15 with every other city-state that knows the aggressor;
+    **conquering** one costs −25 with all others.
+- **Bonuses per turn** (friend / ally):
+
+  | Kind | Friend | Ally |
+  |---|---|---|
+  | Seafaring | +2 food in the capital | +3 food in the capital, +1 in every other city |
+  | Artisan | +2 culture in the capital | +5 culture in the capital |
+  | Martial | a combat unit every 20 turns | a combat unit every 11 turns |
+  | Merchant | +3 gold | +7 gold |
+
+- **Wars:** a city-state is at war with every civilization its ally is at war with (if it has met it) and makes peace again
+  when the ally does or it loses the ally. Peace with a city-state: proposed in diplomacy, accepted after 8 turns of war
+  (not while it fights at its ally's side); city-states offer humans peace after 15 turns. Only peace can be negotiated –
+  no trade, borders or alliances.
+- **AI:** gives gold from what lies above a reserve (150 + 15 per city) when that wins a friendship or the alliance,
+  weighting the kinds by its personality; warlike AIs occasionally attack a weak city-state that is not friendly to them.
+
 ## Victory conditions
 
 - **Conquest**: all other civilizations destroyed.

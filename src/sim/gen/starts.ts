@@ -106,3 +106,39 @@ export function chooseStarts(m: GameMap, players: number, rng: Rng): number[] {
   }
   return starts;
 }
+
+/** City-states keep at least this distance to civilizations' starts and to each other (relaxed down to the floor if needed). */
+const CITY_STATE_FLOOR = 4;
+
+/**
+ * Sites for city-states: good city tiles (also on smaller islands) away from the civilizations' starts and from each
+ * other. Uses its own random generator and leaves the map unchanged, so the world is the same with or without city-states.
+ */
+export function chooseCityStateSites(m: GameMap, starts: readonly number[], count: number, rng: Rng): number[] {
+  if (count <= 0) return [];
+  const n = m.width * m.height;
+  const mass = landmassSizes(m);
+  let landCount = 0;
+  const candidates: { i: number; s: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    if (isWater(m.terrain[i])) continue;
+    landCount++;
+    if (mass[i] < 8) continue;
+    const s = siteScore(m, i);
+    if (Number.isFinite(s)) candidates.push({ i, s: s + rng.next() * 8 });
+  }
+  candidates.sort((a, b) => b.s - a.s);
+  const spacing = Math.max(CITY_STATE_FLOOR, Math.floor(Math.sqrt(landCount / (starts.length + count)) * 0.8));
+  for (let minDist = spacing; minDist >= CITY_STATE_FLOOR; minDist--) {
+    const sites: number[] = [];
+    for (const c of candidates) {
+      if (starts.some((s) => tileDistance(m, s, c.i) < minDist + 1)) continue;
+      if (sites.every((s) => tileDistance(m, s, c.i) >= minDist)) {
+        sites.push(c.i);
+        if (sites.length === count) return sites;
+      }
+    }
+    if (minDist === CITY_STATE_FLOOR) return sites;
+  }
+  return [];
+}

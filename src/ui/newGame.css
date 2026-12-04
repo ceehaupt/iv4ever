@@ -40,6 +40,9 @@
 #newgame .newgame-world label + label, .newgame-map-pair, #newgame label:has(.newgame-seed) { margin-top: 17px; }
 .newgame-map-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 #newgame .newgame-world .newgame-map-pair label { margin: 0; }
+#newgame .newgame-check { flex-direction: row; align-items: center; align-self: end; gap: 10px; min-height: 41px; font-size: 12px; }
+#newgame .newgame-check input { width: 18px; height: 18px; min-height: 0; padding: 0; flex-shrink: 0; accent-color: var(--setup-gold); }
+#newgame select:disabled { opacity: .55; }
 .newgame-seed { display: flex; gap: 7px; }
 #newgame .newgame-seed input { width: 100%; }
 #newgame .newgame-seed button { width: 40px; flex-shrink: 0; border: 1px solid var(--ui-edge); border-radius: var(--ui-radius-control); color: #d9c38b; background: var(--ui-button-material); font-size: 22px; }
