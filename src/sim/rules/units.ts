@@ -253,6 +253,38 @@ export const UNIT_TYPES: readonly UnitType[] = [
     tech: T.AutonomousWeapons, resources: ['iron'] }),
 ];
 
+/**
+ * Upgrade lines: successor of a standard unit (unique units follow the line of the unit they replace, see `upgradeOf`).
+ * A unit whose successor can be built is outdated (no longer buildable) and can be upgraded for gold (sim/upgrade.ts).
+ * Every step stays within its class, so the unit's awards keep applying.
+ */
+const UPGRADES: Partial<Record<number, number>> = {
+  [UnitTypeId.Warrior]: UnitTypeId.Swordsman,
+  [UnitTypeId.Swordsman]: UnitTypeId.Musketeer,
+  [UnitTypeId.Spearman]: UnitTypeId.Pikeman,
+  [UnitTypeId.Pikeman]: UnitTypeId.Musketeer,
+  [UnitTypeId.Musketeer]: UnitTypeId.Rifleman,
+  [UnitTypeId.Rifleman]: UnitTypeId.Infantry,
+  [UnitTypeId.Infantry]: UnitTypeId.CombatRobot,
+  [UnitTypeId.Archer]: UnitTypeId.Longbowman,
+  [UnitTypeId.Horseman]: UnitTypeId.Knight,
+  [UnitTypeId.Knight]: UnitTypeId.Cavalry,
+  [UnitTypeId.Cavalry]: UnitTypeId.Tank,
+  [UnitTypeId.Catapult]: UnitTypeId.Trebuchet,
+  [UnitTypeId.Trebuchet]: UnitTypeId.Cannon,
+  [UnitTypeId.Cannon]: UnitTypeId.Artillery,
+  [UnitTypeId.Galley]: UnitTypeId.Caravel,
+  [UnitTypeId.Caravel]: UnitTypeId.Transport,
+  [UnitTypeId.WarGalley]: UnitTypeId.Frigate,
+  [UnitTypeId.Frigate]: UnitTypeId.Ironclad,
+  [UnitTypeId.Ironclad]: UnitTypeId.Destroyer,
+};
+
+/** Direct successor of a unit type (standard unit; unique units use the line of the unit they replace) – or undefined. */
+export function upgradeOf(type: number): number | undefined {
+  return UPGRADES[UNIT_TYPES[type].replaces ?? type];
+}
+
 export function isAir(type: number): boolean {
   return UNIT_TYPES[type].air === true;
 }

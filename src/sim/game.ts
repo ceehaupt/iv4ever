@@ -1,4 +1,5 @@
 import { performPillage, pillageBlocker } from './pillage';
+import { performUpgrade, upgradeOption } from './upgrade';
 import { type Msg, msg } from '../i18n/msg';
 import { foundBlocker, foundReligion, missionize, type Religion, religionTurn, stateReligion, TENETS, type TenetKey } from './religion';
 import { createMemory, type PlayerMemory, rememberTiles } from './memory';
@@ -235,7 +236,9 @@ export type Command =
   | { type: 'rebase'; unit: number; target: number }
   | { type: 'setDoctrine'; doctrine: number }
   | { type: 'establishRoute'; unit: number }
-  | { type: 'pillage'; unit: number };
+  | { type: 'pillage'; unit: number }
+  /** Upgrade an outdated unit to the best successor of its line (sim/upgrade.ts). */
+  | { type: 'upgrade'; unit: number };
 
 export interface MoveEvent {
   unit: number;
@@ -1033,6 +1036,14 @@ function unitCommand(state: GameState, player: number, cmd: Extract<Command, { u
       for (const city of state.cities) assignTiles(state, city);
       for (const p of state.players) refreshVision(state, p.id);
       return { moves: [], foundedCity: c.id, events: [{ player, tile: c.tile, city: c.id, msg: msg('event.cityFounded', { city: c.name }) }] };
+    }
+    case 'upgrade': {
+      const option = upgradeOption(state, u, playerContext(state, player));
+      if (!option) throw new CommandError(msg('blocker.noUpgrade'));
+      if (option.blocker) throw new CommandError(option.blocker);
+      const events: TurnEvent[] = [];
+      performUpgrade(state, u, option, events);
+      return { moves: [], events };
     }
     case 'pillage': {
       const blocker = pillageBlocker(state, u);

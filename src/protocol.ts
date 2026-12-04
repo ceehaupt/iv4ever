@@ -85,6 +85,8 @@ export interface UnitView {
   carriedBy: number | null;
   /** Worker in automation mode (own units only). */
   auto: boolean;
+  /** Upgrade to the best successor of its line: target type, gold, blocker (own outdated units only, otherwise null). */
+  upgrade: { to: number; cost: number; blocker: Msg | null } | null;
 }
 
 export interface ResearchView {

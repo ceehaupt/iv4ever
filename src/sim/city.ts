@@ -14,6 +14,7 @@ import { UNIT_TYPES } from './rules/units';
 import { AI_BONUS, peopleOf, playerTraits, unitForPeople } from './rules/leaders';
 import { NO_TRAITS, type TraitFx } from './rules/traits';
 import { type DoctrineEffects, sumEffects } from './rules/doctrines';
+import { bestSuccessor, isOutdated } from './upgrade';
 
 /**
  * Cities. Rules (our own design, see docs/RULES.md):
@@ -215,6 +216,8 @@ export function availableItems(state: GameState, c: City, ctx: PlayerContext = p
     if (u.missionary && stateReligion(state, c.owner) === undefined) return;
     if (u.naval && !coastalCity && !(u.lakes && onLake)) return;
     if (u.resources.some((r) => !ctx.strategic.has(r))) return;
+    // Outdated: a successor in its line can be built (sim/upgrade.ts).
+    if (isOutdated(ctx, id)) return;
     items.push({ kind: 'unit', id });
   });
   const wonders = builtWonders(state);
@@ -243,7 +246,7 @@ export function lockedUnits(state: GameState, c: City, ctx: PlayerContext = play
   const out: { id: number; reason: Msg }[] = [];
   const coastal = isCoastal(state.map, c.tile);
   UNIT_TYPES.forEach((u, id) => {
-    if (u.replaces !== undefined || (u.tech !== null && !ctx.knows(u.tech))) return;
+    if (u.replaces !== undefined || (u.tech !== null && !ctx.knows(u.tech)) || isOutdated(ctx, id)) return;
     if (u.missionary && stateReligion(state, c.owner) === undefined) return;
     if (u.naval && !coastal && !(u.lakes && touchesLake(state.map, c.tile))) return;
     const missing = u.resources.filter((r) => !ctx.strategic.has(r));
@@ -622,6 +625,13 @@ export function processCity(state: GameState, c: City, events: TurnEvent[], ctx:
   };
   const ev = (m: Msg) => events.push({ player: c.owner, msg: m, tile: c.tile, city: c.id });
   const city = c.name;
+  // Outdated units in the queue become their successor (the stored production stays).
+  c.queue = c.queue.map((q) => {
+    const next = q.kind === 'unit' ? bestSuccessor(ctx, q.id) : null;
+    if (next === null) return q;
+    ev(msg('event.queueUpgraded', { city, from: { unit: q.id }, to: { unit: next } }));
+    return { kind: 'unit', id: next };
+  });
 
   // Food (the difficulty bonus only applies to the surplus)
   c.foodStored += rep.surplus > 0 ? Math.floor(rep.surplus * ctx.bonus) : rep.surplus;

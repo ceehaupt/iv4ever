@@ -8,7 +8,7 @@ import type { CityView, GameMode, GameView, MapLayers, NewGameOptions, PlayerVie
 import { type GameMap, MAP_FIELDS } from '../sim/map';
 import { MEMORY_FIELDS, type SeenCity, wallsOf } from '../sim/memory';
 import { Dir, neighborOf } from '../sim/hex';
-import { availableItems, lockedUnits, buildCost, type City, cityReport, cultureToNextRadius, foodToGrow, knowsFn, tradeNetwork, type TurnEvent, workableTiles } from '../sim/city';
+import { availableItems, lockedUnits, buildCost, type City, cityReport, playerContext, type PlayerContext, cultureToNextRadius, foodToGrow, knowsFn, tradeNetwork, type TurnEvent, workableTiles } from '../sim/city';
 import { currentResearch, economy, type GameState, type MoveEvent } from '../sim/game';
 import { eraOfTechs } from '../sim/rules/eras';
 import { xpForLevel } from '../sim/rules/veterancy';
@@ -18,6 +18,7 @@ import { asDeal, attitude, attitudeLabel, canGive, isDemand, militaryPower, type
 import { DEFAULT_TURN_LIMIT, progress, score } from '../sim/victory';
 import { TECHS } from '../sim/rules/techs';
 import { jobTurns } from '../sim/work';
+import { upgradeOption } from '../sim/upgrade';
 import { BuildingId } from '../sim/rules/buildings';
 import { maxMoves } from '../sim/rules/units';
 import { cityPollution } from '../sim/environment';
@@ -200,6 +201,7 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
   const mem = ctx.revealAll ? undefined : p.memory;
   for (let i = 0; i < n; i++) tileOwner[i] = !p.explored[i] ? -1 : mem && !p.visible[i] ? mem.owner[i] : s.tileOwner[i];
   const econ = economy(s, viewer);
+  let ownCtx: PlayerContext | undefined; // for upgrades, only built when the viewer has units
   // Map layers: show the real state only on explored tiles.
   const layers = maskedLayers(s, viewer, ctx.revealAll);
   return {
@@ -247,6 +249,7 @@ export function buildView(s: GameState, viewer: number, ctx: ViewContext): GameV
         progress: u.owner === viewer ? awardProgress(u) : [],
         carriedBy: u.carriedBy ?? null,
         auto: u.owner === viewer && u.auto === true,
+        upgrade: u.owner === viewer ? upgradeOption(s, u, (ownCtx ??= playerContext(s, viewer))) : null,
       })),
     camps: mem
       ? [...s.camps.filter((c) => p.visible[c.tile]).map((c) => c.tile), ...mem.camps.filter((t) => !p.visible[t])]

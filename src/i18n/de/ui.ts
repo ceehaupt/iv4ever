@@ -366,6 +366,8 @@ export const ui: Translation<typeof en> = {
   'unit.keySpace': 'Leertaste',
   'unit.keyShiftA': 'Umschalt+A',
   'unit.keyShiftP': 'Umschalt+P',
+  'unit.upgrade': (p) => `Aufrüsten: ${p.unit} (${p.gold} Gold)`,
+  'unit.upgradeTitle': 'Diese veraltete Einheit durch die neueste ihrer Linie ersetzen – Erfahrung und Auszeichnungen bleiben, kostet den restlichen Zug',
   'unit.keyDel': 'Entf',
   'unit.turns': (p) => `${p.n} Runden`,
   'unit.hitPoints': 'Lebenspunkte',

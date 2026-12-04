@@ -127,6 +127,7 @@ export function validCommand(x: unknown, tiles: number, players: number): Comman
     case 'spreadReligion':
     case 'establishRoute':
     case 'pillage':
+    case 'upgrade':
       return unit === null ? null : { type: x.type, unit };
     case 'move':
     case 'attack':
