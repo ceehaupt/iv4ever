@@ -1,4 +1,5 @@
-import { BitmapText, Container, Graphics, Sprite } from 'pixi.js';
+import { BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { track } from '../diag/diag';
 import type { UnitView } from '../protocol';
 import { Orders } from '../sim/game';
 import type { GameMap } from '../sim/map';
@@ -12,7 +13,7 @@ import { DEFAULT_FIGURE_STYLE, type FigureStyle } from './unitFigureStyle';
 import type { UnitStyle } from './unitAppearance';
 import { unitFigure } from './unitFigures';
 import { LiveUnitFigures, type LiveFigure } from './liveUnitFigures';
-import { travelFraction, WALK_CYCLE_DISTANCE } from './figureMotion';
+import { travelFraction, WALK_CYCLE_DISTANCE, type FigureAction } from './figureMotion';
 export type { UnitStyle } from './unitAppearance';
 
 /** Diameter of a unit badge in world pixels. */
@@ -20,9 +21,9 @@ export const TOKEN_SIZE = 30;
 /** The badge floats slightly above the tile center (billboard). */
 export const TOKEN_RAISE = 13;
 /** Duration of an animation step (setting "Animations": fast/normal/off). */
-let STEP_MS = 1800;
+let STEP_MS = 2400;
 export function setAnimationSpeed(speed: 'fast' | 'normal' | 'off'): void {
-  STEP_MS = speed === 'fast' ? 220 : speed === 'off' ? 0 : 1800;
+  STEP_MS = speed === 'fast' ? 220 : speed === 'off' ? 0 : 2400;
 }
 
 export function tokenPos(map: GameMap, tile: number): { x: number; y: number } {
@@ -54,6 +55,8 @@ interface FigureSprites {
 }
 const figureSprites = new WeakMap<Container, FigureSprites>();
 const liveFigures = new WeakMap<Container, { figure: LiveFigure; facing: number }>();
+interface SelectionDecoration { id:number; underlay:Container; ring?:Graphics; source?:Sprite; halos:Sprite[] }
+const selections=new WeakMap<Container,SelectionDecoration>();
 
 /**
  * Units as classic sprites, live detailed meshes, or badges. Stacked units show the
@@ -64,7 +67,7 @@ export class UnitLayer {
   private copies: Container[] = [];
   private animations: Animation[] = [];
   private readonly pendingAttacks = new Map<number, { from: number; target: number }>();
-  private idleLive: { figure: LiveFigure; facing: number }[] = [];
+  private idleLive: { figure: LiveFigure; facing: number; action: FigureAction }[] = [];
   private readonly liveModels = new LiveUnitFigures();
   private lastIdleTick = -Infinity;
   private viewLeft = -Infinity;
@@ -75,6 +78,24 @@ export class UnitLayer {
   private units: UnitView[] = [];
   private human = 0;
   private selected = -1;
+  private zoom = 1;
+  private readonly silhouettes=new Map<Texture,Texture>();
+
+  private silhouette(texture:Texture):Texture {
+    let result=this.silhouettes.get(texture);
+    if(!result) {
+      result=track('Selected figure silhouette',()=>{
+        const canvas=document.createElement('canvas'),frame=texture.frame;
+        canvas.width=frame.width;canvas.height=frame.height;
+        const context=canvas.getContext('2d')!;
+        context.drawImage(texture.source.resource as CanvasImageSource,frame.x,frame.y,frame.width,frame.height,0,0,frame.width,frame.height);
+        context.globalCompositeOperation='source-in';context.fillStyle='#ffffff';context.fillRect(0,0,frame.width,frame.height);
+        return Texture.from(canvas);
+      });
+      this.silhouettes.set(texture,result);
+    }
+    return result;
+  }
   private style: UnitStyle = 'badge';
   private get stepMs(): number {
     return this.style === 'detailed' || STEP_MS === 0 ? STEP_MS : STEP_MS < 300 ? 60 : 140;
@@ -85,6 +106,12 @@ export class UnitLayer {
 
   setCultures(cultures: ReadonlyMap<number, FigureStyle>): void {
     this.cultures = cultures;
+  }
+  setQuality(quality: number): void { this.liveModels.setQuality(quality); }
+  setZoom(zoom:number):void {
+    if(zoom===this.zoom) return;
+    this.zoom=zoom;
+    for(const copy of this.copies) for(const token of copy.children) this.decorateSelection(token as Container);
   }
   /** Conservative figure/HUD bounds in world pixels, including all wrap copies. */
   cull(left: number, top: number, right: number, bottom: number): void {
@@ -119,6 +146,8 @@ export class UnitLayer {
     this.idleLive = [];
     this.root.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.liveModels.destroy();
+    for(const texture of this.silhouettes.values()) texture.destroy(true);
+    this.silhouettes.clear();
     this.copies = offsets.map((off) => {
       const c = new Container();
       c.x = off;
@@ -221,6 +250,7 @@ export class UnitLayer {
   setSelected(unitId: number): void {
     if (unitId === this.selected) return;
     this.selected = unitId;
+    for(const a of this.animations) for(const token of a.tokens) this.decorateSelection(token);
     this.rebuild();
   }
 
@@ -251,7 +281,7 @@ export class UnitLayer {
     const phase = now / (STEP_MS < 300 ? 2080 : 3040);
     let changed = false;
     for (const live of this.idleLive) if (live.figure.mesh.parent?.visible) {
-      live.figure.pose('idle', phase, live.facing);
+      live.figure.pose(live.action, live.action === 'work' ? now / (STEP_MS < 300 ? 1400 : 2400) : phase, live.facing);
       changed = true;
     }
     return changed;
@@ -305,6 +335,8 @@ export class UnitLayer {
           fig.team.texture = tex.team[facing];
           fig.base.scale.set(tex.scale);
           fig.team.scale.set(tex.scale);
+          const selection=selections.get(tok);
+          if(selection?.halos.length) for(const halo of selection.halos) { halo.texture=this.silhouette(fig.base.texture);halo.scale.copyFrom(fig.base.scale); }
         }
       }
     }
@@ -323,6 +355,8 @@ export class UnitLayer {
     this.root.removeChildren().forEach((copy) => copy.destroy({ children: true }));
     this.figures?.destroy();
     this.liveModels.destroy();
+    for(const texture of this.silhouettes.values()) texture.destroy(true);
+    this.silhouettes.clear();
   }
 
   private rebuild(): void {
@@ -361,6 +395,9 @@ export class UnitLayer {
     }
     this.figures?.retain(active);
     this.liveModels.retain();
+    const activeSilhouettes=new Set<Texture>();
+    for(const copy of this.copies) for(const token of copy.children) for(const halo of selections.get(token as Container)?.halos??[]) activeSilhouettes.add(halo.texture);
+    for(const [source,texture] of this.silhouettes) if(!activeSilhouettes.has(texture)) { texture.destroy(true);this.silhouettes.delete(source); }
     this.cull(this.viewLeft, this.viewTop, this.viewRight, this.viewBottom);
   }
 
@@ -374,9 +411,37 @@ export class UnitLayer {
   }
 
   /** Low-poly figure or badge with symbol; the extra indicators are the same for both. */
+  private decorateSelection(token:Container):void {
+    const decoration=selections.get(token);if(!decoration) return;
+    const selected=decoration.id===this.selected;
+    liveFigures.get(token)?.figure.setSelected(selected,decoration.underlay);
+    if(selected && !decoration.ring) {
+      decoration.ring=new Graphics();decoration.underlay.addChildAt(decoration.ring,0);
+    }
+    if(decoration.ring) {
+      decoration.ring.visible=selected;
+      decoration.ring.clear().ellipse(0,TOKEN_RAISE-3,TOKEN_SIZE/2+3,(TOKEN_SIZE/2+3)*TILT)
+        .stroke({width:2/this.zoom,color:0xffd54a,alpha:0.95});
+    }
+    if(selected && decoration.source && !decoration.halos.length) {
+      for(let i=0;i<8;i++) {
+        const halo=new Sprite(this.silhouette(decoration.source.texture));halo.anchor.copyFrom(decoration.source.anchor);
+        halo.scale.copyFrom(decoration.source.scale);halo.tint=0xe4f2ff;halo.alpha=0.8;
+        decoration.underlay.addChild(halo);decoration.halos.push(halo);
+      }
+    }
+    for(let i=0;i<decoration.halos.length;i++) {
+      const halo=decoration.halos[i];halo.visible=selected;
+      halo.position.set(decoration.source!.x+Math.cos(i*Math.PI/4)*0.8/this.zoom,
+        decoration.source!.y+Math.sin(i*Math.PI/4)*0.8/this.zoom);
+    }
+  }
+
   private makeToken(u: UnitView, count: number, facing = this.facing.get(u.id) ?? DEFAULT_FACING, action?: 'move' | 'attack'): Container {
     const at = this.atlas;
     const c = new Container();
+    const underlay=new Container();c.addChild(underlay);
+    const selection:SelectionDecoration={id:u.id,underlay,halos:[]};selections.set(c,selection);
     const scale = TOKEN_SIZE / ICON_CELL;
     if (this.style !== 'badge') {
       // Feet just above the tile center; below them a spot in the player color.
@@ -391,11 +456,12 @@ export class UnitLayer {
       if (this.style === 'detailed') {
         const figure = this.liveModels.create(unitFigure(UNIT_TYPES[u.type].key, appearance), playerColor(u.owner), facing);
         figure.mesh.position.set(0, feet);
-        figure.pose(action ?? 'idle', 0, facing);
-        c.addChild(ground, figure.mesh);
+        const resting: FigureAction = u.orders === Orders.Work && u.job ? 'work' : 'idle';
+        figure.pose(action ?? resting, 0, facing);
+        underlay.addChild(ground);c.addChild(figure.mesh);
         const live = { figure, facing };
         liveFigures.set(c, live);
-        if (!action && u.id === this.selected && STEP_MS > 0) this.idleLive.push(live);
+        if (!action && u.id === this.selected && STEP_MS > 0) this.idleLive.push({ ...live, action: resting });
       } else {
         const tex = this.figureTextures(u);
         const base = new Sprite(tex.base[facing]);
@@ -406,7 +472,7 @@ export class UnitLayer {
           s.position.set(0, feet);
         }
         team.tint = playerColor(u.owner);
-        c.addChild(ground, base, team);
+        underlay.addChild(ground);c.addChild(base, team);selection.source=base;
         figureSprites.set(c, { base, team, textures: tex, facing });
       }
     } else {
@@ -419,6 +485,7 @@ export class UnitLayer {
       icon.anchor.set(0.5);
       icon.scale.set(scale * 0.95);
       c.addChild(disc, icon);
+      selection.source=disc;
     }
 
     if (u.orders === Orders.Fortify || u.orders === Orders.Sentry) {
@@ -469,6 +536,7 @@ export class UnitLayer {
       txt.position.copyFrom(bg.position);
       c.addChild(bg, txt);
     }
+    this.decorateSelection(c);
     return c;
   }
 }

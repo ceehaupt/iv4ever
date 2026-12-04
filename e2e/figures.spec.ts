@@ -1,5 +1,266 @@
 import { expect, test } from '@playwright/test';
 
+test('fighter and bomber propellers visibly spin through idle and attack without replacing geometry',async({page})=>{
+  await page.route('**/figure-preview',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0"></body>'}));
+  await page.goto('/figure-preview');
+  const result=await page.evaluate(async()=>{
+    const livePath='/src/render/liveUnitFigures.ts',figuresPath='/src/render/unitFigures.ts';
+    const source=await(await fetch(livePath)).text(),pixiPath=source.match(/from ["']([^"']*pixi[^"']*)["']/)![1];
+    const {Application}=await import(pixiPath),{LiveUnitFigures}=await import(livePath),{unitFigure}=await import(figuresPath);
+    const app=new Application();await app.init({width:640,height:360,resolution:1,autoStart:false,antialias:false,preference:'webgl',background:0x101827});
+    document.body.append(app.canvas);const models=new LiveUnitFigures();
+    const actors=['fighter','bomber'].map((key,i)=>{
+      const source=unitFigure(key);
+      const figure={...source,key:`${source.key}:rotor-study`,parts:source.parts.filter((p:any)=>p.joint?.kind==='propeller')};
+      const actor=models.create(figure,0x4482ee,1);actor.mesh.position.set(i*320+160,240);actor.mesh.scale.set(6);app.stage.addChild(actor.mesh);return actor;
+    });
+    const geometry=actors.map(actor=>actor.mesh.geometry),gl=app.renderer.gl as WebGL2RenderingContext;
+    const read=(action:string,phase:number,weight=1)=>{
+      for(const actor of actors)actor.pose(action,phase,1,weight);
+      app.renderer.render(app.stage);const data=new Uint8Array(640*360*4);gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,data);return data;
+    };
+    const changed=(a:Uint8Array,b:Uint8Array)=>{
+      const count=[0,0];for(let y=0;y<360;y++)for(let x=0;x<640;x++){
+        const i=(y*640+x)*4;
+        if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>35)count[Math.floor(x/320)]++;
+      }return count;
+    };
+    const idle=changed(read('idle',0.301),read('idle',0.309));
+    const attack=changed(read('attack',0.301),read('attack',0.309));
+    const frozen=changed(read('attack',0.301,0),read('attack',0.309,0));
+    const shared=actors.every((actor,i)=>actor.mesh.geometry===geometry[i]);
+    app.destroy(true,{children:true});models.destroy();return{idle,attack,frozen,shared};
+  });
+  for(const pixels of [...result.idle,...result.attack])expect(pixels,JSON.stringify(result)).toBeGreaterThan(20);
+  expect(result.frozen).toEqual([0,0]);expect(result.shared).toBe(true);
+});
+
+test('arrows and bolts leave an aimed weapon, fly independently and disappear before recovery',async({page})=>{
+  await page.route('**/figure-preview',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0"></body>'}));
+  await page.goto('/figure-preview');
+  const result=await page.evaluate(async()=>{
+    const livePath='/src/render/liveUnitFigures.ts',figuresPath='/src/render/unitFigures.ts';
+    const source=await(await fetch(livePath)).text(),pixiPath=source.match(/from ["']([^"']*pixi[^"']*)["']/)![1];
+    const {Application}=await import(pixiPath),{LiveUnitFigures}=await import(livePath),{unitFigure}=await import(figuresPath);
+    const app=new Application();await app.init({width:1000,height:360,resolution:1,autoStart:false,antialias:false,preference:'webgl',background:0x101827});
+    document.body.append(app.canvas);const models=new LiveUnitFigures();
+    const actors=['archer','crossbowman'].map((key,i)=>{
+      const actor=models.create(unitFigure(key,{people:'Romans'}),0x4482ee,0);
+      actor.mesh.position.set(i*500+100,280);actor.mesh.scale.set(3.2);app.stage.addChild(actor.mesh);return actor;
+    });
+    const effects=app.stage.children.filter((c:any)=>c.label==='unitGunfire');
+    const geometry=effects.map((e:any)=>e.geometry),gl=app.renderer.gl as WebGL2RenderingContext;
+    const read=(enabled:boolean)=>{
+      for(const effect of effects)effect.visible=enabled;
+      app.renderer.render(app.stage);const data=new Uint8Array(1000*360*4);gl.readPixels(0,0,1000,360,gl.RGBA,gl.UNSIGNED_BYTE,data);return data;
+    };
+    const shot=(phase:number)=>{
+      for(const actor of actors)actor.pose('attack',phase,0);
+      const base=read(false),fired=read(true),count=[0,0],xsum=[0,0];
+      for(let y=0;y<360;y++)for(let x=0;x<1000;x++){
+        const i=(y*1000+x)*4,slot=Math.floor(x/500);
+        if(Math.abs(fired[i]-base[i])+Math.abs(fired[i+1]-base[i+1])+Math.abs(fired[i+2]-base[i+2])>30){count[slot]++;xsum[slot]+=x-slot*500;}
+      }
+      return {count,x:xsum.map((x,i)=>count[i]?x/count[i]:0)};
+    };
+    const before=shot(0.25),release=shot(0.315),flight=shot(0.4),gone=shot(0.5);
+    const shared=effects.every((effect:any,i:number)=>effect.geometry===geometry[i]);
+    const ammo=actors.map(actor=>Array.from(actor.mesh.geometry.getBuffer('aAmmunition').data).some(v=>v===1));
+    for(const actor of actors)actor.pose('idle',0,0);const hidden=effects.every(effect=>!effect.visible);
+    app.destroy(true,{children:true});models.destroy();return{before,release,flight,gone,shared,ammo,hidden};
+  });
+  expect(result.before.count).toEqual([0,0]);expect(result.gone.count).toEqual([0,0]);
+  for(let i=0;i<2;i++){
+    expect(result.release.count[i],JSON.stringify(result)).toBeGreaterThan(8);
+    expect(result.flight.count[i],JSON.stringify(result)).toBeGreaterThan(8);
+    expect(result.flight.x[i]-result.release.x[i],JSON.stringify(result)).toBeGreaterThan(50);
+  }
+  expect(result.ammo).toEqual([true,true]);expect(result.shared&&result.hidden).toBe(true);
+});
+
+test('moving gun muzzles emit a flash and fading smoke only during an attack, with reusable GPU buffers',async({page})=>{
+  await page.route('**/figure-preview',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0"></body>'}));
+  await page.goto('/figure-preview');
+  const result=await page.evaluate(async()=>{
+    const livePath='/src/render/liveUnitFigures.ts',figuresPath='/src/render/unitFigures.ts';
+    const source=await(await fetch(livePath)).text(),pixiPath=source.match(/from ["']([^"']*pixi[^"']*)["']/)![1];
+    const {Application}=await import(pixiPath),{LiveUnitFigures}=await import(livePath),{unitFigure}=await import(figuresPath);
+    const app=new Application();await app.init({width:1000,height:360,resolution:1,autoStart:false,antialias:false,preference:'webgl',background:0x101827});
+    document.body.append(app.canvas);const models=new LiveUnitFigures();
+    const actors=['janissary','tank','flak','destroyer'].map((key,i)=>{
+      const actor=models.create(unitFigure(key,{people:'Romans',era:5}),0x4482ee,0);
+      actor.mesh.position.set(i*250+95,280);actor.mesh.scale.set(3.2);app.stage.addChild(actor.mesh);
+      return actor;
+    });
+    const effects=app.stage.children.filter((c:any)=>c.label==='unitGunfire');
+    const geometry=effects.map((e:any)=>e.geometry);
+    const attached=effects.every((e:any,i:number)=>e.shader.resources.figureUniforms.uniforms.uBones===actors[i].palette);
+    const gl=app.renderer.gl as WebGL2RenderingContext;
+    const read=(withEffects:boolean)=>{
+      for(const effect of effects) effect.visible=withEffects;
+      app.renderer.render(app.stage);const data=new Uint8Array(1000*360*4);gl.readPixels(0,0,1000,360,gl.RGBA,gl.UNSIGNED_BYTE,data);return data;
+    };
+    const compare=(phase:number)=>{
+      for(const actor of actors) actor.pose('attack',phase,0);
+      const base=read(false),fired=read(true),counts=[0,0,0,0];
+      for(let y=0;y<360;y++) for(let x=0;x<1000;x++) {
+        const i=(y*1000+x)*4;
+        if(Math.abs(fired[i]-base[i])+Math.abs(fired[i+1]-base[i+1])+Math.abs(fired[i+2]-base[i+2])>8) counts[Math.floor(x/250)]++;
+      }
+      return counts;
+    };
+    const flash=compare(0.33),smoke=compare(0.6),finished=compare(1);
+    for(const actor of actors) actor.pose('idle',0,0);
+    const hidden=effects.every((effect:any)=>!effect.visible);
+    const shared=effects.every((effect:any,i:number)=>effect.geometry===geometry[i]);
+    const buffers=effects.map((effect:any)=>effect.geometry.getBuffer('aOrigin').data.length);
+    app.destroy(true,{children:true});models.destroy();return{flash,smoke,finished,hidden,shared,attached,buffers};
+  });
+  expect(result.buffers).toHaveLength(4);
+  for(const pixels of result.flash) expect(pixels,JSON.stringify(result)).toBeGreaterThan(10);
+  for(const pixels of result.smoke) expect(pixels,JSON.stringify(result)).toBeGreaterThan(5);
+  expect(result.finished).toEqual([0,0,0,0]);
+  expect(result.hidden&&result.shared&&result.attached).toBe(true);
+});
+
+test('selection follows the unit with a ground ellipse and a thin light silhouette in every appearance',async({page})=>{
+  await page.route('**/figure-preview',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0"></body>'}));
+  await page.goto('/figure-preview');
+  const results=await page.evaluate(async()=>{
+    const layerPath='/src/render/unitLayer.ts',iconsPath='/src/render/icons.ts';
+    const source=await(await fetch(layerPath)).text(),pixiPath=source.match(/from ["']([^"']*pixi[^"']*)["']/)![1];
+    const mapPath='/src/sim/map.ts',fixturesPath='/src/stories/fixtures.ts';
+    const {Application}=await import(pixiPath),{UnitLayer,setAnimationSpeed,tokenPos}=await import(layerPath);
+    const {createUnitAtlas}=await import(iconsPath),{createMap}=await import(mapPath),{unitView}=await import(fixturesPath);
+    const app=new Application();await app.init({width:320,height:320,resolution:1,autoStart:false,antialias:false,preference:'webgl',background:0x101827});
+    document.body.append(app.canvas);const map=createMap(8,8,1),point=tokenPos(map,18);
+    const layer=new UnitLayer(createUnitAtlas());layer.setMap(map,[0]);layer.root.scale.set(4);layer.root.position.set(160-point.x*4,220-point.y*4);
+    layer.setZoom(4);app.stage.addChild(layer.root);setAnimationSpeed('off');
+    const gl=app.renderer.gl as WebGL2RenderingContext;
+    const read=()=>{app.renderer.render(app.stage);const data=new Uint8Array(320*320*4);gl.readPixels(0,0,320,320,gl.RGBA,gl.UNSIGNED_BYTE,data);return data;};
+    const results=[];
+    for(const style of ['badge','lowpoly','detailed']) {
+      layer.setSelected(-1);layer.setStyle(style);layer.setUnits([unitView('spearman',{id:1,tile:18,owner:1})],0,[],0);
+      const before=read();layer.setSelected(1);const after=read();
+      const token=layer.root.children[0].children[0],ring=token.children[0].children[0];
+      const bounds=ring.getLocalBounds();let outline=0,body=0,unchanged=0;
+      for(let y=80;y<300;y++) for(let x=70;x<250;x++) {
+        const i=(y*320+x)*4;
+        if(after[i]>90 && after[i+1]>110 && after[i+2]>130 && after[i]-before[i]>35) outline++;
+        const interior=[-4,4,-1280,1280].every(offset=>before[i+offset]>55);
+        if(interior && before[i]>60 && before[i+1]>45 && before[i+2]>30) {
+          body++;if(Math.abs(after[i]-before[i])+Math.abs(after[i+1]-before[i+1])+Math.abs(after[i+2]-before[i+2])<8) unchanged++;
+        }
+      }
+      const attached=ring.parent.parent===token;
+      setAnimationSpeed('normal');layer.setUnits([unitView('spearman',{id:1,tile:19,owner:1})],0,[{unit:1,steps:[18,19]}],0);
+      layer.tick(100);layer.tick(200);const moving=layer.root.children[0].children[0];
+      const ringMoves=moving.children[0].children[0].parent.parent===moving && moving.x!==point.x;
+      layer.setSelected(-1);
+      const cleared=!moving.children[0].children[0].visible && (style!=='detailed'||!moving.children[0].children.find((c:any)=>c.shader).visible);
+      results.push({style,ratio:bounds.height/bounds.width,outline,body,unchanged,attached,ringMoves,cleared});
+      layer.tick(10000);setAnimationSpeed('off');
+    }
+    layer.destroy();app.destroy(true);setAnimationSpeed('normal');return results;
+  });
+  for(const result of results) {
+    expect(result.ratio,JSON.stringify(result)).toBeGreaterThan(0.6);expect(result.ratio).toBeLessThan(0.65);
+    expect(result.outline,JSON.stringify(result)).toBeGreaterThan(15);
+    expect(result.unchanged/result.body,JSON.stringify(result)).toBeGreaterThan(0.8);
+    expect(result.attached&&result.ringMoves&&result.cleared,JSON.stringify(result)).toBe(true);
+  }
+});
+
+test('a selected working unit animates its tool while planted and stops when the job or animation is disabled', async ({ page }) => {
+  await page.route('**/figure-preview',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}));
+  await page.goto('/figure-preview');
+  const result=await page.evaluate(async()=>{
+    const layerPath='/src/render/unitLayer.ts',iconsPath='/src/render/icons.ts',mapPath='/src/sim/map.ts';
+    const fixturesPath='/src/stories/fixtures.ts',gamePath='/src/sim/game.ts';
+    const {UnitLayer,setAnimationSpeed}=await import(layerPath),{createUnitAtlas}=await import(iconsPath);
+    const {createMap}=await import(mapPath),{unitView}=await import(fixturesPath),{Orders}=await import(gamePath);
+    setAnimationSpeed('normal');
+    const layer=new UnitLayer(createUnitAtlas()); layer.setMap(createMap(8,8,1),[0]); layer.setStyle('detailed');
+    const worker=unitView('worker',{id:1,tile:9,orders:Orders.Work,job:{kind:'mine',progress:0,turns:3}});
+    layer.setUnits([worker],0,[],0); layer.setSelected(1);
+    const mesh=()=>layer.root.children[0].children[0].children[1];
+    const palette=()=>Array.from(mesh().shader.resources.figureUniforms.uniforms.uBones as Float32Array).join(',');
+    const foot=()=>{
+      const bone=mesh().geometry.getBuffer('aBone').data[0];
+      return Array.from(mesh().shader.resources.figureUniforms.uniforms.uBones.slice(bone*16,bone*16+16)).join(',');
+    };
+    layer.tick(0);const first=palette(),planted=foot();layer.tick(1200);
+    const working=palette()!==first, feetStay=foot()===planted,doesNotBlock=!layer.animating;
+    const standing={...worker,orders:Orders.None,job:null};layer.setUnits([standing],0,[],1300);layer.setSelected(-1);
+    const jobStopped=!layer.needsTick;
+    layer.setUnits([worker],0,[],1400);layer.setSelected(1);layer.tick(1700);
+    setAnimationSpeed('off');layer.tick(1800);const frozen=palette();layer.tick(2400);
+    const off=!layer.needsTick&&palette()===frozen;
+    layer.destroy();setAnimationSpeed('normal');return{working,feetStay,doesNotBlock,jobStopped,off};
+  });
+  expect(result).toEqual({working:true,feetStay:true,doesNotBlock:true,jobStopped:true,off:true});
+});
+
+for (const highlight of ['hovered', 'selected'] as const) {
+  test(`units occlude ${highlight} hex outlines in every appearance and map view`, async ({ page }) => {
+    await page.route('**/figure-preview', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"><div id="game" style="width:640px;height:480px"></div></body>' }));
+    await page.goto('/figure-preview');
+    const results = await page.evaluate(async (highlight) => {
+      const rendererPath = '/src/render/renderer.ts', layerPath = '/src/render/unitLayer.ts';
+      const mapPath = '/src/sim/map.ts', terrainPath = '/src/sim/rules/terrain.ts', fixturesPath = '/src/stories/fixtures.ts';
+      const { GameRenderer } = await import(rendererPath);
+      const { setAnimationSpeed } = await import(layerPath);
+      const { createMap } = await import(mapPath);
+      const { Terrain } = await import(terrainPath);
+      const { unitView } = await import(fixturesPath);
+      setAnimationSpeed('off');
+      const renderer = new GameRenderer(document.querySelector('#game')!, { onHover() {}, onClick() {}, onRightClick() {}, onFrame() {} });
+      await renderer.init(); renderer.setQuality('low');
+      const map = createMap(8, 8, 1); map.terrain.fill(Terrain.Grassland);
+      const results = [];
+      for (const detailed of [false, true]) {
+        renderer.setDetailed(detailed); renderer.setMap(map); renderer.setFog(new Uint8Array(64).fill(2));
+        for (const appearance of ['badge', 'lowpoly', 'detailed']) {
+          renderer.setUnitStyle(appearance); renderer.setUnitCultures(new Map([[0, { people: 'Romans' }]]));
+          renderer.setUnits([unitView('worker', { tile: 26 })], 0, []);
+          renderer.camera.zoom = 3; renderer.centerOnTile(26); renderer.applyCamera();
+          const gl = renderer.app.renderer.gl as WebGL2RenderingContext;
+          const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+          const read = (tile: number, units: boolean) => {
+            renderer.units.root.visible = units;
+            renderer.setHover(highlight === 'hovered' ? tile : -1);
+            renderer.setSelectedTile(highlight === 'selected' ? tile : -1);
+            renderer.drawOverlay();
+            renderer.app.renderer.render(renderer.app.stage);
+            const bytes = new Uint8Array(width * height * 4);
+            gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bytes); return bytes;
+          };
+          const ground = read(-1, false), highlightedGround = read(18, false);
+          const unit = read(-1, true), highlightedUnit = read(18, true);
+          let overlap = 0, occluded = 0, visibleOutline = 0;
+          // The northwestern hex's front edge crosses this worker's body, away from its translucent ground spot.
+          for (let y = Math.floor(height * 0.6); y < Math.floor(height * 0.75); y++) {
+            for (let x = Math.floor(width * 0.47); x < Math.floor(width * 0.53); x++) {
+              const at = (y * width + x) * 4;
+              const delta = (a: Uint8Array, b: Uint8Array) => Math.abs(a[at] - b[at]) + Math.abs(a[at + 1] - b[at + 1]) + Math.abs(a[at + 2] - b[at + 2]);
+              if (delta(highlightedGround, ground) < 60) continue;
+              if (delta(unit, ground) > 80) { overlap++; if (delta(unit, highlightedUnit) < 5) occluded++; }
+              else if (delta(highlightedUnit, unit) > 60) visibleOutline++;
+            }
+          }
+          results.push({ detailed, appearance, overlap, occluded, visibleOutline });
+        }
+      }
+      renderer.destroy(); return results;
+    }, highlight);
+    for (const result of results) {
+      expect(result.occluded, JSON.stringify(result)).toBeGreaterThan(3);
+      expect(result.occluded / result.overlap, JSON.stringify(result)).toBeGreaterThan(0.65);
+      expect(result.visibleOutline, JSON.stringify(result)).toBeGreaterThan(3);
+    }
+  });
+}
+
 test('workers stop individually on arrival while longer or queued moves continue, in every wrap copy', async ({ page }) => {
   await page.route('**/figure-preview', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
   await page.goto('/figure-preview');
@@ -107,6 +368,9 @@ test('live GPU figures visibly step and tint clothing while preserving equipment
       return data;
     };
     const a = read();
+    models.setQuality(0); const low = read(); models.setQuality(2);
+    let qualityPixels = 0;
+    for(let i=0;i<a.length;i+=4) if(Math.abs(a[i]-low[i])+Math.abs(a[i+1]-low[i+1])+Math.abs(a[i+2]-low[i+2])>4) qualityPixels++;
     let tinted = 0, neutral = 0;
     for (let y = 0; y < 220; y++) for (let x = 0; x < 160; x++) {
       const l = (y * 320 + x) * 4, r = l + 160 * 4;
@@ -124,12 +388,13 @@ test('live GPU figures visibly step and tint clothing while preserving equipment
     const sharedGeometry = red.mesh.geometry === blue.mesh.geometry;
     const error = gl.getError();
     app.destroy(true, { children: true }); models.destroy();
-    return { tinted, neutral, steppingPixels, sharedGeometry, error };
+    return { tinted, neutral, steppingPixels, qualityPixels, sharedGeometry, error };
   });
   expect(result.tinted).toBeGreaterThan(300);
   expect(result.tinted / (result.tinted + result.neutral)).toBeGreaterThan(0.15);
   expect(result.neutral).toBeGreaterThan(300);
   expect(result.steppingPixels).toBeGreaterThan(40);
+  expect(result.qualityPixels).toBeGreaterThan(10);
   expect(result.sharedGeometry).toBe(true);
   expect(result.error).toBe(0);
 });
@@ -238,7 +503,7 @@ test('faction figures bake all facings and layered movement frames, with reusabl
   });
   expect(result.reusable).toBe(true);
   expect(result.differentCultures).toBe(true);
-  expect(result.contents).toHaveLength(16);
+  expect(result.contents).toHaveLength(24);
   expect(result.contents.every((row: number[]) => row.length === 6 && row.every((n) => n > 100))).toBe(true);
   expect(result.distinctFrames).toBeGreaterThan(4);
   expect(new Set(result.maskRows).size).toBe(1);

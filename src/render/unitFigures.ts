@@ -6,6 +6,12 @@
  */
 import { ball, box, disc, type Figure, jointed, limb, loft, moved, panel, type Part, rod, scaled, type Vec3 } from './figures3d';
 import { DEFAULT_FIGURE_STYLE, figureStyle, outfitFor, UNIT_CULTURES, type Body, type FigureStyle, type HeadKind, type Outfit, type UnitCulture } from './unitFigureStyle';
+import { attached, elbowOf, figureArm } from './figureAnatomy';
+import { weaponDetails, weaponParts } from './figureEquipment';
+import { horse, camel, elephant } from './animalFigures';
+import { trackedVehicle, gunBarrel } from './vehicleFigures';
+import { shipHull, shipSail, shipOars, shipDetails, modernShip } from './shipFigures';
+import { muzzle } from './figureAttack';
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const UP: [number, number, number] = [0, 0, 0];
@@ -24,21 +30,32 @@ function headParts(kind: HeadKind, hc: Vec3): Part[] {
   const face = [
     loft('s', hc, [
       { y: -1.6, x: 0.35, rx: 0.38, rz: 0.45 }, { y: -1.3, x: 0.2, rx: 0.67, rz: 0.72 },
-      { y: -0.75, x: 0.05, rx: 0.97, rz: 0.94 }, { y: 0, rx: 1.08, rz: 1.04 },
+      { y: -1.05, x: 0.13, rx: 0.8, rz: 0.84 }, { y: -0.75, x: 0.05, rx: 0.97, rz: 0.94 },
+      { y: -0.35, rx: 1.04, rz: 1.02 }, { y: 0, rx: 1.08, rz: 1.04 },
+      { y: 0.3, rx: 1.07, rz: 1.01 },
       { y: 0.6, x: -0.05, rx: 1.05, rz: 1.02 }, { y: 1.1, x: -0.1, rx: 0.85, rz: 0.85 },
       { y: 1.45, x: -0.15, rx: 0.44, rz: 0.5 }, { y: 1.55, x: -0.15, rx: 0.06, rz: 0.09 },
-    ], 32, 'face'),
-    ball('s', at(1.13, -0.1, 0), [0.35, 0.44, 0.26], 14),
+    ], 48, 'face'),
+    limb('s', at(1.01, 0.36, 0), at(1.32, -0.3, 0), 0.11, 0.15),
+    ball('s', at(1.25, -0.3, 0), [0.23, 0.17, 0.2], 18),
+    ...[-1, 1].map(side => ball('S', at(1.28, -0.4, side * 0.13), [0.075, 0.045, 0.055], 12)),
     rod('S', at(0.97, -0.83, -0.29), at(0.97, -0.83, 0.29), 0.045, 0.045, 8),
+    limb('s', at(1.0, -0.99, -0.2), at(1.0, -0.99, 0.2), 0.055, 0.055),
     ...[-1, 1].flatMap((side) => [
       ball('s', at(-0.02, -0.1, side * 1.02), [0.22, 0.38, 0.18], 12),
+      ball('S', at(0.08, -0.1, side * 1.13), [0.11, 0.23, 0.045], 14),
+      limb('s', at(0.08, -0.28, side * 1.15), at(0.1, 0.12, side * 1.16), 0.04, 0.045),
       rod('h', at(0.88, 0.43, side * 0.48), at(0.85, 0.43, side * 0.82), 0.05, 0.04, 8),
       ball('c', at(0.99, 0.21, side * 0.61), [0.045, 0.06, 0.12], 12),
       ball('h', at(1.025, 0.21, side * 0.61), [0.025, 0.055, 0.055], 12),
       rod('S', at(0.98, 0.14, side * 0.5), at(0.91, 0.14, side * 0.75), 0.025, 0.02, 8),
     ]),
   ];
-  const hair = ball('h', at(-0.6, 1, 0), [2.4, 2, 2.4]);
+  const hair = loft('h', at(-0.35, 0, 0), [
+    { y: 0.15, x: -0.45, rx: 1.35, rz: 1.65 }, { y: 1.0, x: -0.12, rx: 1.9, rz: 1.95 },
+    { y: 1.9, rx: 1.7, rz: 1.8 }, { y: 2.65, x: -0.1, rx: 0.95, rz: 1.05 },
+    { y: 2.9, x: -0.1, rx: 0.12, rz: 0.15 },
+  ], 32, 'cloth');
   const band = disc('t', at(-0.1, 0.9, 0), 2.45, 0.8, UP);
   const greathelm = [
     disc('m', at(0, 0.4, 0), 2.75, 5.2, UP, 10),
@@ -129,7 +146,7 @@ function headParts(kind: HeadKind, hc: Vec3): Part[] {
   };
   const straps = /round|nasal|galea|crest|morion|kettle|steel|kabuto|adrian|brodie|ballistic/.test(kind)
     ? [-1, 1].map((side) => limb('l', at(-0.15, 0.5, side * 1.07), at(0.35, -1.48, side * 0.45), 0.055, 0.055)) : [];
-  return [...face, ...straps, ...moved(scaled(moved(g[kind], [-hc[0], -hc[1], -hc[2]]), 0.59), hc)];
+  return attached([...face, ...straps, ...moved(scaled(moved(g[kind], [-hc[0], -hc[1], -hc[2]]), 0.55), hc)], 'head', at(0, -1.6, 0));
 }
 
 // ---------------------------------------------------------------- Foot soldiers
@@ -146,6 +163,10 @@ interface Foot {
 interface Hands {
   right?: Vec3;
   left?: Vec3;
+  coupled?: boolean;
+  attack?: NonNullable<Part['joint']>['attack'];
+  aim?: number;
+  tool?:'hoe';
 }
 
 const RIGHT: Vec3 = [1.4, 10.5, 3.7];
@@ -156,24 +177,6 @@ function mainColor(b: Body): string {
 }
 
 /** Arm from shoulder to hand, elbow slightly outwards and down. */
-function arm(sleeve: string, shoulder: Vec3, hand: Vec3, forearm = sleeve): Part[] {
-  const side = Math.sign(shoulder[2]) || 1;
-  const elbow: Vec3 = [
-    (shoulder[0] + hand[0]) / 2,
-    (shoulder[1] + hand[1]) / 2 - 0.8,
-    (shoulder[2] + hand[2]) / 2 + side * 0.5,
-  ];
-  const along = (t: number): Vec3 => [shoulder[0] + (elbow[0] - shoulder[0]) * t,
-    shoulder[1] + (elbow[1] - shoulder[1]) * t, shoulder[2] + (elbow[2] - shoulder[2]) * t];
-  return [limb(sleeve, shoulder, elbow, 0.8, 0.63),
-    limb('t', along(sleeve === 's' ? 0.3 : 0), along(0.72), sleeve === 's' ? 0.79 : 0.85, 0.73),
-    ball(forearm, elbow, [0.6, 0.65, 0.6], 14), limb(forearm, elbow, hand, 0.64, 0.36),
-    ball('s', hand, [0.44, 0.62, 0.37], 16),
-    ...[0, 1, 2, 3].map((finger) => ball('s', [hand[0] + 0.25, hand[1] + 0.3 - finger * 0.16, hand[2] + side * 0.16],
-      [0.22, 0.085, 0.22], 10)),
-    ball('s', [hand[0] + 0.28, hand[1] - 0.1, hand[2] - side * 0.3], [0.22, 0.35, 0.22], 12)];
-}
-
 /** Rib cage, waist and collar are one continuous silhouette. The armor follows the same fitted contour. */
 function torso(color: string, armor = false): Part {
   const extra = armor ? 0.12 : 0;
@@ -181,6 +184,7 @@ function torso(color: string, armor = false): Part {
     { y: 10.7, x: -0.1, rx: 1.22 + extra, rz: 1.8 + extra },
     { y: 11.6, x: -0.1, rx: 1.28 + extra, rz: 1.75 + extra },
     { y: 12.8, rx: 1.35 + extra, rz: 1.85 + extra },
+    { y: 13.6, x: -0.06, rx: 1.52 + extra, rz: 2.02 + extra },
     { y: 14.6, x: -0.1, rx: 1.65 + extra, rz: 2.15 + extra },
     { y: 16.1, x: -0.15, rx: 1.6 + extra, rz: 2.25 + extra },
     { y: 17.1, x: -0.1, rx: 1.17 + extra, rz: 1.8 + extra },
@@ -207,6 +211,9 @@ function upper(o: Foot, d: Vec3, h: Hands): Part[] {
       for (const side of [-1, 1]) for (const y of [14.2, 15.6, 16.3]) {
         p.push(ball('Y', [1.2, y, side * 1.5], [0.075, 0.075, 0.075], 10));
       }
+      for (const y of [11.8,12.25,12.7]) p.push(loft('M',[0,0,0],[
+        {y,rx:1.43,rz:1.98},{y:y+0.18,rx:1.48,rz:2.02},{y:y+0.4,rx:1.44,rz:1.98},
+      ],28));
       break;
     case 'lamellar':
       p.push(torso('T', true));
@@ -215,6 +222,11 @@ function upper(o: Foot, d: Vec3, h: Hands): Part[] {
       }
       for (const side of [-1, 1]) p.push(ball('T', [0, 16.4, side * 2.4], [0.95, 1.1, 0.45], 18),
         ball('T', [0, 10.4, side * 1.8], [1.3, 1.6, 0.35], 16));
+      for (let row=0;row<5;row++) for(let col=0;col<5;col++) {
+        const z=(col-2)*0.58,y=12.4+row*0.76,x=1.73*Math.sqrt(1-(z/2.2)**2);
+        p.push(box('M',[x,y,z],[0.12,0.68,0.48],[0,-Math.asin(z/2.2)*180/Math.PI,0]),
+          ball('C',[x+0.08,y+0.2,z],[0.035,0.065,0.035],8));
+      }
       break;
     case 'gambeson':
       for (const z of [-1.4, -0.7, 0, 0.7, 1.4]) {
@@ -240,6 +252,15 @@ function upper(o: Foot, d: Vec3, h: Hands): Part[] {
   if (o.body !== 'robe' && o.body !== 'bare') p.push(loft('l', [0, 0, 0], [
     { y: 11.15, rx: 1.42, rz: 1.94 }, { y: 11.65, rx: 1.42, rz: 1.94 },
   ]), box('Y', [1.48, 11.4, 0], [0.15, 0.46, 0.6]));
+  if(o.body!=='bare') {
+    // Turned collar, shoulder seams and a stitched placket, rather than a featureless tube.
+    for(const side of [-1,1]) p.push(limb(main,[0.37,17.45,side*0.62],[0.95,16.9,side*1.1],0.11,0.14),
+      limb('C',[-0.1,16.95,side*1.9],[-0.2,16.7,side*2.35],0.025,0.025));
+    if(o.body==='coat'||o.body==='tunic'||o.body==='gambeson') {
+      p.push(limb(main,[1.55,16.7,0.1],[1.39,12.1,0.1],0.11,0.09));
+      for(const y of [12.5,13.3,14.1,14.9,15.7,16.5]) p.push(ball('Y',[1.64,y,0.12],[0.055,0.065,0.055],10));
+    }
+  }
   // A broad waist sash reads at map scale without recoloring historical uniforms.
   if (o.body !== 'bare') p.push(loft('t', [0, 0, 0], [
     { y: 10.6, x: -0.1, rx: 1.46, rz: 2.03 }, { y: 11.35, x: -0.1, rx: 1.48, rz: 2.03 },
@@ -254,9 +275,18 @@ function upper(o: Foot, d: Vec3, h: Hands): Part[] {
   const sleeve = o.body === 'plate' ? 'M' : main;
   const forearm = o.body === 'tunic' || o.body === 'bare' ? 's' : sleeve;
   const local = (v: Vec3): Vec3 => [v[0] - d[0], v[1] - d[1], v[2] - d[2]];
-  const twoHanded = !!h.left && !!h.right;
-  p.push(...jointed(arm(sleeve, [0, 16.6, 2.5], local(h.right ?? RIGHT), forearm), 'arm', twoHanded ? 0 : 1, [0, 16.6, 2.5]),
-    ...jointed(arm(sleeve, [0, 16.6, -2.5], local(h.left ?? LEFT), forearm), 'arm', twoHanded ? 0 : -1, [0, 16.6, -2.5]));
+  const twoHanded = h.coupled ?? (!!h.left && !!h.right);
+  p.push(...jointed(figureArm(sleeve, [0, 16.6, 2.5], local(h.right ?? RIGHT), forearm, !!h.right), 'arm', twoHanded ? 0 : 1, [0, 16.6, 2.5]),
+    ...jointed(figureArm(sleeve, [0, 16.6, -2.5], local(h.left ?? LEFT), forearm, !!h.left), 'arm', twoHanded ? 0 : -1, [0, 16.6, -2.5]));
+  if (twoHanded) for (let i=0;i<p.length;i++) if (p[i].joint?.kind==='arm') {
+    const side=p[i].joint!.pivot[2]>0?-1:1,shoulder:Vec3=[0,16.6,side*2.5],hand=local(side>0?h.right!:h.left!);
+    p[i] = { ...p[i], joint: { ...p[i].joint!, grip: local(h.right!),partner:{pivot:shoulder,elbow:elbowOf(shoulder,hand),hand} } };
+  }
+  for(let i=0;i<p.length;i++) if(p[i].joint?.kind==='arm') {
+    const right=p[i].joint!.pivot[2]>0;
+    p[i]={...p[i],joint:{...p[i].joint!,attack:h.attack==='bowHold'?(right?'bowDraw':'bowHold')
+      :!right&&!twoHanded?'guard':h.attack,aim:h.aim,tool:h.tool}};
+  }
   p.push(limb('s', [0, 17.4, 0], [0.1, 19.2, 0], 0.58, 0.52), ...headParts(o.head, [0.2, 20.2, 0]));
   return moved(p, d);
 }
@@ -310,17 +340,21 @@ function foot(o: Foot, h: Hands = {}): Part[] {
 function rider(o: Foot, h: Hands = {}, seat: Vec3 = [0, 0, 0]): Part[] {
   const legs = o.legs ?? 'h';
   const main = o.cloth ?? mainColor(o.body);
-  const p: Part[] = [box(o.body === 'plate' ? 'M' : main, [-0.6, 16.4, 0], [3.6, 2, 5.2])];
+  const p: Part[] = [loft(o.body === 'plate' ? 'M' : main, [-0.6,0,0],[
+    {y:15.1,x:-0.1,rx:1.15,rz:1.9},{y:15.7,x:-0.15,rx:1.4,rz:2.25},
+    {y:16.5,rx:1.35,rz:2.05},{y:17.2,rx:1.15,rz:1.8}],28,'cloth')];
   for (const z of [1, -1]) {
     p.push(
-      rod(o.body === 'plate' ? 'M' : legs, [-0.6, 16, 2.4 * z], [2.2, 15.2, 3.5 * z], 1.15),
-      rod(o.body === 'plate' ? 'M' : legs, [2.2, 15.2, 3.6 * z], [1.4, 11, 3.6 * z], 1, 0.9),
-      box('B', [1.8, 10.6, 3.6 * z], [2.4, 1.4, 1.4]),
+      limb(o.body === 'plate' ? 'M' : legs, [-0.6, 16, 2.1 * z], [2.1, 14.7, 3.25 * z], 1,0.65),
+      ball(legs,[2.1,14.7,3.25*z],[0.68,0.73,0.67],20),
+      limb(o.body === 'plate' ? 'M' : legs, [2.1, 14.7, 3.25 * z], [1.3, 11.2, 3.5 * z], 0.72, 0.48),
+      loft('B',[1.3,0,3.5*z],[{y:10.1,x:0.35,rx:1.1,rz:0.58},{y:10.6,x:0.35,rx:1.1,rz:0.58},
+        {y:11.2,rx:0.62,rz:0.5},{y:12.4,rx:0.58,rz:0.49}],24),
     );
   }
   const right = h.right ?? [1.6, 18.6, 3.6];
   const left = h.left ?? [2.4, 18, -2.4];
-  return moved([...p, ...upper(o, [-0.6, 3.6, 0], { right, left })], seat);
+  return moved([...p, ...upper(o, [-0.6, 3.6, 0], { ...h,right, left, coupled:h.coupled ?? !!h.left })], seat);
 }
 
 // ---------------------------------------------------------------- Weapons
@@ -331,10 +365,25 @@ interface Gear extends Hands {
 
 const R = 3.85; // z of the weapon hand
 
-const WEAPONS = {
+/** Carried at low ready, so aiming does not swing a vertical musket through the face or the supporting hand. */
+function longGun(kind:'musket'|'arquebus'|'rifle'|'carbine',bayonet=false):Gear {
+  const end=kind==='carbine'?9.5:kind==='arquebus'?11:12.4;
+  const parts:Part[]=[rod('w',[0.1,11.8,2.4],[5.3,14.2,0.35],0.53,0.35,20),
+    rod('n',[3.5,13.7,1.05],[end,16.3,-1],0.25,0.17,20),
+    box('h',[0.2,11.9,2.3],[1.35,1.6,0.6],[0,-18,-20]),
+    box('n',[3.1,13.3,1.3],[0.9,0.55,0.65],[0,0,15]),
+    rod('M',[end-0.8,16.25,-0.9],[end-0.8,16.55,-0.9],0.07,0.07,12)];
+  if(bayonet) parts.push(rod('m',[end,16.3,-1],[end+2.7,17.1,-1.6],0.18,0.015,8));
+  return {right:[2.2,12.8,2],left:[4.8,14.4,0.2],attack:'firearm',aim:-0.28,parts};
+}
+
+const RAW_WEAPONS = {
   spear: (top = 29): Gear => ({
     right: [1.8, 12.5, R],
-    parts: [rod('W', [1.5, 1.5, R], [2.3, top, R], 0.23, 0.2, 12), rod('m', [2.3, top, R], [2.4, top + 3.2, R], 0.5, 0.025, 8)],
+    parts: [rod('W', [1.5, 1.5, R], [2.3, top, R], 0.23, 0.2, 16),
+      loft('m',[2.3,top,R],[{y:-0.3,rx:0.19,rz:0.16},{y:0.5,rx:0.48,rz:0.12},
+        {y:1.2,x:0.03,rx:0.4,rz:0.09},{y:2.3,x:0.07,rx:0.2,rz:0.06},{y:3.2,x:0.1,rx:0.015,rz:0.015}],16),
+      ...[0,0.15,0.3,0.45].map(y=>disc('l',[2.25,top-0.8+y,R],0.235,0.07,UP,16))],
   }),
   pike: (): Gear => ({
     right: [2.6, 12.6, 3.4],
@@ -346,8 +395,6 @@ const WEAPONS = {
     parts: [
       rod('w', [1.6, 3, R], [2.2, 27, R], 0.4),
       rod('m', [2.2, 27, R], [2.3, 29.4, R], 0.7, 0.05, 4),
-      rod('W', [0.6, 3.6, R + 0.9], [1.2, 26, R + 0.9], 0.4),
-      rod('m', [1.2, 26, R + 0.9], [1.3, 28.4, R + 0.9], 0.7, 0.05, 4),
     ],
   }),
   club: (): Gear => ({
@@ -392,55 +439,42 @@ const WEAPONS = {
     const b = tall ? 27 : 21;
     const m = (a + b) / 2;
     return {
-      right: [3, 13.4, R],
-      left: [3, 13.4, R - 1],
-      parts: [
-        rod('w', [3.4, a, R], [6, m - 4, R], 0.55, 0.7, 5),
-        rod('w', [6, m - 4, R], [6, m + 4, R], 0.7, 0.7, 5),
-        rod('w', [6, m + 4, R], [3.4, b, R], 0.7, 0.55, 5),
-        rod('c', [3.4, a, R], [3.4, b, R], 0.22, 0.22, 3),
-      ],
+      right: [1.2, 14.4, -1.8],
+      left: [5.6, 14.4, -1.8],coupled:false,attack:'bowHold',
+      parts: moved([
+        ...Array.from({length:16},(_,i)=>{
+          const point=(j:number):Vec3=>{const t=j/16;return [3.4+2.6*Math.sin(t*Math.PI),a+(b-a)*t,R];};
+          return rod('w',point(i),point(i+1),0.18+0.12*Math.sin(i/16*Math.PI),0.18+0.12*Math.sin((i+1)/16*Math.PI),12);
+        }),
+        rod('c',[3.4,a,R],[1.2,m,R],0.045,0.045,8),
+        rod('c',[1.2,m,R],[3.4,b,R],0.045,0.045,8),
+        ...[{...rod('W',[0.4,m,R-0.4],[9,m,R-0.4],0.07,0.07,10),
+          projectile:{origin:[5.15,m,R-0.4] as Vec3,direction:[1,0,0] as Vec3,length:9.5}},
+          rod('m',[9,m,R-0.4],[9.9,m,R-0.4],0.2,0.01,8),
+          ...[-1,1].map(side=>box('c',[1.1,m+side*0.16,R-0.4],[1.2,0.12,0.32],[side*14,0,0]))]
+          .map(p=>({...p,ammunition:true})),
+      ],[0,0.4,-R-1.8]),
     };
   },
   crossbow: (): Gear => ({
     right: [1.4, 13.6, 2.2],
     left: [4.6, 13.6, 1.4],
+    attack:'crossbow',aim:0,
     parts: [
       box('w', [3.6, 13.8, 1.8], [8, 1.1, 1]),
       rod('n', [7, 14, -2.2], [7, 14, 5.8], 0.35),
       rod('c', [7, 14.2, -2], [4, 14.4, 1.8], 0.12, 0.12, 3),
       rod('c', [7, 14.2, 5.6], [4, 14.4, 1.8], 0.12, 0.12, 3),
+      {...rod('W',[3.5,14.55,1.8],[8,14.55,1.8],0.065,0.065,12),ammunition:true,
+        projectile:{origin:[6.1,14.55,1.8],direction:[1,0,0],length:5.2}},
+      {...rod('m',[8,14.55,1.8],[8.7,14.55,1.8],0.18,0.01,8),ammunition:true},
+      ...[-1,1].map(side=>({...box('c',[3.7,14.55+side*0.12,1.8],[0.8,0.09,0.3]),ammunition:true})),
     ],
   }),
-  musket: (): Gear => ({
-    right: [2.2, 12.6, 2.6],
-    left: [2.6, 15.6, 0.6],
-    parts: [rod('w', [0.8, 7.4, 2.8], [2, 14, 2], 0.8, 0.6), rod('n', [2, 14, 2], [3.6, 25.5, 1.2], 0.35)],
-  }),
-  arquebus: (): Gear => ({
-    right: [1.2, 14, 2.4],
-    left: [4.6, 14, 1.2],
-    parts: [
-      box('w', [2.2, 14.6, 1.8], [4, 1.4, 1]),
-      rod('n', [4.2, 14.8, 1.8], [12, 14.8, 1.8], 0.4),
-      rod('W', [8.5, 0, 1.8], [8.5, 14.4, 1.8], 0.35),
-      rod('W', [8.5, 14.4, 1.8], [8.5, 15.4, 2.6], 0.25, 0.25, 3),
-      rod('W', [8.5, 14.4, 1.8], [8.5, 15.4, 1], 0.25, 0.25, 3),
-    ],
-  }),
-  rifle: (bayonet = true): Gear => ({
-    right: [1.8, 12.4, R],
-    parts: [
-      rod('w', [1.6, 2.4, R], [1.7, 9, R], 0.7, 0.55),
-      rod('n', [1.7, 9, R], [2, 20, R], 0.35),
-      ...(bayonet ? [rod('m', [2, 20, R], [2.1, 23.6, R], 0.25, 0.05, 3)] : []),
-    ],
-  }),
-  carbine: (): Gear => ({
-    right: [2.2, 12.6, 2.6],
-    left: [3.4, 15, 0.8],
-    parts: [rod('w', [0.8, 9.6, 2.8], [2.2, 13.6, 2.2], 0.75, 0.6), rod('G', [2.2, 13.6, 2.2], [5.6, 20.4, 1.2], 0.35)],
-  }),
+  musket: (): Gear => longGun('musket'),
+  arquebus: (): Gear => longGun('arquebus'),
+  rifle: (bayonet=true): Gear => longGun('rifle',bayonet),
+  carbine: (): Gear => longGun('carbine'),
   staff: (): Gear => ({
     right: [1.8, 12.5, R],
     parts: [rod('W', [1.6, 0, R], [2, 24, R], 0.45), ball('f', [2, 25.4, R], [1, 1.2, 1], 6), disc('n', [2, 26.6, R], 1.1, 0.4, UP, 6), disc('n', [2, 24.2, R], 1.1, 0.4, UP, 6)],
@@ -450,14 +484,24 @@ const WEAPONS = {
     parts: [rod('w', [1.8, 11, 3.7], [4.2, 20.8, 3.7], 0.5), box('n', [4.4, 21.2, 3.7], [5.6, 1, 0.8], [0, 0, -14]), box('m', [6.8, 20.6, 3.7], [1, 0.8, 0.6], [0, 0, -14])],
   }),
   hoe: (): Gear => ({
-    right: [1.8, 12.5, R],
-    parts: [rod('w', [1.8, 1.6, R], [2.2, 24, R], 0.45), box('n', [3, 1.4, R], [2.4, 1.4, 1.6], [0, 0, 20])],
+    right: [2.8,14,3.6],tool:'hoe',
+    parts: [rod('w',[1.8,10,3.6],[4.3,20.8,3.6],0.28,0.25,20),
+      rod('n',[4.3,20.8,3.6],[6.1,20.2,3.6],0.3,0.23,20),
+      loft('n',[6,0,3.6],[{y:18.8,x:0.6,rx:0.6,rz:0.85},{y:19.2,x:0.45,rx:0.7,rz:0.95},
+        {y:20.3,rx:0.18,rz:0.45}],20),rod('m',[6,18.82,2.77],[7.1,18.82,4.43],0.04,0.04,12)],
   }),
   spyglass: (): Gear => ({
     right: [2.2, 19, 1.6],
     parts: [rod('y', [2.2, 19.6, 1.2], [6.2, 20.4, 1.2], 0.6, 0.5), disc('n', [6.3, 20.4, 1.2], 0.6, 0.4, [0, 0, -80])],
   }),
 };
+
+const WEAPONS = Object.fromEntries(Object.entries(RAW_WEAPONS).map(([name,factory])=>[name,(...args:never[])=>{
+  const gear=(factory as (...args:never[])=>Gear)(...args);
+  const parts=weaponDetails(name,gear.parts,gear.attack==='bowHold'?gear.left!:gear.right!);
+  const attack:Hands['attack']=gear.attack??(/spear|pike/.test(name)?'thrust':name==='javelins'?'throw':/musket|rifle|carbine|arquebus/.test(name)?'firearm':'slash');
+  return {...gear,attack,parts:/^(staff|pick|hoe|spyglass)$/.test(name)?parts:weaponParts(parts,gear.attack==='bowHold'?gear.left!:gear.right!)};
+}])) as typeof RAW_WEAPONS;
 
 // ---------------------------------------------------------------- Shields and backs
 
@@ -493,11 +537,12 @@ const SHIELDS = {
     rod('c', [-2.8, 18, 1.6], [-3, 19.6, 1.8], 0.25, 0.25, 3),
     rod('x', [-2.6, 18, 1.2], [-2.7, 19.4, 1.1], 0.25, 0.25, 3),
   ],
-  pack: (c = 'C'): Part[] => [loft(c, [-2.2, 0, 0], [{ y: 11.8, rx: 0.35, rz: 1.2 },
+  pack: (c = 'C'): Part[] => attached([loft(c, [-2.2, 0, 0], [{ y: 11.8, rx: 0.35, rz: 1.2 },
     { y: 12.2, rx: 0.65, rz: 1.55 }, { y: 15.8, rx: 0.65, rz: 1.55 }, { y: 16.8, rx: 0.35, rz: 1.3 }], 20),
     rod('c', [-2.35, 17, -1.6], [-2.35, 17, 1.6], 0.55, 0.55, 16),
     ...[-1, 1].map((side) => limb('l', [-1.7, 16, side * 1.2], [-2.85, 12.3, side * 1.15], 0.09, 0.09)),
-    box('Y', [-2.92, 14.2, 0], [0.1, 0.45, 0.5])],
+    box('Y', [-2.92, 14.2, 0], [0.1, 0.45, 0.5]),
+    ...[-1,1].map(side=>limb('C',[-2.8,12.3,side*1.35],[-2.8,15.7,side*1.35],0.027,0.027))], 'gear',[-1.8,17,0]),
   basket: (): Part[] => [disc('w', [-3, 15.5, 0], 2.2, 5, UP, 8), ball('M', [-3, 18.2, 0], [1.6, 0.8, 1.6], 6)],
 };
 
@@ -508,100 +553,33 @@ const armed = (body: Part[], ...gear: (Gear | Part[])[]): Part[] => [
 
 /** Foot soldier with a weapon (hands follow the weapon) and optionally shield/back. */
 function soldier(o: Foot, w: Gear, ...extra: Part[][]): Part[] {
+  const leftShoulder: Vec3 = [0,16.6,-2.5], leftHand = w.left ?? LEFT;
+  const coupled=w.coupled??!!w.left;
+  let shield = false;
   const gear = extra.flat().map((p) => p.pos[2] < -3.8 && p.pos[1] < 18
-    ? jointed([p], 'arm', w.left ? 0 : -1, [0, 16.6, -3.4])[0] : p);
-  return armed(foot(o, w), jointed(w.parts, 'arm', w.left ? 0 : 1, [0, 16.6, 3.4]), gear);
+    ? (shield=true, { ...p, joint: { kind:'arm' as const, side:coupled ? 0 : -1, pivot:leftShoulder,
+      elbow:elbowOf(leftShoulder,leftHand),hand:leftHand,grip:coupled ? w.right : leftHand,held:true,segment:'hand' as const,attack:'guard' as const } }) : p);
+  const bow=w.attack==='bowHold';
+  const shoulder: Vec3 = bow?leftShoulder:[0, 16.6, 2.5], hand = (bow?w.left:w.right) ?? RIGHT;
+  const weapon = jointed(w.parts, 'arm', bow?-1:coupled ? 0 : 1, shoulder).map(p => ({ ...p,
+    joint: { ...p.joint!, elbow: elbowOf(shoulder, hand), hand, held: true, segment: 'hand' as const,attack:w.attack,aim:w.aim,tool:w.tool,
+      partner:coupled?{pivot:leftShoulder,elbow:elbowOf(leftShoulder,leftHand),hand:leftHand}:undefined } }));
+  const body = foot(o,w).map(p => shield && p.joint?.kind==='arm' && p.joint.pivot[2]<0
+    ? { ...p, joint: { ...p.joint, held:true,attack:'guard' as const } } : p);
+  return armed(body, weapon, gear);
+}
+
+/** Shared rider/equipment attachment, including unique troops: no loose weapons left behind during a strike. */
+function mountedSoldier(o:Foot,w:Gear,horseOptions:Parameters<typeof horse>[0]={}):Part[] {
+  const seat:Vec3=[-0.6,3.6,0],bow=w.attack==='bowHold';
+  const hands:Hands={...w,right:add(w.right??RIGHT,seat),left:bow?add(w.left!,seat):[2.4,18,-2.4],coupled:false};
+  const shoulder:Vec3=[-0.6,20.2,bow?-2.5:2.5],hand=(bow?hands.left:hands.right)!;
+  const weapon=moved(w.parts,seat).map(p=>({...p,joint:{kind:'arm' as const,side:bow?-1:1,pivot:shoulder,
+    elbow:elbowOf(shoulder,hand),hand,held:true,segment:'hand' as const,attack:w.attack,aim:w.aim}}));
+  return [...horse(horseOptions),...rider(o,hands),...weapon];
 }
 
 // ---------------------------------------------------------------- Animals
-
-interface HorseOpts {
-  body?: string;
-  shade?: string;
-  caparison?: boolean;
-  armored?: boolean;
-  /** Horse armor (metal) over the body. */
-  barding?: boolean;
-}
-
-function horse(o: HorseOpts = {}): Part[] {
-  const b = o.body ?? 'b';
-  const d = o.shade ?? 'B';
-  const p: Part[] = [ball(b, [0, 11, 0], [7.5, 4, 3.3], 10)];
-  for (const x of [4.6, -4.6]) {
-    for (const z of [1.8, -1.8]) {
-      const knee: Vec3 = [x + (x > 0 ? -0.5 : 1.2), 5.5, z];
-      p.push(...jointed([ball(b, [x, 9.7, z], [1.45, 2.6, 1.2], 14),
-        rod(b, [x, 9.5, z], knee, 1.1, 0.65, 12), ball(b, knee, [0.7, 0.75, 0.7], 12),
-        rod(b, knee, [x + 0.4, 1.4, z], 0.6, 0.4, 12),
-        box('n', [x + 0.6, 0.6, z], [1.6, 1.2, 1.35])], 'leg', Math.sign(x * z), [x, 10, z]));
-    }
-  }
-  p.push(
-    rod(b, [4.8, 12, 0], [8.6, 18, 0], 2.3, 1.6),
-    rod(d, [4.2, 14.2, 0], [8, 20, 0], 0.8),
-    ball(b, [9.5, 18.4, 0], [2.15, 2.1, 1.4], 16, [0, 0, -25]),
-    ball(b, [11.1, 16.8, 0], [1.65, 1.1, 1.18], 14, [0, 0, -25]),
-    ...[-1, 1].flatMap((side) => [ball('k', [9.8, 19.1, side * 1.23], [0.2, 0.22, 0.12], 10),
-      ball('n', [12.1, 17.2, side * 0.8], [0.2, 0.16, 0.12], 8),
-      rod('l', [10.1, 18.7, side * 1.4], [11.6, 16.3, side * 1.1], 0.12, 0.12, 8)]),
-    rod(d, [9, 19.6, 0.7], [8.8, 21.4, 0.7], 0.45, 0.1, 4),
-    rod(d, [9, 19.6, -0.7], [8.8, 21.4, -0.7], 0.45, 0.1, 4),
-    rod(d, [-7, 12.5, 0], [-8.8, 6.5, 0], 1.1, 0.5),
-    rod('l', [9.4, 18.4, 1.3], [3, 18, 2.6], 0.15, 0.15, 3),
-    rod('l', [9.4, 18.4, -1.3], [3, 18, -2.6], 0.15, 0.15, 3),
-  );
-  if (o.caparison) p.push(ball('t', [-0.2, 10.6, 0], [7.9, 4.2, 3.7], 10), box('y', [-0.5, 14.6, 0], [5, 0.6, 3]));
-  else if (o.barding) p.push(ball('M', [0, 11.4, 0], [7.8, 3.9, 3.6], 10), box('t', [-0.5, 14.8, 0], [5.4, 1, 7.4]));
-  else p.push(box('t', [-0.5, 14.8, 0], [5.4, 1, 7.4]), box('y', [-0.5, 15.3, 0], [5.6, 0.2, 7.5]));
-  if (o.armored) p.push(box('m', [10.8, 18.4, 0], [4, 1.4, 2.6], [0, 0, -32]));
-  return p;
-}
-
-function camel(): Part[] {
-  const p: Part[] = [ball('y', [0, 12.5, 0], [7, 3.6, 3.2], 10), ball('y', [-0.5, 15.6, 0], [3.6, 3, 2.6], 8)];
-  for (const x of [4.4, -4.4]) for (const z of [1.6, -1.6]) p.push(...jointed([
-    rod('Y', [x, 10, z], [x + 0.3, 1.2, z], 0.95, 0.6), box('W', [x + 0.4, 0.6, z], [1.8, 1.2, 1.4]),
-  ], 'leg', Math.sign(x * z), [x, 10, z]));
-  p.push(
-    rod('y', [5, 13, 0], [9, 15.5, 0], 1.6, 1.3),
-    rod('y', [9, 15.5, 0], [10, 20, 0], 1.3, 1.1),
-    ball('y', [11.4, 20.6, 0], [2, 1.15, 1.2], 14),
-    rod('Y', [-6.6, 13, 0], [-7.6, 8, 0], 0.6, 0.3, 4),
-    box('t', [-0.5, 13.2, 3.7], [4.2, 5, 1.6]),
-    box('t', [-0.5, 13.2, -3.7], [4.2, 5, 1.6]),
-    box('y', [-0.5, 13.8, 4.6], [4.3, 0.6, 0.3]),
-    box('y', [-0.5, 13.8, -4.6], [4.3, 0.6, 0.3]),
-    box('c', [-0.5, 18.9, 0], [4.2, 2, 3.6]),
-    box('l', [-0.5, 19.9, 0], [3, 0.4, 3.8]),
-  );
-  return p;
-}
-
-function elephant(): Part[] {
-  const p: Part[] = [ball('e', [-0.5, 13, 0], [8, 5.5, 4.6], 10)];
-  for (const x of [4.6, -5]) for (const z of [2.4, -2.4]) p.push(...jointed([
-    disc('e', [x, 4.6, z], 1.9, 9.2, UP, 16), disc('c', [x + 0.4, 0.4, z], 1.7, 0.8, UP, 16),
-  ], 'leg', Math.sign(x * z), [x, 9, z]));
-  p.push(
-    ball('e', [7, 15.5, 0], [3.4, 3.8, 3.2], 8),
-    ball('E', [5.6, 16, 3.3], [2.2, 3, 0.6], 6),
-    ball('E', [5.6, 16, -3.3], [2.2, 3, 0.6], 6),
-    rod('e', [9.4, 14, 0], [10.8, 9, 0], 1.3, 1),
-    rod('e', [10.8, 9, 0], [11.4, 4, 0], 1, 0.8),
-    rod('e', [11.4, 4, 0], [12.6, 2.4, 0], 0.8, 0.6),
-    rod('x', [9, 12.4, 1.4], [12.2, 11, 1.8], 0.45, 0.15, 4),
-    rod('x', [9, 12.4, -1.4], [12.2, 11, -1.8], 0.45, 0.15, 4),
-    box('k', [9.2, 17, 1.8], [0.5, 0.6, 0.4]),
-    box('k', [9.2, 17, -1.8], [0.5, 0.6, 0.4]),
-    rod('E', [-8.4, 14, 0], [-9.4, 8, 0], 0.6, 0.3, 4),
-    box('T', [-1.6, 18.6, 0], [8, 1.2, 8.6]),
-    box('t', [-1.6, 21, 0], [6.6, 3.6, 6]),
-    box('y', [-1.6, 22.9, 0], [6.8, 0.5, 6.2]),
-    box('y', [-1.6, 18, 0], [8.2, 0.4, 8.8]),
-  );
-  return p;
-}
 
 function wheel(rim: string, hub: string, pos: Vec3, r: number, w = 0.7): Part[] {
   return jointed([disc(rim, pos, r, w, [90, 0, 0], 16), disc(hub, pos, r * 0.3, w + 0.4, [90, 0, 0], 12),
@@ -631,16 +609,16 @@ function banner(pos: Vec3, len = 14): Part[] {
 
 /** Wooden hull: ellipsoid, flattened on top by the deck. */
 function hull(len: number, width: number, height: number, wood = 'w', deck = 'W', y0 = 1.6): Part[] {
-  return [ball(wood, [0, y0, 0], [len, height, width], 12), box(deck, [0, y0 + height * 0.79, 0], [len * 1.45, 0.6, width * 1.15])];
+  return shipHull(len,width,height,wood,deck,y0);
 }
 
 /** Square sail across the ship (mast at x). */
 function squareSail(x: number, y: number, h: number, w: number, c = 't'): Part[] {
-  return [box(c, [x + 0.6, y, 0], [0.5, h, w]), rod('W', [x + 0.5, y + h / 2 + 0.2, -w / 2 - 0.4], [x + 0.5, y + h / 2 + 0.2, w / 2 + 0.4], 0.3)];
+  return shipSail(x,y,h,w,c);
 }
 
 function oars(xs: number[], y: number, z: number, reach = 6.5): Part[] {
-  return xs.flatMap((x) => [rod('w', [x, y, z], [x - 1.6, -0.5, z + reach], 0.35), rod('w', [x, y, -z], [x - 1.6, -0.5, -z - reach], 0.35)]);
+  return shipOars(xs,y,z,reach);
 }
 
 function shieldRow(xs: number[], y: number, z: number, boss: string): Part[] {
@@ -673,13 +651,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
   worker: () => soldier({ head: 'cap', body: 'tunic', legs: 'C' }, WEAPONS.pick()),
   terrace_builder: () => soldier({ head: 'straw', body: 'bare', legs: 's' }, WEAPONS.hoe(), SHIELDS.basket()),
   scout: () => soldier({ head: 'scout', body: 'tunic', legs: 'l' }, WEAPONS.spyglass(), SHIELDS.pack()),
-  bandeirante: () => [
-    ...foot({ head: 'brim', body: 'coat', legs: 'l' }, { right: [2.4, 11.8, R] }),
-    ...SHIELDS.pack(),
-    rod('n', [-3.6, 7, -2], [-2.4, 24, 2.6], 0.35),
-    rod('w', [-3.6, 7, -2], [-3.4, 10, -1.3], 0.7),
-    box('m', [3.4, 9.4, R], [0.4, 4.4, 0.8], [0, 0, -15]),
-  ],
+  bandeirante: () => soldier({head:'brim',body:'coat',legs:'l'},WEAPONS.musket(),SHIELDS.pack()),
   missionary: () => [
     ...foot({ head: 'monk', body: 'robe', legs: 'B', long: true }, { right: WEAPONS.staff().right, left: [2.6, 13, -2.2] }),
     ...WEAPONS.staff().parts,
@@ -692,10 +664,10 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
   warrior: () => soldier({ head: 'band', body: 'bare', legs: 's' }, WEAPONS.club()),
   jaguar: () => [
     ...soldier({ head: 'jaguar', body: 'bare', legs: 's' }, WEAPONS.macuahuitl()),
-    box('y', [0, 10, 0], [4, 3.4, 6]),
-    box('k', [2, 10.6, 1.2], [0.2, 0.6, 0.6]),
-    box('k', [2, 9.4, -1.4], [0.2, 0.6, 0.6]),
-    box('t', [-2.1, 13.6, 0], [0.6, 8, 5.4]),
+    loft('y',[0,0,0],[{y:8.3,rx:1.2,rz:1.85},{y:9.4,rx:1.4,rz:2.05},{y:10.7,rx:1.3,rz:1.95}],28,'cloth'),
+    ...[-1,1].map(side=>ball('h',[1.3,9.3,side*0.8],[0.045,0.21,0.26],12)),
+    ...attached([loft('t',[-1.85,0,0],[{y:9,x:-0.35,rx:0.14,rz:2.45},{y:13,rx:0.15,rz:2.2},
+      {y:17.2,x:0.2,rx:0.1,rz:1.65}],28,'cloth')],'cloth',[-1.6,17,0]),
   ],
   spearman: () => soldier({ head: 'round', body: 'tunic', legs: 's' }, WEAPONS.spear(), SHIELDS.round()),
   hoplite: () => soldier({ head: 'crest', body: 'tunic', legs: 'y' }, WEAPONS.spear(30), SHIELDS.aspis()),
@@ -705,26 +677,24 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
   ],
   swordsman: () => soldier({ head: 'nasal', body: 'chain', legs: 'h' }, WEAPONS.sword(), SHIELDS.heater()),
   legionary: () => [
-    ...soldier({ head: 'galea', body: 'chain', legs: 's' }, WEAPONS.gladius(), SHIELDS.scutum()),
-    box('m', [0, 14.4, 0], [3.9, 0.6, 5.7]),
-    box('m', [0, 12.8, 0], [3.9, 0.6, 5.7]),
+    ...soldier({ head:'galea',body:'chain',legs:'s' },WEAPONS.gladius(),SHIELDS.scutum()),
+    ...[12.4,13.2,14,14.8].map(y=>loft('m',[0,0,0],[{y,rx:1.55,rz:2.05},{y:y+0.38,rx:1.62,rz:2.1}],32)),
   ],
   // Zulu iklwa warrior: tall oval cowhide shield (team color with light patches), short broad-bladed spear
   iklwa: () => [
-    ...foot({ head: 'band', body: 'bare', legs: 's' }, { right: [2.4, 12.6, R], left: [1.6, 12.6, -3.9] }),
-    ball('t', [1.9, 13, -5], [3.4, 8.4, 0.7], 10),
-    ball('x', [2.3, 15.6, -5.5], [1.2, 1.6, 0.3], 6),
-    ball('x', [1.5, 10.4, -5.5], [1.4, 1.2, 0.3], 6),
-    rod('W', [1.9, 4.6, -5.6], [1.9, 21.4, -5.6], 0.35),
-    rod('W', [1.6, 8, R], [3, 19, R], 0.45),
-    rod('m', [3, 19, R], [3.5, 24.5, R], 1.1, 0.05, 4),
-    disc('c', [0, 10.4, 0], 3.2, 1, [0, 0, 0], 8),
+    ...soldier({head:'band',body:'bare',legs:'s'}, {right:[2.4,12.6,R],left:[1.6,12.6,-3.9],coupled:false,attack:'thrust',
+      parts:weaponParts([rod('W',[1.6,8,R],[3,19,R],0.27,0.22,16),
+        loft('m',[3,19,R],[{y:0,rx:0.2,rz:0.13},{y:0.6,rx:0.8,rz:0.12},{y:2.2,rx:0.65,rz:0.1},{y:4.7,rx:0.01,rz:0.01}],16)], [2.4,12.6,R])},SHIELDS.hide()),
+    loft('l',[0,0,0],[{y:9.3,rx:1.25,rz:1.9},{y:10.3,rx:1.35,rz:2.05}],24,'cloth'),
   ],
-  almogavar: () => [...soldier({ head: 'leather', body: 'tunic', legs: 's' }, WEAPONS.javelins()), rod('l', [1.85, 17, -2.6], [1.85, 11.6, 2.6], 0.35)],
+  almogavar: () => [...soldier({head:'leather',body:'tunic',legs:'s'},WEAPONS.javelins()),
+    ...attached([rod('W',[-2.2,5,0.4],[-3.3,25.5,-0.5],0.2,0.17,16),
+      rod('m',[-3.3,25.5,-0.5],[-3.4,28,-0.6],0.5,0.015,12)],'gear',[-2,17,0]),
+    rod('l',[1.6,17,-1.7],[1.5,11.6,1.8],0.12,0.12,12)],
   pikeman: () => soldier({ head: 'morion', body: 'plate', legs: 't' }, WEAPONS.pike()),
   samurai: () => soldier({ head: 'kabuto', body: 'lamellar', legs: 'T' }, WEAPONS.katana()),
   musketeer: () => [...soldier({ head: 'feather', body: 'coat', legs: 'h' }, WEAPONS.musket()), rod('c', [1.85, 17, 2.4], [1.85, 10.8, -2.6], 0.4)],
-  janissary: () => [...soldier({ head: 'bork', body: 'coat', legs: 'c', long: true }, WEAPONS.musket()), box('y', [0, 11.4, 0], [4.1, 1, 6.1])],
+  janissary: () => [...soldier({ head: 'bork', body: 'coat', legs: 'c', long: true }, WEAPONS.musket()), loft('y',[0,0,0],[{y:11.35,rx:1.45,rz:1.99},{y:11.8,rx:1.45,rz:1.99}],32)],
   arquebusier: () => soldier({ head: 'morion', body: 'gambeson', legs: 'h' }, WEAPONS.arquebus()),
   rifleman: () => [
     ...soldier({ head: 'shako', body: 'coat', legs: 'c' }, WEAPONS.rifle()),
@@ -732,19 +702,7 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     rod('x', [1.85, 17, -2.4], [1.85, 11.8, 2.4], 0.3),
   ],
   infantry: () => soldier({ head: 'steel', body: 'coat', legs: 'g' }, WEAPONS.carbine(), SHIELDS.pack('g')),
-  flak: () => [
-    box('G', [0, 2.8, 0], [14, 1.6, 10]),
-    ...wheel('n', 'G', [-4.5, 1.4, 5.3], 1.4),
-    ...wheel('n', 'G', [4.5, 1.4, 5.3], 1.4),
-    ...wheel('n', 'G', [-4.5, 1.4, -5.3], 1.4),
-    ...wheel('n', 'G', [4.5, 1.4, -5.3], 1.4),
-    disc('g', [0, 4.2, 0], 3.6, 1.2, UP, 10),
-    box('t', [0, 6.4, 0], [6, 3.4, 6]),
-    box('c', [2.9, 6.8, 0], [0.4, 1.4, 2.6]),
-    rod('n', [1, 7.6, 1.3], [8, 17, 1.3], 0.5),
-    rod('n', [1, 7.6, -1.3], [8, 17, -1.3], 0.5),
-    box('g', [-1.6, 8.6, 0], [2, 1.2, 3]),
-  ],
+  flak: () => trackedVehicle(true),
 
   // Ranged
   archer: () => soldier({ head: 'hood', body: 'tunic', legs: 'h' }, WEAPONS.bow(), SHIELDS.quiver()),
@@ -752,54 +710,29 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
   crossbowman: () => soldier({ head: 'kettle', body: 'gambeson', legs: 'h' }, WEAPONS.crossbow()),
 
   // Mounted
-  horseman: () => [
-    ...horse(),
-    ...rider({ head: 'bare', body: 'tunic', legs: 's' }, { right: [1.6, 18.6, 3.8] }),
-    rod('w', [1.2, 9, 3.9], [2, 31, 3.9], 0.45),
-    rod('m', [2, 31, 3.9], [2.1, 34, 3.9], 0.85, 0.05, 4),
-  ],
-  horse_archer: () => {
-    const bow = moved(WEAPONS.bow().parts, [-1.6, 5.8, 0]);
-    return [...horse({ body: 'y', shade: 'Y' }), ...rider({ head: 'fur', body: 'tunic', legs: 'h' }, { right: [1.4, 19.2, R], left: [1.4, 19.2, R - 1] }), ...bow];
+  horseman: () => mountedSoldier({head:'bare',body:'tunic',legs:'s'},WEAPONS.spear()),
+  horse_archer: () => mountedSoldier({head:'fur',body:'tunic',legs:'h'},WEAPONS.bow(),{body:'y',shade:'Y'}),
+  chariot: () => {
+    const w=WEAPONS.spear(29),seat:Vec3=[-5.4,5.4,0];
+    return [...scaled(horse({draft:true}),0.8,[7,0,0]),
+      box('W',[-5,5.1,0],[5.3,0.6,6.6]),
+      box('t',[-2.5,7.3,0],[0.45,4.2,6.8]),
+      ...[-1,1].flatMap(side=>[box('t',[-5,7.3,side*3.2],[5,4.2,0.4]),
+        rod('y',[-7.5,9.5,side*3.3],[-2.3,9.5,side*3.3],0.15,0.15,16),
+        ...wheel('W','y',[-5.4,3.6,side*3.8],3.6),
+        rod('W',[-2.6,5.6,side*2],[6,9,side*1.6],0.23,0.23,16)]),
+      rod('y',[-2.3,9.5,-3.3],[-2.3,9.5,3.3],0.15,0.15,16),
+      ...moved(soldier({head:'round',body:'tunic',legs:'s'},w),seat)];
   },
-  chariot: () => [
-    ...scaled(horse(), 0.8, [7, 0, 0]),
-    box('t', [-5, 7.4, 0], [5, 4.6, 6.4]),
-    box('y', [-5, 9.8, 0], [5.2, 0.5, 6.6]),
-    ...wheel('W', 'y', [-5.4, 3.6, 3.8], 3.6),
-    ...wheel('W', 'y', [-5.4, 3.6, -3.8], 3.6),
-    rod('W', [-2.6, 5.6, 0], [5.5, 9, 0], 0.4),
-    ...moved(foot({ head: 'round', body: 'tunic', legs: 's' }, { right: [1.6, 12.5, 3.6], left: [3, 12, -2] }), [-5.4, 5.4, 0]),
-    rod('w', [-3.8, 8, 3.6], [-3.2, 34, 3.6], 0.4),
-    rod('m', [-3.2, 34, 3.6], [-3.1, 36.4, 3.6], 0.75, 0.05, 4),
-  ],
-  knight: () => [
-    ...horse({ caparison: true, armored: true }),
-    ...rider({ head: 'greathelm', body: 'plate', legs: 'M' }, { right: [1.2, 18, 3.6], left: [2, 18, -3] }),
-    ...moved(SHIELDS.heater(), [-1.4, 6, 0.6]),
-    rod('w', [-5.5, 15.4, 3.9], [14, 23.8, 3.9], 0.5),
-    rod('m', [14, 23.8, 3.9], [16.4, 24.9, 3.9], 0.7, 0.05, 4),
-    box('t', [11.6, 24.4, 3.9], [3, 1.8, 0.2], [0, 0, 24]),
-  ],
-  gendarme: () => [
-    ...horse({ body: 'B', shade: 'h', armored: true, barding: true }),
-    ...rider({ head: 'plume', body: 'plate', legs: 'M' }, { right: [1.2, 18, 3.6] }),
-    rod('w', [-5.5, 15.4, 3.9], [14, 23.8, 3.9], 0.5),
-    rod('m', [14, 23.8, 3.9], [16.4, 24.9, 3.9], 0.7, 0.05, 4),
-  ],
-  cavalry: () => [
-    ...horse({ body: 'B', shade: 'h' }),
-    ...rider({ head: 'kepi', body: 'coat', legs: 'c' }, { right: [2, 22.6, 3.8] }),
-    rod('y', [2, 22, 3.8], [2.2, 23.6, 3.8], 0.4),
-    rod('m', [2.2, 23.6, 3.8], [5.6, 30.6, 3.8], 0.35, 0.2, 4),
-    disc('y', [2.2, 23.6, 3.8], 0.8, 0.3, [0, 0, -25]),
-  ],
-  war_elephant: () => [
-    ...elephant(),
-    ...upper({ head: 'round', body: 'tunic' }, [-1.6, 9.4, 0], { right: [0.6, 22.6, 3.6], left: [0.2, 21.6, -3.2] }),
-    rod('w', [0.4, 18, 3.7], [1, 37, 3.7], 0.4),
-    rod('m', [1, 37, 3.7], [1.1, 39.4, 3.7], 0.75, 0.05, 4),
-  ],
+  knight: () => mountedSoldier({head:'greathelm',body:'plate',legs:'M'},WEAPONS.spear(),{caparison:true,armored:true}),
+  gendarme: () => mountedSoldier({head:'plume',body:'plate',legs:'M'},WEAPONS.spear(),{body:'B',shade:'h',armored:true,barding:true}),
+  cavalry: () => mountedSoldier({head:'kepi',body:'coat',legs:'c'},WEAPONS.sword(),{body:'B',shade:'h'}),
+  war_elephant: () => {
+    const w=WEAPONS.spear(27),seat:Vec3=[-1.6,9.4,0],hand=add(w.right!,seat),shoulder:Vec3=[-1.6,26,2.5];
+    return [...elephant(),...upper({head:'round',body:'tunic'},seat,{right:hand,left:[0.2,21.6,-3.2],coupled:false,attack:'thrust'}),
+      ...moved(w.parts,seat).map(p=>({...p,joint:{kind:'arm' as const,side:1,pivot:shoulder,elbow:elbowOf(shoulder,hand),
+        hand,held:true,segment:'hand' as const,attack:'thrust' as const}}))];
+  },
 
   // Siege and guns
   catapult: () => [
@@ -813,9 +746,9 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     rod('W', [-0.5, 4, -3], [1.6, 11, -2.6], 0.6),
     rod('W', [3.5, 4, -3], [1.6, 11, -2.6], 0.6),
     box('w', [1.6, 11, 0], [1.2, 1.2, 6]),
-    rod('w', [-4.6, 4.6, 0], [6.4, 15.4, 0], 0.7),
-    ball('W', [6.9, 16, 0], [1.7, 0.8, 1.7], 6),
-    ball('M', [6.9, 16.8, 0], [1, 0.8, 1], 6),
+    {...rod('w', [-4.6,4.6,0], [6.4,15.4,0],0.7),motion:{kind:'lever',pivot:[1.6,11,0],amount:-1.1}},
+    {...ball('W',[6.9,16,0],[1.7,0.8,1.7],16),motion:{kind:'lever',pivot:[1.6,11,0],amount:-1.1}},
+    {...ball('M',[6.9,16.8,0],[1,0.8,1],16),motion:{kind:'lever',pivot:[1.6,11,0],amount:-1.1}},
     rod('c', [-2, 7.2, 0], [-1, 4.4, 0], 0.2, 0.2, 3),
     ...banner([-7.6, 4.2, -2.4], 13),
   ],
@@ -830,15 +763,15 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     rod('W', [-4, 3, -3.2], [0, 17, -2.4], 0.6),
     rod('W', [4, 3, -3.2], [0, 17, -2.4], 0.6),
     rod('n', [0, 17, -2.8], [0, 17, 2.8], 0.4),
-    rod('w', [-10, 24, 0], [5, 12.6, 0], 0.6),
-    box('n', [5.4, 9, 0], [4, 4, 4]),
-    rod('n', [5, 12.6, 0], [5.4, 11, 0], 0.25, 0.25, 3),
-    rod('c', [-10, 24, 0], [-10.2, 19, 0], 0.15, 0.15, 3),
-    ball('M', [-10.2, 18.4, 0], [0.9, 0.9, 0.9], 6),
+    {...rod('w', [-10, 24, 0], [5, 12.6, 0], 0.6),motion:{kind:'lever',pivot:[0,17,0],amount:-1.1}},
+    {...box('n', [5.4, 9, 0], [4, 4, 4]),motion:{kind:'lever',pivot:[0,17,0],amount:-1.1}},
+    {...rod('n', [5, 12.6, 0], [5.4, 11, 0], 0.25, 0.25, 3),motion:{kind:'lever',pivot:[0,17,0],amount:-1.1}},
+    {...rod('c', [-10, 24, 0], [-10.2, 19, 0], 0.15, 0.15, 3),motion:{kind:'lever',pivot:[0,17,0],amount:-1.1}},
+    {...ball('M', [-10.2, 18.4, 0], [0.9, 0.9, 0.9], 6),motion:{kind:'lever',pivot:[0,17,0],amount:-1.1}},
     ...banner([7.2, 3, -3.2], 12),
   ],
   cannon: () => [
-    rod('n', [-3, 5.6, 0], [8.6, 8.6, 0], 1.55, 1),
+    ...gunBarrel([-3,5.6,0],[8.6,8.6,0],1,2.7),
     ball('n', [-3.2, 5.5, 0], [1.4, 1.4, 1.4], 6),
     disc('n', [8.3, 8.5, 0], 1.3, 0.8, [0, 0, -76]),
     box('w', [-2, 4, 0], [7, 2, 3]),
@@ -851,25 +784,14 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
     box('G', [-1.2, 4.2, 0], [7, 2.2, 3.4]),
     rod('G', [-3, 3.6, 1.2], [-11, 0.6, 3], 0.7),
     rod('G', [-3, 3.6, -1.2], [-11, 0.6, -3], 0.7),
-    rod('g', [-2, 5.8, 0], [12.4, 10.6, 0], 1.1, 0.7),
+    ...gunBarrel([-2,5.8,0],[12.4,10.6,0],0.7,2.7),
     rod('g', [-2.6, 5.4, 0], [3, 7.4, 0], 1.6, 1.4),
     box('t', [1.6, 6.4, 0], [0.6, 5.2, 7.6]),
     box('c', [1.95, 7.2, 1.6], [0.3, 1.2, 2]),
     ...wheel('h', 'g', [0, 3.6, 3], 3.6, 1),
     ...wheel('h', 'g', [0, 3.6, -3], 3.6, 1),
   ],
-  tank: () => [
-    box('n', [0, 2.4, 4.4], [18, 3.8, 2.4]),
-    box('n', [0, 2.4, -4.4], [18, 3.8, 2.4]),
-    ...[-6, -3, 0, 3, 6].flatMap((x) => [...wheel('n', 'M', [x, 2.2, 5.7], 1.3, 0.4), ...wheel('n', 'M', [x, 2.2, -5.7], 1.3, 0.4)]),
-    box('t', [-0.5, 5, 0], [16, 3, 8.4]),
-    box('t', [8, 4.4, 0], [3, 2.6, 8.4], [0, 0, -35]),
-    box('g', [-0.5, 6.6, 0], [16.2, 0.3, 8.6]),
-    ball('t', [-1, 8.2, 0], [4.6, 2.2, 3.9], 10),
-    disc('g', [-2.4, 10.4, 1.4], 1, 0.5, UP, 6),
-    rod('n', [2, 8.4, 0], [13.6, 8.8, 0], 0.6),
-    disc('n', [13.4, 8.8, 0], 0.8, 1.2, [0, 0, -88]),
-  ],
+  tank: () => trackedVehicle(),
 
   // Ships
   galley: () => [
@@ -957,62 +879,10 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
       box('t', [x - 1.2, 27, 0], [2.4, 1.2, 0.2]),
     ]),
   ],
-  ironclad: () => [
-    ball('n', [0, 1, 0], [17, 3, 5], 12),
-    box('t', [0, 3.6, 0], [26, 0.6, 7.6]),
-    box('M', [0, 5.4, 0], [12, 3, 7]),
-    box('m', [0, 7, 0], [11, 0.4, 6]),
-    ...[-4, 0, 4].flatMap((x) => [box('k', [x, 5.4, 3.55], [1, 0.9, 0.2]), box('k', [x, 5.4, -3.55], [1, 0.9, 0.2])]),
-    disc('t', [1, 10, 0], 1.3, 6, UP, 8),
-    disc('k', [1, 13.1, 0], 1.3, 0.3, UP, 8),
-    ball('M', [0, 15.4, 0], [1.6, 1.2, 1.6], 6),
-    ball('M', [-1.6, 17.2, 0], [2, 1.4, 2], 6),
-    rod('W', [-11, 4, 0], [-11, 12, 0], 0.3),
-    box('t', [-12.4, 11, 0], [2.8, 1.8, 0.2]),
-  ],
-  destroyer: () => [
-    ball('M', [0, 1, 0], [19, 3, 4.2], 12),
-    box('m', [0, 3.5, 0], [30, 0.5, 6.2]),
-    box('t', [0, 2.6, 0], [30, 0.6, 6.6]),
-    box('M', [-1, 5.4, 0], [9, 3, 5]),
-    box('M', [2.4, 8.2, 0], [3.4, 2.6, 4]),
-    box('k', [4.1, 8.6, 0], [0.2, 0.6, 3]),
-    rod('n', [1.4, 9, 0], [1.4, 15.6, 0], 0.3),
-    rod('n', [1.4, 13.6, -2], [1.4, 13.6, 2], 0.2, 0.2, 3),
-    disc('t', [-3.2, 8.6, 0], 1.1, 3.4, UP, 8),
-    disc('t', [-5.8, 8.2, 0], 1.1, 2.6, UP, 8),
-    box('n', [9, 4.6, 0], [3, 1.8, 3]),
-    rod('n', [10, 4.8, 0], [14.6, 5.4, 0], 0.3),
-    box('n', [-10, 4.6, 0], [3, 1.8, 3]),
-    rod('n', [-11, 4.8, 0], [-15.4, 5.4, 0], 0.3),
-  ],
-  transport: () => [
-    ball('t', [0, 1.2, 0], [18, 3.4, 5.4], 12),
-    box('x', [0, 4, 0], [27, 0.6, 7.4]),
-    box('x', [-11, 7, 0], [5, 4.4, 7]),
-    box('c', [-11, 9.4, 0], [5.2, 0.4, 7.2]),
-    ...[-2, 0, 2].map((z) => box('k', [-8.4, 8, z], [0.2, 0.8, 1])),
-    disc('n', [-12, 11.6, 0], 1.2, 4, UP, 8),
-    disc('t', [-12, 12.6, 0], 1.25, 1, UP, 8),
-    box('C', [0, 5.6, 1.8], [3.4, 2.6, 3]),
-    box('C', [4.4, 5.6, -1.6], [3.4, 2.6, 3]),
-    box('c', [0, 7, 1.8], [3.5, 0.3, 3.1]),
-    rod('W', [7, 4, 0], [7, 14, 0], 0.4),
-    rod('W', [7, 14, 0], [13, 10, 0], 0.3),
-    rod('c', [13, 10, 0], [13, 7, 0], 0.15, 0.15, 3),
-  ],
-  carrier: () => [
-    ball('n', [0, 1.2, 0], [20, 3.4, 5.6], 12),
-    box('M', [0, 4.8, 0], [36, 0.8, 9.6]),
-    ...[-12, -6, 0, 6].map((x) => box('x', [x, 5.25, -1], [2.4, 0.1, 0.5])),
-    box('t', [0, 3.6, 0], [34, 0.6, 9]),
-    box('M', [7, 8.4, 4], [5, 6.4, 2.2]),
-    box('k', [9.55, 10, 4], [0.2, 0.8, 1.8]),
-    rod('n', [6.4, 11.6, 4], [6.4, 15.6, 4], 0.3),
-    box('t', [-9, 5.8, -1.6], [5, 0.8, 0.9]),
-    box('t', [-8.6, 5.8, -1.6], [1.4, 0.4, 5.4]),
-    box('t', [-11, 6.2, -1.6], [0.8, 1, 0.3]),
-  ],
+  ironclad: () => modernShip('ironclad'),
+  destroyer: () => modernShip('destroyer'),
+  transport: () => modernShip('transport'),
+  carrier: () => modernShip('carrier'),
 
   // Aircraft (hover above the tile)
   fighter: () =>
@@ -1025,7 +895,8 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
         box('T', [-6.4, 1.4, 0], [2, 2.6, 0.4]),
         box('T', [-6.4, 0.1, 0], [1.6, 0.4, 6]),
         ball('c', [1.6, 1.2, 0], [1.6, 0.9, 0.9], 6),
-        box('x', [1, -0.1, 6], [2.4, 0.1, 1.2]),
+        box('x', [1,-0.1,6], [2.4,0.1,1.2]),
+        ...[-1,1].map(side=>muzzle(rod('n',[2.2,0,side*3.4],[6,0,side*3.4],0.1,0.08,16),[6,0,side*3.4],[1,0,0],0.6,true)),
         box('x', [1, -0.1, -6], [2.4, 0.1, 1.2]),
       ],
       [0, AIR_LIFT, 0],
@@ -1043,7 +914,8 @@ const FIGURE_PARTS: Record<string, () => Part[]> = {
           ...propeller([4.8, -0.6, -z], 1.8),
         ]),
         box('T', [-9.4, 2, 0], [2.6, 3.4, 0.4]),
-        box('T', [-9.4, 0.3, 0], [2.2, 0.4, 9]),
+        box('T', [-9.4,0.3,0], [2.2,0.4,9]),
+        ...[-1,1].map(side=>({...ball('n',[0,-1.7,side*2],[1,0.45,0.45],20),motion:{kind:'projectile' as const,pivot:[0,-1.7,side*2] as Vec3,direction:[0,-1,0] as Vec3,amount:6}})),
       ],
       [0, AIR_LIFT + 1, 0],
     ),
@@ -1088,9 +960,12 @@ function costume(o: Outfit, long = false): Foot {
 }
 
 function cloak(c: UnitCulture): Part[] {
-  return [ball(c.medieval.cloth, [-1.95, 13.3, 0], [0.55, 4.5, 3.05], 16, [0, 0, -8]),
+  return attached([loft(c.medieval.cloth,[-2,0,0],[
+    {y:8.8,x:-0.6,rx:0.18,rz:3.1},{y:10.2,x:-0.45,rx:0.24,rz:3.0},
+    {y:12.0,x:-0.3,rx:0.26,rz:2.8},{y:14.5,rx:0.2,rz:2.5},{y:17.2,x:0.25,rx:0.12,rz:1.75},
+  ],32,'cloth'),
     ...[-1.8, -0.6, 0.6, 1.8].map((z) => rod('T', [-2.4, 16, z], [-2.7, 9.5, z * 1.3], 0.1, 0.16, 8)),
-    ball(c.trim, [0.6, 17.1, -2.3], [0.3, 0.3, 0.3], 10)];
+    ball(c.trim, [0.6, 17.1, -2.3], [0.3, 0.3, 0.3], 10)],'cloth',[-1.75,17.3,0]);
 }
 
 function cultureShield(c: UnitCulture, medieval: boolean): Part[] {
@@ -1122,13 +997,14 @@ function fieldGear(modern: boolean): Part[] {
 }
 
 function assaultRifle(): Gear {
-  return { right: [2.5, 13.2, 2.2], left: [5.4, 14.4, -0.5], parts: [
+  const right:Vec3=[2.5,13.2,2.2];
+  return { right, left: [5.4, 14.4, -0.5], attack:'firearm',aim:-0.15, parts: weaponParts(weaponDetails('rifle',[
     box('G', [3.4, 14, 0.8], [5.1, 0.85, 0.8], [0, 8, 10]),
     rod('n', [5.8, 14.4, 0.4], [9, 15, 0], 0.22, 0.18, 12),
     box('n', [3.2, 12.9, 0.8], [0.9, 1.6, 0.55], [0, 0, 12]),
     box('h', [0.7, 13.6, 1.2], [2, 0.85, 0.65], [0, 8, 10]),
     rod('n', [3.2, 15, 0.8], [4.3, 15.2, 0.65], 0.3, 0.3, 12),
-  ] };
+  ],right),right) };
 }
 
 /** Faction-specific construction for shared troops. Unique units retain their defining equipment. */
@@ -1167,11 +1043,8 @@ function dressedFigure(key: string, c: UnitCulture, era: number): Part[] {
       return p;
     }
     case 'horseman': case 'knight': case 'cavalry': {
-      const seat: Vec3 = [-0.6, 3.6, 0];
-      const w = key === 'horseman' ? WEAPONS.spear() : WEAPONS.sword();
-      const hands = { right: add(w.right ?? RIGHT, seat), left: add(LEFT, seat) };
-      return [...horse({ caparison: key === 'knight', armored: key === 'knight' }),
-        ...rider(clothes, hands), ...moved(w.parts, seat), ...moved(textile(c), seat)];
+      const w=key==='horseman'?WEAPONS.spear():WEAPONS.sword();
+      return [...mountedSoldier(clothes,w,{caparison:key==='knight',armored:key==='knight'}),...moved(textile(c),[-0.6,3.6,0])];
     }
     default: return equipmentDetails(key, FIGURE_PARTS[key](), c, era);
   }
@@ -1183,7 +1056,7 @@ function equipmentDetails(key: string, base: Part[], c: UnitCulture, era: number
     p.push(rod('n', [-4, 7.3, -2.2], [-4.3, 17, -2.2], 0.11, 0.06, 10),
       box('q', [-5, 7.3, 0], [2.6, 1.7, 3.5]),
       ...[-1, 1].map((side) => box('c', [5.4, 5.2, side * 4], [1, 0.7, 0.28])));
-    if (key === 'tank' && era >= 5) p.push(box(c.field, [-0.2, 9, 0], [7, 2.7, 6.3]),
+    if (key === 'tank' && era >= 5) p.push(box(c.field, [-4.8, 7.6, 0], [0.6, 1.2, 4.5]),
       ...[-1, 1].map((side) => box(c.field, [1.8, 9, side * 3.2], [5, 2, 0.6], [side * 18, 0, 0])),
       box('v', [1.6, 10.7, -1], [1.3, 0.45, 0.8]));
   } else if (/^(galley|war_galley|longship|caravel|frigate|east_indiaman|work_boat)$/.test(key)) {
@@ -1212,7 +1085,7 @@ export function unitFigure(key: string, style: FigureStyle = DEFAULT_FIGURE_STYL
   let f = cache.get(id);
   if (!f) {
     const culture = UNIT_CULTURES[look.people];
-    f = { key: id, parts: culture ? dressedFigure(k, culture, look.era) : FIGURE_PARTS[k](), shadow: shadowOf(k) };
+    f = { key: id, parts: shipDetails(k,culture ? dressedFigure(k, culture, look.era) : FIGURE_PARTS[k]()), shadow: shadowOf(k) };
     cache.set(id, f);
   }
   return f;

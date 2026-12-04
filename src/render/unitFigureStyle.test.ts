@@ -37,9 +37,9 @@ describe('unit cultures and periods', () => {
     expect(styles.get(3)?.people).toBeUndefined();
   });
 
-  it('all faction/period variants have valid materials, finite unit normals, player markings and safe sprite bounds', () => {
+  it.each(Object.keys(UNIT_CULTURES))('%s period variants have valid materials, finite unit normals, player markings and safe sprite bounds', (people) => {
     const seen = new Set<string>();
-    for (const people of Object.keys(UNIT_CULTURES)) for (const era of [0, 1, 2, 3, 4, 5]) for (const type of UNIT_TYPES) {
+    for (const era of [0, 1, 2, 3, 4, 5]) for (const type of UNIT_TYPES) {
       const fig = unitFigure(type.key, { people, era });
       if (seen.has(fig.key)) continue;
       seen.add(fig.key);

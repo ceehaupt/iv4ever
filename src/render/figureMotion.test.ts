@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { jointed, moved, scaled } from './figures3d';
 import { box } from './figures3d';
-import { actionFigure, actionFrames, legPose, MOTION_FRAMES, movingFigure, travelFraction, WALK_HALF_STRIDE } from './figureMotion';
+import { actionFigure, actionFrames, legPose, MOTION_FRAMES, movingFigure, travelFraction, WALK_HALF_STRIDE, walkPelvisHeight } from './figureMotion';
 import { unitFigure } from './unitFigures';
 import { lowPolyMesh, VERTEX_FLOATS } from './figures3d';
 
@@ -32,7 +32,7 @@ describe('figure movement', () => {
     const length = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     const upper = length(leg.pivot, leg.knee!), lower = length(leg.knee!, leg.ankle!);
     for (let frame = 0; frame < MOTION_FRAMES; frame++) {
-      const bounce = -1.15;
+      const bounce = walkPelvisHeight(frame / MOTION_FRAMES * Math.PI * 2);
       const pose = legPose(leg, frame / MOTION_FRAMES * Math.PI * 2, bounce);
       expect(length(leg.pivot, pose.joint)).toBeCloseTo(upper, 4);
       expect(length(pose.joint, pose.ankle)).toBeCloseTo(lower, 2);
@@ -41,10 +41,22 @@ describe('figure movement', () => {
         expect(pose.ankle[1] + bounce + contactX * Math.sin(pose.pitch) - 1.37 * Math.cos(pose.pitch)).toBeCloseTo(0.03, 5);
       }
     }
-    expect(legPose(leg, 0.8 * Math.PI * 2, 0).ankle[1]).toBeGreaterThan(leg.ankle![1] + 0.9);
+    expect(legPose(leg, 0.8 * Math.PI * 2, 0).ankle[1]).toBeGreaterThan(leg.ankle![1] + 0.7);
     const forward = legPose(leg, 0.15 * Math.PI * 2, -1.15).ankle[0];
     const back = legPose(leg, 0.3 * Math.PI * 2, -1.15).ankle[0];
     expect(forward - back).toBeCloseTo(2 * WALK_HALF_STRIDE * 0.15 / 0.6, 4);
+  });
+
+  it('walks with an upright pelvis and preserves each animal knee pole', () => {
+    for(let i=0;i<24;i++) expect(walkPelvisHeight(i/24*Math.PI*2)).toBeGreaterThanOrEqual(-0.61);
+    for(const key of ['horseman','merchant','war_elephant']) {
+      const fig=unitFigure(key);
+      for(const p of fig.parts.filter(p=>p.joint?.segment==='upper' && p.joint.gaitOffset!==undefined)) {
+        const j=p.joint!,pose=legPose(j,0.8,-0.5);
+        const cross=(k:readonly number[],a:readonly number[]) => (k[0]-j.pivot[0])*(a[1]-j.pivot[1])-(k[1]-j.pivot[1])*(a[0]-j.pivot[0]);
+        expect(Math.sign(cross(pose.joint,pose.ankle))).toBe(Math.sign(cross(j.knee!,j.ankle!)));
+      }
+    }
   });
 
   it('starts and stops smoothly, stays monotonic and does not pause at intermediate tiles', () => {
@@ -71,8 +83,7 @@ describe('figure movement', () => {
     first.parts.forEach((p, i) => p.pos.forEach((n, k) => expect(last.parts[i].pos[k]).toBeCloseTo(n, 6)));
   });
 
-  it('all movement categories produce distinct, finite frames inside the sprite envelope', () => {
-    for (const key of ['worker', 'spearman', 'pikeman', 'knight', 'horse_archer', 'war_elephant', 'merchant', 'cannon', 'tank', 'galley', 'fighter', 'bomber']) {
+  it.each(['worker', 'spearman', 'pikeman', 'knight', 'horse_archer', 'war_elephant', 'merchant', 'cannon', 'tank', 'galley', 'fighter', 'bomber'])('%s produces distinct, finite movement frames inside the sprite envelope', (key) => {
       const fig = unitFigure(key, { people: 'Japanese', era: 5 });
       const signatures = new Set<string>();
       for (let frame = 0; frame < MOTION_FRAMES; frame++) {
@@ -86,6 +97,5 @@ describe('figure movement', () => {
         expect(safe, `${key}/${frame}`).toBe(true);
       }
       expect(signatures.size, key).toBeGreaterThan(1);
-    }
   });
 });

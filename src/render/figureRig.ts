@@ -1,11 +1,16 @@
 import { actionFigure, actionFrames, type FigureAction } from './figureMotion';
-import { lowPolyMesh, VERTEX_FLOATS, type Figure, type Part } from './figures3d';
+import { lowPolyMesh, VERTEX_FLOATS, type Figure, type Part, type Vec3 } from './figures3d';
 
 /** Fits WebGL2's minimum vertex-uniform budget, including Pixi's transforms. */
 export const MAX_FIGURE_BONES = 40;
 export interface FigureRig {
+  readonly muzzles: readonly (NonNullable<Part['muzzle']> & {bone:number})[];
+  readonly projectiles:readonly (NonNullable<Part['projectile']>&{bone:number})[];
+  readonly ammunition:Float32Array;
+  readonly rotors:readonly {bone:number;pivot:Vec3}[];
   readonly data: Float32Array;
   readonly bones: Float32Array;
+  readonly blendBones: Float32Array;
   readonly boneCount: number;
   readonly clips: Record<FigureAction, Float32Array[]>;
   readonly rotations: Record<FigureAction, Float32Array[]>;
@@ -50,15 +55,17 @@ function transform(rest: Part, pose: Part): Float32Array {
 
 /** Compile once per encountered model. Keyframes contain bone transforms, never rendered images. */
 export function rigFigure(figure: Figure): FigureRig {
-  const actions: FigureAction[] = ['move', 'idle', 'attack'];
-  const poses = actions.map((action) => Array.from({ length: actionFrames(action) }, (_, f) => actionFigure(figure, f, action)));
+  const canWork=/^(worker|terrace_builder)(:|$)/.test(figure.key);
+  const actions: FigureAction[] = canWork ? ['move', 'idle', 'attack', 'work'] : ['move', 'idle', 'attack'];
+  const poses = actions.map((action) => Array.from({ length: actionFrames(action) }, (_, f) => actionFigure(figure, f, action,false)));
   const transforms: Float32Array[][] = [];
   const unique = new Map<string, number>();
   const assignments: number[] = [];
   for (let p = 0; p < figure.parts.length; p++) {
     const matrices = poses.flatMap((clip) => clip.map((pose) => transform(figure.parts[p], pose.parts[p])));
     // Parts on the same articulated segment share a bone, including weapon and clothing details.
-    const key = matrices.map((m) => Array.from(m, (v) => Math.round(v * 10000)).join(',')).join(';');
+    const rotor=figure.parts[p].joint?.kind==='propeller'?`:rotor:${figure.parts[p].joint!.pivot.join(',')}`:'';
+    const key = matrices.map((m) => Array.from(m, (v) => Math.round(v * 10000)).join(',')).join(';')+rotor;
     let bone = unique.get(key);
     if (bone === undefined) {
       bone = unique.size;
@@ -69,13 +76,41 @@ export function rigFigure(figure: Figure): FigureRig {
   }
   if (transforms.length > MAX_FIGURE_BONES) throw new Error(`Figure ${figure.key} needs ${transforms.length} bones`);
   const meshes = figure.parts.map((part) => lowPolyMesh({ ...figure, parts: [part] }));
+  const limbGroups = new Map<string, Partial<Record<'upper'|'lower',number>>>();
+  const limbKey = (part: Part): string => `${part.joint!.kind}:${part.joint!.pivot.join(',')}:${(part.joint!.elbow ?? part.joint!.knee)?.join(',')}`;
+  figure.parts.forEach((part,index)=>{
+    const joint=part.joint;
+    if(joint && (joint.segment==='upper'||joint.segment==='lower')) {
+      const key=limbKey(part), group=limbGroups.get(key) ?? {};
+      group[joint.segment]=assignments[index]; limbGroups.set(key,group);
+    }
+  });
   const vertices = meshes.reduce((n, mesh) => n + mesh.vertices, 0);
   const data = new Float32Array(vertices * VERTEX_FLOATS);
   const bones = new Float32Array(vertices);
+  const blendBones = new Float32Array(vertices*2);
+  const ammunition=new Float32Array(vertices);
   let at = 0;
   meshes.forEach((mesh, p) => {
     data.set(mesh.data, at * VERTEX_FLOATS);
     bones.fill(assignments[p], at, at + mesh.vertices);
+    if(figure.parts[p].ammunition) ammunition.fill(1,at,at+mesh.vertices);
+    const part=figure.parts[p], joint=part.joint;
+    if(joint && (joint.segment==='upper'||joint.segment==='lower') && !'mMnyY'.includes(part.color)) {
+      const other=limbGroups.get(limbKey(part))?.[joint.segment==='upper' ? 'lower' : 'upper'];
+      const bend=joint.elbow ?? joint.knee;
+      if(other!==undefined && bend) {
+        const end=joint.hand ?? joint.ankle!;
+        const direction=joint.segment==='upper' ? bend.map((v,k)=>v-joint.pivot[k]) : end.map((v,k)=>v-bend[k]);
+        const length=Math.hypot(...direction);
+        for(let v=0;v<mesh.vertices;v++) {
+          const offset=v*VERTEX_FLOATS;
+          const distance=Math.abs(direction.reduce((sum,d,k)=>sum+(mesh.data[offset+k]-bend[k])*d,0)/length);
+          const t=Math.max(0,Math.min(1,distance/1.1)), weight=0.5*(1-t*t*(3-2*t));
+          blendBones[(at+v)*2]=other; blendBones[(at+v)*2+1]=weight;
+        }
+      }
+    }
     at += mesh.vertices;
   });
   let frame = 0;
@@ -94,7 +129,13 @@ export function rigFigure(figure: Figure): FigureRig {
     for (let bone = 0; bone < transforms.length; bone++) rotation(palette, bone * 16, quaternions, bone * 4);
     return quaternions;
   });
-  return { data, bones, boneCount: transforms.length, clips, rotations };
+  if(!canWork) { clips.work=clips.idle; rotations.work=rotations.idle; }
+  const muzzles=figure.parts.flatMap((part,index)=>part.muzzle?[{...part.muzzle,bone:assignments[index]}]:[]);
+  const projectiles=figure.parts.flatMap((part,index)=>part.projectile?[{...part.projectile,bone:assignments[index]}]:[]);
+  const rotorBones=new Map<number,Vec3>();
+  figure.parts.forEach((part,index)=>{if(part.joint?.kind==='propeller')rotorBones.set(assignments[index],part.joint.pivot);});
+  const rotors=Array.from(rotorBones,([bone,pivot])=>({bone,pivot}));
+  return { data, bones, blendBones, boneCount: transforms.length, clips, rotations, muzzles,projectiles,ammunition,rotors };
 }
 
 /** Continuous GPU bone palette. Reuses the caller's storage; no mesh rebuild or per-frame allocation. */
@@ -125,5 +166,19 @@ export function sampleFigureRig(rig: FigureRig, action: FigureAction, phase: num
     out[m + 8] = 2 * (x * z + y * w); out[m + 9] = 2 * (y * z - x * w); out[m + 10] = 1 - 2 * (x * x + y * y); out[m + 11] = 0;
     for (let j = 12; j < 15; j++) out[m + j] = (a[m + j] + (b[m + j] - a[m + j]) * fraction) * amount;
     out[m + 15] = 1;
+  }
+  if(rig.rotors.length) {
+    const angle=-Math.PI*2*4*(action==='attack'?Math.max(0,Math.min(1,phase)):phase)*amount;
+    const c=Math.cos(angle),s=Math.sin(angle);
+    for(const rotor of rig.rotors) {
+      const m=rotor.bone*16,py=rotor.pivot[1],pz=rotor.pivot[2];
+      const dy=py*(1-c)+pz*s,dz=pz*(1-c)-py*s;
+      // Compose local rotor rotation with the sampled fuselage transform; the hub stays attached while banking.
+      for(let row=0;row<3;row++) {
+        const y=out[m+4+row],z=out[m+8+row];
+        out[m+4+row]=y*c+z*s;out[m+8+row]=z*c-y*s;
+        out[m+12+row]+=y*dy+z*dz;
+      }
+    }
   }
 }
