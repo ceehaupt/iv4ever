@@ -1,3 +1,4 @@
+import { isMajor } from '../src/sim/players';
 import { type Msg, msg as message } from '../src/i18n/msg';
 import { randomInt } from 'node:crypto';
 import type { ChatLine, ClientMsg, GameView, LobbyView, SeatInfo, ServerMsg, SessionInfo, ViewReason } from '../src/protocol';
@@ -419,7 +420,7 @@ export class GameRoom {
     const s = this.session;
     if (s) {
       this.meta.session = s.meta();
-      this.meta.summary = { turn: s.state.turn, waitingFor: s.waitingFor(), names: s.state.players.filter((p) => !p.barbarian).map((p) => p.name) };
+      this.meta.summary = { turn: s.state.turn, waitingFor: s.waitingFor(), names: s.state.players.filter((p) => isMajor(p)).map((p) => p.name) };
     } else {
       this.meta.summary = { turn: 0, waitingFor: [], names: this.meta.seats.map((x) => x.name) };
     }

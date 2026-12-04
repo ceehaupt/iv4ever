@@ -1,3 +1,4 @@
+import type { CityStateData } from './cityStates';
 import { isMsg, type Msg, msg } from '../i18n/msg';
 import type { Religion } from './religion';
 import { MEMORY_FIELDS, type PlayerMemory } from './memory';
@@ -34,8 +35,9 @@ import { migrateLegacyUnit } from './veterancy';
  * 13 – Tribal villages (older games continue without any)
  * 14 – Recipient-specific event history (older games start recording upon loading)
  * 15 – Conversions in the build list (build item kind "process"; older games have none)
+ * 16 – City-states (players with `cityState`: kind, influence, ally, quest; older games have none)
  */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 interface SavedPlayer {
   id: number;
@@ -63,6 +65,7 @@ interface SavedPlayer {
   numbered?: boolean;
   aiTakeover?: boolean;
   memory?: PlayerMemory;
+  cityState?: CityStateData;
 }
 
 export interface SaveData {
@@ -149,6 +152,7 @@ export function toSaveData(s: GameState): SaveData {
       ...(p.numbered ? { numbered: true } : {}),
       ...(p.aiTakeover ? { aiTakeover: true } : {}),
       ...(p.memory ? { memory: cloneMemory(p.memory) } : {}),
+      ...(p.cityState ? { cityState: structuredClone(p.cityState) } : {}),
     })),
     units: s.units.map((u) => ({ ...u, path: u.path ? u.path.slice() : null, awards: u.awards.slice(), deeds: u.deeds.slice(), exploreSeen: u.exploreSeen?.slice() })),
     nextUnitId: s.nextUnitId,
@@ -246,6 +250,8 @@ function migrate(d: SaveData): SaveData {
   if (d.version === 13) d = { ...d, version: 14, history: d.history ?? [], villages: d.villages ?? [] };
   // 14 → 15: conversions are a new build item kind; older build lists contain none.
   if (d.version === 14) d = { ...d, version: 15 };
+  // 15 → 16: city-states only exist in new games.
+  if (d.version === 15) d = { ...d, version: 16 };
   return d;
 }
 
@@ -344,7 +350,7 @@ export function fromSaveData(raw: SaveData): GameState {
   };
   // Retrofit older saves without an AI personality.
   for (const p of state.players) {
-    if (!p.human && !p.barbarian && !p.persona) p.persona = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0) : personaFor(d.options.seed, p.id - 1);
+    if (!p.human && !p.barbarian && !p.cityState && !p.persona) p.persona = p.slot !== undefined ? personaOf(p.slot, p.ruler ?? 0) : personaFor(d.options.seed, p.id - 1);
   }
   recomputeOwnership(state);
   for (const c of state.cities) assignTiles(state, c);

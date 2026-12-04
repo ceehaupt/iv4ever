@@ -9,6 +9,8 @@ import { RANKS } from './rules/veterancy';
 import { rankOf } from './veterancy';
 import { AI_TACTICS } from './rules/leaders';
 import { nearVictory } from './victory';
+import { cityStateStatus, influenceOf, onWarOnCityState } from './cityStates';
+import { INFLUENCE_FRIEND } from './rules/cityStates';
 
 /**
  * Diplomacy (our own design, see docs/RULES.md):
@@ -90,6 +92,8 @@ export function isHostile(state: GameState, a: number, b: number): boolean {
 export function mayEnterTerritory(state: GameState, mover: number, owner: number): boolean {
   if (owner < 0 || owner === mover) return true;
   if (state.players[mover]?.barbarian || state.players[owner]?.barbarian) return true;
+  // City-states don't close their borders.
+  if (state.players[owner]?.cityState) return true;
   const r = relation(state, mover, owner);
   return r.war || r.openBorders;
 }
@@ -134,7 +138,7 @@ export function updateContacts(state: GameState, events: TurnEvent[]): void {
   const list = civs(state);
   for (const a of list) {
     for (const b of list) {
-      if (a.id >= b.id) continue;
+      if (a.id >= b.id || (a.cityState && b.cityState)) continue;
       const r = relation(state, a.id, b.id);
       if (r.met) continue;
       const sees = (x: Player, y: Player) =>
@@ -166,6 +170,7 @@ export function declareWar(state: GameState, a: number, b: number, events: TurnE
     if (relation(state, p.id, b).met && attitude(state, p.id, b) > 1) remember(state, p.id, a, -1);
   }
   tell(events, [a, b], msg('event.warDeclared', { a: { player: a }, b: { player: b } }));
+  if (state.players[b].cityState) onWarOnCityState(state, a, b, events);
   // Alliance case: allies of the attacked party join on its side (not vice versa – purely defensive alliance).
   for (const ally of alliesOf(state, b)) {
     if (ally === a) continue;
@@ -291,6 +296,15 @@ export function evaluate(state: GameState, ai: number, from: number, p: Proposal
   const r = relation(state, ai, from);
   const att = attitude(state, ai, from);
   const persona = state.players[ai].persona;
+  const cs = state.players[ai].cityState;
+  if (cs) {
+    // City-states only make peace – unless they fight at their ally's side.
+    if (p.kind !== 'peace') return { accept: false, reason: msg('ai.cityStateOnlyPeace') };
+    if (!r.war) return { accept: false, reason: msg('ai.notAtWar') };
+    if (r.aggressor === ai && cs.ally >= 0 && relation(state, cs.ally, from).war) return { accept: false, reason: msg('ai.cityStateAllyAtWar') };
+    if (state.turn - r.since < 8) return { accept: false, reason: msg('ai.warJustBegun') };
+    return { accept: true, reason: msg('ai.peaceWelcome') };
+  }
   if (p.kind === 'peace') {
     if (!r.war) return { accept: false, reason: msg('ai.notAtWar') };
     if (state.turn - r.since < 6) return { accept: false, reason: msg('ai.warJustBegun') };
@@ -404,6 +418,10 @@ export function aiDiplomacy(state: GameState, events: TurnEvent[]): void {
       if (a.id === b.id) continue;
       const r = relation(state, a.id, b.id);
       if (!r.met) continue;
+      if (b.cityState) {
+        aiTowardsCityState(state, a, b, events);
+        continue;
+      }
       const myPower = militaryPower(state, a.id);
       const theirPower = militaryPower(state, b.id);
       const att = attitude(state, a.id, b.id);
@@ -446,8 +464,36 @@ export function aiDiplomacy(state: GameState, events: TurnEvent[]): void {
       }
     }
   }
+  // City-states at war with a human (not at their ally's side) offer peace after a while.
+  for (const cs of state.players) {
+    if (!cs.cityState || !cs.alive) continue;
+    for (const h of list) {
+      const r = relation(state, cs.id, h.id);
+      if (!h.human || !r.war || state.turn - r.since < 15 || evaluate(state, cs.id, h.id, { kind: 'peace' }).accept === false) continue;
+      if (state.diplomacy.pending.some((x) => x.from === cs.id && x.to === h.id) || state.rng.next() >= 0.2) continue;
+      state.diplomacy.pending.push({ id: state.diplomacy.nextProposalId++, from: cs.id, to: h.id, proposal: { kind: 'peace' }, turn: state.turn });
+      events.push({ player: h.id, msg: msg('event.aiOffersPeace', { from: { player: cs.id } }), tile: -1 });
+    }
+  }
   // Unanswered offers expire after 5 turns; peace offers also when there is no longer a war.
   state.diplomacy.pending = state.diplomacy.pending.filter(
     (p) => state.turn - p.turn <= 5 && (p.proposal.kind !== 'peace' || relation(state, p.from, p.to).war),
   );
+}
+
+/**
+ * A civilization's AI towards a city-state: make peace after a while; warlike leaders now and then attack one that is
+ * weak and does not favor them.
+ */
+function aiTowardsCityState(state: GameState, a: Player, cs: Player, events: TurnEvent[]): void {
+  const r = relation(state, a.id, cs.id);
+  if (r.war) {
+    if (state.turn - r.since >= 10 && state.rng.next() < 0.25 && evaluate(state, cs.id, a.id, { kind: 'peace' }).accept) makePeace(state, a.id, cs.id, events);
+    return;
+  }
+  const persona = a.persona!;
+  const tactics = AI_TACTICS[state.options.difficulty ?? 'normal'];
+  if (state.turn <= tactics.warTurn || persona.aggression <= 0.6 || cityStateStatus(state, cs.id, a.id) !== 'neutral') return;
+  if (influenceOf(state, cs.id, a.id) >= INFLUENCE_FRIEND || militaryPower(state, a.id) < militaryPower(state, cs.id) * 3) return;
+  if (state.rng.next() < persona.aggression * 0.008) declareWar(state, a.id, cs.id, events);
 }

@@ -1,3 +1,4 @@
+import { CITY_STATE_COUNTS, defaultCityStates } from '../sim/rules/cityStates';
 import { t } from '../i18n';
 import { difficultyName, improvementName, leaderName, peopleName, resourceKindName, resourceName, tileName } from '../i18n/rules';
 import { civilizationPicker } from './civilizationPicker';
@@ -75,6 +76,8 @@ export class Hud {
   private lastSeed: number | null = null;
   private readonly difficulty = $<HTMLSelectElement>('difficulty');
   private readonly elimination = $<HTMLSelectElement>('elimination');
+  private readonly cityStates = $<HTMLInputElement>('citystates');
+  private readonly cityStateCount = $<HTMLSelectElement>('citystatecount');
   private readonly peopleGrid = $('peoplegrid');
   private readonly peopleInfo = $('peopleinfo');
   private readonly leaderPick = $('leaderpick');
@@ -142,6 +145,15 @@ export class Hud {
     }
     this.renderPickers();
     fill(this.elimination, [['cities', t('newGame.elimCities')], ['units', t('newGame.elimUnits')]], 'cities');
+    fill(this.cityStateCount, CITY_STATE_COUNTS.map((n) => [String(n), String(n)] as const), '6');
+    this.cityStates.addEventListener('change', () => {
+      this.cityStateCount.disabled = !this.cityStates.checked;
+    });
+    // The suggested number follows the world size.
+    this.size.addEventListener('change', () => {
+      const s = MAP_SIZES.find((m) => m.key === this.size.value);
+      if (s) this.cityStateCount.value = String(defaultCityStates(s.players));
+    });
     fill(this.mode, [['single', t('newGame.single')], ['hotseat2', t('newGame.hotseatN', { n: 2 })], ['hotseat3', t('newGame.hotseatN', { n: 3 })], ['hotseat4', t('newGame.hotseatN', { n: 4 })], ['online', t('newGame.onlineOption')]], 'single');
     $('newmap').addEventListener('click', () => this.startFromDialog());
 
@@ -330,6 +342,7 @@ export class Hud {
       resources: this.resources.value as ResourceAmount,
       difficulty: this.difficulty.value as Difficulty,
       elimination: this.elimination.value as Elimination,
+      ...(this.cityStates.checked ? { cityStates: Number(this.cityStateCount.value) } : {}),
       ...(this.people >= 0 ? { leader: this.people } : {}),
       ...(this.people >= 0 && this.ruler >= 0 ? { ruler: this.ruler } : {}),
       ...(this.color >= 0 ? { color: this.color } : {}),
@@ -348,6 +361,9 @@ export class Hud {
     this.resources.value = o.resources ?? 'normal';
     this.difficulty.value = o.difficulty ?? 'normal';
     this.elimination.value = o.elimination ?? 'cities';
+    this.cityStates.checked = (o.cityStates ?? 0) > 0;
+    this.cityStateCount.disabled = !this.cityStates.checked;
+    this.cityStateCount.value = String(o.cityStates || defaultCityStates(o.players));
     this.people = o.leader ?? -1;
     this.ruler = o.leader !== undefined ? (o.ruler ?? -1) : -1;
     this.color = o.color ?? -1;

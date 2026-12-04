@@ -441,7 +441,7 @@ export function playerContext(state: GameState, owner: number): PlayerContext {
     }
   }
   const pl = state.players[owner];
-  const bonus = pl.human || pl.barbarian ? 1 : AI_BONUS[state.options.difficulty ?? 'normal'];
+  const bonus = pl.human || pl.barbarian || pl.cityState ? 1 : AI_BONUS[state.options.difficulty ?? 'normal'];
   const traits = playerTraits(pl);
   const doctrine = sumEffects(pl.doctrines ?? []);
   doctrine.researchPct += traits.researchPct;

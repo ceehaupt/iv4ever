@@ -1,3 +1,4 @@
+import { isMajor } from './players';
 import { type Msg, msg } from '../i18n/msg';
 import { playerTraits } from './rules/leaders';
 // Religion (our own design, see docs/RULES.md):
@@ -57,7 +58,7 @@ export const FAITH_BUILDINGS: Partial<Record<number, number>> = {
 };
 
 export const maxReligions = (state: GameState) =>
-  Math.max(2, Math.min(5, Math.floor(state.players.filter((p) => !p.barbarian).length / 2)));
+  Math.max(2, Math.min(5, Math.floor(state.players.filter((p) => isMajor(p)).length / 2)));
 
 export function tenetOf(r: Religion): Tenet {
   return TENETS.find((t) => t.key === r.tenet)!;
